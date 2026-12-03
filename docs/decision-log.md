@@ -1212,3 +1212,9 @@
 - **Date and authority** — 2026-12-04. The owner authorized implementing the proposed corner badge in the portfolio before adding it to the package.
 - **Decision** — Replace the footer text with an absolute logo link in the display’s existing bottom-right padding. Show **Explore Nanodes ↗** on hover and keyboard focus, support Escape dismissal, and open the landing page in a new tab.
 - **VERIFIED** — Both builds, contrast checks, scoped axe and Chromium checks across 12 responsive theme states passed. The badge adds no display height and its activation is independent of glyph cycling. [Verification evidence](./rebuild-02/33-nanodes-integration.md#corner-badge-verification--2026-12-04-dl-131).
+
+## DL-132 — Use the published Nanodes badge
+
+- **Date and authority** — 2026-12-04. The owner requested replacing the portfolio badge with the package implementation and specified `nanodes@0.1.2` after publication.
+- **Decision** — Pin the npm release and use the badge from `mountDisplay()`. Remove the interim archive and the portfolio implementation.
+- **VERIFIED** — A clean install, production and preview builds, contrast checks, scoped axe, and the Chromium interaction and layout checks passed. [Verification evidence](./rebuild-02/33-nanodes-integration.md#package-badge-migration--2026-12-04-dl-132).
