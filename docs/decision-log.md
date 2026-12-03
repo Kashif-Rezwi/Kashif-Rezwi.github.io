@@ -1218,3 +1218,9 @@
 - **Date and authority** — 2026-12-04. The owner requested replacing the portfolio badge with the package implementation and specified `nanodes@0.1.2` after publication.
 - **Decision** — Pin the npm release and use the badge from `mountDisplay()`. Remove the interim archive and the portfolio implementation.
 - **VERIFIED** — A clean install, production and preview builds, contrast checks, scoped axe, and the Chromium interaction and layout checks passed. [Verification evidence](./rebuild-02/33-nanodes-integration.md#package-badge-migration--2026-12-04-dl-132).
+
+## DL-133 — Review the Nanodes badge against the previous portfolio
+
+- **Date and authority** — 2026-12-04. The owner requested a final review of the complete badge feature on `develop` and authorized cleanup.
+- **Decision** — Restore the pre-feature hover hint on the glyph control and keep badge behavior in the published package.
+- **VERIFIED** — The route markup, glyph content and dimensions, cycling and playback, and JavaScript-disabled fallback match the pre-feature behavior. The package badge passed mouse, keyboard, and emulated touch checks. [Final review](./rebuild-02/33-nanodes-integration.md#final-portfolio-review--2026-12-04-dl-133).

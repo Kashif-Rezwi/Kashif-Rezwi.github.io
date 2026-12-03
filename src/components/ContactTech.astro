@@ -15,6 +15,7 @@ import { contactTech } from '../lib/contact-tech';
   if (host) {
     try {
       const display = mountDisplay(host, prepareImageFrames(contactTech));
+      host.querySelector('[role="button"]')?.setAttribute('title', 'Click to cycle tech stack');
       // Full-page navigation releases the instance; preserve it for browser Back/Forward cache.
       window.addEventListener('pagehide', event => {
         if (!event.persisted) display.destroy();
