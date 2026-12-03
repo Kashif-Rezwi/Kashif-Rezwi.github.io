@@ -2,7 +2,7 @@
 
 - **Purpose** — Plans and verification for the portfolio’s Nanodes integration and attribution.
 - **Authority** — The owner authorized Phase 4 integration on 2026-11-21 and attribution planning on 2026-12-03 under `AGENTS.md`.
-- **Last updated** — 2026-12-03.
+- **Last updated** — 2026-12-04.
 - **Related:** [Project status](../project-status.md), [decision log](../decision-log.md), [original hero treatment](30-hero-role-ascii-plan.md), [Nanodes roadmap](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/roadmap.md).
 
 ## Scope and Git truth
@@ -81,27 +81,45 @@ README and current status now reference `0.1.1`; dated `0.1.0` records remain hi
 
 ## Portfolio attribution plan — 2026-12-03 (DL-126)
 
-Make the Contact demo recognizable as an open-source glyph library the owner built and give visitors a direct path to use it. The owner requested a plan for a separate link with click-to-cycle as the display’s primary interaction. Implementation scope covers the Contact demo footer, its link and icon, and the desktop glyph hint.
+Make the Contact demo recognizable as Nanodes and give visitors a path to the library. The owner approved a portfolio implementation of the corner badge on 2026-12-04.
 
 ### Baseline and design decision
 
-- **VERIFIED** — The clean planning checkout was `develop` at `5d3cdc5`, matching local `origin/develop`. Merge `b928a2e` brought in the Nanodes `0.1.1` integration. [ContactTech.astro](../../src/components/ContactTech.astro) mounts the display into `#ascii-interactive-zone`. The library provides a focusable button with single-step click, Enter and Space handlers and announces “Show next item” in its accessible name.
-- **VERIFIED** — Published package metadata identifies the owner as the author, lists the MIT license, and points to the live homepage. The homepage advertises a 32 × 32 lavender SVG as its favicon. [Nanodes landing page](https://nanodes.vercel.app/), [official mark](https://nanodes.vercel.app/icon.svg?icon.1tix1_agmxemw.svg).
-- **VERIFIED** — A native anchor provides navigation. CSS accepts an image cursor with a keyword fallback. [W3C Link Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/link/), [W3C CSS cursor specification](https://www.w3.org/TR/css-ui-4/#cursor).
+- **VERIFIED** — Work uses the existing `develop` checkout at `b5b152e`, matching local `origin/develop`, with the attribution refinements already in the working tree. The package remains pinned to `0.1.1`.
+- **VERIFIED** — The mounted display handles its own click and keyboard events. Its existing bottom padding can contain a 24 px badge hit area.
+- A footer link exposes attribution with persistent copy and adds height. The owner selected an absolute corner badge to keep the display compact. The badge is a sibling of the glyph control, with an independent native anchor.
 
-The persistent footer link uses a small amount of layout space and makes the destination visible on touch and keyboard as well as hover. A hover-revealed link keeps the resting layout quieter, but requires people to discover it before they can follow it. Making the full display a link gives navigation the largest target and takes over the glyph’s click. Proceed with the persistent footer link after owner approval.
+### Implementation and acceptance
 
-### Implementation steps
+1. Use an 18 px official logo in a 24 px hit area at the existing display’s bottom-right corner. Resolve the local SVG through `withBase()`.
+2. Show **Explore Nanodes ↗** on hover and keyboard focus. Keep the label hoverable, dismiss it with Escape, and retain a focus indicator around the link.
+3. Open the landing page in a new tab and announce that behavior through the link’s accessible description. Direct touch activation opens the destination.
+4. Verify zero additional display height, logo clearance from the artwork, tooltip containment, keyboard order, glyph cycling and link activation in light and dark themes from 320 to 1440 px. Build production and preview paths and run contrast and scoped accessibility checks.
 
-1. In `ContactTech.astro`, render a small footer directly below the display, inside `.contact-tech` and outside `#ascii-interactive-zone`. Use the existing mono styling and render a native same-tab anchor labeled **Use Nanodes ↗** above **An open-source glyph library I built.** Link to the homepage, mark the icon and arrow as decorative, and put the link after the display in Tab order. Keep the footer visible at rest and let its caption wrap at narrow widths. The anchor stays available when JavaScript is off or display setup fails. [ContactTech.astro](../../src/components/ContactTech.astro).
-2. Store the official mark locally as `public/icons/nanodes.svg`. Preserve its path and lavender fill. Give the mark a compact dark backing so the cursor remains legible over light and dark surroundings. Resolve the same asset for the link icon and the cursor through `withBase()`. Apply the cursor only over the anchor with hover and fine-pointer input. Set its hotspot within the mark and use `pointer` as the fallback. Highlight the mark with the existing accent on anchor hover and keyboard focus. Give the link a visible focus indicator and a comfortable tap area. CSS supplies the effect. [Base-path helper](../../src/lib/paths.ts).
-3. Change the glyph’s current native hint from **Click to cycle tech stack** to **Next glyph** after the display mounts successfully. Preserve the library’s input handlers, accessible naming, autoplay, hover behavior, reduced motion and owner-approved borderless artwork. The link and the glyph each handle their own activation.
+Release follows owner review. Package-level attribution will be handled in a later task.
 
-### Acceptance checks and rollout
+### Attribution verification — 2026-12-04 (DL-127)
 
-- **Glyph** — Click, tap, Enter and Space each advance one item and keep visitors on the portfolio. Confirm the existing glyph size, order, autoplay and reduced-motion behavior. Desktop hovering over the art retains its ordinary pointer and shows the updated hint.
-- **Link** — Click, tap and Enter navigate to the Nanodes landing page. The Tab order reaches the glyph first, then the link with a visible focus indicator. The link remains readable and usable with JavaScript off and with the custom cursor asset blocked. Confirm its accessible name is “Use Nanodes.”
-- **Visual** — Review desktop and mobile widths, including 320 px and both sides of the Contact section’s 1100 px layout breakpoint. Check both themes for caption contrast, icon visibility, tap spacing, keyboard focus, and any clipping or overlap. Verify the desktop brand cursor and fallback in Chromium and Safari where available. Record any browser coverage gaps.
-- **Build and review** — Run `npm run astro -- build` for the production root and again with `PREVIEW_BASE=/portfolio-preview`, then check the built asset URL and link. Run `npm run check:contrast` and `npm run check:glass-contrast`, scoped axe, and a homepage Lighthouse comparison. Capture desktop and mobile evidence and record results in this document during implementation review.
+- **VERIFIED** — Implementation began on clean `develop` at `b5b152e`, matching local `origin/develop`. The runtime changes are the Contact component and the local brand asset. The link and caption render as HTML, the standard pointer stays on the link, and the brand cursor is scoped to the mounted glyph button on hover-capable fine pointers. [ContactTech.astro](../../src/components/ContactTech.astro), [local mark](../../public/icons/nanodes.svg).
+- **VERIFIED** — Chromium checks passed for click, Enter, Space, Tab order, touch emulation, reduced motion, autoplay, and same-tab link activation. Blocking the SVG exercised the pointer fallback, and the link worked with JavaScript disabled. The homepage destination returned HTTP 200. Headless WebKit confirmed the glyph-only cursor, click/keyboard cycling and link activation with Option+Tab and Enter. Safari and physical touch hardware were outside this browser run.
+- **VERIFIED** — All 25 glyph frames and their order matched the baseline. The glyph dimensions also matched across 14 theme and viewport combinations from 320 to 1440 px. Desktop dark and mobile light captures were inspected. Scoped axe reported zero violations in both themes and flagged the decorative glyph and text backdrop for manual review. The glyph’s existing accessible name identifies the technology and its action. Contrast sampled over the rendered backdrop was at least 4.72:1 for the link and 4.81:1 for the caption.
+- **VERIFIED** — Both Astro builds produced nine pages and served the shared mark and cursor URL at `/` and `/portfolio-preview/`. Contrast scripts passed 19 standard and 30 glass checks. Baseline and final Lighthouse scores matched in performance, accessibility, best practices and SEO. Mobile scored 90/99/100/100 and desktop scored 100/99/100/100, with CLS 0 in both builds.
 
-The owner’s next gate is approval to edit the component and add the asset. Local implementation and review come before any commit, push or deployment. To roll back the feature, remove the footer, its scoped styles and local icon, and restore the original glyph hint.
+### Transparent cursor follow-up — 2026-12-04 (DL-128)
+
+**VERIFIED** — The owner asked for a transparent cursor. The shared SVG now contains the lavender mark on transparency, and scoped CSS supplies the link icon’s dark backing. Chromium confirmed zero alpha in the SVG corner, the original opaque lavender fill, the dark backing on the link icon, and the cursor URL on the glyph only. Both Astro builds emitted the transparent SVG, and both contrast scripts passed.
+
+### Standard pointer follow-up — 2026-12-04 (DL-129)
+
+**VERIFIED** — The owner requested removing the custom cursor. The display uses the Nanodes library’s standard pointer. Chromium confirmed the pointer over the glyph and link, the **Next glyph** hint, the loaded link icon, and click advancement from JavaScript to TypeScript without leaving Contact. Both Astro builds and both contrast scripts passed.
+
+### New-tab link and logo hover — 2026-12-04 (DL-130)
+
+**VERIFIED** — **Use Nanodes ↗** opens the landing page in a new tab through a native anchor with `rel="noopener noreferrer"`. Chromium confirmed new-tab activation by click and Enter, the accessible description, a visible outline around the focused link, and a borderless logo on hover in both themes. Activating the glyph advanced the demo in the original tab. Both Astro builds and contrast scripts passed.
+
+
+### Corner badge verification — 2026-12-04 (DL-131)
+
+- **VERIFIED** — The footer copy has been replaced by an absolute logo link at the display’s bottom-right corner. The glyph and link have independent click targets. The tooltip appears on hover or keyboard focus and dismisses with Escape.
+- **VERIFIED** — Chromium checks at 320/390/768/1100/1101/1440 px in both themes confirmed no extra display height, artwork clearance, no horizontal overflow, tooltip containment, keyboard focus, click-to-cycle, and new-tab badge navigation. Touch emulation confirmed direct activation. Desktop dark and mobile light screenshots were inspected.
+- **VERIFIED** — Both nine-page builds passed, including the preview base path. Contrast scripts passed 19 standard and 30 glass checks. Scoped axe reported zero violations in both themes. Browser coverage for this revision is Chromium with emulated touch.

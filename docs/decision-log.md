@@ -1181,3 +1181,34 @@
 - **VERIFIED** — Planning started with a clean `develop` at `5d3cdc5`, matching local `origin/develop`. The published integration is already included through `b928a2e`. The Nanodes homepage resolves and provides the official SVG mark. [Nanodes landing page](https://nanodes.vercel.app/).
 - **Design for owner review** — Place a persistent **Use Nanodes ↗** link and open-source attribution beneath the glyph. Scope the custom cursor to the link on hover-capable fine pointers and use a native anchor. A hover-revealed link reduces visible copy at the cost of touch discoverability. A full-display link takes over the demo’s click. The permanent link preserves both actions.
 - **Gate** — Planning complete. Implementation awaits owner approval. [Attribution plan and acceptance checks](./rebuild-02/33-nanodes-integration.md#portfolio-attribution-plan--2026-12-03-dl-126).
+
+## DL-127 — Add Nanodes attribution and scope the cursor to the glyph
+
+- **Date and authority** — 2026-12-03–04. The owner approved implementation and directed that the branded cursor appear only over the interactive Nanodes UI.
+- **Decision** — Keep the persistent **Use Nanodes ↗** link and attribution below the display. Use the brand cursor and **Next glyph** hint over the interactive display, with the existing activation behavior. The link uses a standard pointer and same-tab navigation.
+- **VERIFIED** — Production and preview builds, Chromium and headless WebKit interaction checks, 14 responsive theme combinations, all 25 frame comparisons, scoped axe, contrast, and Lighthouse score parity passed. The final cursor correction is local to the `develop` working tree and ready for owner review. [Verification evidence](./rebuild-02/33-nanodes-integration.md#attribution-verification--2026-12-04-dl-127).
+
+## DL-128 — Remove the Nanodes cursor background
+
+- **Date and authority** — 2026-12-04. The owner requested removal of the dark backing from the cursor.
+- **Decision** — Use the transparent SVG for the cursor and apply the link icon’s backing with scoped CSS.
+- **VERIFIED** — Chromium confirmed the transparent background, original lavender mark and cursor scope. Both Astro builds and contrast checks passed. The refinement is local on `develop`. [Verification evidence](./rebuild-02/33-nanodes-integration.md#transparent-cursor-follow-up--2026-12-04-dl-128).
+
+## DL-129 — Restore the standard pointer on the Nanodes demo
+
+- **Date and authority** — 2026-12-04. The owner requested removing the custom Nanodes cursor after reviewing it.
+- **Decision** — Use the library’s standard pointer for the glyph and its **Next glyph** hint. The project link carries the Nanodes mark and attribution.
+- **VERIFIED** — Chromium confirmed the pointer and click-to-cycle behavior. Both Astro builds and contrast checks passed. [Verification evidence](./rebuild-02/33-nanodes-integration.md#standard-pointer-follow-up--2026-12-04-dl-129).
+
+## DL-130 — Open the Nanodes link in a new tab and simplify logo hover
+
+- **Date and authority** — 2026-12-04. The owner requested new-tab navigation and removal of the logo outline on link hover.
+- **Decision** — Open the link in a new tab and give it an accessible description. Use the text underline for hover feedback and the link’s existing keyboard focus outline.
+- **VERIFIED** — Chromium confirmed the new tab, borderless logo, accessible description and focus indicator. Both Astro builds and both contrast checks passed. [Verification evidence](./rebuild-02/33-nanodes-integration.md#new-tab-link-and-logo-hover--2026-12-04-dl-130).
+
+
+## DL-131 — Use a Nanodes corner badge in the portfolio
+
+- **Date and authority** — 2026-12-04. The owner authorized implementing the proposed corner badge in the portfolio before adding it to the package.
+- **Decision** — Replace the footer text with an absolute logo link in the display’s existing bottom-right padding. Show **Explore Nanodes ↗** on hover and keyboard focus, support Escape dismissal, and open the landing page in a new tab.
+- **VERIFIED** — Both builds, contrast checks, scoped axe and Chromium checks across 12 responsive theme states passed. The badge adds no display height and its activation is independent of glyph cycling. [Verification evidence](./rebuild-02/33-nanodes-integration.md#corner-badge-verification--2026-12-04-dl-131).

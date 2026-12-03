@@ -2,7 +2,7 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-03 (DL-126, Nanodes attribution plan ready for review).
+- **Last updated** — 2026-12-04 (DL-131, Nanodes corner badge verified locally).
 - **Working tree note (DL-122, 2026-11-09):** React Flow's resting icon is now a neutral current-color SVG, independent of image filters; the official multicolor asset appears on hover. Build, contrast and targeted browser checks pass. Uncommitted; no deployment.
 - **Working tree note (DL-102, 2026-09-14):** "AI Journey" section restructured into "Current Focus" (`src/sections/Now.astro`, `src/pages/index.astro`) with methodology frame sentence, Interactive Lessons in Row 1 (Building), `server-active-indicator` in Row 2 (Recently shipped), and AI evaluation methodology in Row 3 (Studying); dead links removed; build clean, contrast 19/19 + 30/30. Prior uncommitted work: DL-101 Nexus internship reconciliation. **PENDING OWNER — uncommitted.**
 - **Working tree note (DL-105, 2026-09-23):** Education block in `src/sections/Experience.astro` gained a new first entry: **Bosscoder Academy — Advanced AI & ML Engineering Program · Jun 2026 – present** (owner-enrolled upskilling course; official name and 9-month duration cross-checked against bosscoderacademy.com; Learning classification, VERIFIED). Same-day owner revisions: no projected end date shown; Amity BCA start corrected to **Apr 2025** (evidence ledger updated). **PENDING OWNER — uncommitted on `develop`.**
@@ -12,13 +12,15 @@
 - **Working tree note (DL-103, 2026-09-16):** Resume single source of truth moved to Google Drive (branch `resume-drive-link` off `develop`): `src/lib/paths.ts` now derives `resumeViewUrl`/`resumeDownloadUrl` from one Drive file ID; the `Base.astro` interceptor matches `a[data-resume-link]` and downloads via `data-resume-download`; Header (desktop+mobile), Hero, About, Footer, and `/resume` updated; local `public/resume/Kashif-Rezwi-Resume.pdf` deleted. **PENDING OWNER — not committed, merged, or deployed.**
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [open-questions.md](./open-questions.md) · [decision-log.md](./decision-log.md)
 
-## Current Nanodes work — 2026-12-03 (DL-126)
+## Current Nanodes work — 2026-12-04 (DL-131)
 
 **VERIFIED** — The clean planning checkout was `develop` at `5d3cdc5`, matching local `origin/develop`. The published `nanodes@0.1.1` integration is on `develop` through merge `b928a2e`. Contact uses the package renderer and the hero uses its text helper during SSR. Shared artwork styles come from `nanodes/styles.css`.
 
 The 0.1.1 integration record covers parity for all 25 technology frames and the static hero, production and preview builds, contrast, and the original click and keyboard behavior. [Integration evidence](./rebuild-02/33-nanodes-integration.md#published-011-integration--2026-11-21-dl-125).
 
-**Next action** — Owner review of the Contact attribution plan. It adds a persistent **Use Nanodes ↗** link below the display, confines the brand cursor to that link, and preserves glyph cycling. The feature is at the planning stage. [Attribution plan](./rebuild-02/33-nanodes-integration.md#portfolio-attribution-plan--2026-12-03-dl-126).
+**VERIFIED** — The Contact demo has an absolute logo badge at the bottom-right corner, within its existing height. Hover or keyboard focus shows **Explore Nanodes ↗**. The badge opens the landing page in a new tab. Chromium checks covered keyboard, emulated touch, glyph cycling and 12 responsive theme states. Both builds, contrast scripts and scoped axe passed. [Corner badge evidence](./rebuild-02/33-nanodes-integration.md#corner-badge-verification--2026-12-04-dl-131).
+
+**Next action** — Owner review of the local implementation before release.
 
 ## Current copy update — 2026-11-08 (DL-108)
 
