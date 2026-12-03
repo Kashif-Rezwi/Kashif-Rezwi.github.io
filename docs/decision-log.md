@@ -1174,3 +1174,10 @@
 - **Alternatives:** Re-extracting or rewriting the integration would add duplication without a functional benefit. Continuing on `0.1.0` works but omits the current package documentation and homepage metadata.
 - **Plan and evidence:** [Nanodes integration](./rebuild-02/33-nanodes-integration.md), published `0.1.1` follow-up.
 - **VERIFIED — Result:** All original 25 technology frames and hero output match; production/preview-base builds, eight preview asset references, 19 standard/30 glass contrast checks and ten responsive theme/width states pass. Click/keyboard advance, pointer cursor, requested no-outline/no-pause appearance and reduced motion pass with no browser errors. Runtime source and technology definitions remain unchanged. No staging, commit, push, merge or deployment; full evidence and compatibility limits are in the integration record.
+
+## DL-126 — Plan attribution for the Nanodes Contact demo
+
+- **Date and authority** — 2026-12-03. The owner requested implementation planning after reviewing the proposed separate link and confirmed that the demo should keep click-to-cycle.
+- **VERIFIED** — Planning started with a clean `develop` at `5d3cdc5`, matching local `origin/develop`. The published integration is already included through `b928a2e`. The Nanodes homepage resolves and provides the official SVG mark. [Nanodes landing page](https://nanodes.vercel.app/).
+- **Design for owner review** — Place a persistent **Use Nanodes ↗** link and open-source attribution beneath the glyph. Scope the custom cursor to the link on hover-capable fine pointers and use a native anchor. A hover-revealed link reduces visible copy at the cost of touch discoverability. A full-display link takes over the demo’s click. The permanent link preserves both actions.
+- **Gate** — Planning complete. Implementation awaits owner approval. [Attribution plan and acceptance checks](./rebuild-02/33-nanodes-integration.md#portfolio-attribution-plan--2026-12-03-dl-126).
