@@ -1224,3 +1224,16 @@
 - **Date and authority** — 2026-12-04. The owner requested a final review of the complete badge feature on `develop` and authorized cleanup.
 - **Decision** — Restore the pre-feature hover hint on the glyph control and keep badge behavior in the published package.
 - **VERIFIED** — The route markup, glyph content and dimensions, cycling and playback, and JavaScript-disabled fallback match the pre-feature behavior. The package badge passed mouse, keyboard, and emulated touch checks. [Final review](./rebuild-02/33-nanodes-integration.md#final-portfolio-review--2026-12-04-dl-133).
+
+## DL-134 — Plan the Nanodes case study
+
+- **Date and authority** — 2026-12-06. The owner requested brainstorming and an implementation plan, with implementation following confirmation.
+- **VERIFIED** — The portfolio checkout is clean at `ef05638` on `develop`, matching local `origin/develop`. Existing content and route templates support the additional case study and compact project row.
+- **Proposal** — Tell the story from portfolio experiment to reusable library, with an actual product cover. Place Nanodes at order 5, followed by Interactive Lessons and LingoAgent. The owner called the placement target Interactive Notes, interpreted in the plan as the existing Interactive Lessons row.
+- **Gate** — Review the plan and confirm the owner's motivation before implementation. [Plan and draft copy](./rebuild-02/34-nanodes-case-study-plan.md) · [OQ-20](./open-questions.md#oq-20--nanodes-inspiration-and-exploration-goals).
+
+## DL-135 — Align the Nanodes draft with the case-study architecture
+
+- **Date and authority** — 2026-12-06. The owner requested review and revision against the existing case-study format, portfolio architecture, and best practices while preserving the creative voice.
+- **Decision** — Keep the portfolio-to-library story in the four established narrative sections. Use a three-sentence Overview, explicit frontmatter, a real product capture through the existing image route, and synchronized compact-row and collection ordering.
+- **VERIFIED** — The revised plan corrects the node layout description and ties implementation to the existing schema, route, row component, image import, and source records. Personal motivation remains an owner-confirmation item. [Reviewed plan](./rebuild-02/34-nanodes-case-study-plan.md#review-verification--2026-12-06-dl-135).

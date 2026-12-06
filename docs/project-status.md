@@ -2,7 +2,7 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-04 (DL-133, final Nanodes badge review).
+- **Last updated** — 2026-12-06 (DL-135, Nanodes case-study format and architecture review complete).
 - **Working tree note (DL-122, 2026-11-09):** React Flow's resting icon is now a neutral current-color SVG, independent of image filters; the official multicolor asset appears on hover. Build, contrast and targeted browser checks pass. Uncommitted; no deployment.
 - **Working tree note (DL-102, 2026-09-14):** "AI Journey" section restructured into "Current Focus" (`src/sections/Now.astro`, `src/pages/index.astro`) with methodology frame sentence, Interactive Lessons in Row 1 (Building), `server-active-indicator` in Row 2 (Recently shipped), and AI evaluation methodology in Row 3 (Studying); dead links removed; build clean, contrast 19/19 + 30/30. Prior uncommitted work: DL-101 Nexus internship reconciliation. **PENDING OWNER — uncommitted.**
 - **Working tree note (DL-105, 2026-09-23):** Education block in `src/sections/Experience.astro` gained a new first entry: **Bosscoder Academy — Advanced AI & ML Engineering Program · Jun 2026 – present** (owner-enrolled upskilling course; official name and 9-month duration cross-checked against bosscoderacademy.com; Learning classification, VERIFIED). Same-day owner revisions: no projected end date shown; Amity BCA start corrected to **Apr 2025** (evidence ledger updated). **PENDING OWNER — uncommitted on `develop`.**
@@ -12,7 +12,15 @@
 - **Working tree note (DL-103, 2026-09-16):** Resume single source of truth moved to Google Drive (branch `resume-drive-link` off `develop`): `src/lib/paths.ts` now derives `resumeViewUrl`/`resumeDownloadUrl` from one Drive file ID; the `Base.astro` interceptor matches `a[data-resume-link]` and downloads via `data-resume-download`; Header (desktop+mobile), Hero, About, Footer, and `/resume` updated; local `public/resume/Kashif-Rezwi-Resume.pdf` deleted. **PENDING OWNER — not committed, merged, or deployed.**
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [open-questions.md](./open-questions.md) · [decision-log.md](./decision-log.md)
 
-## Current Nanodes work — 2026-12-04 (DL-133)
+## Nanodes case-study plan — 2026-12-06 (DL-135)
+
+**VERIFIED** — Planning began on clean `develop` at `ef05638`, matching local `origin/develop`. The proposed case study follows the portfolio experiment into a reusable library and places Nanodes directly above the existing Interactive Lessons row. The plan includes draft copy, visual direction, source checks, exact files and ordering, and acceptance checks. [Case-study plan](./rebuild-02/34-nanodes-case-study-plan.md).
+
+**VERIFIED** — The format and architecture review tightened the Overview, corrected vertical node composition, specified schema-compatible metadata and both ordering paths, and aligned the cover with the existing Astro image route. The review keeps the creative voice in the product story and an explicit owner-confirmation note for personal motivation. [Review record](./rebuild-02/34-nanodes-case-study-plan.md#review-verification--2026-12-06-dl-135).
+
+**Next action** — Owner confirmation of the plan and personal inspiration wording before implementation. [OQ-20](./open-questions.md#oq-20--nanodes-inspiration-and-exploration-goals).
+
+## Current Nanodes integration — 2026-12-04 (DL-133)
 
 **VERIFIED** — The final review began at `73d9e81` on `develop`, matching local `origin/develop`. The portfolio pins published `nanodes@0.1.2`. Contact uses the built-in badge and the hero uses the package’s text helper during SSR. Shared artwork styles come from `nanodes/styles.css`.
 
