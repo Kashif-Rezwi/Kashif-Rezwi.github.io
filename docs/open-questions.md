@@ -55,4 +55,4 @@
 - **Owner** — Kashif
 - **Context** — The case-study request asks for the personal inspiration behind Nanodes and how that intent shaped the result. Repository evidence establishes the portfolio origin and implementation, while the candidate motivation paragraph needs owner confirmation.
 - **Resolution** — Incorporate the owner's own account or confirm the proposed motivation wording before public use. A question was sent during planning. The reviewed draft now keeps this passage in an editorial note and uses the verified portfolio origin in its Overview.
-- **Status** — Open. The reviewed plan and factual draft are ready for confirmation. [Case-study plan](./rebuild-02/34-nanodes-case-study-plan.md).
+- **Status** — Open for an optional future addition. The owner approved implementation, and the case study uses the reviewed factual portfolio-origin story. [Implementation record](./rebuild-02/34-nanodes-case-study-plan.md#implementation-and-verification--2026-12-06-dl-136).

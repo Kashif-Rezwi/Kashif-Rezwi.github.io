@@ -1,7 +1,7 @@
 # Nanodes case study — Story and implementation plan
 
 - **Purpose** — Define the narrative, visuals, placement, implementation tasks, and acceptance checks for a Nanodes portfolio case study.
-- **Authority** — Owner requests on 2026-12-06 to plan the case study and review its format and architecture. Implementation follows confirmation under `AGENTS.md`.
+- **Authority** — Owner requests on 2026-12-06 to plan, review, and implement the case study under `AGENTS.md`.
 - **Last updated** — 2026-12-06.
 - **Related** — [Project status](../project-status.md) · [Decision log](../decision-log.md) · [Open questions](../open-questions.md) · [Nanodes integration](33-nanodes-integration.md) · [Existing case-study template](../../src/content/work/TEMPLATE.md.example).
 
@@ -144,10 +144,19 @@ The existing content schema, four-card featured selection, case-study template, 
 
 ## Approval checkpoint
 
-This document is the planning deliverable. The owner next confirms the story direction, the inspiration wording, and the proposed position. Implementation follows that confirmation.
+The owner approved implementation on 2026-12-06. The case study uses the reviewed factual story and the proposed position above Interactive Lessons. OQ-20 remains available for a future owner-authored account of the original inspiration.
 
 ## Review verification — 2026-12-06 (DL-135)
 
 **VERIFIED** — The draft was compared with the canonical content template, the Server Active Indicator case study, the content collection schema, the shared case-study route, and the homepage ordering logic. The revision tightens the Overview to three sentences, specifies complete frontmatter and link behavior, corrects node composition to vertical stacking, and separates owner-confirmation notes from the proposed publishable body. This pass changes planning documents, and implementation checks remain defined above for the approved build.
 
 **VERIFIED** — The proposed frontmatter passes the work collection's actual Zod schema. A check using the six existing entries and proposed order changes confirms unique orders 1–7 and the desired sequence. The Overview contains three sentences, and all local links in this plan resolve.
+
+## Implementation and verification — 2026-12-06 (DL-136)
+
+- **VERIFIED** — Implementation began on clean `develop` at `b509846`, matching local `origin/develop`. `src/content/work/nanodes.md` supplies the four reviewed story sections and metadata. The new row is first in More projects, above Interactive Lessons and LingoAgent, whose order fields are now 6 and 7.
+- **VERIFIED** — The cover is a real 1440 × 900 screenshot of the public landing page, captured with reduced motion and the glyph settled on CREATE. The existing Astro image pipeline produces a 1200 × 750 AVIF of about 23 KB. Desktop dark and mobile light page captures were visually inspected.
+- **VERIFIED** — Both production and `/portfolio-preview` builds generate ten routes, including the Nanodes page, cover, and sitemap entry. Browser checks confirmed all internal links on the new page, reciprocal previous/next navigation, the four featured cards, and compact-row ordering. The repository URL returned HTTP 200 and npm metadata confirmed `0.1.2` under MIT. The public npm page returned HTTP 403 to the command-line check.
+- **VERIFIED** — Chromium review at 320/390/768/1440 px in both themes found no horizontal overflow, broken cover, or browser errors. Scoped axe reported zero violations. The two new narrative links use the accessible accent-text token after the light-theme check identified the shared Markdown link color as insufficient. Their color is scoped within the new content.
+- **VERIFIED** — The existing contrast scripts passed 19 standard and 30 glass checks. Final Lighthouse results were 100/100/100/100 for mobile and desktop with CLS 0. The first mobile run, concurrent with browser tests, reported 72 performance and an unattributed long task. The isolated rerun scored 100.
+- **VERIFIED** — JavaScript-disabled rendering, preview base paths, Contact click-to-cycle, the single package attribution badge, and the static hero passed. Browser coverage is Chromium. The approved case study uses the verified portfolio-origin narrative, with the optional personal motivation retained in the planning note.

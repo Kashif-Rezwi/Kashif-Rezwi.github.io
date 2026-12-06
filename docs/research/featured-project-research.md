@@ -1,8 +1,8 @@
 # Featured Project Research
 
 - **Purpose:** Deep-dive evidence for the shortlisted projects from [github-project-triage.md](./github-project-triage.md): problem & user, Kashif's contribution, key engineering decisions, real challenges (source-backed only), verified outcomes, visuals/demo/code links, and content gaps or approvals needed before public display.
-- **Authority:** Compiled 2026-08-05 from repository READMEs (fetched raw from the GitHub API), the ledger's project records (SRC-13 projects.md), and live-demo HTTP checks. All five are **personal projects** — never presented as professional employment or production-scale commercial systems.
-- **Last updated:** 2026-09-02 (Code Review Agent §1 deepened via verified code inspection)
+- **Authority** — Compiled from repository evidence, the ledger's project records, and live-demo checks under `AGENTS.md`. Each entry records its personal or hackathon classification.
+- **Last updated** — 2026-12-06 (Nanodes evidence added).
 - **Related:** [github-project-triage.md](./github-project-triage.md) · [evidence-ledger.md](./evidence-ledger.md) · [open-questions.md](../open-questions.md)
 
 ## 1. Code Review Agent (featured)
@@ -58,6 +58,14 @@
 - **Verified outcomes:** deployed and submitted for the hackathon; live report works. Hackathon placement is NOT verified — no placement claims allowed.
 - **Visuals:** three screenshots in README (report hero, workspace timeline, judge mode).
 - **Gaps/approvals:** hackathon label mandatory; confirm the owner still wants it shown.
+
+## 6. Nanodes (personal developer tool)
+
+- **VERIFIED** — The owner built and published Nanodes. Its block alphabet and SVG treatment were extracted from this portfolio, which now consumes the same package. [SRC-18](https://github.com/Kashif-Rezwi/nanodes) · [Portfolio integration](../rebuild-02/33-nanodes-integration.md).
+- **VERIFIED** — Developers can prepare text and filled SVG silhouettes, stack nodes into a common rectangular grid, and mount a glyph display with shimmer or instant transitions. The sampler uses Canvas 2D and Path2D with multiple samples per cell. The display controller handles keyboard advance, hover/focus holds, hidden/offscreen suspension, reduced motion, and cleanup. Pure text preparation works during SSR. [Architecture](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md).
+- **VERIFIED** — Published `0.1.2` is MIT licensed, with ESM, TypeScript declarations, separate CSS, and zero runtime dependencies. Consumers supply their own artwork, theme, and layout. The independent Next.js landing site and playground are publicly accessible. [SRC-20](https://www.npmjs.com/package/nanodes/v/0.1.2) · [SRC-19](https://nanodes.vercel.app/).
+- **VERIFIED** — The case study's cover is a real 1440 × 900 capture of the public landing page with a settled glyph display. Its placement is first in More projects, followed by Interactive Lessons and LingoAgent.
+- **OPEN QUESTION** — The owner's original personal inspiration beyond the verified portfolio origin is OQ-20. The approved implementation uses the factual draft. [Story plan](../rebuild-02/34-nanodes-case-study-plan.md).
 
 ## Shared content gaps & approvals (all shortlisted projects)
 

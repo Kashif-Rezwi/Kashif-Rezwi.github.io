@@ -1237,3 +1237,9 @@
 - **Date and authority** — 2026-12-06. The owner requested review and revision against the existing case-study format, portfolio architecture, and best practices while preserving the creative voice.
 - **Decision** — Keep the portfolio-to-library story in the four established narrative sections. Use a three-sentence Overview, explicit frontmatter, a real product capture through the existing image route, and synchronized compact-row and collection ordering.
 - **VERIFIED** — The revised plan corrects the node layout description and ties implementation to the existing schema, route, row component, image import, and source records. Personal motivation remains an owner-confirmation item. [Reviewed plan](./rebuild-02/34-nanodes-case-study-plan.md#review-verification--2026-12-06-dl-135).
+
+## DL-136 — Add the Nanodes case study
+
+- **Date and authority** — 2026-12-06. The owner approved implementation of the reviewed plan.
+- **Decision** — Use the factual portfolio-origin narrative, a real landing-page cover, and the shared case-study route. Place Nanodes above Interactive Lessons in the compact list and case-study navigation.
+- **VERIFIED** — Both ten-page builds, contrast scripts, scoped axe, responsive layouts, links, and the existing Contact/hero checks passed. Final Lighthouse results are 100/100/100/100 on mobile and desktop. [Implementation evidence](./rebuild-02/34-nanodes-case-study-plan.md#implementation-and-verification--2026-12-06-dl-136).
