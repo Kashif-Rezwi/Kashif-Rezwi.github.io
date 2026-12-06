@@ -1224,3 +1224,28 @@
 - **Date and authority** — 2026-12-04. The owner requested a final review of the complete badge feature on `develop` and authorized cleanup.
 - **Decision** — Restore the pre-feature hover hint on the glyph control and keep badge behavior in the published package.
 - **VERIFIED** — The route markup, glyph content and dimensions, cycling and playback, and JavaScript-disabled fallback match the pre-feature behavior. The package badge passed mouse, keyboard, and emulated touch checks. [Final review](./rebuild-02/33-nanodes-integration.md#final-portfolio-review--2026-12-04-dl-133).
+
+## DL-134 — Plan the Nanodes case study
+
+- **Date and authority** — 2026-12-06. The owner requested brainstorming and an implementation plan, with implementation following confirmation.
+- **VERIFIED** — The portfolio checkout is clean at `ef05638` on `develop`, matching local `origin/develop`. Existing content and route templates support the additional case study and compact project row.
+- **Proposal** — Tell the story from portfolio experiment to reusable library, with an actual product cover. Place Nanodes at order 5, followed by Interactive Lessons and LingoAgent. The owner called the placement target Interactive Notes, interpreted in the plan as the existing Interactive Lessons row.
+- **Gate** — Review the plan and confirm the owner's motivation before implementation. [Plan and draft copy](./rebuild-02/34-nanodes-case-study-plan.md) · [OQ-20](./open-questions.md#oq-20--nanodes-inspiration-and-exploration-goals).
+
+## DL-135 — Align the Nanodes draft with the case-study architecture
+
+- **Date and authority** — 2026-12-06. The owner requested review and revision against the existing case-study format, portfolio architecture, and best practices while preserving the creative voice.
+- **Decision** — Keep the portfolio-to-library story in the four established narrative sections. Use a three-sentence Overview, explicit frontmatter, a real product capture through the existing image route, and synchronized compact-row and collection ordering.
+- **VERIFIED** — The revised plan corrects the node layout description and ties implementation to the existing schema, route, row component, image import, and source records. Personal motivation remains an owner-confirmation item. [Reviewed plan](./rebuild-02/34-nanodes-case-study-plan.md#review-verification--2026-12-06-dl-135).
+
+## DL-136 — Add the Nanodes case study
+
+- **Date and authority** — 2026-12-06. The owner approved implementation of the reviewed plan.
+- **Decision** — Use the factual portfolio-origin narrative, a real landing-page cover, and the shared case-study route. Place Nanodes above Interactive Lessons in the compact list and case-study navigation.
+- **VERIFIED** — Both ten-page builds, contrast scripts, scoped axe, responsive layouts, links, and the existing Contact/hero checks passed. Final Lighthouse results are 100/100/100/100 on mobile and desktop. [Implementation evidence](./rebuild-02/34-nanodes-case-study-plan.md#implementation-and-verification--2026-12-06-dl-136).
+
+## DL-137 — Review the Nanodes story and implementation
+
+- **Date and authority** — 2026-12-06. The owner requested a thorough review of the story's purpose, case-study fit, and page behavior.
+- **Decision** — Lead the Overview with the portfolio origin and the purpose of making the treatment reusable. Connect that purpose to the grid, transition, and API, and use the playground item to explain trying the result.
+- **VERIFIED** — The reviewed content validates against the schema and follows the existing four-section structure. Both builds, responsive and navigation checks, scoped axe, contrast, and existing Contact/hero checks passed. Final Lighthouse scores are 100/100/100/100 on mobile and desktop. [Review evidence](./rebuild-02/34-nanodes-case-study-plan.md#story-and-implementation-review--2026-12-06-dl-137).

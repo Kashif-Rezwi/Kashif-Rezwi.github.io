@@ -2,7 +2,7 @@
 
 - **Purpose:** The single canonical inventory of every source for the portfolio rebuild, with verified accessibility, privacy classification, and verification dates. Deep reading of content is deferred to Phase 0B.
 - **Authority:** Populated from actual access attempts during Phase 0A (2026-08-05). Statuses reflect what was verified, never what is assumed.
-- **Last updated:** 2026-09-16 (SRC-17 added — resume moved to Google Drive, DL-103)
+- **Last updated** — 2026-12-06 (SRC-18–20, Nanodes case-study sources).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md) · [open-questions.md](./open-questions.md)
 
 ## Register
@@ -27,9 +27,13 @@
 | SRC-15 | Three portfolio implementation refs | local/public git refs: `origin/master` (archived CRA), `develop` (first Astro rebuild/live lineage), `rebuild-02` (second rebuild) | Public + Local | Review | 2026-08-05 | Available |
 | SRC-16 | Google Antigravity home — interaction reference only | https://antigravity.google/ | Public | Visual reference only | 2026-08-05 | Available |
 | SRC-17 | Live resume PDF — single source of truth (DL-103, supersedes OQ-05 local-PDF decision) | https://drive.google.com/file/d/13lXkje4gkeewEEel2amsvXtRmjPLmUEG/view | Public (anyone with link) | Yes | 2026-09-16 | Available |
+| SRC-18 | Nanodes repository, README, architecture, and published source | https://github.com/Kashif-Rezwi/nanodes | Public + installed package | Yes | 2026-12-06 | Available |
+| SRC-19 | Nanodes landing page and playground | https://nanodes.vercel.app/ | Public rendered page | Yes | 2026-12-06 | Available |
+| SRC-20 | Published Nanodes package | https://www.npmjs.com/package/nanodes/v/0.1.2 | npm metadata + installed artifact | Yes | 2026-12-06 | Available |
 
 ## Verification notes
 
+- **SRC-18–20** — The published package's README and implementation support the text/SVG composition, sampling, transition, playback, cleanup, and distribution claims. The public landing page was rendered and captured for the case-study cover. The local development editor is separate from the published behavior described in the case study.
 - **SRC-01:** Live and serving, but it is a client-rendered React app — an automated fetch returns only the app shell. The actual current copy is accessible through SRC-02 (codebase).
 - **SRC-02:** Public repo fetched; local checkout inspected on branch `develop` (clean, up to date with origin). Note: a copy of the resume PDF is tracked in this public repo — see privacy flags below and OQ-05.
 - **SRC-03:** Profile exists; has a profile README and 55 public repositories.

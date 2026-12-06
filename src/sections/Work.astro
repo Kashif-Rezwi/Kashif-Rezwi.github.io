@@ -61,6 +61,17 @@ const { featured } = Astro.props;
       <h3 class="more-projects-label">More projects</h3>
       <ul class="more-projects-list">
         <ProjectRow
+          name="Nanodes"
+          typeLabel="Personal project"
+          links={[
+            { href: withBase('work/nanodes/'), label: 'Read case study', icon: 'case-study', internal: true },
+            { href: 'https://github.com/Kashif-Rezwi/nanodes', label: 'Repo', icon: 'repository' },
+            { href: 'https://nanodes.vercel.app/', label: 'Live', icon: 'external' },
+          ]}
+        >
+          An open-source library for adding expressive glyph displays to websites, turning text and SVG silhouettes into glowing character grids with diagonal shimmer transitions.
+        </ProjectRow>
+        <ProjectRow
           name="Interactive Lessons"
           typeLabel="Personal project"
           links={[

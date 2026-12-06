@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated:** 2026-11-08 (OQ-17–19; Home/About/Experience review)
+- **Last updated** — 2026-12-06 (OQ-20, Nanodes story planning).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -48,3 +48,11 @@
 - **Context:** Final mobile and desktop Lighthouse accessibility scores are 98 because `src/sections/Now.astro` uses level-four row headings directly below its level-two section title. Source is unchanged by DL-108; Home, About and Experience have a coherent hierarchy and zero scoped axe violations.
 - **Resolution:** Adjust the Current Focus heading levels in a separately authorized change while retaining their visual styles.
 - **Status:** Open; outside this task's editing scope. Performance, best practices and SEO score 100 in the final serial runs.
+
+## OQ-20 — Nanodes inspiration and exploration goals
+
+- **Label** — OPEN QUESTION
+- **Owner** — Kashif
+- **Context** — The case-study request asks for the personal inspiration behind Nanodes and how that intent shaped the result. Repository evidence establishes the portfolio origin and implementation, while the candidate motivation paragraph needs owner confirmation.
+- **Resolution** — Incorporate the owner's own account or confirm the proposed motivation wording before public use. A question was sent during planning. The reviewed draft now keeps this passage in an editorial note and uses the verified portfolio origin in its Overview.
+- **Status** — Open for an optional future addition. The owner approved implementation, and the case study uses the reviewed factual portfolio-origin story. [Implementation record](./rebuild-02/34-nanodes-case-study-plan.md#implementation-and-verification--2026-12-06-dl-136).

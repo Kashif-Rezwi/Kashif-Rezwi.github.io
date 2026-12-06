@@ -7,7 +7,7 @@ summary: 'Full-stack AI agent pipeline: 7 deterministic tools, E2B cloud sandbox
 repo: 'https://github.com/Kashif-Rezwi/lingo-agent'
 demo: 'https://lingo-agent.vercel.app'
 tech: ['TypeScript', 'Next.js', 'NestJS', 'Vercel AI SDK', 'Groq', 'E2B Sandboxes', 'Babel AST', 'Lingo.dev', 'PostgreSQL', 'Prisma', 'RxJS', 'NextAuth.js', 'GitHub API', 'Vercel']
-order: 6
+order: 7
 draft: false
 cover: 'lingo-agent.png'
 ---

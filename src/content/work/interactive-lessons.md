@@ -6,7 +6,7 @@ status: 'In progress'
 summary: 'A documentation-first pipeline that turns technical course notes into rigorously evaluated, interactive HTML lessons — governed by versioned prompts, append-only evidence records, and a six-audit adversarial evaluation gate.'
 repo: 'https://github.com/Kashif-Rezwi/interactive-lessons'
 tech: ['Python', 'Markdown', 'HTML']
-order: 5
+order: 6
 draft: false
 coverAscii: |
   ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐

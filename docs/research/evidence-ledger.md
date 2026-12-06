@@ -2,7 +2,7 @@
 
 - **Purpose:** The single canonical record of Phase 0B evidence-backed findings. Every proposed public claim records supporting source IDs, confidence, a claim-safety label, and safe public wording.
 - **Authority:** Compiled 2026-08-05 from sources listed in [source-register.md](../source-register.md), under the claim-safety and source-hierarchy rules of [AGENTS.md](../../AGENTS.md). Owner statements in conversation outrank this document. Workspace proof IDs (`EXP-*`, `PROJECT-*`) come from `temp/career-ops-workspace/profile/proof-points.md` and are referenced as evidence pointers only.
-- **Last updated:** 2026-09-14 (Nexus internship reconciled to the knowledge base — DL-101)
+- **Last updated** — 2026-12-06 (Nanodes case-study claims).
 - **Related:** [AGENTS.md](../../AGENTS.md) · [current-portfolio-audit.md](./current-portfolio-audit.md) · [github-project-triage.md](./github-project-triage.md) · [featured-project-research.md](./featured-project-research.md) · [open-questions.md](../open-questions.md)
 
 ## Labels
@@ -86,6 +86,13 @@ Every clause maps to the claim table below (CL-01…CL-20).
 | CL-21 | Better DEV — code-verified engineering decisions (2026-08-22): AI SDK v5 image-strip workaround; vision-model retirement → OCR fallback; SSE error-filter short-circuit; stream cancellation on client disconnect; classifier routing ladder (<15-char heuristic, MD5 cache 5-min TTL/1000-entry FIFO, AI 5s timeout, fail-safe Fast); token budget (32k document/64k total, ≈4 chars/token) + 5-image cap + `MAX_TOOL_ITERATIONS=5`; provider-parameterized S3 storage; composite indexes + `DISTINCT ON` sidebar query | SRC-09 repos, code inspection (2026-08-22) | High | VERIFIED | Decisions + code-level guardrails only; no metrics; "production-shaped practices" wording per owner gate 2026-08-22 (DL-082) — never "production-grade" |
 | CL-22 | Better DEV — honest quality posture (2026-08-22): Jest unit suites exist exactly for auth, mode resolution, message utils, storage, chat DTOs; CI on both repos = build verification; streaming/tool paths and frontend untested | SRC-09 repos, spec-file inspection (2026-08-22) | High | VERIFIED | State test scope precisely; no generic "tested" claims |
 | CL-23 | Better DEV — object storage is **deployed on Supabase Object Storage** (S3 client, path-style, `better-dev-attachments` bucket); Cloudflare R2 was the original plan and was dropped for cost, remaining only a documented S3-compatibility target (owner 2026-08-22; `.env.example`/`storage.service.ts` document R2/Supabase/Spaces/S3 as options) | Owner directive (2026-08-22); SRC-09 repo inspection | High | VERIFIED | Public copy presents the technology generically: "S3-compatible object storage" / "object storage" — Supabase is the hosting service and must not be named on the site (owner 2026-08-22, DL-084); never claim zero-egress or R2-in-use |
+
+### Nanodes case-study claims — 2026-12-06
+
+- **CL-24 — VERIFIED** — Nanodes is the owner's open-source personal project, extracted from the portfolio glyph treatment and used again in the portfolio. Safe wording describes the portfolio origin and reusable library. Sources are the owner request, SRC-18, and the portfolio integration record.
+- **CL-25 — VERIFIED** — Text and filled SVG path silhouettes compose vertically into glyph frames with a shared grid. Native browser sampling, diagonal shimmer, static text preparation, playback controls, meaningful labels, and explicit cleanup are supported by SRC-18 and installed `0.1.2`. Describe these mechanisms without extending support to full SVG documents or raster images.
+- **CL-26 — VERIFIED** — Nanodes `0.1.2` is published on npm under MIT with zero runtime dependencies, JavaScript modules, types, and CSS. The Next.js landing site and playground demonstrate the library. Sources are SRC-18–20. Safe outcomes are publication, a live demo, and the portfolio integration.
+- **CL-27 — INFERRED** — The candidate personal motivation about exploring personality in a character grid awaits the owner's account in OQ-20. It stays in the planning note until confirmed.
 
 ## 5. Conflicts log
 
