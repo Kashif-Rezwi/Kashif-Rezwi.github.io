@@ -1243,3 +1243,9 @@
 - **Date and authority** — 2026-12-06. The owner approved implementation of the reviewed plan.
 - **Decision** — Use the factual portfolio-origin narrative, a real landing-page cover, and the shared case-study route. Place Nanodes above Interactive Lessons in the compact list and case-study navigation.
 - **VERIFIED** — Both ten-page builds, contrast scripts, scoped axe, responsive layouts, links, and the existing Contact/hero checks passed. Final Lighthouse results are 100/100/100/100 on mobile and desktop. [Implementation evidence](./rebuild-02/34-nanodes-case-study-plan.md#implementation-and-verification--2026-12-06-dl-136).
+
+## DL-137 — Review the Nanodes story and implementation
+
+- **Date and authority** — 2026-12-06. The owner requested a thorough review of the story's purpose, case-study fit, and page behavior.
+- **Decision** — Lead the Overview with the portfolio origin and the purpose of making the treatment reusable. Connect that purpose to the grid, transition, and API, and use the playground item to explain trying the result.
+- **VERIFIED** — The reviewed content validates against the schema and follows the existing four-section structure. Both builds, responsive and navigation checks, scoped axe, contrast, and existing Contact/hero checks passed. Final Lighthouse scores are 100/100/100/100 on mobile and desktop. [Review evidence](./rebuild-02/34-nanodes-case-study-plan.md#story-and-implementation-review--2026-12-06-dl-137).

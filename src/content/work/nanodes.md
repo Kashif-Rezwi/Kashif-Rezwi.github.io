@@ -14,7 +14,7 @@ cover: 'nanodes.png'
 
 ## Overview
 
-Nanodes began with this portfolio's block-letter hero and glowing technology silhouettes. Bringing that treatment into another site meant extracting its alphabet, sampling, and transitions from the surrounding page. I built Nanodes as an open-source library so developers can turn their own text and filled SVG paths into glyph displays within their existing layouts.
+Nanodes grew out of the block-letter hero and glowing technology silhouettes I built for this portfolio. I turned that visual experiment into an open-source library so other developers could bring the same character-based texture and motion to their own sites. That goal shaped the result into a shared grid for text and SVG silhouettes, a diagonal shimmer transition, and a small API that lets each site supply its own content, colors, and layout.
 
 ## What I built
 
@@ -24,7 +24,7 @@ Nanodes began with this portfolio's block-letter hero and glowing technology sil
 
 - **Preparation and playback as separate steps.** Consumers prepare content, then mount it in their own host element. Pure text preparation works during server rendering. Browser mounting supplies the interactive display and lifecycle controls.
 
-- **A visual experiment people can reuse.** I extracted the alphabet, sampler, frame composition, and display controller from the portfolio into a package with JavaScript modules, types, and a stylesheet. The separate Next.js landing site and playground give people a place to try their own text and shapes before integrating the library.
+- **A place to play with the result.** The separate Next.js landing site and playground let visitors try their own text and shapes before integrating the library. The website consumes the same compiled renderer, so the preview demonstrates the package's glyph treatment and transitions.
 
 ## Challenges
 

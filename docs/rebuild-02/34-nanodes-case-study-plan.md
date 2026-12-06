@@ -71,7 +71,7 @@ cover: 'nanodes.png'
 
 **VERIFIED — proposed factual copy**
 
-Nanodes began with this portfolio's block-letter hero and glowing technology silhouettes. Bringing that treatment into another site meant extracting its alphabet, sampling, and transitions from the surrounding page. I built Nanodes as an open-source library so developers can turn their own text and filled SVG paths into glyph displays within their existing layouts.
+Nanodes grew out of the block-letter hero and glowing technology silhouettes I built for this portfolio. I turned that visual experiment into an open-source library so other developers could bring the same character-based texture and motion to their own sites. That goal shaped the result into a shared grid for text and SVG silhouettes, a diagonal shimmer transition, and a small API that lets each site supply its own content, colors, and layout.
 
 ### What I built
 
@@ -80,7 +80,7 @@ Nanodes began with this portfolio's block-letter hero and glowing technology sil
 - **A shared grid for text and shapes.** Familiar content gets a different texture through characters, spacing, color, and glow. The library turns text and filled SVG paths into glyph frames, with nodes stacked vertically so a shape can have a caption underneath. Padding frames to a common grid gives the display a consistent shape as the content changes.
 - **A transition with a visible direction.** A diagonal wave moves across the grid, briefly scattering block characters before settling into the next frame. The renderer finishes by assigning the exact target so the settled shape stays readable.
 - **Preparation and playback as separate steps.** Consumers prepare content, then mount it in their own host element. Pure text preparation works during server rendering. Browser mounting supplies the interactive display and lifecycle controls.
-- **A visual experiment people can reuse.** I extracted the alphabet, sampler, frame composition, and display controller from the portfolio into a package with JavaScript modules, types, and a stylesheet. The separate Next.js landing site and playground give people a place to try their own text and shapes before integrating the library.
+- **A place to play with the result.** The separate Next.js landing site and playground let visitors try their own text and shapes before integrating the library. The website consumes the same compiled renderer, so the preview demonstrates the package's glyph treatment and transitions.
 
 ### Challenges
 
@@ -160,3 +160,10 @@ The owner approved implementation on 2026-12-06. The case study uses the reviewe
 - **VERIFIED** — Chromium review at 320/390/768/1440 px in both themes found no horizontal overflow, broken cover, or browser errors. Scoped axe reported zero violations. The two new narrative links use the accessible accent-text token after the light-theme check identified the shared Markdown link color as insufficient. Their color is scoped within the new content.
 - **VERIFIED** — The existing contrast scripts passed 19 standard and 30 glass checks. Final Lighthouse results were 100/100/100/100 for mobile and desktop with CLS 0. The first mobile run, concurrent with browser tests, reported 72 performance and an unattributed long task. The isolated rerun scored 100.
 - **VERIFIED** — JavaScript-disabled rendering, preview base paths, Contact click-to-cycle, the single package attribution badge, and the static hero passed. Browser coverage is Chromium. The approved case study uses the verified portfolio-origin narrative, with the optional personal motivation retained in the planning note.
+
+## Story and implementation review — 2026-12-06 (DL-137)
+
+- **VERIFIED** — Review began on clean `develop` at `9c86f32`, matching local `origin/develop`. The published story follows the four canonical sections, and its metadata validates against the actual work-collection schema. All seven orders are unique, and the homepage row summary matches the content entry.
+- **VERIFIED** — The opening now states the reuse goal directly and connects it to the grid, transition, and host-controlled API. The fourth What I built item explains how the playground uses the same renderer, replacing a repeated account of extraction. These changes use the documented portfolio origin and the owner's stated intent for other developers to use Nanodes. OQ-20 continues to distinguish the optional personal inspiration from this verified purpose.
+- **VERIFIED** — Both ten-page builds, internal page links, reciprocal navigation, metadata, cover decoding, and preview-path rendering passed. Chromium checked 320/390/768/1440 px in both themes, keyboard-accessible project links, and the existing hero and Contact integration. Scoped axe reported zero violations, and both contrast scripts passed. The revised mobile story was visually inspected.
+- **VERIFIED** — The final Lighthouse run scored 100/100/100/100 on both mobile and desktop with CLS 0. JavaScript-disabled case-study content and the preview sitemap passed. Current browser coverage is Chromium.
