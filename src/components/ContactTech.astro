@@ -8,13 +8,23 @@ import { contactTech } from '../lib/contact-tech';
 </div>
 
 <script>
-  import { mountDisplay, prepareImageFrames } from 'nanodes';
+  import { mountDisplay, prepareFrames } from 'nanodes';
   import { contactTech } from '../lib/contact-tech';
 
   const host = document.getElementById('ascii-interactive-zone');
   if (host) {
     try {
-      const display = mountDisplay(host, prepareImageFrames(contactTech));
+      const scenes = contactTech.map(tech => ({
+        label: tech.name,
+        color: tech.color,
+        nodes: [
+          { type: 'svg' as const, path: tech.svg, scale: tech.scaleModifier },
+          // Keep the complete name legible without exceeding the fixed-width grid.
+          { type: 'text' as const, text: tech.name === 'REACT QUERY' ? 'REACT\nQUERY' : tech.name, align: 'center' as const },
+        ],
+      }));
+      const frames = prepareFrames(scenes, { columns: 38, rows: 20, gap: 2 });
+      const display = mountDisplay(host, frames);
       host.querySelector('[role="button"]')?.setAttribute('title', 'Click to cycle tech stack');
       // Full-page navigation releases the instance; preserve it for browser Back/Forward cache.
       window.addEventListener('pagehide', event => {
