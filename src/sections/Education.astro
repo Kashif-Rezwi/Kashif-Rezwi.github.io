@@ -6,24 +6,28 @@ const qualifications = [
     institution: 'Bosscoder Academy',
     qualification: 'Advanced AI & ML Engineering Program',
     period: 'Jun 2026 – present',
+    description: 'Curriculum covers Python for AI/ML, mathematics and statistics, machine learning, and deep learning with transformers. Further modules cover GenAI engineering, agentic AI development, MLOps and deployment, and data structures, algorithms, and system design.',
   },
   {
     institution: 'Amity University',
     qualification: 'Bachelor of Computer Applications',
     detail: 'Online · Expected completion 2028',
     period: 'Jul 2025 – present',
+    description: 'Curriculum spans C, Java, and Python programming, data structures, databases, operating systems, networking, and software engineering. It also includes mathematics and statistics, human–computer interaction, Unix shell programming, introductory AI, and a major project.',
   },
   {
     institution: 'Masai School',
     qualification: 'Full Stack Web Development',
     detail: 'Full-time program',
     period: 'Feb 2022 – Nov 2022',
+    description: 'Project-based curriculum in the MERN stack (MongoDB, Express, React, and Node.js), covering JavaScript fundamentals, responsive interfaces, REST APIs, and database integration. Includes data structures, algorithms, debugging, pair programming, and collaborative projects.',
   },
   {
     institution: 'The George Telegraph Training Institute',
     qualification: 'Automobile Engineering',
     detail: 'Vocational Diploma',
     period: 'Apr 2017 – May 2019',
+    description: 'Curriculum covers auto theory, diesel systems, transmission, auto electricity, workshop science and calculation, and workshop technology. It combines engineering drawing, workshop practice, and laboratory work with industrial engineering and the Motor Vehicle Act.',
   },
 ];
 ---
@@ -45,6 +49,7 @@ const qualifications = [
               <p class="education-period">{entry.period}</p>
             </div>
             {entry.detail && <p class="education-detail">{entry.detail}</p>}
+            <p class="education-description">{entry.description}</p>
           </div>
         </li>
       ))}
@@ -131,11 +136,17 @@ const qualifications = [
     margin: 0;
   }
 
-  .education-detail {
+  .education-detail,
+  .education-description {
     margin: 0;
     color: var(--color-ink-muted);
     font-size: 0.9375rem;
     line-height: 1.65;
+  }
+
+  .education-description {
+    max-width: 72ch;
+    text-wrap: pretty;
   }
 
   .education-period {

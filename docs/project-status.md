@@ -2,7 +2,7 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-07 (DL-140, final Education review).
+- **Last updated** — 2026-12-08 (DL-142, verified curriculum summaries).
 - **Working tree note (DL-122, 2026-11-09):** React Flow's resting icon is now a neutral current-color SVG, independent of image filters; the official multicolor asset appears on hover. Build, contrast and targeted browser checks pass. Uncommitted; no deployment.
 - **Working tree note (DL-102, 2026-09-14):** "AI Journey" section restructured into "Current Focus" (`src/sections/Now.astro`, `src/pages/index.astro`) with methodology frame sentence, Interactive Lessons in Row 1 (Building), `server-active-indicator` in Row 2 (Recently shipped), and AI evaluation methodology in Row 3 (Studying); dead links removed; build clean, contrast 19/19 + 30/30. Prior uncommitted work: DL-101 Nexus internship reconciliation. **PENDING OWNER — uncommitted.**
 - **Working tree note (DL-105, 2026-09-23):** Education block in `src/sections/Experience.astro` gained a new first entry: **Bosscoder Academy — Advanced AI & ML Engineering Program · Jun 2026 – present** (owner-enrolled upskilling course; official name and 9-month duration cross-checked against bosscoderacademy.com; Learning classification, VERIFIED). Same-day owner revisions: no projected end date shown; Amity BCA start corrected to **Apr 2025** (evidence ledger updated). **PENDING OWNER — uncommitted on `develop`.**
@@ -20,7 +20,11 @@
 
 **VERIFIED — Final review (DL-140)** — Simplified Masai's detail to “Full-time program” while preserving its recorded dates. The final build, contrast checks, four responsive widths, both-theme scoped axe (zero violations), visual review, and reduced-motion check passed. Original staged changes were preserved; final review corrections remain unstaged. [Final review](./rebuild-02/35-education-section.md#final-review--2026-12-07-dl-140).
 
-**Next action** — Owner review of the final copy correction before committing. No commit, push, merge, or deployment was performed.
+**VERIFIED — Learning descriptions (DL-141)** — Added concise coursework/practical-learning context for all four qualifications. Ongoing programs describe official curriculum scope; completed training uses documented personal learning. Final build, contrast, responsive, both-theme scoped axe and visual checks passed. Earlier layout work is now in HEAD; the new descriptions are local and uncommitted. [Sources and validation](./rebuild-02/35-education-section.md#learning-descriptions--2026-12-07-dl-141).
+
+**VERIFIED — Curriculum summaries (DL-142)** — Replaced the prior frontend-specific Masai copy with explicit MERN coverage. AI/ML now names all eight core module areas; BCA and Automobile Engineering include their main verified technical subjects. Copy describes curriculum without completion/progress claims and matches the reviewed persona summaries. Build, responsive, both-theme scoped axe and visual checks passed. [Implementation and validation](./rebuild-02/35-education-section.md#curriculum-summaries--2026-12-08-dl-142).
+
+**Next action** — Owner review of the curriculum summaries before committing. Existing staged work was preserved; these refinements remain unstaged. No commit, push, merge, or deployment was performed by this task.
 
 ## Nanodes case study — 2026-12-06 (DL-137)
 

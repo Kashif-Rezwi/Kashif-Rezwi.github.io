@@ -1267,3 +1267,15 @@
 - **Date and authority** — 2026-12-07. The owner requested a final review of the current implementation.
 - **Decision** — Keep the Experience-aligned section and four qualifications. Simplify Masai's duration detail to “Full-time program” while preserving its recorded dates, because the taught duration and calendar period remain unreconciled.
 - **VERIFIED** — Ten-page build, both contrast scripts, four responsive widths, both-theme scoped axe and visual review, fixed-header positioning, and reduced-motion visibility passed. No remaining blocking finding. Original staging was preserved; review corrections are unstaged. [Final review](./rebuild-02/35-education-section.md#final-review--2026-12-07-dl-140).
+
+## DL-141 — Add verified learning context to Education
+
+- **Date and authority** — 2026-12-07. The owner requested concise descriptions with verified coursework or practical learning for each qualification.
+- **Decision** — Add short paragraphs using the existing Experience body style and reading width. Use official curriculum scope for ongoing Bosscoder/BCA study and documented personal learning for Masai and the vocational diploma. Keep dates, metadata, and layout intact.
+- **VERIFIED** — The final ten-page build, contrast checks, four responsive widths, both-theme scoped axe and visual review, reduced-motion visibility, and browser-error check passed. Descriptions occupy two to three desktop lines. Local and uncommitted; no release action. [Sources and validation](./rebuild-02/35-education-section.md#learning-descriptions--2026-12-07-dl-141).
+
+## DL-142 — Expand verified curriculum summaries
+
+- **Date and authority** — 2026-12-08. The owner requested MERN wording for Masai, all important AI/ML module areas, and broader relevant subjects for the other two qualifications.
+- **Decision** — Replace all four descriptions with concise curriculum summaries aligned with the reviewed source records. Cover all eight core AI/ML modules, explicit MERN technologies, BCA common technical subjects, and the historical automobile subjects. Omit completion and progress details. This supersedes DL-141's generic curriculum sourcing and frontend-specific Masai wording.
+- **VERIFIED** — The ten-page build, four responsive widths, both-theme scoped axe and visual review, browser-error check, and persona validation passed. Existing staging was preserved; these refinements are local and unstaged. [Implementation and validation](./rebuild-02/35-education-section.md#curriculum-summaries--2026-12-08-dl-142).

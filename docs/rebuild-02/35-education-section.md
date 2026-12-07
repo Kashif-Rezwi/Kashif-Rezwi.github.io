@@ -2,7 +2,7 @@
 
 - **Purpose:** Give Education a distinct home-page section that follows the established Experience design.
 - **Authority:** Owner requests, 2026-12-07: separate Education with more space and a peer heading; match Experience; remove Class XII from the portfolio.
-- **Last updated:** 2026-12-07 (DL-140).
+- **Last updated:** 2026-12-08 (DL-142).
 - **Related:** [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-139--align-education-with-experience-and-remove-class-xii) · [Engineering workflow](../engineering/engineering-workflow.md).
 
 ## Orientation and decision
@@ -48,5 +48,32 @@ Alternatives considered:
 **VERIFIED — Accessibility:** Scoped axe checks on Education found zero violations and no incomplete checks in both themes (10 passing checks each). The section has a peer h2 and four h3 qualification headings; decorative markers are hidden from assistive technology. Under reduced motion, all qualification content remains visible. Static HTML contains all four entries, so rendering does not require client-side data fetching.
 
 **VERIFIED — Review outcome:** No remaining blocking finding in the changed implementation. The original staged changes were preserved; the copy correction and review-record adjustments remain unstaged. No commit or release action was performed.
+
+## Learning descriptions — 2026-12-07 (DL-141)
+
+**Authority and scope:** The owner requested a concise description for each qualification, using verified coursework or practical learning without repeating titles, dates, or delivery details. Earlier layout work is now in HEAD (`471a757`); this task adds descriptions and supporting style only.
+
+**Editorial decision:** Considered topic bullets versus short paragraphs. Selected paragraphs to add context without another list hierarchy. Each description uses the existing body typography, a 72ch reading width, and natural wrapping; no forced line breaks or truncation. Existing titles, dates, metadata, timeline, and mobile behavior are preserved.
+
+Sources and claim boundaries:
+
+- **VERIFIED — Bosscoder:** The [official program guide](https://www.bosscoderacademy.com/blog/bosscoder-genai-ml-engineer-program), dated 11 November 2026, identifies Python, mathematics/statistics, deep learning, LLM applications, RAG, and agentic modules. The description summarizes published program scope. It does not establish Kashif's cohort-specific syllabus, completed modules, finished projects, or model-training experience.
+- **VERIFIED — Amity:** The [official online BCA curriculum](https://amityonline.com/bachelor-of-computer-applications-online), reviewed 7 December 2026, lists C programming, data structures, operating systems, software engineering, databases, Java, and networking. The description covers the general curriculum, not a transcript or claim of completed subjects. The degree remains ongoing.
+- **VERIFIED — Masai:** Owner-supplied career records support learning projects, practical React work, and an emphasis on frontend engineering. No additional stack, project title, ranking, outcome metric, or duration is inferred.
+- **VERIFIED — Automobile Engineering:** The supplied marksheet supports auto/diesel theory, transmission, auto electricity, engineering drawing, workshop practice, and assessed laboratory work. Only subject context is surfaced; document identifiers and marks are omitted.
+
+**VERIFIED — Validation:** The final ten-page Astro build and both contrast scripts passed. Checks at 320, 768, 1024, and 1440px found no horizontal overflow or date/title overlap. Descriptions render in two to three lines on desktop/tablet and wrap naturally on narrow mobile screens without truncation. Dark/mobile and dark/light desktop visual review passed. Both-theme scoped axe checks found zero violations and no incomplete checks (10 passes each). All descriptions remain visible under reduced motion; the final browser reports no page errors.
+
+## Curriculum summaries — 2026-12-08 (DL-142)
+
+**Authority and scope:** The owner requested explicit MERN coverage for Masai, machine learning and the other important AI/ML modules, and broader verified coverage for BCA and Automobile Engineering. Earlier requests specify course scope without completion or progress details.
+
+**VERIFIED — Source decision:** Enrolled curriculum records and the supplied AI/ML module screenshot supersede the generic public program summaries used in DL-141. Owner-maintained Masai learning records support the MERN curriculum summary. The supplied historical marksheet remains the basis for Automobile Engineering; current EV programs add no historical qualification claims. Detailed private academic records and progress are not copied into this public repository.
+
+**Editorial choice and implementation:** Kept two-sentence paragraphs rather than an exhaustive per-subject list. AI/ML names the eight core module areas. BCA groups its common technical subjects and major project without introducing optional specializations. Masai names MongoDB, Express, React, and Node.js, then its programming, API, DSA, debugging, and collaborative work. Automobile Engineering covers the recorded theory, workshop, drawing, practical, and industrial/legal subjects. The four strings in `Education.astro` match the reviewed persona summaries; styling, dates, metadata, and section structure are unchanged.
+
+**VERIFIED — Checks:** The ten-page Astro build passed. Browser checks at 320, 768, 1024, and 1440px found no horizontal overflow or overlapping date/title text. Each description renders in three lines at desktop/tablet widths and wraps naturally on narrow mobile screens. Dark/mobile and dark/light desktop visual review passed. Scoped axe found zero violations and no incomplete checks in both themes (10 passing checks each); the browser reported no page errors. Persona documentation links, consistency, and knowledge validation passed.
+
+**VERIFIED — Git state:** This task began at `471a757` on `develop` with the prior description changes staged. Existing staging was preserved; the curriculum refinements and this record are unstaged. No commit, push, merge, or deployment was performed.
 
 **Current state:** Local, uncommitted changes on `develop`; no push, merge, publication, or deployment. The next action is owner review. Rollback is limited to restoring the two existing source files and removing the new Education component, while preserving subsequent owner edits.
