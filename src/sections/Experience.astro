@@ -197,36 +197,6 @@ import SectionHeader from '../components/SectionHeader.astro';
           </div>
         </div>
       </article>
-
-      <!-- Education -->
-      <article class="exp-item reveal delay-200">
-        <div class="exp-timeline-marker edu" aria-hidden="true"></div>
-        <div class="exp-content">
-          <h3 class="exp-title">Education</h3>
-          <ul class="exp-edu-list">
-            <li>
-              <span class="exp-edu-name">Bosscoder Academy</span>
-              <span class="exp-edu-detail">Advanced AI &amp; ML Engineering Program · Jun 2026 – present</span>
-            </li>
-            <li>
-              <span class="exp-edu-name">Amity University</span>
-              <span class="exp-edu-detail">BCA (Bachelor of Computer Applications), online · Jul 2025 – present · Expected 2028</span>
-            </li>
-            <li>
-              <span class="exp-edu-name">Masai School</span>
-              <span class="exp-edu-detail">Full Stack Web Development · Full-time program (8 months) · Feb 2022 – Nov 2022</span>
-            </li>
-            <li>
-              <span class="exp-edu-name">The George Telegraph Training Institute</span>
-              <span class="exp-edu-detail">Automobile Engineering · Vocational Diploma · Apr 2017 – May 2019</span>
-            </li>
-            <li>
-              <span class="exp-edu-name">Class XII</span>
-              <span class="exp-edu-detail">Completed 2016</span>
-            </li>
-          </ul>
-        </div>
-      </article>
     </div>
   </div>
 </section>
@@ -271,10 +241,6 @@ import SectionHeader from '../components/SectionHeader.astro';
     height: 10px;
     background: var(--color-accent);
     border-radius: 50%;
-    border: 3px solid var(--color-canvas);
-  }
-  .exp-timeline-marker.edu::before {
-    background: var(--color-ink-dim);
     border: 3px solid var(--color-canvas);
   }
 
@@ -382,30 +348,6 @@ import SectionHeader from '../components/SectionHeader.astro';
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
-  }
-
-  .exp-edu-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  .exp-edu-list li {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-  }
-  .exp-edu-name {
-    font-weight: 600;
-    font-size: 0.9375rem;
-    color: var(--color-ink);
-  }
-  .exp-edu-detail {
-    font-size: 0.875rem;
-    color: var(--color-ink-muted);
-    font-family: var(--font-mono);
   }
 
   @media (max-width: 768px) {

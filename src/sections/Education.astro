@@ -1,0 +1,167 @@
+---
+import SectionHeader from '../components/SectionHeader.astro';
+
+const qualifications = [
+  {
+    institution: 'Bosscoder Academy',
+    qualification: 'Advanced AI & ML Engineering Program',
+    period: 'Jun 2026 – present',
+  },
+  {
+    institution: 'Amity University',
+    qualification: 'Bachelor of Computer Applications',
+    detail: 'Online · Expected completion 2028',
+    period: 'Jul 2025 – present',
+  },
+  {
+    institution: 'Masai School',
+    qualification: 'Full Stack Web Development',
+    detail: 'Full-time program',
+    period: 'Feb 2022 – Nov 2022',
+  },
+  {
+    institution: 'The George Telegraph Training Institute',
+    qualification: 'Automobile Engineering',
+    detail: 'Vocational Diploma',
+    period: 'Apr 2017 – May 2019',
+  },
+];
+---
+
+<section id="education" class="section-block education-bg">
+  <div class="container-site">
+    <SectionHeader label="Education" title="Education & training" />
+
+    <ul class="education-list" role="list">
+      {qualifications.map((entry) => (
+        <li class="education-item reveal">
+          <div class="education-timeline-marker" aria-hidden="true"></div>
+          <div class="education-content">
+            <div class="education-header">
+              <div class="education-heading">
+                <h3 class="education-title">{entry.qualification ?? entry.institution}</h3>
+                {entry.qualification && <p class="education-institution">{entry.institution}</p>}
+              </div>
+              <p class="education-period">{entry.period}</p>
+            </div>
+            {entry.detail && <p class="education-detail">{entry.detail}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .education-bg {
+    background: color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas));
+  }
+
+  /* Match the existing Experience timeline and entry hierarchy. */
+  .education-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+  }
+
+  .education-item {
+    display: grid;
+    grid-template-columns: 2px minmax(0, 1fr);
+    gap: 0 1.5rem;
+    position: relative;
+    padding-bottom: 2.5rem;
+  }
+
+  .education-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .education-timeline-marker {
+    position: relative;
+    background: var(--color-border);
+  }
+
+  .education-timeline-marker::before {
+    content: '';
+    position: absolute;
+    top: 0.375rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 10px;
+    background: var(--color-accent);
+    border-radius: 50%;
+    border: 3px solid var(--color-canvas);
+  }
+
+  .education-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .education-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-bottom: 0.125rem;
+  }
+
+  .education-heading {
+    min-width: 0;
+  }
+
+  .education-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    margin: 0 0 0.2rem;
+    letter-spacing: -0.015em;
+  }
+
+  .education-institution {
+    font-size: 0.9rem;
+    color: var(--color-ink-muted);
+    margin: 0;
+  }
+
+  .education-detail {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+
+  .education-period {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-ink-dim);
+    white-space: nowrap;
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--glass-surface-border);
+    border-radius: var(--radius-control);
+    background: var(--glass-surface-bg);
+  }
+
+  @media (max-width: 768px) {
+    .education-item {
+      grid-template-columns: minmax(0, 1fr);
+      padding-bottom: 2rem;
+    }
+
+    .education-timeline-marker {
+      display: none;
+    }
+
+    .education-item:last-child {
+      padding-bottom: 0;
+    }
+  }
+</style>
