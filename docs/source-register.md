@@ -2,7 +2,7 @@
 
 - **Purpose:** The single canonical inventory of every source for the portfolio rebuild, with verified accessibility, privacy classification, and verification dates. Deep reading of content is deferred to Phase 0B.
 - **Authority:** Populated from actual access attempts during Phase 0A (2026-08-05). Statuses reflect what was verified, never what is assumed.
-- **Last updated** — 2026-12-06 (SRC-18–20, Nanodes case-study sources).
+- **Last updated** — 2026-12-08 (SRC-21, current education reference).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md) · [open-questions.md](./open-questions.md)
 
 ## Register
@@ -30,9 +30,11 @@
 | SRC-18 | Nanodes repository, README, architecture, and published source | https://github.com/Kashif-Rezwi/nanodes | Public + installed package | Yes | 2026-12-06 | Available |
 | SRC-19 | Nanodes landing page and playground | https://nanodes.vercel.app/ | Public rendered page | Yes | 2026-12-06 | Available |
 | SRC-20 | Published Nanodes package | https://www.npmjs.com/package/nanodes/v/0.1.2 | npm metadata + installed artifact | Yes | 2026-12-06 | Available |
+| SRC-21 | Owner-reviewed persona education records and their enrolled-curriculum / historical marksheet evidence | Private persona workspace outside this public repository | Local / owner-authorized sources | No | 2026-12-08 | Available |
 
 ## Verification notes
 
+- **SRC-21** — The canonical persona profile and detailed education records were reviewed alongside the current four portfolio entries. Enrolled AI/ML and BCA curricula, owner-maintained Masai learning records, and the supplied historical automobile marksheet support the summaries. Only approved concise curriculum copy belongs in the public section. Detailed grades, progress, source images, and private portal records remain outside this repository. This reference supersedes older education snapshots for current reuse.
 - **SRC-18–20** — The published package's README and implementation support the text/SVG composition, sampling, transition, playback, cleanup, and distribution claims. The public landing page was rendered and captured for the case-study cover. The local development editor is separate from the published behavior described in the case study.
 - **SRC-01:** Live and serving, but it is a client-rendered React app — an automated fetch returns only the app shell. The actual current copy is accessible through SRC-02 (codebase).
 - **SRC-02:** Public repo fetched; local checkout inspected on branch `develop` (clean, up to date with origin). Note: a copy of the resume PDF is tracked in this public repo — see privacy flags below and OQ-05.
@@ -51,4 +53,4 @@
 
 - ~~A copy of the resume PDF is tracked in this public repository~~ **Resolved 2026-09-16 (DL-103):** the local PDF (`public/resume/Kashif-Rezwi-Resume.pdf`) was removed; the resume is now served from Google Drive (SRC-17) as the single source of truth. The Drive file is intentionally public ("anyone with the link").
 - **SRC-17:** View URL verified 200 (Drive preview viewer) and the export endpoint `https://drive.google.com/uc?export=download&id=13lXkje4gkeewEEel2amsvXtRmjPLmUEG` verified 303→200 with `Content-Disposition: attachment; filename="Kashif-Rezwi-Resume.pdf"` (123,686 bytes) via response-header checks on 2026-09-16.
-- All rows marked `No` under Public-safe must never be committed to this repo; they are readable only from the local, gitignored `temp/` workspace.
+- Source contents for rows marked `No` under Public-safe must never be committed to this repo. They remain in local private workspaces, including gitignored `temp/` or the separate persona repository. The register stores source pointers only.

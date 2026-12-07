@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-06 (OQ-20, Nanodes story planning).
+- **Last updated** — 2026-12-08 (OQ-18 education date reconciled).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -35,11 +35,11 @@
 
 ## OQ-18 — Education date differs between resume and portfolio
 
-- **Label:** OPEN QUESTION
+- **Label:** VERIFIED
 - **Owner:** Kashif
-- **Context:** The manifest-selected v3 master resumes and current linked public MERN PDF display BCA starting Jul 2025. The portfolio displays Apr 2025 following the explicit correction recorded in DL-105.
-- **Resolution:** Owner can reconcile the resume date separately. This request excludes Education and resume edits; the portfolio's owner-confirmed Apr 2025 date is preserved.
-- **Status:** Open; unrelated to the requested implementation and not a blocker.
+- **Historical context (2026-11-08):** The selected resumes displayed Jul 2025 while the portfolio retained Apr 2025 under DL-105.
+- **Resolution (2026-12-08, DL-143):** The current canonical persona record uses July 2025, corroborated by the enrolled Amity portal intake. `Education.astro` already displays Jul 2025; the education ledger now matches. This supersedes DL-105's April date. Expected completion remains 2028, with no confirmed completion month. This review did not modify resume files or revalidate the linked PDF.
+- **Status:** Closed for the current portfolio and education reference; historical documents are preserved.
 
 ## OQ-19 — Current Focus heading hierarchy
 

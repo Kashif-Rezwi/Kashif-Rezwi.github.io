@@ -2,7 +2,7 @@
 
 - **Purpose:** Give Education a distinct home-page section that follows the established Experience design.
 - **Authority:** Owner requests, 2026-12-07: separate Education with more space and a peer heading; match Experience; remove Class XII from the portfolio.
-- **Last updated:** 2026-12-08 (DL-142).
+- **Last updated:** 2026-12-08 (DL-143).
 - **Related:** [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-139--align-education-with-experience-and-remove-class-xii) · [Engineering workflow](../engineering/engineering-workflow.md).
 
 ## Orientation and decision
@@ -76,4 +76,18 @@ Sources and claim boundaries:
 
 **VERIFIED — Git state:** This task began at `471a757` on `develop` with the prior description changes staged. Existing staging was preserved; the curriculum refinements and this record are unstaged. No commit, push, merge, or deployment was performed.
 
-**Current state:** Local, uncommitted changes on `develop`; no push, merge, publication, or deployment. The next action is owner review. Rollback is limited to restoring the two existing source files and removing the new Education component, while preserving subsequent owner edits.
+## Persona and portfolio alignment — 2026-12-08 (DL-143)
+
+**Authority and scope:** The owner requested a final education review across both repositories: persona must retain detailed course knowledge, while the portfolio keeps its current concise descriptions. This review changes reference documentation only in the public repository.
+
+**Decision:** Retain the full attributable evidence in the private persona reference, with concise derived copy here. Copying the complete course records into the portfolio would expose private academic data and obscure the summaries. Treating the summaries as the whole knowledge base would discard useful evidence. The existing source boundary supports both purposes without duplicating private records.
+
+**VERIFIED — Alignment:** All four description strings match persona exactly, with matching qualification dates and ongoing-study status. Detailed reviewed curricula, academic results, dated progress, source images, and unconfirmed details remain in persona. The portfolio ledger now uses July 2025 for BCA and the current full-time Masai wording; OQ-18 is closed and SRC-21 points to the reviewed private reference. Earlier dated decisions remain historical.
+
+**VERIFIED — Checks:** Persona passed all 97 tests and its data, safety, integration, resume, cover-letter, local-link, and documentation checks. Knowledge validation passed with 72 sources and 129 document references. Credit/grade calculations and the historical subject-mark totals reconcile. The fresh ten-page Astro build passed. Built Education contains four qualifications without private grades, progress, or document identifiers. Its source bytes are unchanged, so the responsive, visual, and accessibility results in DL-142 remain applicable; those browser checks were not repeated for documentation-only edits.
+
+**OPEN QUESTION — Source limits:** Masai calendar/duration and external-profile differences remain recorded in persona. Uninspected lesson-level syllabi, the historical award certificate/reverse, and unverified project awards remain unconfirmed. These limits do not require changing the current curriculum summaries.
+
+**VERIFIED — Git state:** The task began at `471a757` with prior changes staged. During review those exact staged changes became HEAD `8f75d45`, matching the local `origin/develop` ref. They were preserved. Remaining portfolio edits are documentation-only and unstaged; no commit, push, merge, or deployment was performed by the reviewing agent.
+
+**Current state:** The description implementation is in HEAD `8f75d45`; final reference corrections remain local and unstaged. The next action is owner review of those corrections. Reverting this review requires reversing its documentation diff only; keep the committed component and subsequent owner work intact. Deployment status was not rechecked.

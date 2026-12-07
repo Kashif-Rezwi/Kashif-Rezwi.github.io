@@ -2,7 +2,7 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-08 (DL-142, verified curriculum summaries).
+- **Last updated** — 2026-12-08 (DL-143, persona and portfolio education alignment).
 - **Working tree note (DL-122, 2026-11-09):** React Flow's resting icon is now a neutral current-color SVG, independent of image filters; the official multicolor asset appears on hover. Build, contrast and targeted browser checks pass. Uncommitted; no deployment.
 - **Working tree note (DL-102, 2026-09-14):** "AI Journey" section restructured into "Current Focus" (`src/sections/Now.astro`, `src/pages/index.astro`) with methodology frame sentence, Interactive Lessons in Row 1 (Building), `server-active-indicator` in Row 2 (Recently shipped), and AI evaluation methodology in Row 3 (Studying); dead links removed; build clean, contrast 19/19 + 30/30. Prior uncommitted work: DL-101 Nexus internship reconciliation. **PENDING OWNER — uncommitted.**
 - **Working tree note (DL-105, 2026-09-23):** Education block in `src/sections/Experience.astro` gained a new first entry: **Bosscoder Academy — Advanced AI & ML Engineering Program · Jun 2026 – present** (owner-enrolled upskilling course; official name and 9-month duration cross-checked against bosscoderacademy.com; Learning classification, VERIFIED). Same-day owner revisions: no projected end date shown; Amity BCA start corrected to **Apr 2025** (evidence ledger updated). **PENDING OWNER — uncommitted on `develop`.**
@@ -24,7 +24,11 @@
 
 **VERIFIED — Curriculum summaries (DL-142)** — Replaced the prior frontend-specific Masai copy with explicit MERN coverage. AI/ML now names all eight core module areas; BCA and Automobile Engineering include their main verified technical subjects. Copy describes curriculum without completion/progress claims and matches the reviewed persona summaries. Build, responsive, both-theme scoped axe and visual checks passed. [Implementation and validation](./rebuild-02/35-education-section.md#curriculum-summaries--2026-12-08-dl-142).
 
-**Next action** — Owner review of the curriculum summaries before committing. Existing staged work was preserved; these refinements remain unstaged. No commit, push, merge, or deployment was performed by this task.
+**VERIFIED — Education alignment review (DL-143)** — The four descriptions and dates match the detailed private persona reference. Persona retains reviewed topic lists, course codes, academic results, progress, source references, and unresolved details; the public copy remains concise and unchanged. The evidence ledger now uses July 2025 for BCA, OQ-18 is closed, and SRC-21 identifies the current private reference. Persona validation and the ten-page portfolio build passed. [Final alignment review](./rebuild-02/35-education-section.md#persona-and-portfolio-alignment--2026-12-08-dl-143).
+
+**Current git state** — During review, the previously staged description changes became HEAD `8f75d45` on `develop`, matching the local `origin/develop` ref. That commit contains exactly the original staged changes. The education component is unchanged by this review; its remaining portfolio corrections are documentation-only and unstaged. No commit, push, merge, or deployment was performed by the reviewing agent.
+
+**Next action** — Review the remaining documentation changes before committing. Deployment status was not rechecked in this task.
 
 ## Nanodes case study — 2026-12-06 (DL-137)
 
