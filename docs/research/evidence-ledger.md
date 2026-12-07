@@ -2,7 +2,7 @@
 
 - **Purpose:** The single canonical record of Phase 0B evidence-backed findings. Every proposed public claim records supporting source IDs, confidence, a claim-safety label, and safe public wording.
 - **Authority:** Compiled 2026-08-05 from sources listed in [source-register.md](../source-register.md), under the claim-safety and source-hierarchy rules of [AGENTS.md](../../AGENTS.md). Owner statements in conversation outrank this document. Workspace proof IDs (`EXP-*`, `PROJECT-*`) come from `temp/career-ops-workspace/profile/proof-points.md` and are referenced as evidence pointers only.
-- **Last updated** — 2026-12-06 (Nanodes case-study claims).
+- **Last updated** — 2026-12-08 (education alignment, DL-143).
 - **Related:** [AGENTS.md](../../AGENTS.md) · [current-portfolio-audit.md](./current-portfolio-audit.md) · [github-project-triage.md](./github-project-triage.md) · [featured-project-research.md](./featured-project-research.md) · [open-questions.md](../open-questions.md)
 
 ## Labels
@@ -18,13 +18,22 @@ Rules: no invented metrics, scale, outcomes, or seniority. Professional / person
 
 | Period | Role / phase | Classification | Sources | Label |
 |---|---|---|---|---|
-| Feb 2022 – Nov 2022 | Full-stack web development bootcamp, Masai School (Bangalore) | Learning | SRC-05, SRC-13 PROFILE.md, SRC-14 | VERIFIED |
+| Apr 2017 – May 2019 | Automobile Engineering, The George Telegraph Training Institute (Sealdah, Kolkata); owner-reported Vocational Diploma | Education / vocational training | SRC-21; owner-confirmed period and supplied marksheet | VERIFIED |
+| Feb 2022 – Nov 2022 | Full Stack Web Development, Masai School (Bangalore); full-time program | Learning | SRC-21; current canonical education record | VERIFIED |
 | Jun 2023 – Aug 2023 | Frontend Developer Intern, Nexus Software Solutions — UBMe event-management platform (one of 2–3 client-facing applications); responsive React UI (hooks + Redux); WebSocket real-time features incl. in-product chat; timezone-aware scheduling (Day.js/Moment.js); reusable custom calendar component; API integration (Axios/Fetch); refactoring | Professional | SRC-05, SRC-10 (EXP-NEXUS-01..06), SRC-06 | VERIFIED |
 | Oct 2023 – Aug 2025 | Full Stack Developer, Brand Exponents Creatives Pvt Ltd — Swipe Pages (no-code landing-page + workflow-automation SaaS) and Swipe One (AI-powered CRM). Collaborative team contributions | Professional | SRC-05, SRC-13, SRC-10 (EXP-BRAND-01..09), SRC-06 | VERIFIED |
-| Apr 2025 – present | Bachelor of Computer Applications, Amity University, Noida (online/distance) | Education | SRC-05, SRC-13; start month corrected to Apr 2025 by owner 2026-09-23 (DL-105) | VERIFIED |
+| Jul 2025 – present | Bachelor of Computer Applications, Amity University, Noida (online/distance); expected completion 2028 | Education / ongoing | SRC-21; enrolled portal corroborates July 2025 intake; supersedes April in DL-105 (OQ-18) | VERIFIED |
 | Aug 2025 – present | Job search; personal AI / developer-tools projects (perplexity, code-review-agent, better-dev, lingo-agent, looplens) | Personal projects — not production-scale/commercial | SRC-05, SRC-09, SRC-13 projects.md | VERIFIED |
 
 **Boundary note:** "2+ years of experience" is the approved resume wording (it includes the internship; the full-time full-stack role alone is ~22 months). Keep the approved wording; do not amplify it.
+
+### Current education scope — 2026-12-08
+
+- **VERIFIED — Bosscoder:** Advanced AI & ML Engineering Program, June 2026–present; ongoing learning (SRC-21, owner-confirmed start).
+- **VERIFIED — Source boundary:** Current education dates, names, and curriculum summaries were checked against the private persona reference (SRC-21). The public section retains four concise descriptions. Detailed academic evidence remains private; curriculum coverage does not imply completed study.
+- **OPEN QUESTION — Masai:** The owner-reported taught duration and the calendar period remain unreconciled. The canonical November 2022 completion takes precedence over a conflicting external profile; the portfolio avoids a numeric duration. Exact vocational award wording also remains subject to the uninspected certificate.
+
+Other career rows and older conflicts below retain their dated Phase 0B context; this education review does not revalidate them.
 
 ## 2. Verified strengths & differentiators
 

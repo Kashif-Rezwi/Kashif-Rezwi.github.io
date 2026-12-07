@@ -1249,3 +1249,39 @@
 - **Date and authority** — 2026-12-06. The owner requested a thorough review of the story's purpose, case-study fit, and page behavior.
 - **Decision** — Lead the Overview with the portfolio origin and the purpose of making the treatment reusable. Connect that purpose to the grid, transition, and API, and use the playground item to explain trying the result.
 - **VERIFIED** — The reviewed content validates against the schema and follows the existing four-section structure. Both builds, responsive and navigation checks, scoped axe, contrast, and existing Contact/hero checks passed. Final Lighthouse scores are 100/100/100/100 on mobile and desktop. [Review evidence](./rebuild-02/34-nanodes-case-study-plan.md#story-and-implementation-review--2026-12-06-dl-137).
+
+## DL-138 — Give Education its own section
+
+- **Date and authority** — 2026-12-07. The owner requested more space and a heading comparable to Projects so Education reads as a distinct part of the portfolio.
+- **Decision** — Extract Education from the Experience timeline into a standalone section using the shared heading and existing visual tokens. Use chronological rows with separate date pills; stack dates below qualifications on mobile.
+- **VERIFIED** — All five qualifications retain their factual content. The ten-page build, both contrast scripts, responsive geometry checks, dark/light visual review, and browser-error check passed. Changes are local and uncommitted. [Design and verification record](./rebuild-02/35-education-section.md).
+
+## DL-139 — Align Education with Experience and remove Class XII
+
+- **Date and authority** — 2026-12-07. The owner requested Experience's design language for consistency and removed Class XII from the portfolio scope.
+- **Decision** — Keep the standalone Education section from DL-138; replace its divided rows with Experience's timeline, title/institution hierarchy, date pills, spacing, and mobile behavior. Retain four qualifications. This supersedes DL-138's divided-row choice.
+- **VERIFIED** — The final ten-page builds, both contrast scripts, responsive geometry, computed-style comparison with Experience, both-theme visual review, and browser-error check passed. The final preview has four entries and no Class XII text. Local and uncommitted. [Design and verification record](./rebuild-02/35-education-section.md).
+
+## DL-140 — Final Education implementation review
+
+- **Date and authority** — 2026-12-07. The owner requested a final review of the current implementation.
+- **Decision** — Keep the Experience-aligned section and four qualifications. Simplify Masai's duration detail to “Full-time program” while preserving its recorded dates, because the taught duration and calendar period remain unreconciled.
+- **VERIFIED** — Ten-page build, both contrast scripts, four responsive widths, both-theme scoped axe and visual review, fixed-header positioning, and reduced-motion visibility passed. No remaining blocking finding. Original staging was preserved; review corrections are unstaged. [Final review](./rebuild-02/35-education-section.md#final-review--2026-12-07-dl-140).
+
+## DL-141 — Add verified learning context to Education
+
+- **Date and authority** — 2026-12-07. The owner requested concise descriptions with verified coursework or practical learning for each qualification.
+- **Decision** — Add short paragraphs using the existing Experience body style and reading width. Use official curriculum scope for ongoing Bosscoder/BCA study and documented personal learning for Masai and the vocational diploma. Keep dates, metadata, and layout intact.
+- **VERIFIED** — The final ten-page build, contrast checks, four responsive widths, both-theme scoped axe and visual review, reduced-motion visibility, and browser-error check passed. Descriptions occupy two to three desktop lines. Local and uncommitted; no release action. [Sources and validation](./rebuild-02/35-education-section.md#learning-descriptions--2026-12-07-dl-141).
+
+## DL-142 — Expand verified curriculum summaries
+
+- **Date and authority** — 2026-12-08. The owner requested MERN wording for Masai, all important AI/ML module areas, and broader relevant subjects for the other two qualifications.
+- **Decision** — Replace all four descriptions with concise curriculum summaries aligned with the reviewed source records. Cover all eight core AI/ML modules, explicit MERN technologies, BCA common technical subjects, and the historical automobile subjects. Omit completion and progress details. This supersedes DL-141's generic curriculum sourcing and frontend-specific Masai wording.
+- **VERIFIED** — The ten-page build, four responsive widths, both-theme scoped axe and visual review, browser-error check, and persona validation passed. Existing staging was preserved; these refinements are local and unstaged. [Implementation and validation](./rebuild-02/35-education-section.md#curriculum-summaries--2026-12-08-dl-142).
+
+## DL-143 — Align detailed persona education and portfolio references
+
+- **Date and authority** — 2026-12-08. The owner requested detailed course knowledge in persona and the current concise descriptions in the portfolio, followed by a final alignment review.
+- **Decision** — Retain full reviewed curriculum and academic evidence privately. Preserve the four public descriptions exactly. Reconcile the BCA ledger date to July 2025, close OQ-18, and register the current private education reference as SRC-21.
+- **VERIFIED** — Four descriptions and dates match persona; private results remain absent from the public section. Persona checks and the ten-page portfolio build passed. The prior staged implementation became HEAD `8f75d45` during review and is preserved; this review leaves documentation-only edits unstaged. [Review and source limits](./rebuild-02/35-education-section.md#persona-and-portfolio-alignment--2026-12-08-dl-143).
