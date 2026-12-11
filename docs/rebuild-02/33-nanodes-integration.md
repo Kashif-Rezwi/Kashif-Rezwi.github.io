@@ -144,3 +144,9 @@ The published package replaced this prototype. [Package migration](#package-badg
 - **Decision and scope** — Update the exact npm pin and current portfolio references. Reuse the two existing consumers and the shared stylesheet so the portfolio gets the compact badge fix from the package. Reimplementing the badge locally would duplicate styling that the library already provides. Roll back by restoring the `0.1.2` pin and its lockfile entry.
 - **VERIFIED** — A clean install and both ten-page Astro builds passed, along with 19 standard and 30 glass contrast checks. The 20 JavaScript and declaration files and the hero glyph string match published `0.1.2` byte for byte. The homepage and case study built from the tracked contribution snapshot.
 - **VERIFIED** — Local Chromium at 320, 390, and 1440 px in both themes confirmed click, Enter and Space cycling, visible keyboard focus, and the badge reveal. The badge stayed within the display and retained its independent new-tab link. The built case-study source links to the exact published version. The update is local on `develop` for owner review.
+
+### Contact autoplay after pointer interaction — 2026-12-11 (DL-145)
+
+- **VERIFIED** — On clean `develop` at `230ebed`, clicking a glyph advanced one frame, but pointer-acquired focus held the Nanodes timer after the pointer left.
+- **Decision** — Explicitly enable autoplay and keep hover pause on devices that support hover. Release the glyph’s focus after a pointer click so leaving the glyph starts the existing 3.4-second interval. Delegate frame advance and keyboard, visibility, and reduced-motion holds to the mounted Nanodes controller.
+- **VERIFIED** — The 10-page build passed. Chromium, Firefox, and WebKit verified hover hold, click-to-step, resume on pointer exit, and the same sequence after keyboard focus. Offscreen and reduced-motion holds passed. Emulated touch taps advanced and resumed in Chromium and WebKit. Changes are local for review.

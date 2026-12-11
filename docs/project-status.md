@@ -2,7 +2,7 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-11 (DL-144, Nanodes 0.1.3 integration).
+- **Last updated** — 2026-12-11 (DL-145, Contact autoplay).
 - **Working tree note (DL-122, 2026-11-09):** React Flow's resting icon is now a neutral current-color SVG, independent of image filters; the official multicolor asset appears on hover. Build, contrast and targeted browser checks pass. Uncommitted; no deployment.
 - **Working tree note (DL-102, 2026-09-14):** "AI Journey" section restructured into "Current Focus" (`src/sections/Now.astro`, `src/pages/index.astro`) with methodology frame sentence, Interactive Lessons in Row 1 (Building), `server-active-indicator` in Row 2 (Recently shipped), and AI evaluation methodology in Row 3 (Studying); dead links removed; build clean, contrast 19/19 + 30/30. Prior uncommitted work: DL-101 Nexus internship reconciliation. **PENDING OWNER — uncommitted.**
 - **Working tree note (DL-105, 2026-09-23):** Education block in `src/sections/Experience.astro` gained a new first entry: **Bosscoder Academy — Advanced AI & ML Engineering Program · Jun 2026 – present** (owner-enrolled upskilling course; official name and 9-month duration cross-checked against bosscoderacademy.com; Learning classification, VERIFIED). Same-day owner revisions: no projected end date shown; Amity BCA start corrected to **Apr 2025** (evidence ledger updated). **PENDING OWNER — uncommitted on `develop`.**
@@ -43,6 +43,8 @@
 ## Current Nanodes integration — 2026-12-11 (DL-144)
 
 **VERIFIED** — The portfolio pins published `nanodes@0.1.3` on the local `develop` branch. The Contact badge and static hero passed the clean build and targeted browser checks. Owner review precedes deployment. [Integration evidence](./rebuild-02/33-nanodes-integration.md#published-013-integration--2026-12-11-dl-144).
+
+**VERIFIED — Playback follow-up (DL-145)** — Contact holds autoplay during hover and resumes after the pointer leaves, including after a click. The build and Chromium, Firefox, and WebKit checks passed. [Playback evidence](./rebuild-02/33-nanodes-integration.md#contact-autoplay-after-pointer-interaction--2026-12-11-dl-145).
 
 ## Nanodes 0.1.2 integration review — 2026-12-04 (DL-133)
 

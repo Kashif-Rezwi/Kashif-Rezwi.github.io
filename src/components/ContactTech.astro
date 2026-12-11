@@ -24,8 +24,18 @@ import { contactTech } from '../lib/contact-tech';
         ],
       }));
       const frames = prepareFrames(scenes, { columns: 38, rows: 20, gap: 2 });
-      const display = mountDisplay(host, frames);
-      host.querySelector('[role="button"]')?.setAttribute('title', 'Click to cycle tech stack');
+      const display = mountDisplay(host, frames, {
+        autoplay: true,
+        pauseOnHover: window.matchMedia('(any-hover: hover)').matches,
+      });
+      const glyph = host.querySelector<HTMLElement>('.nanodes-glyph');
+      if (glyph) {
+        glyph.title = 'Click to cycle tech stack';
+        // Hover controls pointer playback holds. A click should not leave a focus hold behind.
+        glyph.addEventListener('click', (event) => {
+          if (event.detail > 0) glyph.blur();
+        });
+      }
       // Full-page navigation releases the instance; preserve it for browser Back/Forward cache.
       window.addEventListener('pagehide', event => {
         if (!event.persisted) display.destroy();
