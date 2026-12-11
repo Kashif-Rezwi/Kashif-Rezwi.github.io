@@ -1285,3 +1285,9 @@
 - **Date and authority** — 2026-12-08. The owner requested detailed course knowledge in persona and the current concise descriptions in the portfolio, followed by a final alignment review.
 - **Decision** — Retain full reviewed curriculum and academic evidence privately. Preserve the four public descriptions exactly. Reconcile the BCA ledger date to July 2025, close OQ-18, and register the current private education reference as SRC-21.
 - **VERIFIED** — Four descriptions and dates match persona; private results remain absent from the public section. Persona checks and the ten-page portfolio build passed. The prior staged implementation became HEAD `8f75d45` during review and is preserved; this review leaves documentation-only edits unstaged. [Review and source limits](./rebuild-02/35-education-section.md#persona-and-portfolio-alignment--2026-12-08-dl-143).
+
+## DL-144 — Update the portfolio to Nanodes 0.1.3
+
+- **Date and authority** — 2026-12-11. The owner requested that the portfolio reflect the newly published package.
+- **Decision** — Pin the exact registry release and refresh the README and case-study reference. Use the package’s badge refinement through the existing Contact and static hero integrations.
+- **VERIFIED** — Clean install, both Astro builds, both contrast scripts, and targeted Chromium checks passed. The changes are local for owner review. [Integration evidence](./rebuild-02/33-nanodes-integration.md#published-013-integration--2026-12-11-dl-144).
