@@ -42,4 +42,4 @@ This portfolio is an integration example. Its hero prepares text during server r
 
 <a href="https://nanodes.vercel.app/#playground" style="color: var(--color-accent-text)">Try your own text and shapes in the Nanodes playground ↗</a>
 
-> Sources — [Nanodes README](https://github.com/Kashif-Rezwi/nanodes/blob/main/README.md), [architecture record](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md), published `nanodes@0.1.2`, and portfolio integration verification, reviewed 2026-12-06.
+> Sources — [Nanodes README](https://github.com/Kashif-Rezwi/nanodes/blob/main/README.md), [architecture record](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md), [published `nanodes@0.1.3`](https://www.npmjs.com/package/nanodes/v/0.1.3), and portfolio integration verification, reviewed 2026-12-11.

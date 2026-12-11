@@ -2,7 +2,7 @@
 
 - **Purpose:** The single canonical inventory of every source for the portfolio rebuild, with verified accessibility, privacy classification, and verification dates. Deep reading of content is deferred to Phase 0B.
 - **Authority:** Populated from actual access attempts during Phase 0A (2026-08-05). Statuses reflect what was verified, never what is assumed.
-- **Last updated** — 2026-12-08 (SRC-21, current education reference).
+- **Last updated** — 2026-12-11 (SRC-20, published Nanodes release).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md) · [open-questions.md](./open-questions.md)
 
 ## Register
@@ -29,7 +29,7 @@
 | SRC-17 | Live resume PDF — single source of truth (DL-103, supersedes OQ-05 local-PDF decision) | https://drive.google.com/file/d/13lXkje4gkeewEEel2amsvXtRmjPLmUEG/view | Public (anyone with link) | Yes | 2026-09-16 | Available |
 | SRC-18 | Nanodes repository, README, architecture, and published source | https://github.com/Kashif-Rezwi/nanodes | Public + installed package | Yes | 2026-12-06 | Available |
 | SRC-19 | Nanodes landing page and playground | https://nanodes.vercel.app/ | Public rendered page | Yes | 2026-12-06 | Available |
-| SRC-20 | Published Nanodes package | https://www.npmjs.com/package/nanodes/v/0.1.2 | npm metadata + installed artifact | Yes | 2026-12-06 | Available |
+| SRC-20 | Published Nanodes package | https://www.npmjs.com/package/nanodes/v/0.1.3 | npm metadata + installed artifact | Yes | 2026-12-11 | Available |
 | SRC-21 | Owner-reviewed persona education records and their enrolled-curriculum / historical marksheet evidence | Private persona workspace outside this public repository | Local / owner-authorized sources | No | 2026-12-08 | Available |
 
 ## Verification notes

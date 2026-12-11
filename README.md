@@ -193,9 +193,9 @@ npm ci
 
 ### Nanodes integration
 
-The Contact renderer imports `prepareImageFrames` and `mountDisplay` from `nanodes`. The package renders the Explore badge as part of the mounted display. The static hero imports `prepareTextFrame`, and `nanodes/styles.css` provides the shared artwork styles. The portfolio supplies the technology data, layout, and theme variables.
+The Contact renderer imports `prepareFrames` and `mountDisplay` from `nanodes`. The package renders the Explore badge as part of the mounted display. The static hero imports `prepareTextFrame`, and `nanodes/styles.css` provides the shared artwork styles. The portfolio supplies the technology data, layout, and theme variables.
 
-`npm ci` installs the exact `nanodes@0.1.2` release and verifies it against the lockfile. [Published package](https://www.npmjs.com/package/nanodes/v/0.1.2) · [Integration record](docs/rebuild-02/33-nanodes-integration.md#package-badge-migration--2026-12-04-dl-132)
+`npm ci` installs the exact `nanodes@0.1.3` release and verifies it against the lockfile. [Published package](https://www.npmjs.com/package/nanodes/v/0.1.3) · [Integration record](docs/rebuild-02/33-nanodes-integration.md#published-013-integration--2026-12-11-dl-144)
 
 ### Environment Variables
 
