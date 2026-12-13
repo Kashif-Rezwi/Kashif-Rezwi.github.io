@@ -2,7 +2,7 @@
 
 - **Purpose:** The decided branch model and the preview/production deployment mechanisms for Phase 1 — the explicit deliverable audit finding F-04 assigned to Phase 1.0 ("which branch carries Phase 1 work, and what triggers preview vs production deploys").
 - **Authority:** Owner-approved 2026-08-05 (decision DL-008); subordinate to `AGENTS.md` and the roadmap's gate rules. GitHub platform facts below were verified 2026-08-05.
-- **Last updated:** 2026-08-06 (DL-051/052)
+- **Last updated** — 2026-12-14 (DL-146 preview and production artifact paths).
 - **Related:** [implementation-roadmap.md](./implementation-roadmap.md) · [architecture-and-quality.md](./architecture-and-quality.md) · [decision-log.md](../decision-log.md)
 
 ## Why a separate mechanism was needed (verified platform facts)
@@ -22,6 +22,10 @@
 
 - Phase 1 work happens exclusively on `develop` (roadmap gate rule 4; commits ratified in OQ-13).
 - The merge `develop → main` happens **only** in Phase 1.4 with explicit owner approval; that merge is the owner-approved removal of the old CRA app from the trunk.
+
+## Next.js artifact paths
+
+The migration on `migrate-nextjs` preserves the hosting model. Production builds export `out/`. The companion preview build still writes `dist/` when `PREVIEW_BASE=/portfolio-preview`, so its artifact path can stay in use. `PUBLIC_PREVIEW=1` keeps the preview out of search indexes. See the [migration evidence](nextjs-migration.md).
 
 ## Preview deployment
 

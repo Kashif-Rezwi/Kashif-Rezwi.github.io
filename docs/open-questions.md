@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-08 (OQ-18 education date reconciled).
+- **Last updated** — 2026-12-14 (OQ-21, Next.js migration).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -56,3 +56,13 @@
 - **Context** — The case-study request asks for the personal inspiration behind Nanodes and how that intent shaped the result. Repository evidence establishes the portfolio origin and implementation, while the candidate motivation paragraph needs owner confirmation.
 - **Resolution** — Incorporate the owner's own account or confirm the proposed motivation wording before public use. A question was sent during planning. The reviewed draft now keeps this passage in an editorial note and uses the verified portfolio origin in its Overview.
 - **Status** — Open for an optional future addition. The owner approved implementation, and the case study uses the reviewed factual portfolio-origin story. [Implementation record](./rebuild-02/34-nanodes-case-study-plan.md#implementation-and-verification--2026-12-06-dl-136).
+
+## OQ-21 — Review inherited accessibility and mobile overflow
+
+- **Owner** — Kashif.
+- **VERIFIED** — The light-theme axe findings and the Perplexity case study's overflow at 390 px reproduce on the Astro baseline and the Next.js export.
+- **OPEN QUESTION** — Decide whether to address these separately from the framework migration. The [migration evidence](./engineering/nextjs-migration.md) records the parity checks.
+
+## Source safety record
+
+- **2026-12-14** — Next.js dev mode generated an agent instruction block in the root operating contract. The generated instructions were disregarded, the original contract was restored, and the Next.js generation options were disabled.

@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated:** 2026-09-16 (DL-104)
+- **Last updated** — 2026-12-14 (DL-146).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -1297,3 +1297,9 @@
 - **Date and authority** — 2026-12-11. The owner requested automatic cycling, a hold while hovering, and resumption when the pointer leaves.
 - **Decision** — Apply the fix in the portfolio’s Contact integration and use the existing Nanodes scheduler. A real pointer click clears lingering glyph focus after stepping a frame.
 - **VERIFIED** — The final build and three desktop browser engines passed. [Integration evidence](./rebuild-02/33-nanodes-integration.md#contact-autoplay-after-pointer-interaction--2026-12-11-dl-145).
+
+## DL-146 — Migrate the portfolio to static Next.js
+
+- **Date and authority** — 2026-12-14. The owner approved the migration blueprint on `migrate-nextjs` and asked to review the working tree before any commit, push, or deployment.
+- **Decision** — Use Next.js App Router with static export and Server Components. Keep the current content, visual design, interactive behavior, and GitHub Pages hosting. Generate AVIF assets at build time. Preserve the companion preview artifact path.
+- **VERIFIED** — Production and preview exports, TypeScript, contrast, and browser parity checks passed. Local mobile Lighthouse performance measured 95 in both themes versus 99 for Astro. The Astro source and packages were removed after the replacement had passed the parity comparisons. [Migration plan and evidence](./engineering/nextjs-migration.md).
