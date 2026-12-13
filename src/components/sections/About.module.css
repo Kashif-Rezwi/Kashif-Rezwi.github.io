@@ -1,0 +1,258 @@
+.about-bg {
+  background: transparent;
+}
+
+.about-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+/* --- Shared Glass Card Surface --- */
+.about-card {
+  background: var(--glass-surface-bg);
+  border: 1px solid var(--glass-surface-border);
+  border-radius: var(--radius-card);
+  padding: 1.25rem 1.5rem;
+  position: relative;
+  transition: border-color var(--duration-slow) ease, background var(--duration-slow) ease;
+}
+
+.about-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: var(--glass-highlight);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Hover-only primary tint: every About card rests in the shared surface
+   recipe and warms to the primary glass tint under the cursor. */
+.about-card:hover {
+  background: var(--glass-primary-bg);
+  border-color: var(--glass-primary-border);
+}
+
+@media (max-width: 640px) {
+  .about-card {
+    padding: 1rem 1.125rem;
+  }
+}
+
+/* --- 1. Narrative Card --- */
+.narrative-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.5rem;
+}
+
+.card-header-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 60%, transparent);
+}
+
+.header-icon {
+  color: var(--color-accent-text);
+  flex-shrink: 0;
+}
+
+.card-overline {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-accent-text);
+  font-weight: 600;
+  margin: 0;
+}
+
+.narrative-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.about-lead {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--color-ink);
+  font-weight: 500;
+  margin: 0;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.about-body {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+  margin: 0;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.about-body strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+/* --- 2. Pillars Grid (3 Cards) --- */
+.pillars-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
+}
+
+@media (min-width: 768px) {
+  .pillars-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.pillar-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.125rem 1.25rem;
+  height: 100%;
+  background: color-mix(in srgb, var(--glass-surface-bg) 92%, var(--color-canvas));
+}
+
+.pillar-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pillar-icon {
+  color: var(--color-accent-text);
+  flex-shrink: 0;
+  transition: color var(--duration-fast) ease;
+}
+
+.pillar-card:hover .pillar-icon,
+.pillar-card:hover .pillar-title {
+  color: var(--color-accent-text);
+}
+
+.pillar-title {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-accent-text);
+  font-weight: 600;
+  margin: 0;
+  transition: color var(--duration-fast) ease;
+}
+
+.pillar-desc {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+  margin: 0;
+  flex: 1;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.pillar-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.pillar-tags .tech-tag {
+  font-size: 0.6875rem;
+  padding: 0.15rem 0.5rem;
+}
+
+/* --- 3. Ledger Card & Facts Grid --- */
+.ledger-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.125rem 1.5rem;
+}
+
+.facts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
+  padding-bottom: 0.875rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 60%, transparent);
+}
+
+@media (min-width: 520px) {
+  .facts-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .facts-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+.fact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.fact-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-accent-text);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.fact-label svg {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.fact-value {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.about-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.about-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.about-ctas .btn,
+.about-ctas .btn-outline {
+  padding: 0.375rem 0.875rem;
+  font-size: 0.8125rem;
+}

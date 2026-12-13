@@ -1,15 +1,13 @@
-/**
- * Base-path helpers.
- *
- * Production builds serve from `/`; preview builds (companion repo
- * Kashif-Rezwi/portfolio-preview) serve from `/portfolio-preview` —
- * see docs/engineering/branching-and-deploys.md. Astro's BASE_URL trailing
- * slash has varied across versions, so we normalize it here once.
- */
-const rawBase = import.meta.env.BASE_URL;
+export const siteOrigin = 'https://kashif-rezwi.github.io';
 
-/** Base with a guaranteed trailing slash, e.g. "/" or "/portfolio-preview/". */
-export const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+// The GitHub Pages user site is mounted at root and the companion preview
+// site is mounted under /portfolio-preview.
+export const basePath = (process.env.PREVIEW_BASE ?? '')
+  .trim()
+  .replace(/^\/+|\/+$/g, '')
+  .replace(/^(.+)$/, '/$1');
+export const base = `${basePath}/`;
+export const isPreview = process.env.PUBLIC_PREVIEW === '1' || Boolean(basePath);
 
 /** Resolve a site-relative path against the current base. */
 export function withBase(path: string): string {
@@ -28,7 +26,7 @@ export function withBase(path: string): string {
  *   so the browser downloads without navigating. This is what makes the
  *   cross-origin "open + download at the same time" behavior possible
  *   (the HTML `download` attribute is ignored cross-origin — see the
- *   click interceptor in src/layouts/Base.astro).
+ *   shared ResumeEnhancement).
  *
  * Used by the hero CTA, the navbar + About + footer Resume entries, and
  * `/resume/`.

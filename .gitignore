@@ -5,7 +5,6 @@ node_modules/
 
 # build output
 dist/
-.astro/
 
 # testing
 /coverage
@@ -26,3 +25,9 @@ yarn-error.log*
 
 # environment variables
 .env
+# Next.js output and generated TypeScript files
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+/public/generated/

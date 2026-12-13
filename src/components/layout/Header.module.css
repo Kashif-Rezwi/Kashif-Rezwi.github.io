@@ -1,0 +1,262 @@
+header.glass-role-utility {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  /* R5 glass (spec §5.1): the navbar's historical frost becomes the token recipe. */
+  background: var(--glass-utility-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  /* Utility glass is a pinned navigation plane, not a card. Keep the
+     established single bottom divider; the role's generic all-edge border
+     made an unintended blue frame around the header while a control held
+     focus. */
+  border: 0;
+  border-bottom: 1px solid var(--glass-utility-border);
+  transition: background var(--duration-base) ease, border-color var(--duration-base) ease;
+}
+
+header.glass-role-utility::before {
+  display: none;
+}
+
+/* Fallback: no backdrop-filter support → near-opaque surface (S-9). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  header.glass-role-utility {
+    background: var(--glass-bg-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* OS transparency preference → solid (S-9). */
+@media (prefers-reduced-transparency: reduce) {
+  header.glass-role-utility {
+    background: var(--glass-bg-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.primary-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 1rem 1.5rem;
+}
+
+.logo {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  transition: color var(--duration-fast) ease;
+  white-space: nowrap;
+}
+.logo:hover {
+  color: var(--color-accent-light);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-link {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-ink-muted);
+  text-decoration: none;
+  transition: color var(--duration-fast) ease;
+  position: relative;
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: var(--color-accent);
+  transition: width 0.2s ease;
+}
+.nav-link:hover {
+  color: var(--color-ink);
+}
+.nav-link:hover::after {
+  width: 100%;
+}
+.nav-link[aria-current='location'] {
+  color: var(--color-accent-text);
+}
+.nav-link[aria-current='location']::after {
+  width: 100%;
+}
+
+/* Resume badge styling on desktop — subtle outline pill with clear CTA hierarchy */
+.nav-link.accent {
+  color: var(--color-accent-text);
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: var(--color-accent-soft);
+  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform 0.1s ease;
+}
+.nav-link.accent::after {
+  display: none;
+}
+.nav-link.accent:hover {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  border-color: var(--color-accent-light);
+  transform: translateY(-1px);
+}
+
+.nav-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+/* Mobile hamburger */
+.mobile-menu-btn {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  margin-left: auto;
+}
+
+.hamburger-line {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: var(--color-ink);
+  border-radius: var(--radius-control);
+  transition: transform var(--duration-base) ease, opacity var(--duration-base) ease;
+}
+
+/* Mobile nav drawer — R5-5: same navbar glass recipe so the open drawer is
+   one continuous glass panel with the fixed header. Blur is a static layer
+   (never animated); fallbacks mirror the header. */
+.mobile-nav {
+  display: none;
+  overflow: hidden;
+  max-height: 0;
+  visibility: hidden;
+  transition: max-height 0.3s ease;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border-top: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mobile-nav {
+    background: var(--glass-bg-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mobile-nav {
+    background: var(--glass-bg-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.mobile-nav[data-open='true'] {
+  /* Six links + list padding + theme row need more room than the old
+     4-item drawer; oversized on purpose so nothing clips. */
+  max-height: 26rem;
+  visibility: visible;
+}
+.mobile-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.mobile-nav-link {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--color-ink-muted);
+  text-decoration: none;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--glass-border);
+  transition: color var(--duration-fast) ease;
+}
+.mobile-nav-link:hover,
+.mobile-nav-link[aria-current='location'],
+.mobile-nav-link.accent {
+  color: var(--color-accent-light);
+}
+.mobile-nav-link:last-child {
+  border-bottom: none;
+}
+
+.mobile-nav-theme {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 1.5rem 1.25rem;
+  border-top: 1px solid var(--color-border);
+  margin-top: 0.25rem;
+}
+
+/* Hamburger → X animation when open */
+.mobile-menu-btn[aria-expanded="true"] .hamburger-line:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.mobile-menu-btn[aria-expanded="true"] .hamburger-line:nth-child(2) {
+  opacity: 0;
+}
+.mobile-menu-btn[aria-expanded="true"] .hamburger-line:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* Tablet: six links + logo + theme control is tight in 641–768px —
+   tighten gaps only (no label/layout changes). */
+@media (min-width: 641px) and (max-width: 768px) {
+  .primary-nav {
+    gap: 1rem;
+  }
+  .nav-links {
+    gap: 0.875rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-links {
+    display: none;
+  }
+  .nav-tools {
+    margin-left: auto;
+  }
+  /* Theme control lives in the hamburger drawer; hide the header one. */
+  .nav-tools :global([data-theme-group]) {
+    display: none;
+  }
+  .mobile-menu-btn {
+    display: flex;
+  }
+  .mobile-nav {
+    display: block;
+  }
+}

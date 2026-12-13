@@ -1,0 +1,28 @@
+/* Device-aware "system" glyph: show the device matching the viewport.
+   Default (no override) = desktop monitor. */
+.sys-desktop,
+.sys-tablet,
+.sys-phone {
+  display: none;
+}
+:global([data-theme-choice='system']) .sys-desktop {
+  display: inline;
+}
+/* Tablets: 641px–1024px */
+@media (min-width: 641px) and (max-width: 1024px) {
+  :global([data-theme-choice='system']) .sys-desktop {
+    display: none;
+  }
+  :global([data-theme-choice='system']) .sys-tablet {
+    display: inline;
+  }
+}
+/* Phones: ≤640px (matches the hamburger/ThemeControl breakpoint) */
+@media (max-width: 640px) {
+  :global([data-theme-choice='system']) .sys-desktop {
+    display: none;
+  }
+  :global([data-theme-choice='system']) .sys-phone {
+    display: inline;
+  }
+}

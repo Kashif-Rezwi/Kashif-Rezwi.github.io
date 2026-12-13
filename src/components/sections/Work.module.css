@@ -1,0 +1,46 @@
+/* Band duty-swap (nav-order fix): the fade-in ramp moved to Skills (which now
+   opens the band); Work is flat band so the band runs Skills → Work →
+   Experience → Testimonials → Now uninterrupted. */
+.work-bg {
+  background: color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas));
+}
+/* R5-6: scoped styles moved from index.astro — byte-identical. */
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2.5rem;
+}
+/* Four featured cards: auto-fill yields a 3+1 orphan at desktop widths
+   (4 tracks need ~1420px; the container offers ~1104px). Two equal
+   columns ≥1024px give a balanced 2×2; narrower widths keep auto-fill
+   (2-up tablet, 1-up mobile) — no orphan row at any width. */
+@media (min-width: 1024px) {
+  .work-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.more-projects {
+  /* bg + border come from the shared .glass-role-surface recipe so the
+     global primary-tint hover applies. */
+  border-radius: var(--radius-card);
+  padding: 1.5rem;
+  position: relative;
+}
+.more-projects-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-ink-dim-glass);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 1.25rem;
+}
+.more-projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}

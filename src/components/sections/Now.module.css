@@ -1,0 +1,74 @@
+/* Gradient background: holds alt-blend from the top (matching Testimonials’
+   solid bottom), then fades to canvas in the last 160px so Contact’s
+   canvas top is a seamless continuation. Entirely solid colours. */
+.now-bg {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas)) 0%,
+    var(--color-canvas) 100%
+  );
+}
+/* Full-container-width glass shelf (the more-projects / experience ledger
+   treatment): the card spans the container and its content fills the width. */
+.now-card {
+  padding: 1.75rem 2rem;
+  position: relative;
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .now-card {
+    padding: 1.25rem 1.5rem;
+  }
+}
+/* Frame statement: editorial mono note in sentence case (DL-102). */
+.now-card-label {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-ink-dim-glass);
+  letter-spacing: normal;
+  text-transform: none;
+  margin: 0 0 1.5rem 0;
+}
+.now-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.now-row {
+  display: flex;
+  flex-direction: column;
+}
+/* Icon sits inline with its category label — the portfolio's pillar-header
+   recipe (About) — instead of leading the text from a dedicated gutter
+   column, which read as an empty left rail. */
+.now-row-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.now-row-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  line-height: 0;
+  color: var(--color-accent-text);
+}
+.now-row-title {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-accent-text);
+  margin: 0;
+}
+.now-row-desc {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--color-ink-muted);
+  margin: 0;
+}
+.now-row-meta {
+  color: var(--color-ink-dim-glass);
+}

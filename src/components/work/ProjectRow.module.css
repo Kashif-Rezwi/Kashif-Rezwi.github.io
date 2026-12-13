@@ -1,0 +1,51 @@
+.project-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding-bottom: 1.25rem;
+}
+.project-row:last-child {
+  padding-bottom: 0;
+}
+
+.project-row-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.project-row-name {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+}
+.project-row-type {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--color-ink-dim);
+}
+
+.project-row-desc {
+  font-size: 0.9rem;
+  color: var(--color-ink-muted);
+  max-width: 72ch;
+  margin: 0;
+}
+
+.project-row-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+}
+.project-row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+/* Disabled slot: non-focusable span, dimmed, no hover — reads as
+ * unavailable without implying a broken anchor. */
+.project-row-link.is-disabled {
+  color: var(--color-ink-dim-glass);
+  cursor: not-allowed;
+}

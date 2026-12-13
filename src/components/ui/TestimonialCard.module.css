@@ -1,0 +1,123 @@
+.testimonial-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 2rem 2rem 1.75rem;
+  height: 100%;
+  border-radius: var(--radius-card);
+  transition: transform var(--duration-base) ease, border-color var(--duration-slow) ease, box-shadow var(--duration-base) ease, background var(--duration-slow) ease;
+  overflow: hidden;
+}
+.testimonial-card:hover {
+  transform: translateY(var(--interaction-lift));
+}
+
+/* Low-opacity decorative quotation mark glyph in top right */
+.testimonial-mark {
+  display: none;
+}
+
+.testimonial-quote {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--color-ink);
+  margin: 0;
+  position: relative;
+  z-index: 1;
+  text-rendering: optimizeLegibility;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: left;
+  text-wrap: pretty;
+  hyphens: none;
+}
+
+.testimonial-quote :global(p) {
+  margin: 0;
+}
+
+/* Quiet highlight treatment: typography stays dominant; the accent is an
+   editorial underline rather than a repeated set of blue text blocks. */
+.testimonial-quote .testimonial-highlight {
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: 600;
+  padding: 0;
+  border-radius: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 44%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background var(--duration-slow) ease, border-color var(--duration-slow) ease;
+}
+
+/* Card hover: the editorial underline blooms into a soft marker wash with a
+   full-strength accent underline, so the key phrases are easier to pick out.
+   Colors only — no padding change, so the quote never reflows on hover. */
+.testimonial-card:hover .testimonial-highlight {
+  background: var(--color-accent-soft);
+  border-bottom-color: var(--color-accent);
+}
+
+.testimonial-attribution {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.testimonial-photo-link {
+  flex-shrink: 0;
+  line-height: 0;
+}
+.testimonial-photo {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--color-surface-2);
+  border: 2px solid var(--color-accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 15%, transparent);
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease, transform var(--duration-fast) ease;
+}
+.testimonial-photo-link:hover .testimonial-photo {
+  transform: scale(1.05);
+  border-color: var(--color-accent-light);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+
+.testimonial-byline {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.testimonial-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  transition: color var(--duration-fast) ease;
+}
+.testimonial-name:hover {
+  color: var(--color-accent-text);
+}
+.testimonial-role {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}
+.testimonial-meta {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--color-ink-dim-glass);
+}

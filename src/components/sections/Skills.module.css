@@ -1,0 +1,165 @@
+.skills-bg {
+  background: linear-gradient(
+    to bottom,
+    var(--color-canvas) 0%,
+    color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas)) 100%
+  );
+}
+
+.skills-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.skills-subsection {
+  display: flex;
+  flex-direction: column;
+}
+
+.soft-skills-subsection {
+  margin-top: 0.75rem;
+}
+
+.skills-subsection-title {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-accent-text);
+  font-weight: 600;
+  margin: 0 0 1rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.skills-subsection-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--glass-border);
+  opacity: 0.35;
+}
+
+/* Full-width groups use the available section space before wrapping.
+   Alternating alignment retains the existing rhythm on wider screens. */
+.tech-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.tech-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  align-self: flex-start;
+}
+
+.tech-group-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-accent-text);
+  font-weight: 600;
+  margin: 0;
+  text-align: left;
+  align-self: flex-start;
+}
+
+.tech-group-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  justify-content: flex-start;
+}
+
+@media (min-width: 640px) {
+  .tech-group:nth-child(even) {
+    align-self: flex-end;
+  }
+  .tech-group:nth-child(even) .tech-group-label {
+    text-align: right;
+    align-self: flex-end;
+  }
+  .tech-group:nth-child(even) .tech-group-items {
+    justify-content: flex-end;
+  }
+}
+
+/* Soft skills items (Clean free-floating cluster without enclosing card) */
+.soft-skills-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* Tech & soft item chips */
+.tech-item {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-ink-muted);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-control);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: color var(--duration-fast) ease, background var(--duration-fast) ease, border-color var(--duration-fast) ease, transform var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
+  cursor: default;
+  --brand: var(--color-accent);
+  --active-brand: var(--brand-on-dark, var(--brand));
+  --hover-text: var(--active-brand);
+  --hover-bg-mix: 16%;
+  --hover-border-mix: 45%;
+}
+
+.tech-item .inline-icon {
+  flex-shrink: 0;
+  opacity: 0.75;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+/* Component-rendered marks follow the same neutral-to-brand hover behavior. */
+.tech-item--identified :global(svg) {
+  flex-shrink: 0;
+  opacity: 0.75;
+  transition: opacity 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+.tech-item--identified[data-icon-plate='dark'] :global(svg) {
+  box-sizing: content-box;
+  border-radius: 2px;
+  padding: 2px;
+}
+.tech-item--identified:hover :global(svg) {
+  color: var(--active-brand);
+  opacity: 1;
+}
+.tech-item--identified[data-icon-plate='dark']:hover :global(svg) { background: #17231e; }
+.tech-item--identified:hover :global(.react-flow-neutral) { visibility: hidden; }
+.tech-item--identified:hover :global(.react-flow-brand) { visibility: visible; }
+
+.tech-item:hover {
+  color: var(--hover-text);
+  background: color-mix(in srgb, var(--active-brand) var(--hover-bg-mix), var(--glass-bg));
+  border-color: color-mix(in srgb, var(--active-brand) var(--hover-border-mix), var(--glass-border));
+  border-radius: var(--radius-control);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--active-brand) 14%, transparent);
+}
+
+.tech-item:hover .inline-icon {
+  opacity: 1;
+  color: var(--active-brand);
+}
