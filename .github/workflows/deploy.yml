@@ -35,17 +35,24 @@ jobs:
       - name: Design-token contrast check
         run: npm run check:contrast
 
-      - name: Build
-        run: npm run build
+      - name: Glass surface contrast check
+        run: npm run check:glass-contrast
+
+      - name: Refresh the contribution snapshot
+        run: npm run fetch:github
         env:
-          # Read-only PAT for the contribution-calendar snapshot (R3-D). Falls
-          # back to a plain GitHub link if the secret is absent — never fails.
           GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
+
+      - name: Build (production base)
+        run: npm run build
+
+      - name: Check TypeScript
+        run: npm run typecheck
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: out
 
   deploy:
     needs: build

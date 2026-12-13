@@ -14,7 +14,8 @@ on:
       - 'scripts/**'
       - 'package.json'
       - 'package-lock.json'
-      - 'astro.config.mjs'
+      - 'next.config.ts'
+      - 'postcss.config.mjs'
       - 'tsconfig.json'
       - '.nvmrc'
       - '.github/workflows/**'
@@ -44,8 +45,16 @@ jobs:
       - name: Design-token contrast check
         run: npm run check:contrast
 
+      - name: Glass surface contrast check
+        run: npm run check:glass-contrast
+
+      - name: Refresh the contribution snapshot
+        run: npm run fetch:github
+        env:
+          GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
+
       - name: Build (production base)
         run: npm run build
-        env:
-          # Read-only PAT for the contribution-calendar snapshot (R3-D).
-          GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
+
+      - name: Check TypeScript
+        run: npm run typecheck
