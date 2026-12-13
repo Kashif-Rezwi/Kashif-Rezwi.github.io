@@ -10,7 +10,12 @@ const config = {
   images: { unoptimized: true },
   devIndicators: false,
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Rebuild the PostCSS worker on startup so it cannot reuse stale imports
+    // from a previous development session or dependency install.
+    turbopackFileSystemCacheForDev: false,
+  },
 } satisfies NextConfig;
 
 export default config;

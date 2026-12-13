@@ -28,4 +28,9 @@ A server-hosted Next.js application could provide on-demand image optimization. 
 
 ## Review boundary
 
-Phase 2 implementation is in the working tree on `migrate-nextjs`, with the reference Astro build preserved outside the repository for comparison. Owner review precedes any commit, push, or deployment.
+The owner committed the Phase 2 migration and its review evidence on `migrate-nextjs`. The reference Astro build was preserved outside the repository for comparison. The development-server fix below is local for review.
+
+
+## Development server follow-up
+
+**2026-12-14 — DL-147.** At `8f92fa4` on `migrate-nextjs`, matching the local `origin/migrate-nextjs` ref, `npm run dev` returned HTTP 500 with a Turbopack PostCSS worker error. The same error appeared for each stylesheet because the files shared the worker. Disabling the development-only Turbopack filesystem cache restored the running server after Next.js restarted on the configuration change. Keeping the default cache after a one-time reset would make the next start faster, though the development configuration could reuse stale artifacts again. Production still uses the existing Turbopack build settings. The home, resume, and Nanodes routes returned 200, an unknown case study returned 404, and Chromium verified the CSS and Nanodes hydration without browser errors.

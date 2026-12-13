@@ -2,7 +2,7 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-14 (DL-146, Next.js migration).
+- **Last updated** — 2026-12-14 (DL-147, Next.js development server fix).
 - **Working tree note (DL-122, 2026-11-09):** React Flow's resting icon is now a neutral current-color SVG, independent of image filters; the official multicolor asset appears on hover. Build, contrast and targeted browser checks pass. Uncommitted; no deployment.
 - **Working tree note (DL-102, 2026-09-14):** "AI Journey" section restructured into "Current Focus" (`src/sections/Now.astro`, `src/pages/index.astro`) with methodology frame sentence, Interactive Lessons in Row 1 (Building), `server-active-indicator` in Row 2 (Recently shipped), and AI evaluation methodology in Row 3 (Studying); dead links removed; build clean, contrast 19/19 + 30/30. Prior uncommitted work: DL-101 Nexus internship reconciliation. **PENDING OWNER — uncommitted.**
 - **Working tree note (DL-105, 2026-09-23):** Education block in `src/sections/Experience.astro` gained a new first entry: **Bosscoder Academy — Advanced AI & ML Engineering Program · Jun 2026 – present** (owner-enrolled upskilling course; official name and 9-month duration cross-checked against bosscoderacademy.com; Learning classification, VERIFIED). Same-day owner revisions: no projected end date shown; Amity BCA start corrected to **Apr 2025** (evidence ledger updated). **PENDING OWNER — uncommitted on `develop`.**
@@ -14,9 +14,9 @@
 
 ## Next.js migration — 2026-12-14 (DL-146)
 
-**VERIFIED** — The static App Router migration is in the local working tree on `migrate-nextjs`, based on `b02436b`. Production and preview exports, strict TypeScript, contrast, and browser comparisons passed. The existing light-theme accessibility findings and Perplexity mobile overflow remain visible in the parity evidence. The historical compressed JavaScript budget is exceeded by the Next.js runtime.
+**VERIFIED** — The static App Router migration is committed through `8f92fa4` on `migrate-nextjs`, matching the local origin ref and based on `b02436b`. Production and preview exports, strict TypeScript, contrast, and browser comparisons passed. The existing light-theme accessibility findings and Perplexity mobile overflow remain visible in the parity evidence. The historical compressed JavaScript budget is exceeded by the Next.js runtime.
 
-**Next action** — Owner review of the working tree. [Blueprint and evidence](./engineering/nextjs-migration.md).
+**VERIFIED — Development server follow-up (DL-147).** A stale Turbopack PostCSS worker returned HTTP 500 in development. Disabling the development filesystem cache restored the running server. The fix is local for owner review. [Blueprint and evidence](./engineering/nextjs-migration.md).
 
 ## Education section hierarchy — 2026-12-07 (DL-138–139)
 
