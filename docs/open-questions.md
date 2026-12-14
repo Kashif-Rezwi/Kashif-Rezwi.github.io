@@ -47,7 +47,7 @@
 - **Owner:** Kashif / future UI maintenance
 - **Context:** Final mobile and desktop Lighthouse accessibility scores are 98 because `src/sections/Now.astro` uses level-four row headings directly below its level-two section title. Source is unchanged by DL-108; Home, About and Experience have a coherent hierarchy and zero scoped axe violations.
 - **Resolution:** Adjust the Current Focus heading levels in a separately authorized change while retaining their visual styles.
-- **Status:** Open; outside this task's editing scope. Performance, best practices and SEO score 100 in the final serial runs.
+- **Status** — Resolved by DL-148. Current Focus uses H3 for each row. [Verification](engineering/nextjs-hardening.md).
 
 ## OQ-20 — Nanodes inspiration and exploration goals
 
@@ -61,7 +61,13 @@
 
 - **Owner** — Kashif.
 - **VERIFIED** — The light-theme axe findings and the Perplexity case study's overflow at 390 px reproduce on the Astro baseline and the Next.js export.
-- **OPEN QUESTION** — Decide whether to address these separately from the framework migration. The [migration evidence](./engineering/nextjs-migration.md) records the parity checks.
+- **Status** — Resolved by DL-148. Inline code wraps, affected contrast colors pass, and overflowing regions are keyboard accessible. [Verification](engineering/nextjs-hardening.md).
+
+## OQ-22 — Production Pages source and JavaScript budget
+
+- **Owner** — Kashif.
+- **Open** — Confirm the active Pages source before promotion and decide whether to replace the historical Astro JavaScript target with a Next.js budget.
+- **Evidence** — The hardening branch measures payload in CI and preserves the two static export targets. [Verification](engineering/nextjs-hardening.md).
 
 ## Source safety record
 

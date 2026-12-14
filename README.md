@@ -6,7 +6,6 @@
 [![Next.js](https://img.shields.io/badge/Next.js-App%20Router-000000?style=flat-square&logo=nextdotjs)](https://nextjs.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.3-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![WCAG AA](https://img.shields.io/badge/WCAG_2.2_AA-49_Checks_Passing-success?style=flat-square)](./scripts/check-contrast.mjs)
 [![Node Runtime](https://img.shields.io/badge/Node.js-%3E%3D22-5fa04e?style=flat-square&logo=node.js&logoColor=white)](./.nvmrc)
 
 ---
@@ -28,7 +27,7 @@ It showcases deep, evidence-based case studies of production and personal system
 
 - **Progressive enhancement** — Portfolio content is readable with JavaScript disabled. Browser enhancements provide the theme controls, navigation cues, reveal animations, canvas fields, and Nanodes display.
 - **CSS-First Design Tokens (Tailwind v4)**: Configured via `@theme` in `src/styles/global.css`, driving a unified "Calm Engineering Ledger" aesthetic with dark and light themes, layered glass materials (`.glass`, `.glass-panel`, `.glass-card`), ambient glow fields, and hardware-accelerated transitions.
-- **Automated Dual-Suite WCAG Contrast Enforcement**: Two dedicated test suites (`scripts/check-contrast.mjs` and `scripts/check-glass-contrast.mjs`) mathematically verify 49 contrast scenarios across base canvases, semi-transparent glass layers, and radiant ambient glow bands in both dark and light modes, blocking any regression below WCAG 2.2 AA (4.5:1 for text, 3:1 for UI elements).
+- **Contrast and browser checks** — The scripts read the shared CSS palette. Playwright and axe verify rendered pages, keyboard behavior and both color schemes.
 - **Build-Time GraphQL Data Harvesting**: Instead of shipping client-side API calls that leak access tokens or trigger third-party rate limits, `scripts/fetch-github-contributions.mjs` queries GitHub's GraphQL API at compile time to snapshot the last 52 weeks of contributions into `src/data/github-contributions.json`. The calendar renders as pure static inline SVG.
 - **Build-Time Asset Pipelines**: Automated SVG and image composition scripts powered by `sharp` generate circular, accent-bordered browser favicons across multiple resolutions (`scripts/make-favicon.mjs`) and Open Graph social share cards (`scripts/make-og-card.mjs`).
 - **Strict Evidence-Backed Content Governance**: Governed by a root-level operating contract ([`AGENTS.md`](./AGENTS.md)), append-only decision record ([`docs/decision-log.md`](./docs/decision-log.md)), and claim registry ([`docs/research/evidence-ledger.md`](./docs/research/evidence-ledger.md)). No metrics, seniority levels, or project outcomes are ever exaggerated or fabricated.
@@ -47,9 +46,10 @@ It showcases deep, evidence-based case studies of production and personal system
 The portfolio features deep-dive engineering case studies located under `/work/<slug>`:
 
 1. **[Code Review Agent](https://kashif-rezwi.github.io/work/code-review-agent/)** — AI-powered code review platform featuring background job pipelines (BullMQ + Redis Streams), reserve-and-settle token billing via Razorpay, transactional outbox patterns, and team-standard vector RAG (pgvector).
-2. **[Better DEV](https://kashif-rezwi.github.io/work/better-dev/)** — Full-stack cited AI answer assistant built with React 19, NestJS, and Tavily. Demonstrates live tool execution visibility, token streaming cancellation over SSE, model routing modes, and background document OCR parsing.
-3. **[LingoAgent](https://kashif-rezwi.github.io/work/lingo-agent/)** — Autonomous i18n agent for Next.js App Router applications utilizing Babel AST string extraction, sandboxed code execution in E2B environments, automated pull request generation, and Vercel preview deploys.
-4. **[Perplexity Clone](https://kashif-rezwi.github.io/work/perplexity/)** — Modular NestJS monolith with PostgreSQL and Prisma providing cited, web-grounded answer generation with Tavily search and threaded conversational follow-ups.
+2. **[Perplexity Clone](https://kashif-rezwi.github.io/work/perplexity/)** — Modular NestJS monolith with PostgreSQL and Prisma providing cited, web-grounded answer generation with Tavily search and threaded conversational follow-ups.
+3. **[Better DEV](https://kashif-rezwi.github.io/work/better-dev/)** — Full-stack cited AI answer assistant built with React 19, NestJS, and Tavily. Demonstrates live tool execution visibility, token streaming cancellation over SSE, model routing modes, and background document OCR parsing.
+4. **[Server Active Indicator](https://kashif-rezwi.github.io/work/server-active-indicator/)** — TypeScript library for backend cold-start status.
+
 
 ---
 
@@ -62,7 +62,7 @@ The portfolio features deep-dive engineering case studies located under `/work/<
 | **Language & Validation** | [TypeScript](https://www.typescriptlang.org/) (Strict Mode), [Zod](https://zod.dev/) (Content Collections Schema) |
 | **Data & Content Layer** | Markdown with gray-matter and Zod, GitHub GraphQL snapshot |
 | **Asset Pipeline** | [Sharp](https://sharp.pixelplumbing.com/) (Build-time AVIF, favicon, and Open Graph generation) |
-| **Quality & Accessibility** | Custom WCAG 2.2 AA Contrast Suites (19 base checks + 30 on-glass compositing checks) |
+| **Quality & Accessibility** | Shared-palette contrast checks, Playwright and axe |
 | **Deployment & CI/CD** | [GitHub Actions](https://github.com/features/actions), [GitHub Pages](https://pages.github.com/) |
 
 ---
@@ -83,7 +83,7 @@ The portfolio features deep-dive engineering case studies located under `/work/<
 
 ### Prerequisites
 
-- **Node.js**: `v22.0.0` or higher (verified with `.nvmrc`).
+- **Node.js**: `v22.13.0` or higher (verified with `.nvmrc`).
 - **npm**: `v10.0.0` or higher.
 
 ### Installation
@@ -124,9 +124,13 @@ Run `npm run fetch:github` to refresh the snapshot. If a token is missing or the
 | `npm run dev` | Starts the Next.js development server at `http://localhost:3000` |
 | `npm run build` | Prepares images and favicons, then exports the site to `out/` |
 | `npm run preview` | Serves the compiled export at `http://127.0.0.1:4321` |
+| `npm run lint` | Runs ESLint with zero warnings allowed |
+| `npm run test:unit` | Validates content and snapshot fixtures |
+| `npm run report:payload` | Reports exported HTML and compressed script sizes |
+| `npm run test:browser` | Runs export and browser regressions after building |
 | `npm run typecheck` | Checks strict TypeScript types after the build |
-| `npm run check:contrast` | Executes the 19-point WCAG 2.2 AA base contrast test suite |
-| `npm run check:glass-contrast` | Executes the 30-point on-glass mathematical compositing contrast suite |
+| `npm run check:contrast` | Checks base and interactive color tokens |
+| `npm run check:glass-contrast` | Checks rendered glass recipes against text contrast targets |
 | `npm run favicon` | Re-generates all circular browser favicons from `src/assets/portrait.jpg` |
 | `npm run fetch:github` | Queries the GitHub GraphQL API and refreshes `src/data/github-contributions.json` |
 
@@ -136,21 +140,20 @@ For a preview export, run `PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm 
 
 ## Testing & Quality Gates
 
-The repository enforces strict automated quality gates prior to deployment:
+Run the same checks as CI after installing the Playwright browsers.
 
 ```bash
-# 1. Verify WCAG contrast compliance
+npx playwright install chromium firefox webkit
+npx tsc --noEmit
+npm run lint
+npm run test:unit
 npm run check:contrast
 npm run check:glass-contrast
-
-# 2. Verify the static production build and TypeScript
 npm run build
-npm run typecheck
+npm run test:browser
 ```
 
-- **Contrast Verification**: `scripts/check-contrast.mjs` and `scripts/check-glass-contrast.mjs` calculate relative luminance and contrast ratios based on W3C formulas, asserting $\ge 4.5:1$ for body/muted text and $\ge 3:1$ for non-text UI components across dark and light palettes.
-- **Accessibility**: Audited against axe-core and Google Lighthouse, targeting 100/100 across Performance, Accessibility, Best Practices, and SEO.
-- **Reduced Motion**: All canvas scripts and CSS transitions respect `prefers-reduced-motion: reduce` by freezing animations and suppressing motion-heavy wavefront effects.
+The [verification record](docs/engineering/nextjs-hardening.md) describes the coverage and the measured payload.
 
 ---
 

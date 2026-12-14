@@ -3,7 +3,7 @@
 **Phase:** R3-D of the rebuild-02 improvement plan (`docs/rebuild-02/02-improvement-implementation-plan.md`).
 **Status:** Implemented and verified locally; **owner gate pending.**
 **Last updated:** 2026-08-06
-**Related:** [06-r3-c-card-evidence.md](./06-r3-c-card-evidence.md) · [../../docs/decision-log.md](../../decision-log.md) (DL-026)
+**Related:** [06-r3-c-card-evidence.md](./06-r3-c-card-evidence.md) · [../../docs/decision-log.md](../decision-log.md) (DL-026)
 
 ---
 

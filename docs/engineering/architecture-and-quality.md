@@ -5,6 +5,8 @@
 - **Last updated:** 2026-08-05
 - **Related:** [product-and-design-brief.md](../strategy/product-and-design-brief.md) · [implementation-roadmap.md](./implementation-roadmap.md) · [current-portfolio-audit.md](../research/current-portfolio-audit.md)
 
+> This document records the original Astro-era design targets. See the [Next.js migration](nextjs-migration.md) and [current validation](nextjs-hardening.md) for the current stack, results and payload measurements.
+
 ## 1. Stack recommendation
 
 **Astro (static-first) + Markdown content collections + Tailwind CSS. Zero client-side JS by default; a React island only if a section demonstrably needs interactivity (none identified in the brief).**

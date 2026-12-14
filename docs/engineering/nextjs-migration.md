@@ -28,7 +28,7 @@ A server-hosted Next.js application could provide on-demand image optimization. 
 
 ## Review boundary
 
-The owner committed the Phase 2 migration and its review evidence on `migrate-nextjs`. The reference Astro build was preserved outside the repository for comparison. The development-server fix below is local for review.
+The owner committed the Phase 2 migration and its review evidence on `migrate-nextjs`. The reference Astro build was preserved outside the repository for comparison. The development-server fix below was committed at `ff024e1`. [Current hardening work](nextjs-hardening.md).
 
 
 ## Development server follow-up

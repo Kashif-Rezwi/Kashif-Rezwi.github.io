@@ -1310,3 +1310,9 @@
 - **Date and authority** — 2026-12-14. The owner requested a fix for the reported local development-server errors.
 - **Decision** — Disable persisted Turbopack caching for development so the PostCSS worker recompiles after startup. Retain Turbopack and the existing production build settings.
 - **VERIFIED** — The local HTTP 500 was reproduced. The running server recovered after the configuration restart. [Development-server evidence](./engineering/nextjs-migration.md#development-server-follow-up).
+
+## DL-148 — Harden the Next.js migration before promotion
+
+- **Date and authority** — 2026-12-14. The owner approved implementation of the 38 audit findings and requested review before any commit, push or deployment.
+- **Decision** — Retain static export and the existing design. Fix reproduced usability defects first, centralize content and validation, generate responsive assets and verify both deployment paths with shared CI.
+- **Evidence** — [Plan, findings and verification](engineering/nextjs-hardening.md).
