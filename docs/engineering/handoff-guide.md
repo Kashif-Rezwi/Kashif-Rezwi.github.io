@@ -27,14 +27,14 @@
 - **Stay inside the approved phase/cycle scope**; stop at every gate and wait for the owner.
 - **Design/scope deviations require owner approval** — the cycle's design spec is binding.
 - **Never push a deploy or merge to production**; promotion is owner-gated (R5-8). No phase authorizes the next.
-- Keep the repo's working branch for the cycle (currently `evolve-design` for R5); promote to `develop` → `gh-pages` only on an explicit owner "go".
+- Check the current branch in [project status](../project-status.md) and obtain owner approval before promotion.
 
 ## Quick facts
 
-- **Stack:** Astro + Markdown content + Tailwind; zero JS by default.
+- **Stack** — Next.js App Router static export, Markdown and Tailwind. Interactive components are scoped to browser features.
 - **Hosting:** GitHub Pages (live at `kashif-rezwi.github.io`); `deploy.yml` auto-deploys pushes to `main` once the Pages source is switched to GitHub Actions; until then, production deploys go via the `gh-pages` branch (owner-gated).
 - **Headline:** "Frontend-focused Full Stack Engineer".
 - **Featured projects:** code-review-agent · perplexity · lingo-agent (secondary: Better DEV, LoopLens).
-- **Quality bar:** Lighthouse ≥ 95 in all four categories; WCAG 2.2 AA; ≤ 35 KB initial JS; content in raw HTML; contrast enforced via `npm run check:contrast`.
+- **Quality checks** — See the [current hardening evidence](nextjs-hardening.md) for scripts, browser coverage and measured payload.
 - **Active cycle:** R5 glassmorphism evolution — working branch `evolve-design`; scope in `docs/rebuild-02/11-r5-glassmorphism-design.md`.
 - **Positioning statement & all copy:** `docs/strategy/positioning.md` + ledger claim table only.

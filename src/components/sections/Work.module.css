@@ -1,0 +1,37 @@
+.work-bg {
+  background: var(--section-band);
+}
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2.5rem;
+}
+/* Keep four featured projects in a two-by-two grid on desktop. */
+@media (min-width: 1024px) {
+  .work-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.more-projects {
+  border-radius: var(--radius-card);
+  padding: 1.5rem;
+  position: relative;
+}
+.more-projects-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-ink-dim-glass);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 1.25rem;
+}
+.more-projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}

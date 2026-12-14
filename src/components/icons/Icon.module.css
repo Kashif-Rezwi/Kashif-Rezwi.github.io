@@ -1,0 +1,25 @@
+/* Show the System theme icon for the current viewport size. */
+.sys-desktop,
+.sys-tablet,
+.sys-phone {
+  display: none;
+}
+:global([data-theme-choice='system']) .sys-desktop {
+  display: inline;
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  :global([data-theme-choice='system']) .sys-desktop {
+    display: none;
+  }
+  :global([data-theme-choice='system']) .sys-tablet {
+    display: inline;
+  }
+}
+@media (max-width: 640px) {
+  :global([data-theme-choice='system']) .sys-desktop {
+    display: none;
+  }
+  :global([data-theme-choice='system']) .sys-phone {
+    display: inline;
+  }
+}

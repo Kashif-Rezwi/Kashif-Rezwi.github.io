@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated:** 2026-09-16 (DL-104)
+- **Last updated** — 2026-12-14 (DL-147).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -1297,3 +1297,40 @@
 - **Date and authority** — 2026-12-11. The owner requested automatic cycling, a hold while hovering, and resumption when the pointer leaves.
 - **Decision** — Apply the fix in the portfolio’s Contact integration and use the existing Nanodes scheduler. A real pointer click clears lingering glyph focus after stepping a frame.
 - **VERIFIED** — The final build and three desktop browser engines passed. [Integration evidence](./rebuild-02/33-nanodes-integration.md#contact-autoplay-after-pointer-interaction--2026-12-11-dl-145).
+
+## DL-146 — Migrate the portfolio to static Next.js
+
+- **Date and authority** — 2026-12-14. The owner approved the migration blueprint on `migrate-nextjs` and asked to review the working tree before any commit, push, or deployment.
+- **Decision** — Use Next.js App Router with static export and Server Components. Keep the current content, visual design, interactive behavior, and GitHub Pages hosting. Generate AVIF assets at build time. Preserve the companion preview artifact path.
+- **VERIFIED** — Production and preview exports, TypeScript, contrast, and browser parity checks passed. Local mobile Lighthouse performance measured 95 in both themes versus 99 for Astro. The Astro source and packages were removed after the replacement had passed the parity comparisons. [Migration plan and evidence](./engineering/nextjs-migration.md).
+
+
+## DL-147 — Disable the Turbopack development disk cache
+
+- **Date and authority** — 2026-12-14. The owner requested a fix for the reported local development-server errors.
+- **Decision** — Disable persisted Turbopack caching for development so the PostCSS worker recompiles after startup. Retain Turbopack and the existing production build settings.
+- **VERIFIED** — The local HTTP 500 was reproduced. The running server recovered after the configuration restart. [Development-server evidence](./engineering/nextjs-migration.md#development-server-follow-up).
+
+## DL-148 — Harden the Next.js migration before promotion
+
+- **Date and authority** — 2026-12-14. The owner approved implementation of the 38 audit findings and requested review before any commit, push or deployment.
+- **Decision** — Retain static export and the existing design. Fix reproduced usability defects first, centralize content and validation, generate responsive assets and verify both deployment paths with shared CI.
+- **Evidence** — [Plan, findings and verification](engineering/nextjs-hardening.md).
+
+## DL-149 — Align the portfolio with Full Stack Developer positioning
+
+- **Date and authority** — 2026-12-14. The owner approved the proposed copy for local implementation and requested review before any commit or push.
+- **Decision** — Keep the existing hero treatment and use the approved Full Stack Developer title and SaaS copy. Use team-attributed examples from Swipe One and Swipe Pages in About, identify personal projects explicitly, and apply the same title to metadata, the manifest, and the social preview.
+- **VERIFIED** — The updated copy is in the local static export. The role heading retains its plain-text equivalent, and the revised glyph frame fits the configured grid. The public resume link continues to point to the reviewed MERN resume.
+- **VERIFIED** — TypeScript, lint, production build, unit tests, both contrast checks, and the Chromium responsive and accessibility checks passed. The WebKit test for scrolling the short mobile drawer to its theme control failed on both the updated export and the original commit `ab5f0b4`.
+
+## DL-150 — Narrow the copy revision to the hero
+
+- **Date and authority** — 2026-12-14. The owner supplied a new hero summary and approved retaining the Contact and hero role changes.
+- **Decision** — Use the owner’s summary with the experience duration stated across roles. Restore the other unstaged site copy and preserve the owner’s staged files.
+
+## DL-151 — Align project summaries, Current Focus, metadata, and home styles
+
+- **Date and authority** — 2026-12-14. Following commits `f313f9c` and `85f91d8` on `migrate-nextjs`, the owner approved a full Hero-to-Contact alignment pass across components, styles, metadata, and canonical documentation.
+- **Decision** — Retain the owner-committed `Full Stack Developer` Hero role, Hero bio, Kolkata / open-to-roles Contact copy, unified frontmatter project summaries across all seven case studies, and the rewritten Current Focus rows (`Perplexity Clone`, `nanodes`, and daily AI tool exploration). Align home, resume, manifest, and `scripts/make-og-card.mjs` role descriptions to `Full Stack Developer` so they match `HeroRole.tsx` and `public/og.png`. Unify `.tech-item :global(svg)` hover styling in `Skills.module.css` (removing the fragmented `.inline-icon` / `.tech-item--identified` hooks that left 24 `<TechIcon />` marks uncolored on hover after `P0-05`), point `contactLinks.npmPackage` to `nanodes`, add the accessible heading space before `<br />` in `Contact.tsx`, normalize typographic apostrophes and punctuation, merge the mobile `.exp-item` rule, and remove the unused `.hero-direction` and `.delay-350` selectors.
+- **VERIFIED** — TypeScript, zero-warning ESLint, unit tests, static production export, 48 contrast and glass-contrast checks, 43/43 dark and light skill-badge hover checks, and 36 Chromium Playwright export, responsive-overflow, CLS, and axe checks passed. Changes remain unstaged on `migrate-nextjs` (`85f91d8`) for owner review.

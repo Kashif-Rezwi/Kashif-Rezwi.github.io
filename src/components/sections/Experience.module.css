@@ -1,0 +1,125 @@
+.exp-bg {
+  background: var(--section-band);
+}
+.experience-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+}
+
+.exp-item {
+  display: grid;
+  grid-template-columns: 2px 1fr;
+  gap: 0 1.5rem;
+  position: relative;
+  padding-bottom: 2.5rem;
+}
+.exp-item:last-child {
+  padding-bottom: 0;
+}
+
+.exp-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.exp-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.125rem;
+}
+
+.exp-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0 0 0.2rem;
+  letter-spacing: -0.015em;
+}
+
+.exp-company {
+  font-size: 0.9rem;
+  color: var(--color-ink-muted);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.exp-badge {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-control);
+  border: 0;
+}
+
+.exp-product {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.exp-product + .exp-product {
+  margin-top: 0.5rem;
+}
+.exp-product-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.exp-bullets {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.exp-bullets li {
+  max-width: 72ch;
+  margin: 0;
+}
+.exp-group-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-accent-text);
+  margin: 0 0 0.25rem;
+}
+.exp-group-text {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--color-ink-muted);
+  margin: 0;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.exp-tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+@media (max-width: 768px) {
+  .exp-item {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 2rem;
+  }
+
+  .exp-item:last-child {
+    padding-bottom: 0;
+  }
+}

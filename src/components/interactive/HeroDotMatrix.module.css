@@ -1,0 +1,51 @@
+.hero-dot-fallback,
+.hero-dot-matrix {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: var(--matrix-opacity, 0.92);
+  mask-image: radial-gradient(ellipse 95% 88% at 50% 42%, #000 18%, transparent 92%);
+  -webkit-mask-image: radial-gradient(ellipse 95% 88% at 50% 42%, #000 18%, transparent 92%);
+}
+
+.hero-dot-fallback {
+  background-image: radial-gradient(circle, var(--color-accent) 0 0.8px, transparent 1px);
+  background-size: 34px 34px;
+  opacity: 0.22;
+}
+
+.hero-dot-fallback[data-ready='true'] {
+  display: none;
+}
+
+:global(html[data-theme='light']) .hero-dot-matrix {
+  --matrix-opacity: 0.78;
+}
+:global(html[data-theme='light']) .hero-dot-fallback {
+  opacity: 0.18;
+}
+
+@media (prefers-color-scheme: light) {
+  :global(html:not([data-theme])) .hero-dot-matrix {
+    --matrix-opacity: 0.78;
+  }
+  :global(html:not([data-theme])) .hero-dot-fallback {
+    opacity: 0.18;
+  }
+}
+
+/* Match the canvas spacing at the same breakpoint. */
+@media (max-width: 639px) {
+  .hero-dot-fallback {
+    background-size: 27px 27px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-dot-matrix {
+    opacity: 0.58;
+  }
+}

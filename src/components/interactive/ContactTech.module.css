@@ -1,0 +1,23 @@
+.contact-tech {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: clamp(0.58rem, 2.5vw, 0.92rem);
+  width: calc(38ch + 2rem);
+  max-width: 100%;
+}
+
+/* Use the portfolio font size for Nanodes within the 38-column slot. */
+.contact-tech :global(.nanodes-art) {
+  font-size: inherit;
+}
+
+@media (max-width: 480px) {
+  .contact-tech { width: calc(38ch + 0.5rem); }
+}
+
+.contact-tech > :first-child { min-height: 280px; }
+@media (max-width: 480px) {
+  .contact-tech > :first-child { min-height: 240px; }
+}
+@media (scripting: none) {
+  .contact-tech > :first-child { display: none; }
+}

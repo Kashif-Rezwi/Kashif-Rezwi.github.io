@@ -2,15 +2,18 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-11 (DL-145, Contact autoplay).
-- **Working tree note (DL-122, 2026-11-09):** React Flow's resting icon is now a neutral current-color SVG, independent of image filters; the official multicolor asset appears on hover. Build, contrast and targeted browser checks pass. Uncommitted; no deployment.
-- **Working tree note (DL-102, 2026-09-14):** "AI Journey" section restructured into "Current Focus" (`src/sections/Now.astro`, `src/pages/index.astro`) with methodology frame sentence, Interactive Lessons in Row 1 (Building), `server-active-indicator` in Row 2 (Recently shipped), and AI evaluation methodology in Row 3 (Studying); dead links removed; build clean, contrast 19/19 + 30/30. Prior uncommitted work: DL-101 Nexus internship reconciliation. **PENDING OWNER — uncommitted.**
-- **Working tree note (DL-105, 2026-09-23):** Education block in `src/sections/Experience.astro` gained a new first entry: **Bosscoder Academy — Advanced AI & ML Engineering Program · Jun 2026 – present** (owner-enrolled upskilling course; official name and 9-month duration cross-checked against bosscoderacademy.com; Learning classification, VERIFIED). Same-day owner revisions: no projected end date shown; Amity BCA start corrected to **Apr 2025** (evidence ledger updated). **PENDING OWNER — uncommitted on `develop`.**
+- **Last updated** — 2026-12-14 (DL-151, Hero-to-Contact alignment).
+- **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
-- **Working tree note (DL-104, 2026-09-16):** Disabled "Live" slot pattern — every Live slot now always renders; absent `demo` frontmatter ⇒ dimmed non-focusable span (`aria-disabled`, "Not deployed yet" tooltip, no hover). Applied to `ProjectRow.astro` (+ `disabled` flag on `RowLink`), `Work.astro` (Interactive Lessons row), `[slug].astro` (hero + sidebar), and `WorkCard.astro` (robustness; no visible change to the four demo-enabled grid cards). **PENDING OWNER — uncommitted on `develop`.**
-- **Working tree note (2026-09-16, paren cleanup):** repo-wide markdown paren audit fixed 13 unbalanced `(`/`)` across `docs/project-status.md` (9), `docs/rebuild-02/09-r4-improvement-plan.md` (3), and `docs/rebuild-02/15-r5-2-header-hero-glass-evidence.md` (1) — stray closers removed, enumeration-style option markers normalized (A., B., B2.), and `OQ-R5-3` given its missing opener. Pure formatting cleanup; no content meaning changed; all md files re-verified balanced.
-- **Working tree note (DL-103, 2026-09-16):** Resume single source of truth moved to Google Drive (branch `resume-drive-link` off `develop`): `src/lib/paths.ts` now derives `resumeViewUrl`/`resumeDownloadUrl` from one Drive file ID; the `Base.astro` interceptor matches `a[data-resume-link]` and downloads via `data-resume-download`; Header (desktop+mobile), Hero, About, Footer, and `/resume` updated; local `public/resume/Kashif-Rezwi-Resume.pdf` deleted. **PENDING OWNER — not committed, merged, or deployed.**
-- **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [open-questions.md](./open-questions.md) · [decision-log.md](./decision-log.md)
+## Current work
+
+**VERIFIED** — Commits `f313f9c` and `85f91d8` on `migrate-nextjs` (matching `origin/migrate-nextjs`) capture the owner-committed `Full Stack Developer` Hero role and bio, unified seven-project summaries, updated Current Focus (`Perplexity Clone`, `nanodes`, daily AI workflows), and Kolkata / open-to-roles Contact copy. The follow-up alignment pass (`DL-151` — restoring hover brand colors across all 43 skill icons, syncing home/resume/manifest metadata and `scripts/make-og-card.mjs`, centralizing `contactLinks.npmPackage`, fixing Contact heading spacing, removing dead `.hero-direction`/`.delay-350` CSS, and updating canonical docs) is unstaged in the local working tree for owner review. [Alignment decision](decision-log.md#dl-151--align-project-summaries-current-focus-metadata-and-home-styles).
+
+## Next.js migration — 2026-12-14 (DL-146)
+
+**VERIFIED** — The static App Router migration is committed through `8f92fa4` on `migrate-nextjs`, matching the local origin ref and based on `b02436b`. Production and preview exports, strict TypeScript, contrast, and browser comparisons passed. The existing light-theme accessibility findings and Perplexity mobile overflow remain visible in the parity evidence. The historical compressed JavaScript budget is exceeded by the Next.js runtime.
+
+**VERIFIED — Development server follow-up (DL-147).** A stale Turbopack PostCSS worker returned HTTP 500 in development. Disabling the development filesystem cache restored the running server. The fix was committed at `ff024e1`. [Blueprint and evidence](./engineering/nextjs-migration.md).
 
 ## Education section hierarchy — 2026-12-07 (DL-138–139)
 
@@ -138,7 +141,7 @@ Independent engineering audit completed 2026-08-05 (verdict: proceed after minor
 ## Blocked
 
 - Nothing blocked. R3 launch complete (DL-030/031). Remaining items are owner spot-checks, not blockers: LinkedIn click-through (OQ-06), 320/1440 visual captures, resume-PDF review.
-- General availability wording remains blocked/omitted because the owner marked it undecided. Freelance invitation and Bengaluru display are owner-approved (DL-020, DL-106).
+- Historical note (superseded on `migrate-nextjs` by owner-committed `f313f9c` / `DL-150`–`DL-151`): `About.tsx` and `Contact.tsx` now display Kolkata (`Kolkata, West Bengal, India`) and openness to full-stack roles on product teams, superseding `DL-020` and `DL-106`.
 - All Phase 0 open questions remain closed.
 
 ## Phase 0 gate outcome (2026-08-05)

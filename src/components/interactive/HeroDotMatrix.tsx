@@ -1,0 +1,131 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { buildDots, drawDots, type Dot } from './dot-matrix';
+import styles from './HeroDotMatrix.module.css';
+
+export default function HeroDotMatrix() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fallbackRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const fallback = fallbackRef.current;
+    const container = canvas?.parentElement;
+    const context = canvas?.getContext('2d');
+    if (
+      !canvas ||
+      !fallback ||
+      !container ||
+      !context ||
+      !window.ResizeObserver ||
+      !window.IntersectionObserver
+    )
+      return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const coarsePointer = window.matchMedia('(pointer: coarse)');
+    const colorScheme = window.matchMedia('(prefers-color-scheme: light)');
+
+    const isLightTheme = () => {
+      const preference = document.documentElement.dataset.theme;
+      return preference === 'light' || (preference !== 'dark' && colorScheme.matches);
+    };
+
+    const palette = () =>
+      isLightTheme() ? ['#3862c0', '#6495ed', '#7c3aed'] : ['#6495ed', '#89b4ff', '#a78bfa'];
+
+    let dots: Dot[] = [];
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let frame = 0;
+    let isVisible = true;
+    const pointer = { x: 0, y: 0, active: false };
+
+    const render = () => {
+      frame = 0;
+      context.clearRect(0, 0, width, height);
+      const active = pointer.active && !reducedMotion.matches && !coarsePointer.matches;
+      const settled = drawDots(context, dots, palette(), { ...pointer, active });
+      if (isVisible && !settled) frame = requestAnimationFrame(render);
+    };
+
+    const resize = () => {
+      const rect = container.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dots = buildDots(width, height);
+      if (frame) cancelAnimationFrame(frame);
+      render();
+    };
+
+    const requestRender = () => {
+      if (!frame && isVisible) frame = requestAnimationFrame(render);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (reducedMotion.matches || coarsePointer.matches) return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = event.clientX - rect.left;
+      pointer.y = event.clientY - rect.top;
+      pointer.active =
+        pointer.x >= 0 && pointer.x <= rect.width && pointer.y >= 0 && pointer.y <= rect.height;
+      requestRender();
+    };
+
+    const onPointerLeave = () => {
+      pointer.active = false;
+      requestRender();
+    };
+
+    const resizeObserver = new ResizeObserver(resize);
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+      if (isVisible) requestRender();
+      else if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    });
+
+    resizeObserver.observe(container);
+    visibilityObserver.observe(container);
+    container.addEventListener('pointermove', onPointerMove, { passive: true });
+    container.addEventListener('pointerleave', onPointerLeave, { passive: true });
+
+    resize();
+
+    fallback.dataset.ready = 'true';
+    colorScheme.addEventListener('change', requestRender);
+    window.addEventListener('portfolio-theme-change', requestRender);
+    reducedMotion.addEventListener('change', requestRender);
+    coarsePointer.addEventListener('change', requestRender);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      visibilityObserver.disconnect();
+      container.removeEventListener('pointermove', onPointerMove);
+      container.removeEventListener('pointerleave', onPointerLeave);
+      colorScheme.removeEventListener('change', requestRender);
+      window.removeEventListener('portfolio-theme-change', requestRender);
+      reducedMotion.removeEventListener('change', requestRender);
+      coarsePointer.removeEventListener('change', requestRender);
+      delete fallback.dataset.ready;
+    };
+  }, []);
+
+  return (
+    <>
+      <div ref={fallbackRef} className={styles['hero-dot-fallback']} aria-hidden="true" />
+      <canvas ref={canvasRef} className={styles['hero-dot-matrix']} aria-hidden="true" />
+    </>
+  );
+}

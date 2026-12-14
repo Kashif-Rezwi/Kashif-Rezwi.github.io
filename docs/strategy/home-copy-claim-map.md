@@ -2,7 +2,7 @@
 
 - **Purpose:** The Phase 1.1 content-review deliverable (roadmap 1.1 expected outcome). Every public sentence on the home page and `/resume` route maps to exactly one ledger claim or an explicit no-claim rationale. Worded per claim safety (AGENTS.md §3) and positioning usage rules (§4 of `positioning.md`).
 - **Authority:** Phase 1.1 build, 2026-08-05. Copy is claim-mapped against `docs/research/evidence-ledger.md` §4; nothing beyond a claim (or owner-approved fact) is stated. The 2026-11-08 owner request authorizes the current bounded implementation; DL-108 records its sources and boundaries.
-- **Last updated:** 2026-11-08 (DL-108: Home, About and Experience implementation)
+- **Last updated:** 2026-12-14 (DL-150/DL-151: Hero, Projects, Current Focus, Contact & metadata alignment)
 - **Related:** [positioning.md](./positioning.md) · [product-and-design-brief.md](./product-and-design-brief.md) · [evidence-ledger.md](../research/evidence-ledger.md) · [open-questions.md](../open-questions.md) · [R3-0 baseline](../rebuild-02/03-r3-0-correctness-baseline.md)
 
 ## Conventions
@@ -21,12 +21,12 @@ The owner subsequently approved a freelance-project invitation and public locati
 
 ## Hero
 
-All current findings below are **VERIFIED**, using the owner's 2026-11-08 confirmations and accessible canonical contribution evidence. Master resumes guide presentation only. [DL-108](../decision-log.md#dl-108--home-about-and-experience-evidence-backed-copy-update) supersedes the historical Hero/Experience wording above and below where revised.
+All current findings below are **VERIFIED**, using the owner's 2026-11-08 and 2026-12-14 confirmations (`DL-149`–`DL-151`, commits `f313f9c` and `85f91d8`) and accessible canonical contribution evidence. Master resumes guide presentation only.
 
-- **Full Stack Engineer / frontend-focused SaaS and workflow engineering:** CL-01/02 and the owner's explicit positioning. One static ASCII role replaces four rotating titles; its accessible text reads “Full Stack Engineer.”
-- **React, Next.js, TypeScript, Node.js, MongoDB; 2+ years of professional experience; CRM, email and WhatsApp campaigns, workflow and landing-page builders, analytics and AI-assisted features; product interfaces and APIs through production support:** owner-confirmed background, EXP-BRAND-01/03/04/07/14. No seniority or sole-product ownership claim.
-- **Home description / OG / Twitter:** same positioning; AI applications and developer tools explicitly identified as personal projects (PROJECT-CODE-REVIEW-01, PROJECT-SEARCH-01, PROJECT-SERVER-INDICATOR-01).
-- **Resume CTA:** factual navigation; shared Drive viewer/download constants remain unchanged (DL-103). Current download matches the active MERN v3 master byte for byte.
+- **Full Stack Developer role display:** Owner-approved static Nanodes block-letter display (`78` columns) with `.visually-hidden` text reading “Full Stack Developer” (`DL-149`/`DL-150`), matched across `public/og.png`, `scripts/make-og-card.mjs`, home/resume metadata, and `public/manifest.webmanifest` (`DL-151`).
+- **Owner-supplied Hero bio (`DL-150`):** Over two years of experience across roles building SaaS products in startup environments; React, Next.js, TypeScript interfaces connected with Node.js, Express, and MongoDB backends; end-to-end feature delivery within a product team (`CL-02`, `EXP-BRAND-01/03/04/07/14`).
+- **Home description / OG / Twitter:** `Full Stack Developer with 2+ years delivering SaaS interfaces, workflows, APIs, and production support. Personal projects in AI applications and developer tools.` AI applications and developer tools remain explicitly labeled as personal projects (`PROJECT-CODE-REVIEW-01`, `PROJECT-SEARCH-01`, `PROJECT-SERVER-INDICATOR-01`, `CL-24`).
+- **Resume CTA:** Factual navigation; shared Drive viewer/download constants remain unchanged (`DL-103`). Current download matches the active MERN v3 master byte for byte.
 
 ## About
 
@@ -47,14 +47,14 @@ All current findings below are **VERIFIED**, using the owner's 2026-11-08 confir
 
 | Sentence | Claim | Notes |
 |---|---|---|
-| Featured personal projects in AI products and developer tools. | CL-18 | Directional; "personal" labels the tier |
-| Code Review Agent — summary | CL-14 | Ledger safe wording; Personal project label |
-| Perplexity Clone — summary (incl. single-user V2 scope) | CL-13 | "honest single-user V2 scope" mirrors the README's explicit scoping (triage/research §2) |
-| LingoAgent — summary | CL-15 | Personal project **only**; DL-004 condition (never verified work experience) honored |
-| Better DEV — one-line + feature wording | CL-16 | Personal project; features only, no "production-ready/commercial" |
-| LoopLens — title + "proof-of-work dashboard…" | CL-17 | **Hackathon label required** — present as (TestSprite Hackathon Season 3); no placement claims |
-| Learning in public: ai-playground · language-playground | No claim | Triage verdict "learning-in-public — mention only"; factual repo pointers |
-| Full archive on GitHub | No claim | Factual link |
+| Personal projects in AI applications, learning, and developer tools. | CL-18 | Directional; "Personal projects" explicitly labels the tier (`f313f9c`) |
+| Code Review Agent — summary | CL-14 | Personal project; snippets + public GitHub PRs, uploaded guidelines, parallel agents, streamed updates, prepaid credits (`85f91d8`) |
+| Perplexity Clone — summary | CL-13 | Personal project; live web search, verified inline citations, context-aware follow-up query rewriting, saved threads (`85f91d8`) |
+| Better DEV — summary | CL-16 · CL-21 · CL-23 | Personal project; visible web searches, cited sources, PDF/doc/image uploads, fast/thinking routing, stream cancellation; no storage-provider name or commercial claim (`85f91d8`) |
+| Server Active Indicator — summary | `PROJECT-SERVER-INDICATOR-01` | Personal project; zero-dependency npm package and UI adapter for sleeping free-tier backends (`85f91d8`) |
+| Nanodes — summary | CL-24 · CL-25 · CL-26 | Personal project; zero-dependency npm package extracted from this portfolio for text and filled SVG character displays (`85f91d8`) |
+| Interactive Lessons — summary | Verified repo inspection (DL-094) | Personal project (`In progress`); standalone interactive HTML lessons from course notes with multi-step checks; no release/efficacy claim (`85f91d8`) |
+| LingoAgent — summary | CL-15 | Personal project **only** (`DL-004`); Next.js App Router scope, isolated cloud sandbox, PR + live preview (`85f91d8`) |
 
 ## Experience
 
@@ -79,32 +79,31 @@ All current contribution findings are **VERIFIED** by owner confirmations on 202
 - **Nexus — API integration:** REST APIs via Axios/Fetch and CRUD booking/scheduling flows; designer/engineer collaboration — owner confirmation, EXP-NEXUS-01/02. Generic Code quality bullet removed in favor of concrete reuse evidence.
 - **Education:** existing markup, wording and dates unchanged.
 
-## AI journey / now
+## Current Focus (`Now`)
 
 | Sentence | Claim | Notes |
 |---|---|---|
-| I'm building toward AI product engineering and developer tools. | CL-18 | Directional only; no ML-research framing (C-02/OQ-07) |
-| Recent personal projects include an AI code-review agent, a cited AI answer engine, and an autonomous i18n agent. | CL-14 · CL-13 · CL-15 | Personal tier; LingoAgent as personal project only (DL-004) |
-| LingoAgent article on dev.to "walks through that build" | SRC-11 | Article URL verified 200 (2026-08-05); describes the article, no outcome claims |
-| ai-playground · language-playground (learning in public) | No claim | Factual repo pointers |
+| I develop new capabilities by turning what I learn into complete working systems, then writing about the decisions that shaped how they work. | CL-18 · SRC-11 | Directional engineering practice |
+| Building — Perplexity Clone (`Next.js`, `NestJS`, `PostgreSQL`, web search, linked citations, follow-up query rewriting, 182 tests) | CL-13 | Verified against `src/content/work/perplexity.md`; personal project case-study link (`f313f9c`) |
+| Shipping — `nanodes` (`npm · v0.1.3 · MIT`, text + filled SVG shapes, animated character displays, server-rendered text, zero runtime dependencies) | CL-24 · CL-25 · CL-26 | Verified against `package.json` (`0.1.3`) and `src/content/work/nanodes.md` (`f313f9c`, `DL-151`) |
+| Exploring — daily workflow with coding agents and frontier AI models across design, coding, and debugging | `[owner, f313f9c]` · CL-18 | Practical engineering workflow only; no ML-research or model-training framing (`OQ-07`) |
 
 ## Contact
 
 | Sentence | Claim | Notes |
 |---|---|---|
-| For freelance projects and conversations, reach me by email or phone, or find me on GitHub, LinkedIn, and dev.to. | `[owner, DL-020]` | Owner-approved invitation; it does **not** state generalized availability |
-| Email `kashifrezwi850@gmail.com` | No claim | `[owner]`-confirmed active value (also on live site + dev.to profile) |
-| Phone `9883909187` | No claim | `[owner, DL-009]` — owner requested inclusion; commented-out alternatives (C-12) never used |
-| GitHub / LinkedIn / dev.to | No claim | LinkedIn canonical `[OQ-06]` |
-| Bengaluru, India | `[owner, DL-106]` | Owner-approved public location display (updated from `Kolkata, India` via DL-106) |
+| I’m based in Kolkata and open to full-stack roles on product teams. Get in touch by email or LinkedIn. | `[owner, f313f9c / DL-150]` | Owner-committed availability and location wording, aligned with `About.tsx` (`Kolkata, West Bengal, India · Open to Roles`); supersedes `DL-020` and `DL-106` |
+| Email `kashifrezwi850@gmail.com` | No claim | `[owner]`-confirmed active value |
+| Phone `+91 98839 09187` (`tel:+919883909187`) | No claim | `[owner, DL-009]` — international dialing URI (`P1-04`) |
+| GitHub / LinkedIn / LeetCode / dev.to | No claim | Shared in `src/data/contact.ts` (`P1-04`) |
+| Kolkata, West Bengal, India | `[owner, f313f9c / DL-150]` | Matches `About.tsx` fact ledger |
 
 ## Footer / Resume page
 
 | Sentence | Claim | Notes |
 |---|---|---|
-| © … · Built with Astro · Hosted on GitHub Pages · Last updated | No claim | Provenance |
-| Source on GitHub | No claim | Factual link |
-| Resume page: "This PDF is the single source of truth…" | No claim | `[owner, OQ-05]`; resolves C-08 |
+| © {year} Kashif Rezwi · Source on GitHub | No claim | Provenance and repository link |
+| Resume page: "Single source of truth for my experience, skills, and education…" | No claim | `[owner, OQ-05 / DL-103]`; links to shared Google Drive viewer and download URLs |
 
 ## Boundaries honored (not stated anywhere)
 
