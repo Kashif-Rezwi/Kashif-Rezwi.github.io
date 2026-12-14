@@ -28,6 +28,14 @@ jobs:
       - run: npm run check:contrast
       - run: npm run check:glass-contrast
       - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Verify companion preview export
+        env:
+          PREVIEW_BASE: /portfolio-preview
+          PUBLIC_PREVIEW: '1'
+        run: |
+          npm run build
+          npm run report:payload
+          npm run test:browser -- --project=chromium
       - name: Refresh the production contribution snapshot
         if: inputs.production-artifact
         run: npm run fetch:github
@@ -37,14 +45,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run report:payload
       - run: npm run test:browser
-      - name: Verify companion preview export
-        env:
-          PREVIEW_BASE: /portfolio-preview
-          PUBLIC_PREVIEW: '1'
-        run: |
-          npm run build
-          npm run report:payload
-          npm run test:browser -- --project=chromium
       - name: Upload browser traces
         if: failure()
         uses: actions/upload-artifact@v4
