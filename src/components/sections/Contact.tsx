@@ -18,12 +18,13 @@ export default function Contact() {
           <GlassPanel variant="panel" className={`${styles['contact-content']} glass-role-surface`}>
             <p className="section-label">Contact</p>
             <h2 className={styles['contact-heading']}>
-              Let&apos;s build something
+              Let’s build something{' '}
               <br />
               <span className="gradient-text">worth shipping.</span>
             </h2>
             <p className={styles['contact-sub']}>
-              I’m based in Kolkata and open to full-stack roles on product teams. Get in touch by email or LinkedIn.
+              I’m based in Kolkata and open to full-stack roles on product teams. Get in touch by
+              email or LinkedIn.
             </p>
 
             <div className={styles['contact-ctas']}>

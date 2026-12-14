@@ -18,7 +18,7 @@ export default function Work({ entries }: { entries: Entry[] }) {
       <div className="container-site">
         <SectionHeader
           label="Projects"
-          title="Things I've built"
+          title="Things I’ve built"
           subtitle="Personal projects in AI applications, learning, and developer tools."
         />
 

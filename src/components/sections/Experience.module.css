@@ -115,12 +115,11 @@
 
 @media (max-width: 768px) {
   .exp-item {
-    grid-template-columns: 1fr;
-  }
-    .exp-item {
+    grid-template-columns: minmax(0, 1fr);
     padding-bottom: 2rem;
   }
+
   .exp-item:last-child {
-    border-bottom: none;
+    padding-bottom: 0;
   }
 }

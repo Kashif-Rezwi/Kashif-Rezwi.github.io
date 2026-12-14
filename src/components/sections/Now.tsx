@@ -3,6 +3,7 @@ import Icon from '@/components/icons/Icon';
 import SectionHeader from '@/components/ui/SectionHeader';
 import GlassPanel from '@/components/ui/GlassPanel';
 import { withBase } from '@/lib/paths';
+import { contactLinks } from '@/data/contact';
 
 export default function Now({ hasPerplexity }: { hasPerplexity: boolean }) {
   return (
@@ -12,7 +13,7 @@ export default function Now({ hasPerplexity }: { hasPerplexity: boolean }) {
 
         <GlassPanel variant="card" className={`${styles['now-card']} reveal glass-role-surface`}>
           <p className={styles['now-card-label']}>
-            I develop new capabilities by turning what I learn into complete working systems — then writing
+            I develop new capabilities by turning what I learn into complete working systems, then writing
             about the decisions that shaped how they work.
           </p>
           <div className={styles['now-list']}>
@@ -44,7 +45,7 @@ export default function Now({ hasPerplexity }: { hasPerplexity: boolean }) {
               <p className={styles['now-row-desc']}>
                 I packaged the glowing character displays from this site into{' '}
                 <a
-                  href="https://www.npmjs.com/package/nanodes"
+                  href={contactLinks.npmPackage}
                   className="link-accent"
                   target="_blank"
                   rel="noopener noreferrer"

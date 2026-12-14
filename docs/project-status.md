@@ -2,12 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-14 (DL-150, hero summary).
+- **Last updated** — 2026-12-14 (DL-151, Hero-to-Contact alignment).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
-**VERIFIED** — The revised hero summary is in the local `migrate-nextjs` working tree for owner review. The staged Contact, hero role, and social preview files were preserved. [Hero copy decision](decision-log.md#dl-150--narrow-the-copy-revision-to-the-hero).
+**VERIFIED** — Commits `f313f9c` and `85f91d8` on `migrate-nextjs` (matching `origin/migrate-nextjs`) capture the owner-committed `Full Stack Developer` Hero role and bio, unified seven-project summaries, updated Current Focus (`Perplexity Clone`, `nanodes`, daily AI workflows), and Kolkata / open-to-roles Contact copy. The follow-up alignment pass (`DL-151` — syncing home/resume/manifest metadata and `scripts/make-og-card.mjs`, centralizing `contactLinks.npmPackage`, fixing Contact heading spacing, removing dead `.hero-direction`/`.delay-350` CSS, and updating canonical docs) is unstaged in the local working tree for owner review. [Alignment decision](decision-log.md#dl-151--align-project-summaries-current-focus-metadata-and-home-styles).
 
 ## Next.js migration — 2026-12-14 (DL-146)
 
@@ -141,7 +141,7 @@ Independent engineering audit completed 2026-08-05 (verdict: proceed after minor
 ## Blocked
 
 - Nothing blocked. R3 launch complete (DL-030/031). Remaining items are owner spot-checks, not blockers: LinkedIn click-through (OQ-06), 320/1440 visual captures, resume-PDF review.
-- General availability wording remains blocked/omitted because the owner marked it undecided. Freelance invitation and Bengaluru display are owner-approved (DL-020, DL-106).
+- Historical note (superseded on `migrate-nextjs` by owner-committed `f313f9c` / `DL-150`–`DL-151`): `About.tsx` and `Contact.tsx` now display Kolkata (`Kolkata, West Bengal, India`) and openness to full-stack roles on product teams, superseding `DL-020` and `DL-106`.
 - All Phase 0 open questions remain closed.
 
 ## Phase 0 gate outcome (2026-08-05)

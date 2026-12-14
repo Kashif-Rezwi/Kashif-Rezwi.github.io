@@ -1,10 +1,10 @@
 {
   "name": "Kashif Rezwi · Portfolio",
   "short_name": "Kashif Rezwi",
-  "description": "Frontend-focused Full Stack Engineer · portfolio.",
+  "description": "Full Stack Developer · portfolio.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f0f0e",
+  "background_color": "#0f0f0f",
   "theme_color": "#6495ed",
   "icons": [
     { "src": "./favicon.ico", "sizes": "any", "type": "image/x-icon" },

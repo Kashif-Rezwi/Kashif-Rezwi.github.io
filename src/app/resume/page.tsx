@@ -6,7 +6,7 @@ import { withBase, resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
 export const metadata = pageMetadata(
   'resume/',
   'Resume · Kashif Rezwi',
-  'Resume of Kashif Rezwi, Frontend-focused Full Stack Engineer (PDF).',
+  'Resume of Kashif Rezwi, Full Stack Developer (PDF).',
 );
 
 export default function ResumePage() {

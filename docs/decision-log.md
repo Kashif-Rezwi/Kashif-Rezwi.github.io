@@ -1328,3 +1328,9 @@
 
 - **Date and authority** — 2026-12-14. The owner supplied a new hero summary and approved retaining the Contact and hero role changes.
 - **Decision** — Use the owner’s summary with the experience duration stated across roles. Restore the other unstaged site copy and preserve the owner’s staged files.
+
+## DL-151 — Align project summaries, Current Focus, metadata, and home styles
+
+- **Date and authority** — 2026-12-14. Following commits `f313f9c` and `85f91d8` on `migrate-nextjs`, the owner approved a full Hero-to-Contact alignment pass across components, styles, metadata, and canonical documentation.
+- **Decision** — Retain the owner-committed `Full Stack Developer` Hero role, Hero bio, Kolkata / open-to-roles Contact copy, unified frontmatter project summaries across all seven case studies, and the rewritten Current Focus rows (`Perplexity Clone`, `nanodes`, and daily AI tool exploration). Align home, resume, manifest, and `scripts/make-og-card.mjs` role descriptions to `Full Stack Developer` so they match `HeroRole.tsx` and `public/og.png`. Point `contactLinks.npmPackage` to `nanodes`, add the accessible heading space before `<br />` in `Contact.tsx`, normalize typographic apostrophes and punctuation, merge the mobile `.exp-item` rule, and remove the unused `.hero-direction` and `.delay-350` selectors.
+- **VERIFIED** — TypeScript, zero-warning ESLint, unit tests, static production export, 48 contrast and glass-contrast checks, and 35 Chromium Playwright export, responsive-overflow, CLS, and axe checks passed. Changes remain unstaged on `migrate-nextjs` (`85f91d8`) for owner review.

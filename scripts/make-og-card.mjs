@@ -10,7 +10,7 @@ const svg = `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
   <rect width="1200" height="630" fill="#f5f5f5"/>
   <rect x="0" y="0" width="16" height="630" fill="#6495ed"/>
   <text x="96" y="246" font-family="Helvetica, Arial, sans-serif" font-size="98" font-weight="700" fill="#1f1f1f">Kashif Rezwi</text>
-  <text x="96" y="322" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="600" fill="#4f4f4f">Frontend-focused Full Stack Engineer</text>
+  <text x="96" y="322" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="600" fill="#4f4f4f">Full Stack Developer</text>
   <text x="96" y="540" font-family="Menlo, Consolas, monospace" font-size="28" fill="#3862c0">kashif-rezwi.github.io</text>
   <text x="96" y="582" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#4f4f4f">AI products \u00b7 developer tools \u00b7 workflow automation</text>
 </svg>`;

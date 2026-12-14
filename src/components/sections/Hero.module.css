@@ -89,15 +89,6 @@
   margin: 0;
 }
 
-.hero-direction {
-  font-size: clamp(1.05rem, 3vw, 1.75rem);
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--color-ink-muted);
-  margin: 1.125rem 0 0;
-  text-wrap: balance;
-}
-
 .hero-bio {
   font-size: 1rem;
   line-height: 1.7;

@@ -12,7 +12,7 @@ import Contact from '@/components/sections/Contact';
 import { technicalSkills, softSkills } from '@/data/skills';
 
 const description =
-  'Frontend-focused Full Stack Engineer with 2+ years delivering SaaS interfaces, workflows, APIs, and production support. Personal projects in AI applications and developer tools.';
+  'Full Stack Developer with 2+ years delivering SaaS interfaces, workflows, APIs, and production support. Personal projects in AI applications and developer tools.';
 
 export const metadata = pageMetadata('', 'Kashif Rezwi · Portfolio', description);
 

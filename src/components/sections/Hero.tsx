@@ -20,7 +20,11 @@ export default function Hero() {
             <HeroRole />
 
             <p className={`${styles['hero-bio']} delay-400 animate-fade-up`}>
-              I’m a full-stack developer with over two years of experience building scalable SaaS products in fast-paced startup environments. I create seamless interfaces with React, Next.js, and TypeScript and connect them with robust Node.js, Express, and MongoDB backends. I thrive on owning features end-to-end, from database to dashboard, and bringing that experience to the product team.
+              I’m a full-stack developer with over two years of experience building scalable SaaS
+              products in fast-paced startup environments. I create seamless interfaces with React,
+              Next.js, and TypeScript and connect them with robust Node.js, Express, and MongoDB
+              backends. I thrive on owning features end-to-end, from database to dashboard, and
+              bringing that experience to the product team.
             </p>
 
             <div className={`${styles['hero-ctas']} delay-500 animate-fade-up`}>

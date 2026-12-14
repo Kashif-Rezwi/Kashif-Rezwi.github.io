@@ -8,7 +8,7 @@ const roleStyle: CSSProperties & { '--nanodes-columns': number } = { '--nanodes-
 
 export default function HeroRole() {
   return (
-    <div className="nanodes-text delay-300 animate-fade-up">
+    <div className="nanodes-text delay-200 animate-fade-up">
       <pre className="nanodes-text-art" style={roleStyle} aria-hidden="true">
         {roleFrame}
       </pre>

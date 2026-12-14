@@ -8,7 +8,7 @@ export default function Experience() {
   return (
     <section id="experience" className={`section-block ${styles['exp-bg']}`}>
       <div className="container-site">
-        <SectionHeader label="Experience" title="Where I've worked" />
+        <SectionHeader label="Experience" title="Where I’ve worked" />
         <div className={styles['experience-list']}>
           {experience.map(({ company, title, badge, period, groups, tech }, index) => (
             <article key={company} className={`${styles['exp-item']} reveal${index ? ' delay-100' : ''}`}>
