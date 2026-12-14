@@ -4,7 +4,7 @@ import { basePath } from './src/lib/paths';
 const config = {
   output: 'export',
   basePath,
-  // Keep the companion preview workflow's existing artifact directory.
+  // The companion Pages workflow uploads dist/.
   ...(basePath ? { distDir: 'dist' } : {}),
   trailingSlash: true,
   images: { unoptimized: true },
@@ -12,8 +12,7 @@ const config = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
-    // Rebuild the PostCSS worker on startup so it cannot reuse stale imports
-    // from a previous development session or dependency install.
+    // Disable the dev disk cache to avoid stale PostCSS worker imports (DL-147).
     turbopackFileSystemCacheForDev: false,
   },
 } satisfies NextConfig;

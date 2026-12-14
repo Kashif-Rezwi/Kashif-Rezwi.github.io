@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-/**
- * R3-D / Option B — build-time GitHub contribution fetch.
- *
- * Queries GitHub's GraphQL `contributionsCollection` for the public
- * contribution calendar of the last ~52 weeks and writes a local snapshot to
- * src/data/github-contributions.json. The site renders LOCAL SVG from this
- * snapshot — no client-side API call, no token in the browser.
- *
- * Auth: requires a read-only Personal Access Token in env GITHUB_TOKEN
- * (fine-grained PAT, `read:user` scope is sufficient for public data). In CI it
- * is supplied as a repo secret; locally via a shell env var or .env.
- *
- * Failure-honest: on any error the script keeps the existing snapshot (if any)
- * and exits 0 so a stale-but-valid build still succeeds; if there is NO
- * snapshot at all it writes a `{ ok:false }` placeholder so the component can
- * degrade to a plain GitHub link instead of fake data.
- *
- * Usage:  GITHUB_TOKEN=ghp_xxx node scripts/fetch-github-contributions.mjs
- */
 
 import { writeFile, readFile, mkdir, rename } from 'node:fs/promises';
 import { contributionsSchema } from '../src/lib/contribution-schema.ts';
@@ -35,10 +16,9 @@ try {
 }
 
 const USERNAME = process.env.GITHUB_USERNAME || 'Kashif-Rezwi';
-// Accept either name; the repo secret is GH_CONTRIBUTIONS_TOKEN.
 const TOKEN = process.env.GH_CONTRIBUTIONS_TOKEN || process.env.GITHUB_TOKEN;
 
-const QUERY = /* GraphQL */ `
+const QUERY = `
   query ($login: String!) {
     user(login: $login) {
       contributionsCollection {
@@ -74,6 +54,7 @@ async function writeSnapshot(data) {
   await rename(temporary, OUT_FILE);
 }
 
+// Keep a valid cached snapshot when GitHub is unavailable.
 async function main() {
   const fetchedAt = new Date().toISOString();
 
@@ -117,7 +98,7 @@ async function main() {
         days: w.contributionDays.map((d) => ({
           date: d.date,
           count: d.contributionCount,
-          level: d.contributionLevel, // NONE | FIRST_QUARTILE | ... | FOURTH_QUARTILE
+          level: d.contributionLevel,
           weekday: d.weekday,
         })),
       })),
@@ -133,7 +114,7 @@ async function main() {
     const existing = await readExisting();
     if (existing?.ok) {
       console.error('[gh-contrib] Keeping previous snapshot (fetched', existing.fetchedAt + ').');
-      return; // stale but valid — do not fail the build
+      return;
     }
     await writeSnapshot({ ok: false, reason: 'fetch-failed', fetchedAt });
     console.error('[gh-contrib] No prior snapshot; wrote failure placeholder.');

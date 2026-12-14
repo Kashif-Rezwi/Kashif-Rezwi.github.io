@@ -1,10 +1,4 @@
-# PRODUCTION DEPLOY — auto on push/merge to main; also manually dispatchable.
-#
-# Requires the Pages source to be set to "GitHub Actions" (repo Settings ->
-# Pages). While the source is "branch: gh-pages" this workflow runs but does
-# not affect the live site (owner action to switch, not scriptable here).
-#
-# See docs/engineering/branching-and-deploys.md (DL-008, DL-052).
+# Production publishes only when GitHub Pages uses GitHub Actions as its source.
 
 name: Deploy production
 
