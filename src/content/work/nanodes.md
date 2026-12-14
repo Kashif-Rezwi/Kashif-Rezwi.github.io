@@ -3,7 +3,7 @@ title: 'Nanodes'
 roleLabel: 'Personal project'
 period: '2026'
 status: 'Published'
-summary: 'An open-source library for adding expressive glyph displays to websites, turning text and SVG silhouettes into glowing character grids with diagonal shimmer transitions.'
+summary: 'A zero-dependency npm package, extracted from this portfolio, that turns text and filled SVG shapes into glowing character displays. Includes shimmer transitions, server-rendered text, and a live playground.'
 repo: 'https://github.com/Kashif-Rezwi/nanodes'
 demo: 'https://nanodes.vercel.app/'
 tech: ['TypeScript', 'Canvas 2D', 'SVG', 'CSS', 'Playwright']
@@ -14,7 +14,9 @@ cover: 'nanodes.png'
 
 ## Overview
 
-Nanodes grew out of the block-letter hero and glowing technology silhouettes I built for this portfolio. I turned that visual experiment into an open-source library so other developers could bring the same character-based texture and motion to their own sites. That goal shaped the result into a shared grid for text and SVG silhouettes, a diagonal shimmer transition, and a small API that lets each site supply its own content, colors, and layout.
+Nanodes grew out of the block-letter hero and glowing technology silhouettes I built for this portfolio. It helps developers bring that character-based style to their own websites by turning text and filled SVG shapes into displays with customizable colors and layouts.
+
+Displays can switch between designs with a diagonal shimmer animation, and a playground lets visitors try text and shapes before adding them to a site. Nanodes is available as an open-source package with controls for playback and reduced motion.
 
 ## What I built
 

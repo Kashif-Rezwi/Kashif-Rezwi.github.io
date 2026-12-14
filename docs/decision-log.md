@@ -1316,3 +1316,15 @@
 - **Date and authority** — 2026-12-14. The owner approved implementation of the 38 audit findings and requested review before any commit, push or deployment.
 - **Decision** — Retain static export and the existing design. Fix reproduced usability defects first, centralize content and validation, generate responsive assets and verify both deployment paths with shared CI.
 - **Evidence** — [Plan, findings and verification](engineering/nextjs-hardening.md).
+
+## DL-149 — Align the portfolio with Full Stack Developer positioning
+
+- **Date and authority** — 2026-12-14. The owner approved the proposed copy for local implementation and requested review before any commit or push.
+- **Decision** — Keep the existing hero treatment and use the approved Full Stack Developer title and SaaS copy. Use team-attributed examples from Swipe One and Swipe Pages in About, identify personal projects explicitly, and apply the same title to metadata, the manifest, and the social preview.
+- **VERIFIED** — The updated copy is in the local static export. The role heading retains its plain-text equivalent, and the revised glyph frame fits the configured grid. The public resume link continues to point to the reviewed MERN resume.
+- **VERIFIED** — TypeScript, lint, production build, unit tests, both contrast checks, and the Chromium responsive and accessibility checks passed. The WebKit test for scrolling the short mobile drawer to its theme control failed on both the updated export and the original commit `ab5f0b4`.
+
+## DL-150 — Narrow the copy revision to the hero
+
+- **Date and authority** — 2026-12-14. The owner supplied a new hero summary and approved retaining the Contact and hero role changes.
+- **Decision** — Use the owner’s summary with the experience duration stated across roles. Restore the other unstaged site copy and preserve the owner’s staged files.

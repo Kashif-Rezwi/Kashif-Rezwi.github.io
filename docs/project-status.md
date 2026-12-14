@@ -2,12 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-14 (DL-148, Next.js hardening).
+- **Last updated** — 2026-12-14 (DL-150, hero summary).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
-**VERIFIED** — Phase 2 hardening is on `migrate-nextjs` at baseline `ff024e1`. The work is pending owner review before commit, push or deployment. [Plan and evidence](engineering/nextjs-hardening.md). Entries below describe historical states at the time of their original checks.
+**VERIFIED** — The revised hero summary is in the local `migrate-nextjs` working tree for owner review. The staged Contact, hero role, and social preview files were preserved. [Hero copy decision](decision-log.md#dl-150--narrow-the-copy-revision-to-the-hero).
 
 ## Next.js migration — 2026-12-14 (DL-146)
 

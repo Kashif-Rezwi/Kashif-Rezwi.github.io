@@ -3,7 +3,7 @@ title: 'Code Review Agent'
 roleLabel: 'Personal project'
 period: '2026'
 status: 'Live'
-summary: 'An AI code review platform with streamed structured feedback, multi-agent PR analysis, team standard RAG, and a Razorpay prepaid credit wallet.'
+summary: 'Reviews code snippets and public GitHub PRs for bugs, security, and style using guidelines you upload. Splits large PRs across parallel AI agents, streams live updates, and bills usage via prepaid credits.'
 repo: 'https://github.com/Kashif-Rezwi/code-review-agent'
 demo: 'https://code-review-agent-client.vercel.app'
 tech: ['Next.js', 'NestJS', 'TypeScript', 'Vercel AI SDK', 'Razorpay', 'PostgreSQL', 'pgvector', 'Prisma', 'BullMQ', 'Redis', 'SSE', 'GitHub OAuth']
@@ -14,11 +14,9 @@ cover: 'code-review-agent.png'
 
 ## Overview
 
-Code Review Agent is an automated code review platform built for developers who want fast, thorough, and structured feedback. You sign in with GitHub, paste a code snippet or paste a public GitHub Pull Request URL, and receive real-time streamed analysis: bugs and correctness issues with exact file/line numbers, security vulnerabilities with severity ratings, performance and style suggestions, genuine strengths in the code, and an overall 1–10 quality score. Every review is saved to your history, and you can open an interactive follow-up chat to ask questions about any specific finding.
+Code Review Agent helps developers review code snippets and public GitHub pull requests. It highlights potential bugs, security issues, performance, and style concerns, and can use uploaded coding standards to tailor its suggestions. For larger pull requests, multiple AI agents review groups of files and combine their findings.
 
-It is a full-stack platform split across two applications in a pnpm monorepo: a Next.js 16 App Router client deployed on Vercel and a NestJS 11 API deployed on Render, backed by Neon PostgreSQL (with pgvector) and Redis. I built and run both alone.
-
-Reviewing a 30-file pull request with multiple AI models takes anywhere from 45 to 90 seconds and consumes tens of thousands of tokens. If you run that inside a standard HTTP request, serverless reverse proxies kill the connection at 15–30 seconds. And if you charge arbitrary flat subscription fees, large reviews quickly make the system run at a loss while short snippet reviews overcharge the user. Most of the engineering here went into two things: moving long-running reviews entirely into a resilient, replayable background pipeline (outbox + BullMQ + Redis Streams), and building a secure, cost-passthrough credit wallet powered by Razorpay so users pay only for the exact inference tokens they consume.
+I built the application with Next.js, NestJS, PostgreSQL, and Redis. Reviews run in the background, and a prepaid credit wallet covers their AI processing costs.
 
 ## What I built
 

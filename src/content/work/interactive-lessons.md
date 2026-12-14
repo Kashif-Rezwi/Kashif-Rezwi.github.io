@@ -3,7 +3,7 @@ title: 'Interactive Lessons'
 roleLabel: 'Personal project'
 period: '2026'
 status: 'In progress'
-summary: 'A documentation-first pipeline that turns technical course notes into rigorously evaluated, interactive HTML lessons — governed by versioned prompts, append-only evidence records, and a six-audit adversarial evaluation gate.'
+summary: 'Turns technical course notes into standalone, interactive HTML lessons that open straight in any browser. Every lesson passes multi-step checks for accuracy, mobile layout, accessibility, and working widgets.'
 repo: 'https://github.com/Kashif-Rezwi/interactive-lessons'
 tech: ['Python', 'Markdown', 'HTML']
 order: 6
@@ -52,9 +52,9 @@ coverAscii: |
 
 ## Overview
 
-Interactive Lessons is a system for turning raw technical course material into interactive, rigorously evaluated HTML lessons. It is not a web app: it lives as a documentation-first repository called **Learning OS**, where the documentation is the product. The pipeline's contracts, workflows, and quality gates are written down before implementation exists, so humans and AI agents share one durable source of truth for how a lesson gets built and what "good" means — and the generated lessons are the governed artifacts it ships.
+Interactive Lessons turns technical course material into interactive HTML lessons that learners can explore in a browser. The project uses AI-assisted generation and a documented review process to check lesson content, interactions, and accessibility.
 
-The repository is at **Stage 2 — reproducible workflow automation** on its capability roadmap. The workflow already produces real artifacts: a governed P0–P6 lesson-generation pipeline has generated 13 interactive lesson versions across three classes of an AIML-4 module, each with full lineage from source capture to evaluation. The current reference candidate is a self-contained, dependency-free interactive HTML lesson, versioned against a frozen benchmark.
+The project is in progress. Its workflow has produced lesson versions for three classes in an AI and machine learning module, including a self-contained reference lesson.
 
 ## What I built
 
