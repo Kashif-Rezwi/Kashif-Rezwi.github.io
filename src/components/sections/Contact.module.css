@@ -57,9 +57,6 @@
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-accent) 45%, transparent));
 }
 
-/* GlassPanel renders its wrapper in its own component scope, so this
-   intentionally targets the supplied class globally. Without :global,
-   the panel loses its padding and width constraints. */
 .contact-content {
   display: flex;
   flex-direction: column;

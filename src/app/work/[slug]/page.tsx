@@ -1,11 +1,12 @@
 import styles from './page.module.css';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getPublishedWork } from '@/lib/content/collections';
+import { getPublishedEntry, getPublishedWork } from '@/lib/content/collections';
 import Markdown from '@/lib/content/Markdown';
 import { pageMetadata } from '@/lib/metadata';
-import { caseStudyImage } from '@/lib/work-images';
-import Image from 'next/image';
+import { workImage } from '@/lib/work-images';
+import StaticImage from '@/components/ui/StaticImage';
+import ProjectAction from '@/components/work/ProjectAction';
 import Icon from '@/components/icons/Icon';
 import { withBase } from '@/lib/paths';
 
@@ -24,29 +25,24 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const entry = getPublishedWork().find(({ id }) => id === slug);
-  if (!entry) notFound();
+  const match = getPublishedEntry(slug);
+  if (!match) notFound();
+  const { entry } = match;
   return pageMetadata(`work/${entry.id}/`, `${entry.data.title} · Kashif Rezwi`, entry.data.summary);
 }
 
 export default async function CaseStudyPage({ params }: Props) {
   const { slug } = await params;
-  const allEntries = getPublishedWork();
-  const entry = allEntries.find(({ id }) => id === slug);
-  if (!entry) notFound();
-
+  const match = getPublishedEntry(slug);
+  if (!match) notFound();
+  const { entry, prev, next } = match;
   const { title, roleLabel, period, status, summary, repo, demo, tech, cover, coverAscii } = entry.data;
-  const coverSrc = caseStudyImage(cover);
-  const currentIndex = allEntries.findIndex((e) => e.id === entry.id);
-  const prev = currentIndex > 0 ? allEntries[currentIndex - 1] : null;
-  const next = currentIndex < allEntries.length - 1 ? allEntries[currentIndex + 1] : null;
+  // Preserve the full-resolution cover for screenshots with interface text.
+  const sources = cover ? workImage(cover).slice(-1) : undefined;
 
   return (
-    <article className={styles['case-study']}>
-      {/* =========================================================
-               Page header / hero
-          ========================================================= */}
-      <div className={styles['case-hero']}>
+    <article className={styles['case-study']} data-case-study="">
+      <header className={styles['case-hero']}>
         <div className="container-site">
           <div className={`${styles['case-hero-inner']} ${styles['glass-band']} glass-role-surface`}>
             {/* Breadcrumb + role label */}
@@ -73,37 +69,24 @@ export default async function CaseStudyPage({ params }: Props) {
               <a href={repo} className="btn-outline" target="_blank" rel="noopener noreferrer">
                 View repo →
               </a>
-              {
-                /* Live slot always renders: enabled when `demo` exists, otherwise a
-                     dimmed non-interactive span (aria-disabled + tooltip) so the
-                     actions-row anatomy is identical across case studies. */
-                demo ? (
-                  <a href={demo} className={`${styles['btn']} btn`} target="_blank" rel="noopener noreferrer">
-                    Live demo →
-                  </a>
-                ) : (
-                  <span
-                    className={`${styles['btn']} btn ${styles['is-disabled']}`}
-                    aria-disabled="true"
-                    title="Not deployed yet"
-                  >
-                    Live demo
-                  </span>
-                )
-              }
+              <ProjectAction
+                href={demo}
+                enabledClass={`${styles.btn} btn`}
+                disabledClass={`${styles.btn} btn ${styles['is-disabled']}`}
+                disabledLabel="Live demo"
+              >
+                Live demo →
+              </ProjectAction>
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* =========================================================
-               Cover image / ASCII cover
-          ========================================================= */}
-      {coverSrc ? (
+      {sources ? (
         <div className="container-site">
           <figure className={styles['case-cover']}>
-            <Image
-              src={coverSrc}
+            <StaticImage
+              sources={sources}
               alt={`${title} project screenshot`}
               loading="lazy"
               className={styles['case-cover-img']}
@@ -113,19 +96,23 @@ export default async function CaseStudyPage({ params }: Props) {
         </div>
       ) : coverAscii ? (
         <div className="container-site">
-          <figure className={`${styles['case-cover']} ${styles['case-cover--ascii']}`}>
+          <figure
+            className={`${styles['case-cover']} ${styles['case-cover--ascii']}`}
+            tabIndex={0}
+            aria-labelledby="architecture-caption"
+          >
             <div className={styles['ascii-canvas']}>
               <pre className={styles['ascii-art']}>
                 <code>{coverAscii}</code>
               </pre>
             </div>
+            <figcaption id="architecture-caption" className="sr-only">
+              {title} architecture diagram. The case study describes the workflow below.
+            </figcaption>
           </figure>
         </div>
       ) : null}
 
-      {/* =========================================================
-               Body content
-          ========================================================= */}
       <div className={`container-site ${styles['case-body']}`}>
         {/* Main narrative */}
         <div className={styles['case-content']}>
@@ -165,47 +152,28 @@ export default async function CaseStudyPage({ params }: Props) {
                   Repository
                 </a>
               </li>
-              {demo ? (
-                <li>
-                  <a
-                    href={demo}
-                    className={styles['case-sidebar-link']}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span className={styles['case-sidebar-link-icon']}>
-                      <Icon name="external" size={16} />
-                    </span>
-                    Live demo
-                  </a>
-                </li>
-              ) : (
-                <li>
-                  <span
-                    className={`${styles['case-sidebar-link']} ${styles['is-disabled']}`}
-                    aria-disabled="true"
-                    title="Not deployed yet"
-                  >
-                    <span className={styles['case-sidebar-link-icon']}>
-                      <Icon name="external" size={16} />
-                    </span>
-                    Live demo
+              <li>
+                <ProjectAction
+                  href={demo}
+                  enabledClass={styles['case-sidebar-link']}
+                  disabledClass={`${styles['case-sidebar-link']} ${styles['is-disabled']}`}
+                >
+                  <span className={styles['case-sidebar-link-icon']}>
+                    <Icon name="external" size={16} />
                   </span>
-                </li>
-              )}
+                  Live demo
+                </ProjectAction>
+              </li>
             </ul>
           </div>
         </div>
       </div>
 
-      {/* =========================================================
-               Next / Prev navigation
-          ========================================================= */}
       <div className="container-site">
         <nav className={styles['case-nav']} aria-label="Case study navigation">
           <div className={styles['case-nav-item']}>
             {prev && (
-              <a href={withBase(`work/${prev.id}/`)} className={`${styles['case-nav-link']} prev`}>
+              <a href={withBase(`work/${prev.id}/`)} className={`${styles['case-nav-link']}`}>
                 <span className={styles['case-nav-dir']}>← Previous</span>
                 <span className={styles['case-nav-name']}>{prev.data.title}</span>
               </a>

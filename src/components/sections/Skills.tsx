@@ -1,31 +1,23 @@
 import styles from './Skills.module.css';
-/**
- * R5-6 section partition: Skills (was part of index.astro).
- * Named 'Skills', divided into two distinct sections:
- * 1. Technical Skills (staggered alternating left/right layout per category)
- * 2. Soft Skills (clean chip cluster with semantic SVG icons, no outer card box)
- * Chip styling is consistent with portfolio glass design system.
- * Vertical spacing optimized with distinct separation between technical and soft skills.
- */
 import TechIcon from '@/components/icons/TechIcon';
 import SectionHeader from '@/components/ui/SectionHeader';
 
-import type { TechGroup, TechItem } from '@/types/skills';
+import type { SoftSkill, TechGroup, TechItem } from '@/types/skills';
 
-interface Props {
-  techStack?: TechGroup[];
-  technicalSkills?: TechGroup[];
-  softSkills?: TechItem[];
+type BrandStyle = React.CSSProperties & {
+  '--brand': string;
+  '--brand-on-dark': string;
+};
+
+function brandStyle(item: TechItem): BrandStyle {
+  const brand = item.color ?? (item.identified ? 'var(--color-accent-text)' : 'var(--color-accent)');
+  return { '--brand': brand, '--brand-on-dark': item.colorLight ?? brand };
 }
 
-export default function Skills(props: Props) {
-  const { techStack = [], technicalSkills: techProp, softSkills: softProp } = props;
-  // Separate technical skills and soft skills
-  const technicalGroups = techProp || techStack.filter((g) => g.category.toLowerCase() !== 'soft skills');
-
-  const softItems =
-    softProp || (techStack.find((g) => g.category.toLowerCase() === 'soft skills')?.items ?? []);
-
+export default function Skills({ technicalSkills, softSkills }: {
+  technicalSkills: TechGroup[];
+  softSkills: SoftSkill[];
+}) {
   return (
     <section id="skills" className={`section-block ${styles['skills-bg']}`}>
       <div className="container-site">
@@ -36,7 +28,7 @@ export default function Skills(props: Props) {
           <div className={styles['skills-subsection']}>
             <h3 className={styles['skills-subsection-title']}>Technical Skills</h3>
             <div className={styles['tech-grid']}>
-              {technicalGroups.map((group, i) => (
+              {technicalSkills.map((group, i) => (
                 <div
                   key={group.category}
                   className={`${styles['tech-group']} reveal delay-${((i % 5) + 1) * 100}`}
@@ -54,17 +46,7 @@ export default function Skills(props: Props) {
                           .filter(Boolean)
                           .join(' ')}
                         data-icon-plate={item.iconPlate}
-                        style={
-                          {
-                            '--brand':
-                              item.color ||
-                              (item.identified ? 'var(--color-accent-text)' : 'var(--color-accent)'),
-                            '--brand-on-dark':
-                              item.colorLight ||
-                              item.color ||
-                              (item.identified ? 'var(--color-accent-text)' : 'var(--color-accent)'),
-                          } as React.CSSProperties
-                        }
+                        style={brandStyle(item)}
                       >
                         {item.icon ? (
                           <TechIcon name={item.icon} size={13} />
@@ -95,25 +77,19 @@ export default function Skills(props: Props) {
           </div>
 
           {/* 2. Soft Skills Subsection (No enclosing card, distinct vertical gap, semantic SVG icons) */}
-          {softItems.length > 0 && (
+          {softSkills.length > 0 && (
             <div
               className={`${styles['skills-subsection']} ${styles['soft-skills-subsection']} reveal delay-100`}
             >
               <h3 className={styles['skills-subsection-title']}>Soft Skills</h3>
               <ul className={styles['soft-skills-items']} role="list">
-                {softItems.map((item) => (
+                {softSkills.map((item) => (
                   <li
                     key={item.name}
-                    className={`${styles['tech-item']} tech-item soft-item`}
-                    style={
-                      {
-                        '--brand': item.color || 'var(--color-accent)',
-                        '--brand-on-dark': item.colorLight || item.color || 'var(--color-accent)',
-                      } as React.CSSProperties
-                    }
+                    className={`${styles['tech-item']} tech-item`}
                   >
                     {/* 1. Ownership: Target / Bullseye icon */}
-                    {item.name.toLowerCase().includes('ownership') && (
+                    {item.icon === 'target' && (
                       <svg
                         className={styles['inline-icon']}
                         width="13"
@@ -132,7 +108,7 @@ export default function Skills(props: Props) {
                       </svg>
                     )}
                     {/* 2. Collaboration: Users Team icon */}
-                    {item.name.toLowerCase().includes('collaboration') && (
+                    {item.icon === 'users' && (
                       <svg
                         className={styles['inline-icon']}
                         width="13"
@@ -152,7 +128,7 @@ export default function Skills(props: Props) {
                       </svg>
                     )}
                     {/* 3. Communication: Chat Message icon */}
-                    {item.name.toLowerCase().includes('communication') && (
+                    {item.icon === 'message' && (
                       <svg
                         className={styles['inline-icon']}
                         width="13"
@@ -169,7 +145,7 @@ export default function Skills(props: Props) {
                       </svg>
                     )}
                     {/* 4. Problem-solving: Lightbulb icon */}
-                    {item.name.toLowerCase().includes('problem-solving') && (
+                    {item.icon === 'bulb' && (
                       <svg
                         className={styles['inline-icon']}
                         width="13"
@@ -188,7 +164,7 @@ export default function Skills(props: Props) {
                       </svg>
                     )}
                     {/* 5. Adaptability: Arrows icon */}
-                    {item.name.toLowerCase().includes('adaptability') && (
+                    {item.icon === 'arrows' && (
                       <svg
                         className={styles['inline-icon']}
                         width="13"
@@ -208,7 +184,7 @@ export default function Skills(props: Props) {
                       </svg>
                     )}
                     {/* 6. Prioritization: Ordered list icon */}
-                    {item.name.toLowerCase().includes('prioritization') && (
+                    {item.icon === 'list' && (
                       <svg
                         className={styles['inline-icon']}
                         width="13"

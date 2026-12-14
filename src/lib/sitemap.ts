@@ -1,7 +1,7 @@
 import { getPublishedWork } from '@/lib/content/collections';
 import { siteOrigin, withBase } from './paths';
 
-export const xmlHeader = '<?xml version="1.0" encoding="UTF-8"?>';
+const xmlHeader = '<?xml version="1.0" encoding="UTF-8"?>';
 export const sitemapNamespace = 'http://www.sitemaps.org/schemas/sitemap/0.9';
 
 export function xmlResponse(xml: string) {

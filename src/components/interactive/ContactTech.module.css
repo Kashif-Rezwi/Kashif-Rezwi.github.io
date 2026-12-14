@@ -13,3 +13,11 @@
 @media (max-width: 480px) {
   .contact-tech { width: calc(38ch + 0.5rem); }
 }
+
+.contact-tech > :first-child { min-height: 280px; }
+@media (max-width: 480px) {
+  .contact-tech > :first-child { min-height: 240px; }
+}
+@media (scripting: none) {
+  .contact-tech > :first-child { display: none; }
+}

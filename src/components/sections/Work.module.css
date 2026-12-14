@@ -2,9 +2,8 @@
    opens the band); Work is flat band so the band runs Skills → Work →
    Experience → Testimonials → Now uninterrupted. */
 .work-bg {
-  background: color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas));
+  background: var(--section-band);
 }
-/* R5-6: scoped styles moved from index.astro — byte-identical. */
 .work-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));

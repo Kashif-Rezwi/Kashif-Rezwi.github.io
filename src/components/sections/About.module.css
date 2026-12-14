@@ -36,11 +36,6 @@
   border-color: var(--glass-primary-border);
 }
 
-@media (max-width: 640px) {
-  .about-card {
-    padding: 1rem 1.125rem;
-  }
-}
 
 /* --- 1. Narrative Card --- */
 .narrative-card {

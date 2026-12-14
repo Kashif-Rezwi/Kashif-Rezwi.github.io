@@ -52,4 +52,4 @@ The package is live on npm at v0.3.2, MIT licensed. The interactive demo at `ser
 
 I use it in the Code Review Agent project (also in this portfolio): when the Render backend is cold-starting, a non-blocking banner appears across every route and dismisses automatically once the server responds.
 
-> Sources: `Kashif-Rezwi/server-active-indicator` README, `package.json`, `src/core/` and `src/react/` directory inspection (2026-09-13). Features and decisions only; never framed as commercial or production-scale.
+<!-- Sources: `Kashif-Rezwi/server-active-indicator` README, `package.json`, `src/core/` and `src/react/` directory inspection (2026-09-13). Features and decisions only; never framed as commercial or production-scale. -->

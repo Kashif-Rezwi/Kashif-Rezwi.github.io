@@ -78,6 +78,8 @@
 .gh-contrib-scroll {
   overflow-x: auto;
   scrollbar-width: thin;
+}
+.gh-contrib-scroll[data-scrolled]:not(:focus-visible) {
   /* Calendar scrolls to the most recent end on small screens, so fade the
      clipped LEFT edge to hint that earlier months are behind. */
   -webkit-mask-image: linear-gradient(to right, transparent, black 28px);
@@ -85,7 +87,6 @@
 }
 @media (min-width: 700px) {
   .gh-contrib-svg { min-width: 0; }
-  .gh-contrib-scroll { -webkit-mask-image: none; mask-image: none; }
 }
 
 .gh-month {

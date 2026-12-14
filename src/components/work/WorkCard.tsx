@@ -5,24 +5,20 @@ import styles from './WorkCard.module.css';
  * Order is contractual: media → role/status → title → summary → tech → actions.
  * Card and case study use the same screenshot registry.
  */
+import StaticImage from '@/components/ui/StaticImage';
+import type { Work } from '@/lib/content/schemas';
+import ProjectAction from './ProjectAction';
 import Icon from '@/components/icons/Icon';
 
-interface Props {
-  title: string;
-  roleLabel: string;
-  period: string;
-  status: string;
-  summary: string;
-  repo: string;
-  demo?: string;
-  tech: string[];
+type Props = Pick<Work, 'title' | 'roleLabel' | 'period' | 'status' | 'summary' | 'repo' | 'demo' | 'tech' | 'cover'> & {
   href: string;
-  cover?: string; // filename inside src/assets/work/
-}
+};
 
 export default function WorkCard(props: Props) {
   const { title, roleLabel, period, status, summary, repo, demo, tech, href, cover } = props;
-  const coverSrc = workImage(cover);
+  const sources = cover ? workImage(cover) : [];
+  const coverSrc = sources.at(-1);
+  const sizes = '(min-width: 1200px) 542px, (min-width: 748px) calc((100vw - 68px) / 2), calc(100vw - 32px)';
 
   // 16:9 cover frame. Covers at/above frame aspect keep the default
   // contain + blurred-filler letterbox. Covers taller than the frame (e.g.
@@ -41,29 +37,27 @@ export default function WorkCard(props: Props) {
   const hiddenTechCount = tech.length - visibleTech.length;
 
   return (
-    <article className={`${styles['work-card']} work-card glass-card glass-role-surface`}>
+    <article className={`${styles['work-card']} glass-card glass-role-surface`}>
       {coverSrc && (
         <div
           className={`${styles['work-card-cover']}${cropToFrame ? ` ${styles['work-card-cover--fit']}` : ''}`}
         >
           {!cropToFrame && (
-            <img
+            <StaticImage
               className={styles['work-card-filler']}
-              src={coverSrc.src}
+              sources={sources}
+              sizes={sizes}
               alt=""
               aria-hidden="true"
               loading="lazy"
-              width={coverSrc.width}
-              height={coverSrc.height}
             />
           )}
-          <img
+          <StaticImage
             className={styles['work-card-screenshot']}
-            src={coverSrc.src}
+            sources={sources}
+            sizes={sizes}
             alt={`${title} screenshot`}
             loading="lazy"
-            width={coverSrc.width}
-            height={coverSrc.height}
           />
         </div>
       )}
@@ -119,31 +113,14 @@ export default function WorkCard(props: Props) {
             <Icon name="repository" size={14} />
             Repo
           </a>
-          {
-            /* Live slot always renders (DL-104): enabled when `demo` exists,
-                 otherwise a dimmed non-interactive span — a demo-less card can never
-                 produce a ragged actions row. */
-            demo ? (
-              <a
-                href={demo}
-                className={`${styles['work-card-link']} link-accent`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Icon name="external" size={14} />
-                Live
-              </a>
-            ) : (
-              <span
-                className={`${styles['work-card-link']} ${styles['is-disabled']}`}
-                aria-disabled="true"
-                title="Not deployed yet"
-              >
-                <Icon name="external" size={14} />
-                Live
-              </span>
-            )
-          }
+          <ProjectAction
+            href={demo}
+            enabledClass={`${styles['work-card-link']} link-accent`}
+            disabledClass={`${styles['work-card-link']} ${styles['is-disabled']}`}
+          >
+            <Icon name="external" size={14} />
+            Live
+          </ProjectAction>
         </footer>
       </div>
     </article>

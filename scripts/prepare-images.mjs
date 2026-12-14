@@ -1,23 +1,50 @@
-import { mkdir, readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname, join, relative, sep } from 'node:path';
 import sharp from 'sharp';
 
-const generated = 'public/generated';
+const output = 'public/generated';
 const coverDirectory = 'src/assets/work';
-await mkdir(join(generated, 'work'), { recursive: true });
+const avatarDirectory = 'public/testimonials';
+const manifest = 'src/data/generated-images.json';
+const expectedFiles = new Set();
 
-async function prepareCover(name) {
-  const cover = sharp(join(coverDirectory, name));
-  const { width, height } = await cover.metadata();
-  return cover.rotate()
-    .resize(1200, Math.round(1200 * height / width), { withoutEnlargement: true })
-    .avif({ quality: 75 })
-    .toFile(join(generated, 'work', name.replace(/\.png$/, '.avif')));
+async function prepareImage(input, name, width, height, quality) {
+  expectedFiles.add(name);
+  await mkdir(dirname(join(output, name)), { recursive: true });
+  const result = await sharp(input).rotate()
+    .resize(width, height, { withoutEnlargement: true })
+    .avif({ quality })
+    .toFile(join(output, name));
+  return { path: `generated/${name}`, width: result.width, height: result.height };
 }
 
-await Promise.all([
-  sharp('src/assets/portrait.jpg').rotate()
-    .resize(320, 320, { withoutEnlargement: true })
-    .avif({ quality: 70 }).toFile(join(generated, 'portrait.avif')),
-  ...(await readdir(coverDirectory)).filter((name) => name.endsWith('.png')).map(prepareCover),
-]);
+const covers = {};
+for (const name of (await readdir(coverDirectory)).filter((file) => file.endsWith('.png')).sort()) {
+  const input = join(coverDirectory, name);
+  const stem = basename(name, '.png');
+  const { width, height } = await sharp(input).metadata();
+  const preferredWidth = Math.min(1200, width);
+  const variants = [...new Set([Math.min(480, width), Math.min(960, width), preferredWidth])];
+  covers[name] = await Promise.all(variants.map((size) =>
+    prepareImage(input, `work/${stem}${size === preferredWidth ? '' : `-${size}`}.avif`,
+      size, Math.round(size * height / width), 75),
+  ));
+}
+
+const avatars = {};
+for (const name of (await readdir(avatarDirectory)).filter((file) => /\.(jpe?g|png)$/i.test(file)).sort()) {
+  const stem = basename(name, extname(name));
+  avatars[`/testimonials/${name}`] = await Promise.all([48, 96].map((size) =>
+    prepareImage(join(avatarDirectory, name), `testimonials/${stem}-${size}.avif`, size, size, 85),
+  ));
+}
+
+await prepareImage('src/assets/portrait.jpg', 'portrait.avif', 320, 320, 70);
+for (const file of await readdir(output, { recursive: true, withFileTypes: true })) {
+  if (!file.isFile() || !file.name.endsWith('.avif')) continue;
+  const path = join(file.parentPath, file.name);
+  if (!expectedFiles.has(relative(output, path).split(sep).join('/'))) await rm(path);
+}
+
+const json = JSON.stringify({ covers, avatars }, null, 2) + '\n';
+if (await readFile(manifest, 'utf8').catch(() => '') !== json) await writeFile(manifest, json);

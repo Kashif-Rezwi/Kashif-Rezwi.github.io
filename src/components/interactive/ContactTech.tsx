@@ -1,13 +1,9 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { contactTech } from '@/lib/contact-tech';
 import styles from './ContactTech.module.css';
 
-const techNames = contactTech.map((tech) => tech.name).join(' · ');
-const fallback = techNames.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-
-export default function ContactTech() {
+export default function ContactTech({ techNames }: { techNames: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -18,7 +14,9 @@ export default function ContactTech() {
 
     async function mount(target: HTMLDivElement) {
       try {
-        const { mountDisplay, prepareFrames } = await import('nanodes');
+        const [{ mountDisplay, prepareFrames }, { contactTech }] = await Promise.all([
+          import('nanodes'), import('@/lib/contact-tech'),
+        ]);
         if (disposed) return;
 
         const scenes = contactTech.map((tech) => ({
@@ -70,18 +68,29 @@ export default function ContactTech() {
       if (!event.persisted) dispose();
     }
 
-    void mount(host);
+    let observer: IntersectionObserver | undefined;
+    if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer?.disconnect();
+        void mount(host);
+      }, { rootMargin: '300px' });
+      observer.observe(host);
+    } else {
+      void mount(host);
+    }
     window.addEventListener('pagehide', onPageHide);
     return () => {
+      observer?.disconnect();
       window.removeEventListener('pagehide', onPageHide);
       dispose();
     };
-  }, []);
+  }, [techNames]);
 
   return (
     <div className={styles['contact-tech']}>
       <div id="ascii-interactive-zone" ref={ref} />
-      <noscript dangerouslySetInnerHTML={{ __html: `<p>${fallback}</p>` }} />
+      <noscript><p>{techNames}</p></noscript>
     </div>
   );
 }

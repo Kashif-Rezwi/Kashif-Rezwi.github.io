@@ -14,15 +14,13 @@
 interface Props {
   name: string;
   size?: number;
-  class?: string;
 }
 
 export default function SkillConceptIcon(props: Props) {
-  const { name, size = 13, class: className } = props;
+  const { name, size = 13 } = props;
 
   return (
     <svg
-      className={className}
       width={size}
       height={size}
       viewBox="0 0 24 24"

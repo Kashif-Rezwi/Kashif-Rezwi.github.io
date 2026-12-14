@@ -6,7 +6,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.92;
+  opacity: var(--matrix-opacity, 0.92);
   mask-image: radial-gradient(ellipse 95% 88% at 50% 42%, #000 18%, transparent 92%);
   -webkit-mask-image: radial-gradient(ellipse 95% 88% at 50% 42%, #000 18%, transparent 92%);
 }
@@ -23,7 +23,7 @@
 
 /* Light theme — explicit user preference wins … */
 :global(html[data-theme='light']) .hero-dot-matrix {
-  opacity: 0.78;
+  --matrix-opacity: 0.78;
 }
 :global(html[data-theme='light']) .hero-dot-fallback {
   opacity: 0.18;
@@ -32,7 +32,7 @@
 /* … otherwise follow the system preference when no choice is stored */
 @media (prefers-color-scheme: light) {
   :global(html:not([data-theme])) .hero-dot-matrix {
-    opacity: 0.78;
+    --matrix-opacity: 0.78;
   }
   :global(html:not([data-theme])) .hero-dot-fallback {
     opacity: 0.18;

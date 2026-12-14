@@ -5,18 +5,16 @@ import styles from './ProjectRow.module.css';
  * links), and icon+text actions. Claim labels (Personal / Hackathon / …)
  * stay visible per the evidence ledger.
  */
+import ProjectAction from './ProjectAction';
 import Icon from '@/components/icons/Icon';
 
 interface RowLink {
-  /** Optional: a `disabled` link has no destination yet. */
   href?: string;
   label: string;
   icon?: 'repository' | 'external' | 'case-study';
   /** Same-site link (e.g. a case study): rendered without target=_blank. */
   internal?: boolean;
-  /** No destination yet (e.g. Live before a deployment exists): rendered as a
-      dimmed, non-interactive span so the row's link anatomy stays consistent. */
-  disabled?: boolean;
+
 }
 
 interface Props {
@@ -36,29 +34,18 @@ export default function ProjectRow(props: Props & { children: React.ReactNode })
       </div>
       <p className={styles['project-row-desc']}>{props.children}</p>
       <div className={styles['project-row-links']}>
-        {links.map((link) =>
-          link.disabled || !link.href ? (
-            <span
-              key={link.label}
-              className={`${styles['project-row-link']} ${styles['is-disabled']}`}
-              aria-disabled="true"
-              title="Not deployed yet"
-            >
-              {link.icon && <Icon name={link.icon} size={14} />}
-              {link.label}
-            </span>
-          ) : (
-            <a
-              key={link.label}
-              href={link.href}
-              className={`link-accent ${styles['project-row-link']}`}
-              {...(link.internal ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-            >
-              {link.icon && <Icon name={link.icon} size={14} />}
-              {link.label}
-            </a>
-          ),
-        )}
+        {links.map(({ href, label, icon, internal }) => (
+          <ProjectAction
+            key={label}
+            href={href}
+            internal={internal}
+            enabledClass={`link-accent ${styles['project-row-link']}`}
+            disabledClass={`${styles['project-row-link']} ${styles['is-disabled']}`}
+          >
+            {icon && <Icon name={icon} size={14} />}
+            {label}
+          </ProjectAction>
+        ))}
       </div>
     </li>
   );

@@ -1,4 +1,5 @@
 import styles from './Education.module.css';
+import timeline from './Timeline.module.css';
 import SectionHeader from '@/components/ui/SectionHeader';
 
 const qualifications = [
@@ -44,7 +45,7 @@ export default function Education() {
         <ul className={styles['education-list']} role="list">
           {qualifications.map((entry) => (
             <li key={entry.institution} className={`${styles['education-item']} reveal`}>
-              <div className={styles['education-timeline-marker']} aria-hidden="true"></div>
+              <div className={timeline.marker} aria-hidden="true"></div>
               <div className={styles['education-content']}>
                 <div className={styles['education-header']}>
                   <div className={styles['education-heading']}>
@@ -53,7 +54,7 @@ export default function Education() {
                       <p className={styles['education-institution']}>{entry.institution}</p>
                     )}
                   </div>
-                  <p className={styles['education-period']}>{entry.period}</p>
+                  <p className={timeline.period}>{entry.period}</p>
                 </div>
                 {entry.detail && <p className={styles['education-detail']}>{entry.detail}</p>}
                 <p className={styles['education-description']}>{entry.description}</p>

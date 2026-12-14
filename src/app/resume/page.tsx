@@ -32,16 +32,18 @@ export default function ResumePage() {
           rel="noopener noreferrer"
           data-resume-link=""
           data-resume-download={resumeDownloadUrl}
+          aria-label="Open PDF in a new tab and download"
           className="btn"
         >
           Open PDF →
         </a>
         <a
-          href={resumeViewUrl}
+          href={resumeDownloadUrl}
           target="_blank"
           rel="noopener noreferrer"
-          data-resume-link=""
+          data-resume-link={resumeViewUrl}
           data-resume-download={resumeDownloadUrl}
+          aria-label="Download PDF and open the viewer"
           className="btn-outline"
         >
           Download

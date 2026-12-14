@@ -8,7 +8,6 @@ export default function SiteEnhancements() {
     let observer: IntersectionObserver | undefined;
 
     if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      root.classList.add('js-reveal');
       observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
@@ -18,19 +17,28 @@ export default function SiteEnhancements() {
             }
           }
         },
-        { threshold: 0.1, rootMargin: '0px 0px -40px 0px' },
+        { rootMargin: '0px 0px -40px 0px' },
       );
 
       for (const element of document.querySelectorAll('.reveal')) observer.observe(element);
+      root.classList.add('js-reveal');
     }
 
+    return () => {
+      observer?.disconnect();
+      root.classList.remove('js-reveal');
+    };
+  }, []);
+
+  useEffect(() => {
     function openResume(event: MouseEvent) {
-      if (event.defaultPrevented || !(event.target instanceof Element)) return;
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+          event.ctrlKey || event.shiftKey || event.altKey || !(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>('a[data-resume-link]');
       if (!link?.getAttribute('href')) return;
 
       event.preventDefault();
-      window.open(link.href, '_blank', 'noopener,noreferrer');
+      window.open(link.dataset.resumeLink || link.href, '_blank', 'noopener,noreferrer');
       const downloadUrl = link.dataset.resumeDownload;
       if (downloadUrl) {
         const download = document.createElement('a');
@@ -42,10 +50,11 @@ export default function SiteEnhancements() {
     }
 
     document.addEventListener('click', openResume);
+    const root = document.documentElement;
+    root.dataset.resumeReady = '';
     return () => {
-      observer?.disconnect();
-      root.classList.remove('js-reveal');
       document.removeEventListener('click', openResume);
+      delete root.dataset.resumeReady;
     };
   }, []);
 

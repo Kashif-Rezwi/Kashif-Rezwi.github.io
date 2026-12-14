@@ -1,15 +1,16 @@
 import styles from './Footer.module.css';
+import { contactLinks } from '@/data/contact';
 import Icon from '@/components/icons/Icon';
 import { resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
 
 const year = new Date().getFullYear();
 const repoUrl = 'https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io';
 const socials = [
-  { label: 'GitHub', href: 'https://github.com/Kashif-Rezwi', icon: 'github' as const },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/kashif-rezwi/', icon: 'linkedin' as const },
-  { label: 'LeetCode', href: 'https://leetcode.com/u/Kashif-Rezwi/', icon: 'leetcode' as const },
-  { label: 'dev.to', href: 'https://dev.to/kashifrezwi', icon: 'devto' as const },
-  { label: 'Email', href: 'mailto:kashifrezwi850@gmail.com', icon: 'mail' as const },
+  { label: 'GitHub', href: contactLinks.github, icon: 'github' as const },
+  { label: 'LinkedIn', href: contactLinks.linkedin, icon: 'linkedin' as const },
+  { label: 'LeetCode', href: contactLinks.leetcode, icon: 'leetcode' as const },
+  { label: 'dev.to', href: contactLinks.devto, icon: 'devto' as const },
+  { label: 'Email', href: `mailto:${contactLinks.email}`, icon: 'mail' as const },
   // External Drive href → the template below auto-adds target/rel. With JS,
   // the shared resume handler opens the Drive viewer in a new tab
   // AND downloads the PDF (data-resume-link / data-resume-download).

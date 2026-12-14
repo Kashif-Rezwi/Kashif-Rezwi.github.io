@@ -13,11 +13,6 @@
   transform: translateY(var(--interaction-lift));
 }
 
-/* Low-opacity decorative quotation mark glyph in top right */
-.testimonial-mark {
-  display: none;
-}
-
 .testimonial-quote {
   font-size: 0.95rem;
   line-height: 1.7;

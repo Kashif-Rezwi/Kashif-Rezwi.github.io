@@ -2,7 +2,7 @@
   background: linear-gradient(
     to bottom,
     var(--color-canvas) 0%,
-    color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas)) 100%
+    var(--section-band) 100%
   );
 }
 
@@ -120,7 +120,7 @@
   cursor: default;
   --brand: var(--color-accent);
   --active-brand: var(--brand-on-dark, var(--brand));
-  --hover-text: var(--active-brand);
+  --hover-text: var(--color-ink);
   --hover-bg-mix: 16%;
   --hover-border-mix: 45%;
 }

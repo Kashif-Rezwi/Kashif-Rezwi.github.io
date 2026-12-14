@@ -1,3 +1,16 @@
+---
+title: 'Project Name'
+roleLabel: 'Personal project'
+period: '2026 · Active development'
+status: 'Live demo'
+summary: 'One-line problem statement (claim-safe wording from the ledger).'
+repo: 'https://github.com/Kashif-Rezwi/example'
+demo: 'https://example.vercel.app'
+tech: ['TypeScript']
+order: 1
+draft: true
+---
+
 <!--
 Case-study template — content entries are written in Phase 1.2 using
 docs/research/featured-project-research.md + docs/research/evidence-ledger.md
@@ -14,19 +27,6 @@ Rules:
   docs/strategy/product-and-design-brief.md: Overview / What I built /
   Challenges (omit rather than invent) / Outcomes (verified only).
 -->
-
----
-title: 'Project Name'
-roleLabel: 'Personal project'
-period: '2026 · Active development'
-status: 'Live demo'
-summary: 'One-line problem statement (claim-safe wording from the ledger).'
-repo: 'https://github.com/Kashif-Rezwi/example'
-demo: 'https://example.vercel.app'
-tech: ['TypeScript']
-order: 1
-draft: true
----
 
 ## Overview
 

@@ -19,8 +19,8 @@
  * Usage:  GITHUB_TOKEN=ghp_xxx node scripts/fetch-github-contributions.mjs
  */
 
-import { writeFile, readFile, mkdir } from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import { writeFile, readFile, mkdir, rename } from 'node:fs/promises';
+import { contributionsSchema } from '../src/lib/contribution-schema.ts';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -28,16 +28,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(__dirname, '..', 'src', 'data');
 const OUT_FILE = join(OUT_DIR, 'github-contributions.json');
 
-// Minimal .env loader so local `npm run build` picks up the token without a
-// manual export. `.env` is gitignored; in CI the secret is injected instead.
-(function loadEnv() {
-  const envPath = join(__dirname, '..', '.env');
-  if (!existsSync(envPath)) return;
-  for (const line of readFileSync(envPath, 'utf8').split('\n')) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
-  }
-})();
+try {
+  process.loadEnvFile(join(__dirname, '..', '.env'));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
 
 const USERNAME = process.env.GITHUB_USERNAME || 'Kashif-Rezwi';
 // Accept either name; the repo secret is GH_CONTRIBUTIONS_TOKEN.
@@ -65,7 +60,8 @@ const QUERY = /* GraphQL */ `
 
 async function readExisting() {
   try {
-    return JSON.parse(await readFile(OUT_FILE, 'utf8'));
+    const result = contributionsSchema.safeParse(JSON.parse(await readFile(OUT_FILE, 'utf8')));
+    return result.success ? result.data : null;
   } catch {
     return null;
   }
@@ -73,7 +69,9 @@ async function readExisting() {
 
 async function writeSnapshot(data) {
   await mkdir(OUT_DIR, { recursive: true });
-  await writeFile(OUT_FILE, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  const temporary = `${OUT_FILE}.${process.pid}.tmp`;
+  await writeFile(temporary, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  await rename(temporary, OUT_FILE);
 }
 
 async function main() {
@@ -94,6 +92,7 @@ async function main() {
   try {
     const res = await fetch('https://api.github.com/graphql', {
       method: 'POST',
+      signal: AbortSignal.timeout(10_000),
       headers: {
         Authorization: `bearer ${TOKEN}`,
         'Content-Type': 'application/json',
@@ -124,7 +123,7 @@ async function main() {
       })),
     };
 
-    await writeSnapshot(snapshot);
+    await writeSnapshot(contributionsSchema.parse(snapshot));
     console.log(
       `[gh-contrib] Wrote snapshot: ${snapshot.totalContributions} contributions, ` +
         `${snapshot.weeks.length} weeks, fetched ${fetchedAt}`,

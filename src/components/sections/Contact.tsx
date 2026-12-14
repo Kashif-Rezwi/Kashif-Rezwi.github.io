@@ -1,23 +1,14 @@
 import styles from './Contact.module.css';
 /** Contact layout and dot field; glyph rendering is provided by Nanodes. */
 import HeroDotMatrix from '@/components/interactive/HeroDotMatrix';
+import { contactLinks } from '@/data/contact';
+import SocialRail from '@/components/ui/SocialRail';
 import Icon from '@/components/icons/Icon';
 import GlassPanel from '@/components/ui/GlassPanel';
+import { contactTech } from '@/lib/contact-tech';
 import ContactTech from '@/components/interactive/ContactTech';
 
-interface Props {
-  links: {
-    email: string;
-    github: string;
-    linkedin: string;
-    leetcode?: string;
-    devto: string;
-  };
-}
-
-export default function Contact(props: Props) {
-  const { links } = props;
-
+export default function Contact() {
   return (
     <section id="contact" className={`section-block ${styles['contact-section']}`}>
       <HeroDotMatrix />
@@ -25,56 +16,13 @@ export default function Contact(props: Props) {
         {/* Main Left Column: Vertical Social Rail + Text Content (Identical to Hero layout) */}
         <div className={styles['contact-left-layout']}>
           {/* Vertical Social Links Rail */}
-          <nav className={styles['contact-social-rail']} aria-label="Contact and social profiles">
-            <a
-              href={links.github}
-              className={styles['contact-social-btn']}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub profile"
-              title="GitHub"
-            >
-              <Icon name="github" size={24} strokeWidth={2.2} />
-            </a>
-            <a
-              href={links.linkedin}
-              className={styles['contact-social-btn']}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="LinkedIn profile"
-              title="LinkedIn"
-            >
-              <Icon name="linkedin" size={30} strokeWidth={2.2} />
-            </a>
-            {links.leetcode && (
-              <a
-                href={links.leetcode}
-                className={styles['contact-social-btn']}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LeetCode profile"
-                title="LeetCode"
-              >
-                <Icon name="leetcode" size={24} strokeWidth={2.2} />
-              </a>
-            )}
-            <a
-              href={links.devto}
-              className={styles['contact-social-btn']}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="dev.to blog"
-              title="dev.to"
-            >
-              <Icon name="devto" size={24} strokeWidth={2.2} />
-            </a>
-          </nav>
+          <SocialRail label="Contact and social profiles" className={styles['contact-social-rail']} linkClassName={styles['contact-social-btn']} />
 
           {/* Identity & Contact text block */}
-          <GlassPanel variant="panel" class={`${styles['contact-content']} glass-role-surface`}>
+          <GlassPanel variant="panel" className={`${styles['contact-content']} glass-role-surface`}>
             <p className="section-label">Contact</p>
             <h2 className={styles['contact-heading']}>
-              Let's build something
+              Let&apos;s build something
               <br />
               <span className="gradient-text">worth shipping.</span>
             </h2>
@@ -85,15 +33,15 @@ export default function Contact(props: Props) {
 
             {/* CTA row */}
             <div className={styles['contact-ctas']}>
-              <a href={`mailto:${links.email}`} className="btn">
+              <a href={`mailto:${contactLinks.email}`} className="btn">
                 Send an email →
               </a>
-              <span className={styles['contact-email-plain']}>{links.email}</span>
+              <span className={styles['contact-email-plain']}>{contactLinks.email}</span>
             </div>
 
             {/* Extra Direct Meta (Phone & Location) */}
             <div className={styles['contact-extra-meta']}>
-              <a href={`tel:9883909187`} className={styles['contact-meta-link']}>
+              <a href="tel:+919883909187" className={styles['contact-meta-link']}>
                 <Icon name="phone" size={15} />
                 +91 98839 09187
               </a>
@@ -107,7 +55,7 @@ export default function Contact(props: Props) {
 
         {/* Right Column: Pure Borderless High-Density ASCII Visual Element (Symmetrically aligned like Hero Portrait) */}
         <div className={styles['contact-right-element']}>
-          <ContactTech />
+          <ContactTech techNames={contactTech.map(({ name }) => name).join(' · ')} />
         </div>
       </div>
     </section>

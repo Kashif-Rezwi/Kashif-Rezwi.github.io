@@ -23,7 +23,7 @@ const weeks = contributions?.weeks ?? [];
 const total = contributions?.totalContributions ?? 0;
 const fetchedAt = contributions ? new Date(contributions.fetchedAt) : null;
 const refreshedLabel = fetchedAt
-  ? fetchedAt.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  ? fetchedAt.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
   : null;
 
 const levelClass: Record<ContributionLevel, string> = {
@@ -36,15 +36,15 @@ const levelClass: Record<ContributionLevel, string> = {
 
 // Month labels: when the month of a week's first day differs from the previous
 // week's, emit a label at that column.
-const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'short' });
+const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 const monthLabels: { x: number; label: string }[] = [];
 let prevMonth = -1;
 weeks.forEach((week, wi) => {
   const first = week.days[0];
   if (!first) return;
-  const m = new Date(first.date + 'T00:00:00').getMonth();
+  const m = new Date(first.date + 'T00:00:00Z').getUTCMonth();
   if (m !== prevMonth) {
-    monthLabels.push({ x: wi * PITCH, label: monthFmt.format(new Date(first.date + 'T00:00:00')) });
+    monthLabels.push({ x: wi * PITCH, label: monthFmt.format(new Date(first.date + 'T00:00:00Z')) });
     prevMonth = m;
   }
 });
@@ -61,13 +61,13 @@ export default function GitHubContributions() {
           <p className={styles['gh-contrib-label']}>GitHub activity</p>
           {contributions && refreshedLabel && (
             <p className={styles['gh-contrib-meta']}>
-              <strong>{total.toLocaleString()}</strong> contributions in the last year · Last refreshed{' '}
+              <strong>{total.toLocaleString('en-US')}</strong> contributions in the last year · Last refreshed{' '}
               {refreshedLabel}
             </p>
           )}
         </div>
         {contributions ? (
-          <div className="gh-contrib-body">
+          <div>
             <ContributionScroll className={styles['gh-contrib-scroll']}>
               <svg
                 className={styles['gh-contrib-svg']}
@@ -120,7 +120,7 @@ export default function GitHubContributions() {
           </div>
         ) : (
           <p className={styles['gh-contrib-fallback']}>
-            Contribution data isn't available right now.{' '}
+            Contribution data isn&apos;t available right now.{' '}
             <a
               href={`https://github.com/${username}`}
               target="_blank"

@@ -53,7 +53,7 @@ export const testimonialsSchema = z.object({
   /** Relationship note LinkedIn labels, e.g. "Managed Kashif directly" */
   relationship: z.string(),
   /** Publication date as shown on LinkedIn (yyyy-mm-dd) */
-  date: z.string(),
+  date: z.iso.date(),
   /** Recommender's public LinkedIn profile URL */
   linkedinUrl: z.string().url(),
   /** Avatar served from public/testimonials/, e.g. "/testimonials/thanga_balaji_s.png" */
@@ -61,9 +61,12 @@ export const testimonialsSchema = z.object({
   /** Full verbatim recommendation text */
   quote: z.string(),
   /** Exact phrases (substrings of quote) to highlight inline within the quote */
-  highlights: z.array(z.string()).min(1),
+  highlights: z.array(z.string().trim().min(1)).min(1),
   /** Sort order on the home page */
   order: z.number().int(),
+}).refine(({ quote, highlights }) => highlights.every((phrase) => quote.includes(phrase)), {
+  path: ['highlights'],
+  message: 'Every highlight must be an exact fragment of the quote',
 });
 
 export type Work = z.infer<typeof workSchema>;

@@ -15,18 +15,47 @@ import styles from './About.module.css';
 import SectionHeader from '@/components/ui/SectionHeader';
 import { resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
 
-interface Props {
-  links?: {
-    email?: string;
-    github?: string;
-    linkedin?: string;
-    devto?: string;
-  };
-}
+const pillars = [
+  {
+    icon: (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M3 9h18" />
+        <path d="M9 21V9" />
+      </>
+    ),
+    title: "Product UI & Workflows",
+    description: "React and TypeScript interfaces for CRM, campaigns, template discovery, and guided workflow creation, connecting reusable components with APIs and application state.",
+    tags: ["React", "TypeScript", "React Query"],
+  },
+  {
+    icon: (
+      <>
+        <rect x="2" y="2" width="20" height="8" rx="2" />
+        <rect x="2" y="14" width="20" height="8" rx="2" />
+        <line x1="6" y1="6" x2="6.01" y2="6" />
+        <line x1="6" y1="18" x2="6.01" y2="18" />
+        <path d="M18 10v4" />
+      </>
+    ),
+    title: "APIs, Data & Integrations",
+    description: "Node.js APIs and database models for workflow analytics and MongoDB workflow templates, plus shared configuration and field mapping across third-party integrations.",
+    tags: ["Node.js", "REST APIs", "MongoDB"],
+  },
+  {
+    icon: (
+      <>
+        <path d="m12 3 1.2 4.8L18 9l-4.8 1.2L12 15l-1.2-4.8L6 9l4.8-1.2Z" />
+        <path d="m19 15 .6 2.4L22 18l-2.4.6L19 21l-.6-2.4L16 18l2.4-.6Z" />
+      </>
+    ),
+    title: "AI Applications & DevTools",
+    description: "Personal applications for streamed code-review feedback and cited answers, plus a published TypeScript library and React adapter that report backend cold starts.",
+    tags: ["Code Review Agent", "Perplexity Clone", "server-active-indicator"],
+  },
+];
 
-export default function About(props: Props) {
-  const { links = {} } = props;
-
+export default function About() {
   return (
     <section id="about" className={`section-block ${styles['about-bg']}`}>
       <div className="container-site">
@@ -75,102 +104,31 @@ export default function About(props: Props) {
 
           {/* 2. Core Pillars Bento Grid (3 Cards) */}
           <div className={styles['pillars-grid']}>
-            {/* Pillar 1: Product & Workflow UI */}
-            <article className={`${styles['about-card']} ${styles['pillar-card']} reveal delay-100`}>
-              <div className={styles['pillar-header']}>
-                <svg
-                  className={styles['pillar-icon']}
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <path d="M3 9h18" />
-                  <path d="M9 21V9" />
-                </svg>
-                <h3 className={styles['pillar-title']}>Product UI &amp; Workflows</h3>
-              </div>
-              <p className={styles['pillar-desc']}>
-                React and TypeScript interfaces for CRM, campaigns, template discovery, and guided workflow
-                creation, connecting reusable components with APIs and application state.
-              </p>
-              <div className={styles['pillar-tags']}>
-                <span className={`${styles['tech-tag']} tech-tag`}>React</span>
-                <span className={`${styles['tech-tag']} tech-tag`}>TypeScript</span>
-                <span className={`${styles['tech-tag']} tech-tag`}>React Query</span>
-              </div>
-            </article>
-
-            {/* Pillar 2: APIs, Data & Integrations */}
-            <article className={`${styles['about-card']} ${styles['pillar-card']} reveal delay-200`}>
-              <div className={styles['pillar-header']}>
-                <svg
-                  className={styles['pillar-icon']}
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="2" y="2" width="20" height="8" rx="2" />
-                  <rect x="2" y="14" width="20" height="8" rx="2" />
-                  <line x1="6" y1="6" x2="6.01" y2="6" />
-                  <line x1="6" y1="18" x2="6.01" y2="18" />
-                  <path d="M18 10v4" />
-                </svg>
-                <h3 className={styles['pillar-title']}>APIs, Data &amp; Integrations</h3>
-              </div>
-              <p className={styles['pillar-desc']}>
-                Node.js APIs and database models for workflow analytics and MongoDB workflow templates, plus
-                shared configuration and field mapping across third-party integrations.
-              </p>
-              <div className={styles['pillar-tags']}>
-                <span className={`${styles['tech-tag']} tech-tag`}>Node.js</span>
-                <span className={`${styles['tech-tag']} tech-tag`}>REST APIs</span>
-                <span className={`${styles['tech-tag']} tech-tag`}>MongoDB</span>
-              </div>
-            </article>
-
-            {/* Pillar 3: Practical AI & DevTools */}
-            <article className={`${styles['about-card']} ${styles['pillar-card']} reveal delay-300`}>
-              <div className={styles['pillar-header']}>
-                <svg
-                  className={styles['pillar-icon']}
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m12 3 1.2 4.8L18 9l-4.8 1.2L12 15l-1.2-4.8L6 9l4.8-1.2Z" />
-                  <path d="m19 15 .6 2.4L22 18l-2.4.6L19 21l-.6-2.4L16 18l2.4-.6Z" />
-                </svg>
-                <h3 className={styles['pillar-title']}>AI Applications &amp; DevTools</h3>
-              </div>
-              <p className={styles['pillar-desc']}>
-                Personal applications for streamed code-review feedback and cited answers, plus a published
-                TypeScript library and React adapter that report backend cold starts.
-              </p>
-              <div className={styles['pillar-tags']}>
-                <span className={`${styles['tech-tag']} tech-tag`}>Code Review Agent</span>
-                <span className={`${styles['tech-tag']} tech-tag`}>Perplexity Clone</span>
-                <span className={`${styles['tech-tag']} tech-tag`}>server-active-indicator</span>
-              </div>
-            </article>
+            {pillars.map(({ icon, title, description, tags }, index) => (
+              <article key={title} className={`${styles['about-card']} ${styles['pillar-card']} reveal delay-${(index + 1) * 100}`}>
+                <div className={styles['pillar-header']}>
+                  <svg
+                    className={styles['pillar-icon']}
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    {icon}
+                  </svg>
+                  <h3 className={styles['pillar-title']}>{title}</h3>
+                </div>
+                <p className={styles['pillar-desc']}>{description}</p>
+                <div className={styles['pillar-tags']}>
+                  {tags.map((tag) => <span key={tag} className={`${styles['tech-tag']} tech-tag`}>{tag}</span>)}
+                </div>
+              </article>
+            ))}
           </div>
 
           {/* 3. Career Ledger & Quick Facts Strip */}

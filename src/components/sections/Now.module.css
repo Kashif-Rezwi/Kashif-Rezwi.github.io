@@ -4,7 +4,7 @@
 .now-bg {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas)) 0%,
+    var(--section-band) 0%,
     var(--color-canvas) 100%
   );
 }

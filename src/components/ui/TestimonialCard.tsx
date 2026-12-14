@@ -1,68 +1,42 @@
 import styles from './TestimonialCard.module.css';
-/**
- * Testimonial card — a verbatim LinkedIn recommendation from a former teammate
- * or senior at a previous employer.
- *
- * Design: the full quote is shown without added line breaks. Key phrases
- * (exact substrings provided in the collection data) are highlighted inline
- * within the quote — no separate bullet list, no altered wording. The author's
- * name links out to their public LinkedIn profile via rel="noopener". Photos
- * are served from public/testimonials/ (committed, base-path aware via withBase).
- */
 import Icon from '@/components/icons/Icon';
-import { withBase } from '@/lib/paths';
+import StaticImage from '@/components/ui/StaticImage';
+import { testimonialImage } from '@/lib/work-images';
+import type { Testimonial } from '@/lib/content/schemas';
 
-interface Props {
-  quote: string;
-  highlights: string[];
-  author: string;
-  role: string;
-  company: string;
-  relationship: string;
-  date: string;
-  avatar: string;
-  linkedinUrl: string;
+type Props = Omit<Testimonial, 'order'>;
+
+function markHighlights(text: string, highlights: string[]) {
+  const ranges: { start: number; end: number }[] = [];
+  for (const phrase of [...new Set(highlights)].sort((a, b) => b.length - a.length)) {
+    const start = text.indexOf(phrase);
+    const end = start + phrase.length;
+    if (phrase && start >= 0 && !ranges.some((range) => start < range.end && end > range.start)) {
+      ranges.push({ start, end });
+    }
+  }
+
+  let position = 0;
+  const marked = ranges.sort((a, b) => a.start - b.start).map(({ start, end }) => {
+    const prefix = text.slice(position, start);
+    position = end;
+    return (
+      <span key={start}>
+        {prefix}<mark className={styles['testimonial-highlight']}>{text.slice(start, end)}</mark>
+      </span>
+    );
+  });
+  return <>{marked}{text.slice(position)}</>;
 }
 
 export default function TestimonialCard(props: Props) {
   const { quote, highlights, author, role, company, relationship, date, avatar, linkedinUrl } = props;
-  // Escape HTML so the verbatim quote is never interpreted as markup, then wrap the
-  // exact highlight phrases in <mark> so only they are emphasized. Phrases are
-  // substrings guaranteed by the collection data, so iteration is lossless.
-  function esc(s: string): string {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  const escapedQuote: string = esc(quote);
-  const escapedHighlights = highlights.map((h) => esc(h)).sort((a, b) => b.length - a.length);
-
-  let highlighted = escapedQuote;
-  for (const phrase of escapedHighlights) {
-    // Skip phrases that don't literally appear (defensive; data is source-verified).
-    if (phrase && highlighted.includes(phrase)) {
-      highlighted = highlighted.replace(
-        phrase,
-        `<mark class="${styles['testimonial-highlight']}">${phrase}</mark>`,
-      );
-    }
-  }
-
-  const paragraphsHtml = highlighted
-    .trim()
-    .split(/\n\s*\n/)
-    .map((p) => `<p>${p.replace(/\n/g, ' ').trim()}</p>`)
-    .join('');
-
+  const paragraphs = quote.trim().split(/\n\s*\n/).map((text) => text.replace(/\n/g, ' ').trim());
   return (
     <figure className={`${styles['testimonial-card']} glass-card glass-role-surface`}>
-      <span className={styles['testimonial-mark']} aria-hidden="true">
-        “
-      </span>
-
-      <blockquote
-        className={styles['testimonial-quote']}
-        dangerouslySetInnerHTML={{ __html: paragraphsHtml }}
-      ></blockquote>
+      <blockquote className={styles['testimonial-quote']}>
+        {paragraphs.map((text) => <p key={text}>{markHighlights(text, highlights)}</p>)}
+      </blockquote>
 
       <figcaption className={styles['testimonial-attribution']}>
         <a
@@ -72,9 +46,10 @@ export default function TestimonialCard(props: Props) {
           rel="noopener noreferrer"
           aria-label={`${author}'s LinkedIn profile`}
         >
-          <img
+          <StaticImage
             className={styles['testimonial-photo']}
-            src={withBase(avatar)}
+            sources={testimonialImage(avatar)}
+            density
             alt=""
             width={48}
             height={48}
@@ -88,7 +63,7 @@ export default function TestimonialCard(props: Props) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            {author} <Icon name="linkedin" size={16} class="testimonial-li-icon" />
+            {author} <Icon name="linkedin" size={16} />
           </a>
           <p className={styles['testimonial-role']}>
             {role} · {company}

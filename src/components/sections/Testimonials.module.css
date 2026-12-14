@@ -2,7 +2,7 @@
    Experience's bottom gradient ends at, so the boundary is continuous.
    Holds solid through to the bottom where Now also starts at alt-blend. */
 .testimonials-bg {
-  background: color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas));
+  background: var(--section-band);
 }
 .testimonial-grid {
   display: grid;

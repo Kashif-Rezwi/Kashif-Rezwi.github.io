@@ -3,13 +3,12 @@ import type { ReactNode } from 'react';
 import Footer from '@/components/layout/Footer';
 import Header from '@/components/layout/Header';
 import SiteEnhancements from '@/components/interactive/SiteEnhancements';
-import { pageMetadata } from '@/lib/metadata';
-import { siteOrigin, withBase } from '@/lib/paths';
+import { isPreview, siteOrigin, withBase } from '@/lib/paths';
 import '@/styles/global.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
-  ...pageMetadata('404/', '404 · Page not found · Kashif Rezwi', "That page doesn't exist."),
+  robots: isPreview ? "noindex" : undefined,
   icons: {
     icon: { url: withBase('favicon.ico'), type: 'image/x-icon' },
     apple: withBase('apple-touch-icon.png'),

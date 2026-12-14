@@ -53,4 +53,4 @@ The platform is live: Next.js frontend at `lingo-agent.vercel.app` and NestJS AP
 
 The system operates within deliberate scope limits: Next.js App Router only (Pages Router, Vite, and Remix are excluded), JSX text extraction only (backend strings, dynamic variables, and API responses are omitted), and personal-scale execution without multi-tenant billing or SLAs. There are no production user counts or benchmarked performance metrics — the author's README estimate of ~3 minutes automated vs. 3–5 hours manual is a design benchmark from project documentation, not an independently measured result.
 
-> Sources: `Kashif-Rezwi/lingo-agent` README, repository inspection (`client/` and `server/` workspaces), and author write-up (2026-09-13). Features and decisions only; never framed as commercial or production-scale.
+<!-- Sources: `Kashif-Rezwi/lingo-agent` README, repository inspection (`client/` and `server/` workspaces), and author write-up (2026-09-13). Features and decisions only; never framed as commercial or production-scale. -->

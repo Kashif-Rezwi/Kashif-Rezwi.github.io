@@ -1,26 +1,12 @@
 import styles from './Hero.module.css';
-/**
- * R5-6 section partition: Home hero (was part of index.astro).
- * Updated to place social profiles in a dedicated vertical rail on the left of text content.
- * Role line: static ASCII headline; the existing typographic identity is retained.
- */
 import Image from 'next/image';
 import HeroDotMatrix from '@/components/interactive/HeroDotMatrix';
-import HeroRoleCycler from '@/components/ui/HeroRoleCycler';
-import Icon from '@/components/icons/Icon';
+import HeroRole from '@/components/ui/HeroRole';
+import { contactLinks } from '@/data/contact';
+import SocialRail from '@/components/ui/SocialRail';
 import { resumeViewUrl, resumeDownloadUrl, withBase } from '@/lib/paths';
 
-interface Props {
-  email: string;
-  github: string;
-  linkedin: string;
-  leetcode?: string;
-  devto: string;
-}
-
-export default function Hero(props: Props) {
-  const { email, github, linkedin, leetcode, devto } = props;
-
+export default function Hero() {
   return (
     <section id="home" className={styles['hero-section']}>
       <HeroDotMatrix />
@@ -28,61 +14,15 @@ export default function Hero(props: Props) {
         {/* Main Left Column: Vertical Social Rail + Text Content */}
         <div className={styles['hero-left-layout']}>
           {/* Vertical Social Links Rail */}
-          <nav
-            className={`${styles['hero-social-rail']} delay-200 animate-fade-up`}
-            aria-label="Social and coding profiles"
-          >
-            <a
-              href={github}
-              className={styles['hero-social-btn']}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub profile"
-              title="GitHub"
-            >
-              <Icon name="github" size={24} strokeWidth={2.2} />
-            </a>
-            <a
-              href={linkedin}
-              className={styles['hero-social-btn']}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="LinkedIn profile"
-              title="LinkedIn"
-            >
-              <Icon name="linkedin" size={30} strokeWidth={2.2} />
-            </a>
-            {leetcode && (
-              <a
-                href={leetcode}
-                className={styles['hero-social-btn']}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LeetCode profile"
-                title="LeetCode"
-              >
-                <Icon name="leetcode" size={24} strokeWidth={2.2} />
-              </a>
-            )}
-            <a
-              href={devto}
-              className={styles['hero-social-btn']}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="dev.to blog"
-              title="dev.to"
-            >
-              <Icon name="devto" size={24} strokeWidth={2.2} />
-            </a>
-          </nav>
+          <SocialRail label="Social and coding profiles" className={styles['hero-social-rail']} linkClassName={styles['hero-social-btn']} />
 
           {/* Identity text block */}
-          <div className={`${styles['hero-content']} hero-content ${styles['hero-textshadow']}`}>
+          <div className={`${styles['hero-content']} ${styles['hero-textshadow']}`}>
             {/* Name — single line */}
             <h1 className={`${styles['hero-name']} delay-100 animate-fade-up`}>Kashif Rezwi</h1>
 
             {/* ASCII role headline with an accessible text equivalent */}
-            <HeroRoleCycler />
+            <HeroRole />
 
             {/* Direction — old deployed accent style restored */}
             <p className={`${styles['hero-direction']} delay-350 animate-fade-up`}>
@@ -110,7 +50,7 @@ export default function Hero(props: Props) {
               >
                 Resume (PDF) ↓
               </a>
-              <a href={`mailto:${email}`} className="btn-outline">
+              <a href={`mailto:${contactLinks.email}`} className="btn-outline">
                 Email me
               </a>
             </div>

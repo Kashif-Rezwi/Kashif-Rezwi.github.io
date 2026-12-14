@@ -1,5 +1,5 @@
 .hero-section {
-  min-height: clamp(600px, calc(100svh - 65px), 860px);
+  min-height: clamp(600px, calc(100svh - var(--header-height)), 860px);
   padding-block: 5rem 4rem;
   position: relative;
   display: grid;

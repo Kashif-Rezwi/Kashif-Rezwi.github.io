@@ -1,8 +1,4 @@
 import styles from './Testimonials.module.css';
-/**
- * R5-6 section partition: Testimonials (was part of index.astro).
- * Markup + scoped styles relocated verbatim from index.astro.
- */
 import TestimonialCard from '@/components/ui/TestimonialCard';
 import SectionHeader from '@/components/ui/SectionHeader';
 
@@ -27,17 +23,7 @@ export default function Testimonials(props: Props) {
         <div className={styles['testimonial-grid']}>
           {testimonials.map((entry, i) => (
             <div key={entry.id} className={`reveal delay-${(i + 1) * 100}`}>
-              <TestimonialCard
-                quote={entry.data.quote}
-                highlights={entry.data.highlights}
-                author={entry.data.author}
-                role={entry.data.role}
-                company={entry.data.company}
-                relationship={entry.data.relationship}
-                date={entry.data.date}
-                avatar={entry.data.avatar}
-                linkedinUrl={entry.data.linkedinUrl}
-              />
+              <TestimonialCard {...entry.data} />
             </div>
           ))}
         </div>

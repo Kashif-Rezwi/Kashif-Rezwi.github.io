@@ -1,33 +1,28 @@
 import 'server-only';
-import type { StaticImageData } from 'next/image';
-import betterDev from '@/assets/work/better-dev.png';
-import codeReviewAgent from '@/assets/work/code-review-agent.png';
-import lingoAgent from '@/assets/work/lingo-agent.png';
-import nanodes from '@/assets/work/nanodes.png';
-import perplexity from '@/assets/work/perplexity.png';
-import serverActiveIndicator from '@/assets/work/server-active-indicator.png';
+import { readFileSync } from 'node:fs';
+import { z } from 'zod';
 import { withBase } from './paths';
 
-const covers: Readonly<Record<string, StaticImageData>> = {
-  'better-dev.png': betterDev,
-  'code-review-agent.png': codeReviewAgent,
-  'lingo-agent.png': lingoAgent,
-  'nanodes.png': nanodes,
-  'perplexity.png': perplexity,
-  'server-active-indicator.png': serverActiveIndicator,
-};
+const image = z.object({ path: z.string(), width: z.number().positive(), height: z.number().positive() });
+const variants = z.array(image).nonempty();
+const manifestSchema = z.object({ covers: z.record(z.string(), variants), avatars: z.record(z.string(), variants) });
 
-export function workImage(filename?: string) {
-  return filename && Object.hasOwn(covers, filename) ? covers[filename] : undefined;
+let manifest: z.infer<typeof manifestSchema> | undefined;
+
+function images() {
+  manifest ??= manifestSchema.parse(JSON.parse(readFileSync('src/data/generated-images.json', 'utf8')));
+  return manifest;
 }
 
-export function caseStudyImage(filename?: string) {
-  const original = workImage(filename);
-  if (!filename || !original) return undefined;
+function getVariants(entries: Record<string, z.infer<typeof variants>>, filename: string) {
+  if (!Object.hasOwn(entries, filename)) throw new Error(`Missing generated image for ${filename}`);
+  return entries[filename].map(({ path, ...dimensions }) => ({ src: withBase(path), ...dimensions }));
+}
 
-  return {
-    src: withBase(`generated/work/${filename.replace(/\.png$/, '.avif')}`),
-    width: 1200,
-    height: Math.round((1200 * original.height) / original.width),
-  };
+export function workImage(filename: string) {
+  return getVariants(images().covers, filename);
+}
+
+export function testimonialImage(filename: string) {
+  return getVariants(images().avatars, filename);
 }

@@ -40,6 +40,6 @@ Nanodes is published on npm under MIT and has a live landing page and playground
 
 This portfolio is an integration example. Its hero prepares text during server rendering, and its Contact section mounts the interactive SVG display. The small Explore badge connects the finished visual back to the tool used to create it.
 
-<a href="https://nanodes.vercel.app/#playground" style="color: var(--color-accent-text)">Try your own text and shapes in the Nanodes playground ↗</a>
+[Try your own text and shapes in the Nanodes playground ↗](https://nanodes.vercel.app/#playground)
 
-> Sources — [Nanodes README](https://github.com/Kashif-Rezwi/nanodes/blob/main/README.md), [architecture record](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md), [published `nanodes@0.1.3`](https://www.npmjs.com/package/nanodes/v/0.1.3), and portfolio integration verification, reviewed 2026-12-11.
+<!-- Sources — [Nanodes README](https://github.com/Kashif-Rezwi/nanodes/blob/main/README.md), [architecture record](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md), [published `nanodes@0.1.3`](https://www.npmjs.com/package/nanodes/v/0.1.3), and portfolio integration verification, reviewed 2026-12-11. -->
