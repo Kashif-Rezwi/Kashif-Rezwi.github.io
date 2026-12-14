@@ -17,45 +17,15 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Design-token contrast check
-        run: npm run check:contrast
-
-      - name: Glass surface contrast check
-        run: npm run check:glass-contrast
-
-      - name: Refresh the contribution snapshot
-        run: npm run fetch:github
-        env:
-          GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
-
-      - name: Build (production base)
-        run: npm run build
-
-      - name: Check TypeScript
-        run: npm run typecheck
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: out
+  validate:
+    uses: ./.github/workflows/validate.yml
+    with:
+      production-artifact: true
+    secrets:
+      GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
 
   deploy:
-    needs: build
+    needs: validate
     runs-on: ubuntu-latest
     permissions:
       pages: write

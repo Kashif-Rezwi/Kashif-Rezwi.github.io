@@ -31,3 +31,7 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 /public/generated/
+
+/src/data/generated-images.json
+/playwright-report/
+/test-results/

@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 
-const base = (process.env.PREVIEW_BASE ?? '').replace(/^\/+|\/+$/g, '');
+const base = (process.env.PREVIEW_BASE ?? '').trim().replace(/^\/+|\/+$/g, '');
 const prefix = base ? `/${base}` : '';
 const root = resolve(base ? 'dist' : 'out');
 const port = Number(process.env.PORT ?? 4321);

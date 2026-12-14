@@ -1,60 +1,24 @@
-# Build check for the portfolio rebuild (Phase 1.0+).
-# Runs on pushes/PRs touching the site on develop AND main. Preview deploys are
-# separate (companion repo Kashif-Rezwi/portfolio-preview — see
-# docs/engineering/branching-and-deploys.md).
-
 name: CI
 
 on:
   push:
-    branches: [develop, main]
+    branches: [develop, main, migrate-nextjs]
     paths:
       - 'src/**'
       - 'public/**'
       - 'scripts/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'next.config.ts'
-      - 'postcss.config.mjs'
-      - 'tsconfig.json'
+      - 'tests/**'
+      - '*.json'
+      - '*.ts'
+      - '*.mjs'
       - '.nvmrc'
       - '.github/workflows/**'
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, migrate-nextjs]
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build check
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Design-token contrast check
-        run: npm run check:contrast
-
-      - name: Glass surface contrast check
-        run: npm run check:glass-contrast
-
-      - name: Refresh the contribution snapshot
-        run: npm run fetch:github
-        env:
-          GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
-
-      - name: Build (production base)
-        run: npm run build
-
-      - name: Check TypeScript
-        run: npm run typecheck
+  verify:
+    uses: ./.github/workflows/validate.yml

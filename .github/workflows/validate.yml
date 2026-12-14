@@ -1,0 +1,59 @@
+name: Validate static exports
+
+on:
+  workflow_call:
+    inputs:
+      production-artifact:
+        type: boolean
+        default: false
+    secrets:
+      GH_CONTRIBUTIONS_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run check:contrast
+      - run: npm run check:glass-contrast
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Refresh the production contribution snapshot
+        if: inputs.production-artifact
+        run: npm run fetch:github
+        env:
+          GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run report:payload
+      - run: npm run test:browser
+      - name: Verify companion preview export
+        env:
+          PREVIEW_BASE: /portfolio-preview
+          PUBLIC_PREVIEW: '1'
+        run: |
+          npm run build
+          npm run report:payload
+          npm run test:browser -- --project=chromium
+      - name: Upload browser traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-traces
+          path: test-results
+          if-no-files-found: ignore
+      - name: Upload Pages artifact
+        if: inputs.production-artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
