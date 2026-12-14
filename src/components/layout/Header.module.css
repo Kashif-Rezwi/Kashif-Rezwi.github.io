@@ -147,12 +147,21 @@ header.glass-role-utility::before {
   overflow: hidden;
   max-height: 0;
   visibility: hidden;
-  transition: max-height 0.3s ease;
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border-top: 1px solid var(--glass-border);
   border-bottom: 1px solid var(--glass-border);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-nav {
+    transition: max-height 0.3s ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav {
+    transition-property: none;
+  }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .mobile-nav {
@@ -173,6 +182,10 @@ header.glass-role-utility::before {
   max-height: min(26rem, calc(100dvh - var(--header-bar-height)));
   overflow-y: auto;
   overscroll-behavior: contain;
+  visibility: visible;
+}
+/* WebKit does not reliably invalidate inherited visibility on descendants after attribute changes. */
+.mobile-nav[data-open='true'] * {
   visibility: visible;
 }
 .mobile-nav ul {

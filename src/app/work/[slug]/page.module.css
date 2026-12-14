@@ -50,6 +50,7 @@
   letter-spacing: -0.04em;
   line-height: 1.05;
   color: var(--color-ink);
+  overflow-wrap: anywhere;
   margin: 0;
 }
 
@@ -324,6 +325,10 @@
 
   .case-hero-inner {
     padding: 1.25rem 1.25rem;
+  }
+
+  .case-title {
+    font-size: clamp(1.625rem, 7.5vw, 2rem);
   }
 
   .case-sidebar {

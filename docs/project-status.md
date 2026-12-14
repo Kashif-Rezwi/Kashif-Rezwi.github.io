@@ -2,12 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-14 (DL-151, Hero-to-Contact alignment).
+- **Last updated** — 2026-12-14 (DL-152, CI/Deploy workflow fixes).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
-**VERIFIED** — Commits `f313f9c` and `85f91d8` on `migrate-nextjs` (matching `origin/migrate-nextjs`) capture the owner-committed `Full Stack Developer` Hero role and bio, unified seven-project summaries, updated Current Focus (`Perplexity Clone`, `nanodes`, daily AI workflows), and Kolkata / open-to-roles Contact copy. The follow-up alignment pass (`DL-151` — restoring hover brand colors across all 43 skill icons, syncing home/resume/manifest metadata and `scripts/make-og-card.mjs`, centralizing `contactLinks.npmPackage`, fixing Contact heading spacing, removing dead `.hero-direction`/`.delay-350` CSS, and updating canonical docs) is unstaged in the local working tree for owner review. [Alignment decision](decision-log.md#dl-151--align-project-summaries-current-focus-metadata-and-home-styles).
+**VERIFIED** — Commits `f313f9c`, `85f91d8`, and `9c002e9` landed on `migrate-nextjs`, were merged into `develop` (`ac1d710`), and were merged into `main` (`22df46f`). On `main`, the `DL-152` fix (`src/app/work/[slug]/page.module.css`, `src/components/layout/Header.module.css`, `.github/workflows/validate.yml`, `.github/workflows/deploy.yml`) resolves the Ubuntu 320px `LingoAgent` title overflow, WebKit/reduced-motion mobile-drawer focus failure, and workflow ordering/concurrency, and is unstaged in the local working tree for owner commit and push. [CI/Deploy fix record](decision-log.md#dl-152--fix-github-actions-ci-and-pages-deployment-workflow-failures).
 
 ## Next.js migration — 2026-12-14 (DL-146)
 
