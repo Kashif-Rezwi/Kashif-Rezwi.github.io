@@ -93,4 +93,4 @@ The pipeline is real and measurable inside its own guardrails: 13 lesson version
 
 There are deliberately no public credentials yet: no license selected, no live demo, no release or efficacy claims. The project is engineering a trustworthy generation pipeline first, with product implementation and platform governance as explicit roadmap stages that only proceed when the foundation documents authorize them.
 
-<!-- Sources: `Kashif-Rezwi/interactive-lessons` README, module README, and repo inspection (2026-09-13). Features and decisions only; never framed as commercial, released, or production-scale. -->
+<!-- Sources: Kashif-Rezwi/interactive-lessons README, module README, and repository inspection (2026-09-13). -->

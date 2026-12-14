@@ -49,4 +49,5 @@ A full-stack monorepo built solo — a NestJS modular monolith, a Next.js fronte
 
 Live demo at `perplexity-lilac.vercel.app`. The backend runs 18 test files (125 tests); the frontend runs 14 Vitest files (57 tests) — 182 tests total. No CI pipeline yet, which is documented in the README as a known gap. No user or adoption claims — this is a personal project about implementing a pattern correctly, not operating it at scale.
 
-<!-- Sources: `docs/research/featured-project-research.md` §2 + direct code inspection of `Kashif-Rezwi/perplexity` (2026-09-12: README, ARCHITECTURE.md, API.md, ask.service.ts, ai.service.ts, tavily-search.service.ts, prisma/schema.prisma, test directory). All constants, test counts, and architectural decisions verified against current `main` branch. Honest V2-scope framing kept per claim rules. -->
+<!-- Sources: docs/research/featured-project-research.md §2 and Kashif-Rezwi/perplexity (reviewed 2026-09-12).
+Inspected README, architecture docs, API docs, pipeline services, Prisma schema, and tests. -->
