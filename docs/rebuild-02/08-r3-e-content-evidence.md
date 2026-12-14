@@ -3,7 +3,7 @@
 **Phase:** R3-E of the rebuild-02 improvement plan (`docs/rebuild-02/02-improvement-implementation-plan.md`).
 **Status:** Implemented and verified locally; **owner gate pending.**
 **Last updated:** 2026-08-06
-**Related:** [07-r3-d-skills-evidence.md](./07-r3-d-skills-evidence.md) · [../../docs/decision-log.md](../../decision-log.md) (DL-027) · [../../docs/project-status.md](../../docs/project-status.md)
+**Related:** [07-r3-d-skills-evidence.md](./07-r3-d-skills-evidence.md) · [../../docs/decision-log.md](../decision-log.md) (DL-027) · [../../docs/project-status.md](../../docs/project-status.md)
 
 ---
 

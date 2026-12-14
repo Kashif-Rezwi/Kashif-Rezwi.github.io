@@ -3,7 +3,7 @@ title: 'Perplexity Clone'
 roleLabel: 'Personal project'
 period: '2026'
 status: 'Live'
-summary: 'A from-scratch implementation of the cited-answer-engine pattern: query rewriting, web search, SSE streaming, citation linking, and thread persistence — built solo across a NestJS backend and Next.js frontend.'
+summary: 'Searches the live web to stream answers with verified inline citations. Automatically rewrites follow-up questions using prior context so multi-turn research stays accurate across saved threads.'
 repo: 'https://github.com/Kashif-Rezwi/perplexity'
 demo: 'https://perplexity-lilac.vercel.app'
 tech: ['Next.js', 'NestJS', 'TypeScript', 'Vercel AI SDK', 'React Query', 'Zustand', 'PostgreSQL', 'Prisma', 'Tavily', 'Groq', 'Docker', 'Vercel']
@@ -14,9 +14,9 @@ cover: 'perplexity.png'
 
 ## Overview
 
-A cited answer engine built from scratch: ask a question, get a web-grounded response with inline `[n]` citations that map to real sources, ask follow-up questions in the same thread, and return to any past research session later. I built the full stack — a NestJS pipeline that orchestrates search and generation, a Next.js frontend that streams the answer token by token and renders citation badges with tooltips, and PostgreSQL persistence for threads, turns, sources, and citations.
+Perplexity Clone helps people research questions with AI-generated answers grounded in web search. It links citations to retrieved sources and uses the conversation context to turn follow-up questions into search queries. I built it with Next.js, NestJS, and PostgreSQL.
 
-V2 is deliberately single-user and runs without authentication, rate limits, or billing guardrails. Those concerns are tracked as V3–V6 roadmap items; the portfolio copy does not claim otherwise.
+The current version is designed for one user and runs without authentication or rate limits. These are planned for future versions.
 
 ## What I built
 
@@ -49,4 +49,5 @@ A full-stack monorepo built solo — a NestJS modular monolith, a Next.js fronte
 
 Live demo at `perplexity-lilac.vercel.app`. The backend runs 18 test files (125 tests); the frontend runs 14 Vitest files (57 tests) — 182 tests total. No CI pipeline yet, which is documented in the README as a known gap. No user or adoption claims — this is a personal project about implementing a pattern correctly, not operating it at scale.
 
-> Sources: `docs/research/featured-project-research.md` §2 + direct code inspection of `Kashif-Rezwi/perplexity` (2026-09-12: README, ARCHITECTURE.md, API.md, ask.service.ts, ai.service.ts, tavily-search.service.ts, prisma/schema.prisma, test directory). All constants, test counts, and architectural decisions verified against current `main` branch. Honest V2-scope framing kept per claim rules.
+<!-- Sources: docs/research/featured-project-research.md §2 and Kashif-Rezwi/perplexity (reviewed 2026-09-12).
+Inspected README, architecture docs, API docs, pipeline services, Prisma schema, and tests. -->

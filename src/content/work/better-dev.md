@@ -3,7 +3,7 @@ title: 'Better DEV'
 roleLabel: 'Personal project'
 period: '2026'
 status: 'Live'
-summary: 'An AI chat app that shows its work — live tool calls with cited sources, smart model routing, and file uploads that reach the model.'
+summary: 'An AI chat workspace showing live web searches, cited sources, and answers from uploaded PDFs, docs, and images. Auto-routes prompts between fast and thinking models, and stops abandoned streams.'
 repo: 'https://github.com/Kashif-Rezwi/better-dev-ui'
 demo: 'https://better-dev-ui.vercel.app'
 tech: ['React 19', 'TypeScript', 'Vite', 'Tailwind CSS', 'Vercel AI SDK', 'React Query', 'NestJS', 'SSE', 'PostgreSQL', 'TypeORM', 'Object Storage', 'Tavily', 'Groq']
@@ -14,9 +14,9 @@ cover: 'better-dev.png'
 
 ## Overview
 
-Better DEV is an AI chat app that shows its work. Answers stream in token by token. When the AI decides to search the web, you see it happen: a status card goes from "searching the web…" to "found N sources", and you can open each source with its favicon and relevance score. The summary comes back with clickable `[1] [2]` citations that link straight to those sources. The idea is simple — trust comes from seeing, and it's a good way to learn how an AI assistant actually works.
+Better DEV is an AI chat app for people who want to research questions and work with documents or images. It shows when it searches the web, links to the sources behind its answers, and lets users choose a response mode.
 
-It's one platform split across two repos: a React client (`better-dev-ui`) and a NestJS API (`better-dev-api`). I built and run both alone, entirely on free-tier services (Vercel, Render, Neon, and S3-compatible object storage). Showing every step costs tokens and adds latency, so most of the engineering here is about keeping that visibility cheap, fast, and hard to break.
+I built the React client and NestJS API as separate applications, using free-tier services for hosting and storage.
 
 ## What I built
 
@@ -50,4 +50,5 @@ A full-stack AI chat app, built alone across the frontend and backend:
 
 The platform is live: UI at `better-dev-ui.vercel.app`, API at `better-dev-api.onrender.com` with a `/health` endpoint and a `/health/storage` endpoint added in September 2026. It runs entirely on free tiers — cheap-first routing, cancelled streams, batched queries — so the running cost is zero. The limits are all in code where you can check them: 500 and 4000-token response caps, five tool iterations per request, a 32k document budget, five images per turn, a 5-second classification timeout. There are no user numbers here — this project is about how it's built, not how many people use it.
 
-> Sources: `docs/research/featured-project-research.md` §4 (updated 2026-08-22) + verified code inspection of `Kashif-Rezwi/better-dev-ui` and `Kashif-Rezwi/better-dev-api` (2026-08-22, updated 2026-09-13). Features and decisions only; never framed as commercial or production-scale.
+<!-- Sources: docs/research/featured-project-research.md §4 and the better-dev-ui and better-dev-api repositories.
+Research dated 2026-08-22 and updated 2026-09-13. -->

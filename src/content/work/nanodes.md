@@ -3,7 +3,7 @@ title: 'Nanodes'
 roleLabel: 'Personal project'
 period: '2026'
 status: 'Published'
-summary: 'An open-source library for adding expressive glyph displays to websites, turning text and SVG silhouettes into glowing character grids with diagonal shimmer transitions.'
+summary: 'A zero-dependency npm package, extracted from this portfolio, that turns text and filled SVG shapes into glowing character displays. Includes shimmer transitions, server-rendered text, and a live playground.'
 repo: 'https://github.com/Kashif-Rezwi/nanodes'
 demo: 'https://nanodes.vercel.app/'
 tech: ['TypeScript', 'Canvas 2D', 'SVG', 'CSS', 'Playwright']
@@ -14,7 +14,9 @@ cover: 'nanodes.png'
 
 ## Overview
 
-Nanodes grew out of the block-letter hero and glowing technology silhouettes I built for this portfolio. I turned that visual experiment into an open-source library so other developers could bring the same character-based texture and motion to their own sites. That goal shaped the result into a shared grid for text and SVG silhouettes, a diagonal shimmer transition, and a small API that lets each site supply its own content, colors, and layout.
+Nanodes grew out of the block-letter hero and glowing technology silhouettes I built for this portfolio. It helps developers bring that character-based style to their own websites by turning text and filled SVG shapes into displays with customizable colors and layouts.
+
+Displays can switch between designs with a diagonal shimmer animation, and a playground lets visitors try text and shapes before adding them to a site. Nanodes is available as an open-source package with controls for playback and reduced motion.
 
 ## What I built
 
@@ -40,6 +42,8 @@ Nanodes is published on npm under MIT and has a live landing page and playground
 
 This portfolio is an integration example. Its hero prepares text during server rendering, and its Contact section mounts the interactive SVG display. The small Explore badge connects the finished visual back to the tool used to create it.
 
-<a href="https://nanodes.vercel.app/#playground" style="color: var(--color-accent-text)">Try your own text and shapes in the Nanodes playground ↗</a>
+[Try your own text and shapes in the Nanodes playground ↗](https://nanodes.vercel.app/#playground)
 
-> Sources — [Nanodes README](https://github.com/Kashif-Rezwi/nanodes/blob/main/README.md), [architecture record](https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md), [published `nanodes@0.1.3`](https://www.npmjs.com/package/nanodes/v/0.1.3), and portfolio integration verification, reviewed 2026-12-11.
+<!-- Sources: https://github.com/Kashif-Rezwi/nanodes/blob/main/README.md
+https://github.com/Kashif-Rezwi/nanodes/blob/main/docs/architecture.md
+https://www.npmjs.com/package/nanodes/v/0.1.3 and portfolio integration verification (2026-12-11). -->

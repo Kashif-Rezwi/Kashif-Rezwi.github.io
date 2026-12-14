@@ -3,7 +3,7 @@ title: 'Server Active Indicator'
 roleLabel: 'Personal project'
 period: '2026'
 status: 'Published'
-summary: 'A published npm package that tells users when a free-tier backend is waking up — silent on warm starts, a calm banner on cold ones. Built on a 5-state FSM with zero runtime dependencies and a first-class React adapter.'
+summary: 'A zero-dependency npm package and UI adapter for free-tier backends that sleep after inactivity. Stays hidden when the server responds fast, shows a startup banner while it wakes, and clears once ready.'
 repo: 'https://github.com/Kashif-Rezwi/server-active-indicator'
 demo: 'https://server-active-indicator.vercel.app'
 tech: ['TypeScript', 'Vitest', 'tsup', 'React', 'AbortSignal', 'GitHub Actions']
@@ -14,11 +14,11 @@ cover: 'server-active-indicator.png'
 
 ## Overview
 
-Free-tier backends sleep after inactivity. When the next user visits, the frontend loads instantly from a CDN — but the first API request silently stalls for up to a minute while the service wakes. Nothing on screen explains why, and the user assumes the app is broken.
+Free-tier backends can sleep after inactivity, leaving visitors waiting while the service starts. Without feedback, the application can appear unresponsive.
 
-`server-active-indicator` is an npm package I built to address this honestly. It watches a lightweight `/health` endpoint, shows a calm "starting up" banner only when a request is taking suspiciously long, and dismisses the moment the server responds. When the backend is warm, it renders nothing — silence on success is intentional.
+I built `server-active-indicator` as an npm package for developers who want to explain that delay. It checks the backend, shows a startup message when the response takes too long, and removes the message once the server is ready. When the server responds quickly, visitors see no interruption.
 
-The package is published on npm at v0.3.2 (~3.1 KB gzipped core, ~6.2 KB with the React adapter), ships a framework-agnostic TypeScript core with a first-class React adapter, and has a live interactive demo covering all four status scenarios.
+The package works with different web frameworks and includes a React adapter. It can also report when a server is unavailable, helping visitors understand why the application is taking longer than expected.
 
 ## What I built
 
@@ -52,4 +52,5 @@ The package is live on npm at v0.3.2, MIT licensed. The interactive demo at `ser
 
 I use it in the Code Review Agent project (also in this portfolio): when the Render backend is cold-starting, a non-blocking banner appears across every route and dismisses automatically once the server responds.
 
-> Sources: `Kashif-Rezwi/server-active-indicator` README, `package.json`, `src/core/` and `src/react/` directory inspection (2026-09-13). Features and decisions only; never framed as commercial or production-scale.
+<!-- Sources: Kashif-Rezwi/server-active-indicator README, package.json, src/core/,
+and src/react/ (reviewed 2026-09-13). -->

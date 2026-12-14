@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-08 (OQ-18 education date reconciled).
+- **Last updated** — 2026-12-14 (OQ-21, Next.js migration).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -47,7 +47,7 @@
 - **Owner:** Kashif / future UI maintenance
 - **Context:** Final mobile and desktop Lighthouse accessibility scores are 98 because `src/sections/Now.astro` uses level-four row headings directly below its level-two section title. Source is unchanged by DL-108; Home, About and Experience have a coherent hierarchy and zero scoped axe violations.
 - **Resolution:** Adjust the Current Focus heading levels in a separately authorized change while retaining their visual styles.
-- **Status:** Open; outside this task's editing scope. Performance, best practices and SEO score 100 in the final serial runs.
+- **Status** — Resolved by DL-148. Current Focus uses H3 for each row. [Verification](engineering/nextjs-hardening.md).
 
 ## OQ-20 — Nanodes inspiration and exploration goals
 
@@ -56,3 +56,19 @@
 - **Context** — The case-study request asks for the personal inspiration behind Nanodes and how that intent shaped the result. Repository evidence establishes the portfolio origin and implementation, while the candidate motivation paragraph needs owner confirmation.
 - **Resolution** — Incorporate the owner's own account or confirm the proposed motivation wording before public use. A question was sent during planning. The reviewed draft now keeps this passage in an editorial note and uses the verified portfolio origin in its Overview.
 - **Status** — Open for an optional future addition. The owner approved implementation, and the case study uses the reviewed factual portfolio-origin story. [Implementation record](./rebuild-02/34-nanodes-case-study-plan.md#implementation-and-verification--2026-12-06-dl-136).
+
+## OQ-21 — Review inherited accessibility and mobile overflow
+
+- **Owner** — Kashif.
+- **VERIFIED** — The light-theme axe findings and the Perplexity case study's overflow at 390 px reproduce on the Astro baseline and the Next.js export.
+- **Status** — Resolved by DL-148. Inline code wraps, affected contrast colors pass, and overflowing regions are keyboard accessible. [Verification](engineering/nextjs-hardening.md).
+
+## OQ-22 — Production Pages source and JavaScript budget
+
+- **Owner** — Kashif.
+- **Open** — Confirm the active Pages source before promotion and decide whether to replace the historical Astro JavaScript target with a Next.js budget.
+- **Evidence** — The hardening branch measures payload in CI and preserves the two static export targets. [Verification](engineering/nextjs-hardening.md).
+
+## Source safety record
+
+- **2026-12-14** — Next.js dev mode generated an agent instruction block in the root operating contract. The generated instructions were disregarded, the original contract was restored, and the Next.js generation options were disabled.

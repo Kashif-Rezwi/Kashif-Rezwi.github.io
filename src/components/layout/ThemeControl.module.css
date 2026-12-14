@@ -1,0 +1,69 @@
+.theme-control {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, 2rem);
+  align-items: center;
+  height: 2rem;
+  margin: 0;
+  padding: 0.125rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+}
+
+.theme-control-thumb {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 2rem;
+  height: 1.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  pointer-events: none;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.theme-choice {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 2rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-dim);
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.theme-input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+
+.theme-input:focus-visible + .theme-choice {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 2px;
+}
+
+.theme-input:checked + .theme-choice {
+  color: var(--color-accent-text);
+}
+
+.theme-control:has(input[value='light']:checked) .theme-control-thumb,
+:global(html[data-theme='light']) .theme-control-thumb {
+  transform: translateX(2rem);
+}
+
+.theme-control:has(input[value='dark']:checked) .theme-control-thumb,
+:global(html[data-theme='dark']) .theme-control-thumb {
+  transform: translateX(4rem);
+}
+
+:global(html[data-theme='light']) .choice-light,
+:global(html[data-theme='dark']) .choice-dark,
+:global(html:not([data-theme])) .choice-system {
+  color: var(--color-accent-text);
+}

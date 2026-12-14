@@ -3,7 +3,7 @@ title: 'LingoAgent'
 roleLabel: 'Personal project'
 period: '2026'
 status: 'Live'
-summary: 'Full-stack AI agent pipeline: 7 deterministic tools, E2B cloud sandbox, Babel AST extraction, and real-time SSE — turns a Next.js App Router repo multilingual in one automated run.'
+summary: 'Automates adding languages to Next.js App Router apps. Clones your repo in an isolated cloud sandbox, extracts UI text, adds translations and a language switcher, and opens a GitHub PR with a live preview.'
 repo: 'https://github.com/Kashif-Rezwi/lingo-agent'
 demo: 'https://lingo-agent.vercel.app'
 tech: ['TypeScript', 'Next.js', 'NestJS', 'Vercel AI SDK', 'Groq', 'E2B Sandboxes', 'Babel AST', 'Lingo.dev', 'PostgreSQL', 'Prisma', 'RxJS', 'NextAuth.js', 'GitHub API', 'Vercel']
@@ -14,15 +14,15 @@ cover: 'lingo-agent.png'
 
 ## Overview
 
-LingoAgent is a full-stack AI agent built for **Next.js 14+ App Router** repositories. Point it at a GitHub repository URL, select target languages, and it returns a ready-to-merge pull request with a live Vercel preview — without writing any code yourself.
+LingoAgent helps developers add languages to supported **Next.js App Router** applications. Give it a GitHub repository and target languages, and it prepares translations and opens a pull request for review. It also attempts to provide a Vercel preview.
 
-The system is built as a monorepo split across two applications: a Next.js 14 App Router dashboard with GitHub OAuth (NextAuth.js) deployed on Vercel, and a NestJS 11 orchestration API deployed on Render, backed by Neon PostgreSQL via Prisma. Repository modifications execute inside throwaway E2B cloud micro-VM sandboxes, translation runs through the Lingo.dev SDK with MCP integration, Git operations run via Octokit, and planning is driven by Llama 3.3 70B on Groq via the Vercel AI SDK.
+I built the dashboard and API with Next.js and NestJS. The tool makes repository changes in an isolated environment and uses Lingo.dev to translate supported text.
 
-Adding i18n support to an existing web app is not a translation problem — it is an orchestration problem. Reading library documentation, setting up locale routing, discovering and extracting hardcoded JSX strings, writing dictionary JSON files, injecting context providers, and configuring language switchers add up to 3–5 hours of repetitive setup. LingoAgent automates that entire sequence into a deterministic, single-run agent pipeline.
+It automates parts of the setup for language routing, text extraction, translation, and language switching. The resulting changes need developer review.
 
 ## What I built
 
-A full-stack AI agent pipeline that takes a repository from monolithic English to verified multilingual in one autonomous run:
+A workflow that prepares supported repositories for multiple languages:
 
 - **Sequential 7-step execution pipeline.** The agent executes seven typed tools in strict order: cloning the target repo (`clone_repo`), verifying Next.js App Router structure (`detect_framework`), scanning JSX and existing i18n configs (`analyze_repo`), generating and injecting the runtime provider (`setup_lingo`), extracting strings and translating dictionaries (`install_and_translate`), committing and opening a GitHub PR (`commit_and_push`), and polling a live Vercel preview deployment (`trigger_preview`). The LLM is constrained to one typed tool schema per step, preventing hallucination or out-of-order execution.
 - **Isolated cloud sandbox execution with E2B.** All repository operations — git clone, npm install, code transformations, and file generation — run inside an ephemeral E2B micro-VM. The NestJS server never touches the host filesystem or executes untrusted third-party code. Sandboxes are immediately destroyed on job completion, failure, or cancellation.
@@ -53,4 +53,4 @@ The platform is live: Next.js frontend at `lingo-agent.vercel.app` and NestJS AP
 
 The system operates within deliberate scope limits: Next.js App Router only (Pages Router, Vite, and Remix are excluded), JSX text extraction only (backend strings, dynamic variables, and API responses are omitted), and personal-scale execution without multi-tenant billing or SLAs. There are no production user counts or benchmarked performance metrics — the author's README estimate of ~3 minutes automated vs. 3–5 hours manual is a design benchmark from project documentation, not an independently measured result.
 
-> Sources: `Kashif-Rezwi/lingo-agent` README, repository inspection (`client/` and `server/` workspaces), and author write-up (2026-09-13). Features and decisions only; never framed as commercial or production-scale.
+<!-- Sources: Kashif-Rezwi/lingo-agent README, client and server source, and the author’s write-up (2026-09-13). -->

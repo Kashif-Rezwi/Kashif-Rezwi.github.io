@@ -3,7 +3,7 @@
 - **Purpose:** Capture the five owner-requested improvements to the live portfolio (merged into `develop` as of DL-055; originally `v2-improvement`/`gh-pages`) as a clear, evidence-mapped plan. This document is the brainstorming + planning artifact; it authorizes no code, branch merge, or deploy by itself.
 - **Authority:** Owner directives in conversation (2026-08-06), constrained by `AGENTS.md` (claim safety §3, source hierarchy §2, loop model §7). The `temp/career-ops-workspace` resumes/profile evidence is treated as input evidence per DL-007, not as a live override.
 - **Last updated:** 2026-08-06
-- **Related:** [project-status.md](../project-status.md) · [decision-log.md](../decision-log.md) · [02-improvement-implementation-plan.md](./02-improvement-implementation-plan.md) · [skills evidence](./07-r3-d-skills-evidence.md) · [career-ops skills-inventory](../temp/career-ops-workspace/profile/skills-inventory.md)
+- **Related:** [project-status.md](../project-status.md) · [decision-log.md](../decision-log.md) · [02-improvement-implementation-plan.md](./02-improvement-implementation-plan.md) · [skills evidence](./07-r3-d-skills-evidence.md) · [Skills evidence reference](../source-register.md)
 
 ## 1. Outcome
 
