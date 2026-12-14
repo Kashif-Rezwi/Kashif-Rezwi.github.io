@@ -1,6 +1,5 @@
 import type { SoftSkill, TechGroup } from '@/types/skills';
 
-// Skills data (technical skills by category + verified soft skills)
 export const technicalSkills: TechGroup[] = [
   {
     category: 'Frontend & UI',
@@ -77,8 +76,6 @@ export const technicalSkills: TechGroup[] = [
   },
 ];
 
-// Soft skills — owner-selected labels grounded in professional contributions
-// and the testimonials on this page (claim safety, AGENTS.md §3).
 export const softSkills: SoftSkill[] = [
   { name: 'Ownership', icon: 'target' },
   { name: 'Collaboration', icon: 'users' },

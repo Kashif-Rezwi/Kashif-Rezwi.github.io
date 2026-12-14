@@ -100,7 +100,6 @@ export default function HeroDotMatrix() {
     container.addEventListener('pointermove', onPointerMove, { passive: true });
     container.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
-    // Draw the first frame.
     resize();
 
     fallback.dataset.ready = 'true';

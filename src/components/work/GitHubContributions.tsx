@@ -1,15 +1,4 @@
 import styles from './GitHubContributions.module.css';
-/**
- * R3-D / Option B — GitHub contribution calendar, rendered as LOCAL SVG.
- *
- * Data comes from a build-time snapshot (src/data/github-contributions.json,
- * produced by scripts/fetch-github-contributions.mjs via GitHub's GraphQL API
- * with a read-only token). No client-side fetch, no third-party service, no
- * token in the browser. Squares are themed to the site's cornflower accent.
- *
- * Failure-honest: if the snapshot is missing or stale-flagged (`ok:false`),
- * renders a single plain link to the GitHub profile instead of fake data.
- */
 import { contributions, type ContributionLevel } from '@/lib/contributions';
 import ContributionScroll from './ContributionScroll';
 
@@ -34,8 +23,6 @@ const levelClass: Record<ContributionLevel, string> = {
   FOURTH_QUARTILE: 'gh-l4',
 };
 
-// Month labels: when the month of a week's first day differs from the previous
-// week's, emit a label at that column.
 const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 const monthLabels: { x: number; label: string }[] = [];
 let prevMonth = -1;
@@ -53,6 +40,7 @@ const width = weeks.length * PITCH - GAP;
 const height = MONTH_LABEL_H + 7 * PITCH - GAP;
 const username = contributions?.username ?? 'Kashif-Rezwi';
 
+// Missing snapshots fall back to the public GitHub profile.
 export default function GitHubContributions() {
   return (
     <div className={`${styles['gh-contrib']} reveal`}>

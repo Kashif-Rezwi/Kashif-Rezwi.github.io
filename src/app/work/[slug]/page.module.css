@@ -2,25 +2,20 @@
   padding-bottom: 5rem;
 }
 
-/* ----------------------------------------------------------------
-   Hero header (R5-5: glass band over a masked glow field)
----------------------------------------------------------------- */
 .case-hero {
   padding-block: 4rem 2.5rem;
 }
 
-/* The hero content sits on a soft glass band */
 .case-hero-inner {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  /* bg + border come from the shared .glass-role-surface recipe so the
-     global primary-tint hover applies — primary is hover-only now. */
   border-radius: var(--radius-card);
   padding: 2rem;
 }
+
 .case-hero-inner.glass-band {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -39,6 +34,7 @@
   text-decoration: none;
   transition: color var(--duration-fast) ease;
 }
+
 .case-back:hover {
   color: var(--color-accent-light);
 }
@@ -67,10 +63,11 @@
   gap: 0.75rem;
 }
 
-/* Status is neutral metadata — never a success-colored claim (R3-C). */
+/* Project status is metadata. Avoid success colors that imply a verified outcome. */
 .case-status-badge {
   font-weight: 400;
 }
+
 .case-status-badge::before {
   content: '·';
   margin-inline: 0.375rem;
@@ -90,8 +87,7 @@
   flex-wrap: wrap;
   margin-top: 0.25rem;
 }
-/* Disabled Live slot (no demo URL yet): muted fill + dim label in both
- * themes, hover/active neutralized (out-specifies the global .btn:hover). */
+
 .btn.is-disabled,
 .btn.is-disabled:hover,
 .btn.is-disabled:active {
@@ -101,9 +97,6 @@
   transform: none;
 }
 
-/* ----------------------------------------------------------------
-   Cover image (R5-5: glass frame)
----------------------------------------------------------------- */
 .case-cover {
   margin-top: 2rem;
   border-radius: var(--radius-card);
@@ -113,13 +106,13 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
 .case-cover-img {
   width: 100%;
   height: auto;
   display: block;
 }
 
-/* ASCII Architecture Cover Canvas */
 .case-cover--ascii {
   container-type: inline-size;
   display: flex;
@@ -131,12 +124,14 @@
   position: relative;
   overflow-x: auto;
 }
+
 .ascii-canvas {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+
 .ascii-art {
   display: inline-block;
   margin: 0 auto;
@@ -153,6 +148,7 @@
   text-align: left;
   white-space: pre;
 }
+
 .ascii-art code {
   background: transparent;
   border: 0;
@@ -162,9 +158,6 @@
   font-size: inherit;
 }
 
-/* ----------------------------------------------------------------
-   Body — 2-column layout on wide screens
----------------------------------------------------------------- */
 .case-body {
   display: grid;
   grid-template-columns: 1fr 260px;
@@ -177,7 +170,6 @@
   min-width: 0;
 }
 
-/* Sidebar (R5-5: glass cards; flat canvas behind → no blur, §12) */
 .case-sidebar {
   display: flex;
   flex-direction: column;
@@ -187,9 +179,7 @@
 }
 
 .case-sidebar-card {
-  /* bg + border come from the shared .glass-card/.glass-role-surface recipe
-     so the global primary-tint hover applies; only the no-blur override
-     stays local (flat canvas behind, §12). */
+  /* Skip blur on the sidebar because it sits over a flat background. */
   border-radius: var(--radius-card);
   padding: 1.25rem;
   display: flex;
@@ -237,25 +227,26 @@
   text-decoration: none;
   transition: color var(--duration-fast) ease;
 }
+
 .case-sidebar-link:hover {
   color: var(--color-accent-light);
 }
+
 .case-sidebar-link.is-disabled,
 .case-sidebar-link.is-disabled:hover {
   color: var(--color-ink-dim-glass);
   cursor: not-allowed;
 }
+
 .case-sidebar-link.is-disabled .case-sidebar-link-icon {
   color: inherit;
 }
+
 .case-sidebar-link-icon {
   display: inline-flex;
   color: var(--color-accent-text);
 }
 
-/* ----------------------------------------------------------------
-   Next / Prev nav
----------------------------------------------------------------- */
 .case-nav {
   display: flex;
   align-items: stretch;
@@ -269,6 +260,7 @@
 .case-nav-item {
   flex: 1;
 }
+
 .case-nav-item.end {
   text-align: right;
 }
@@ -284,10 +276,12 @@
   transition: color 0.2s ease, background 0.2s ease;
   min-width: 160px;
 }
+
 .case-nav-link:hover {
   color: var(--color-accent-text);
   background: var(--color-accent-soft);
 }
+
 .case-nav-link.next {
   align-items: flex-end;
 }
@@ -306,18 +300,17 @@
   color: var(--color-ink);
 }
 
-/* ----------------------------------------------------------------
-   Responsive
----------------------------------------------------------------- */
 @media (max-width: 900px) {
   .case-body {
     grid-template-columns: 1fr;
   }
+
   .case-sidebar {
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
   }
+
   .case-sidebar-card {
     flex: 1;
     min-width: 200px;
@@ -328,27 +321,34 @@
   .case-hero {
     padding-block: 2rem 1.5rem;
   }
+
   .case-hero-inner {
     padding: 1.25rem 1.25rem;
   }
+
   .case-sidebar {
     flex-direction: column;
   }
+
   .case-sidebar-card {
     width: 100%;
   }
+
   .case-nav {
     flex-direction: row;
   }
+
   .case-nav-item {
     flex: 1;
     min-width: 0;
   }
+
   .case-nav-link {
     min-width: 0;
     width: 100%;
     padding: 0.625rem;
   }
+
   .case-nav-name,
   .case-nav-dir {
     white-space: nowrap;

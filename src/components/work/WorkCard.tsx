@@ -1,10 +1,5 @@
 import { workImage } from '@/lib/work-images';
 import styles from './WorkCard.module.css';
-/**
- * Featured work card — R3-C normalized anatomy.
- * Order is contractual: media → role/status → title → summary → tech → actions.
- * Card and case study use the same screenshot registry.
- */
 import StaticImage from '@/components/ui/StaticImage';
 import type { Work } from '@/lib/content/schemas';
 import ProjectAction from './ProjectAction';
@@ -20,18 +15,12 @@ export default function WorkCard(props: Props) {
   const coverSrc = sources.at(-1);
   const sizes = '(min-width: 1200px) 542px, (min-width: 748px) calc((100vw - 68px) / 2), calc(100vw - 32px)';
 
-  // 16:9 cover frame. Covers at/above frame aspect keep the default
-  // contain + blurred-filler letterbox. Covers taller than the frame (e.g.
-  // the 4:3 Server Active Indicator capture) fill the frame edge-to-edge by
-  // cropping from the bottom only — the top of the screenshot (header/banner
-  // region) stays fully visible with no bars. The case-study page always
-  // renders the full image; this fit policy is card-only.
+  // Tall screenshots crop from the bottom so their headers stay visible.
   const FRAME_ASPECT = 16 / 9;
   const ASPECT_TOLERANCE = 0.02;
   const cropToFrame =
     coverSrc !== undefined && coverSrc.width / coverSrc.height < FRAME_ASPECT - ASPECT_TOLERANCE;
 
-  // Keep the tech block to one row everywhere: fewer tags on narrow cards.
   const VISIBLE_TECH = 3;
   const visibleTech = tech.slice(0, VISIBLE_TECH);
   const hiddenTechCount = tech.length - visibleTech.length;

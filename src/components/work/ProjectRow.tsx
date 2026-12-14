@@ -1,10 +1,4 @@
 import styles from './ProjectRow.module.css';
-/**
- * Secondary project row — R3-C grammar for non-flagship projects.
- * One line of metadata, one compact description (slot, may contain inline
- * links), and icon+text actions. Claim labels (Personal / Hackathon / …)
- * stay visible per the evidence ledger.
- */
 import ProjectAction from './ProjectAction';
 import Icon from '@/components/icons/Icon';
 
@@ -12,7 +6,6 @@ interface RowLink {
   href?: string;
   label: string;
   icon?: 'repository' | 'external' | 'case-study';
-  /** Same-site link (e.g. a case study): rendered without target=_blank. */
   internal?: boolean;
 
 }

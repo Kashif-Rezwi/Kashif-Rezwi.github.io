@@ -3,14 +3,9 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  /* border-color in the base transition (R5-4): lets the glass focus-echo
-     animate through this unlayered rule instead of the layered global one */
   transition: transform var(--duration-base) ease, border-color var(--duration-slow) ease, background var(--duration-slow) ease;
 }
-/* R5-3: glass-card replaces the flat `.card`; hover is a pure transform lift
-   (the old background sweep is gone — glass does the depth, §7 row Work cards).
-   Backdrop-filter is disabled locally: the cards float over a smooth ambient
-   band (nothing to blur), so keeping it would only add GPU layers (spec §12). */
+/* Skip backdrop blur on these cards because the background is flat. */
 .work-card:hover {
   transform: translateY(var(--interaction-lift));
 }
@@ -23,12 +18,10 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  /* fallback canvas in case the inline image fails */
   background-color: var(--color-surface-2);
   border-bottom: 1px solid var(--glass-border);
 }
-/* Blurred same-image filler fills the letterboxed top/bottom empty space
-   behind the fully-fit foreground screenshot. */
+/* Fill letterboxed gaps with a blurred copy of the foreground screenshot. */
 .work-card-filler {
   position: absolute;
   inset: 0;
@@ -56,11 +49,7 @@
     transform: none;
   }
 }
-/* Taller-than-frame covers (e.g. the 4:3 Server Active Indicator capture):
-   fill the frame edge-to-edge by cropping from the bottom only — the top of
-   the image (header/banner region) stays fully visible, and no letterbox or
-   blurred filler bars are ever rendered. Card-only policy: the case-study
-   page renders the full uncropped image. */
+/* Crop tall images from the bottom to keep their headers visible. */
 .work-card-cover--fit .work-card-screenshot {
   object-fit: cover;
   object-position: top center;
@@ -87,7 +76,6 @@
   gap: 0.75rem;
 }
 
-/* Status is neutral metadata — never a success-colored claim. */
 .work-card-status {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -118,7 +106,6 @@
   margin: 0;
 }
 
-/* Consistent two-line summary slot keeps card heights aligned. */
 .work-card-summary {
   font-size: 0.9375rem;
   line-height: 1.6;
@@ -131,9 +118,6 @@
   min-height: calc(2 * 1.6 * 0.9375rem);
 }
 
-/* Exactly one 28px row everywhere: flex-shrink can squish a long tag label
- * onto two text lines (a taller row breaks equal card heights), so both
- * tags and the "+N more" item are shrink-proof with clipped overflow. */
 .work-card-tech {
   display: flex;
   flex-wrap: wrap;
@@ -165,8 +149,6 @@
   background: var(--color-accent-soft);
 }
 
-/* One line everywhere — wrapping the action row distorts the card base.
- * All items center-aligned on a shared line for a polished base edge. */
 .work-card-actions {
   display: flex;
   align-items: center;
@@ -195,16 +177,12 @@
   font-size: 0.8125rem;
   white-space: nowrap;
 }
-/* Disabled Live slot (no demo URL yet): non-focusable span, dimmed, no
- * hover — keeps every card's actions row the same anatomy. */
 .work-card-link.is-disabled {
   color: var(--color-ink-dim-glass);
   cursor: not-allowed;
 }
 
-/* Narrow cards: intentional two-tier layout — full-width primary button,
- * secondary icon links centered on their own row. No clipping, no ragged
- * accidental wrap. */
+/* Give the primary action its own row on narrow cards. */
 @media (max-width: 480px) {
   .work-card-actions {
     flex-wrap: wrap;

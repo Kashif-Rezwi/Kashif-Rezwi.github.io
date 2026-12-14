@@ -47,7 +47,6 @@ export default function Work({ entries }: { entries: Entry[] }) {
           ))}
         </div>
 
-        {/* More projects compact list */}
         <div className={`${styles['more-projects']} reveal glass-role-surface`}>
           <h3 className={styles['more-projects-label']}>More projects</h3>
           <ul className={styles['more-projects-list']}>
@@ -68,7 +67,6 @@ export default function Work({ entries }: { entries: Entry[] }) {
           </ul>
         </div>
 
-        {/* Public GitHub contribution calendar (build-time snapshot, local SVG) */}
         <GitHubContributions />
       </div>
     </section>

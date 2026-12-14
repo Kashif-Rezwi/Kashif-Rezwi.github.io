@@ -43,8 +43,6 @@
   font-family: var(--font-mono);
   font-size: 0.8125rem;
 }
-/* Disabled slot: non-focusable span, dimmed, no hover — reads as
- * unavailable without implying a broken anchor. */
 .project-row-link.is-disabled {
   color: var(--color-ink-dim-glass);
   cursor: not-allowed;

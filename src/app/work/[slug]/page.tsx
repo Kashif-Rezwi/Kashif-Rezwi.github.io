@@ -10,8 +10,6 @@ import ProjectAction from '@/components/work/ProjectAction';
 import Icon from '@/components/icons/Icon';
 import { withBase } from '@/lib/paths';
 
-// Case studies — one-to-one with the brief template (product-and-design-brief.md Part 2).
-// Narrative copy source: docs/research/featured-project-research.md + evidence ledger.
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -45,7 +43,6 @@ export default async function CaseStudyPage({ params }: Props) {
       <header className={styles['case-hero']}>
         <div className="container-site">
           <div className={`${styles['case-hero-inner']} ${styles['glass-band']} glass-role-surface`}>
-            {/* Breadcrumb + role label */}
             <div className={`${styles['case-hero-meta']} glass-settle`}>
               <a href={withBase('/#work')} className={styles['case-back']}>
                 ← Work
@@ -114,16 +111,13 @@ export default async function CaseStudyPage({ params }: Props) {
       ) : null}
 
       <div className={`container-site ${styles['case-body']}`}>
-        {/* Main narrative */}
         <div className={styles['case-content']}>
           <div className="markdown reveal">
             <Markdown>{entry.content}</Markdown>
           </div>
         </div>
 
-        {/* Sidebar (labelled region — avoids nesting a complementary `<aside>` inside <main>) */}
         <div className={styles['case-sidebar']} role="region" aria-label="Project details">
-          {/* Tech stack */}
           <div className={`${styles['case-sidebar-card']} reveal glass-card glass-role-surface`}>
             <h2 className={styles['case-sidebar-label']}>Tech stack</h2>
             <ul className={styles['case-sidebar-tech']}>
@@ -135,7 +129,6 @@ export default async function CaseStudyPage({ params }: Props) {
             </ul>
           </div>
 
-          {/* Links */}
           <div className={`${styles['case-sidebar-card']} reveal delay-100 glass-card glass-role-surface`}>
             <h2 className={styles['case-sidebar-label']}>Links</h2>
             <ul className={styles['case-sidebar-links']}>

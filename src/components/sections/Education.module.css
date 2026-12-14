@@ -2,7 +2,6 @@
   background: var(--section-band);
 }
 
-/* Match the existing Experience timeline and entry hierarchy. */
 .education-list {
   list-style: none;
   padding: 0;

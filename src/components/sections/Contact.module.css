@@ -14,7 +14,6 @@
   z-index: 1;
 }
 
-/* Left Side: Vertical Social Rail + Content (Identical to Hero layout) */
 .contact-left-layout {
   display: flex;
   align-items: center;
@@ -123,7 +122,6 @@
   color: var(--color-accent-text);
 }
 
-/* Right Side: Symmetrically Aligned (Matching Hero Portrait) */
 .contact-right-element {
   flex-shrink: 0;
   display: flex;
@@ -134,8 +132,6 @@
 
 @media (max-width: 1100px) {
   .contact-inner {
-    /* ASCII visual element leads on narrow screens (symmetric with Hero portrait),
-       followed by the social rail and contact card. */
     flex-direction: column-reverse;
     gap: 2.5rem;
   }

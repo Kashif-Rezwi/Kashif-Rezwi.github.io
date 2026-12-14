@@ -11,9 +11,6 @@ const socials = [
   { label: 'LeetCode', href: contactLinks.leetcode, icon: 'leetcode' as const },
   { label: 'dev.to', href: contactLinks.devto, icon: 'devto' as const },
   { label: 'Email', href: `mailto:${contactLinks.email}`, icon: 'mail' as const },
-  // External Drive href → the template below auto-adds target/rel. With JS,
-  // the shared resume handler opens the Drive viewer in a new tab
-  // AND downloads the PDF (data-resume-link / data-resume-download).
   { label: 'Resume', href: resumeViewUrl, icon: 'resume' as const, downloadHref: resumeDownloadUrl },
 ];
 

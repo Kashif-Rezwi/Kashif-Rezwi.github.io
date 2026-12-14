@@ -1,5 +1,4 @@
-/* Device-aware "system" glyph: show the device matching the viewport.
-   Default (no override) = desktop monitor. */
+/* Show the System theme icon for the current viewport size. */
 .sys-desktop,
 .sys-tablet,
 .sys-phone {
@@ -8,7 +7,6 @@
 :global([data-theme-choice='system']) .sys-desktop {
   display: inline;
 }
-/* Tablets: 641px–1024px */
 @media (min-width: 641px) and (max-width: 1024px) {
   :global([data-theme-choice='system']) .sys-desktop {
     display: none;
@@ -17,7 +15,6 @@
     display: inline;
   }
 }
-/* Phones: ≤640px (matches the hamburger/ThemeControl breakpoint) */
 @media (max-width: 640px) {
   :global([data-theme-choice='system']) .sys-desktop {
     display: none;

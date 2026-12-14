@@ -1,6 +1,4 @@
 import styles from './Icon.module.css';
-/** Local, dependency-free icon registry. Icons are decorative when a visible label
- * is adjacent; use `label` only for standalone meaningful icon controls. */
 interface Props {
   name:
     | 'github'
@@ -119,7 +117,6 @@ export default function Icon(props: Props) {
       {name === 'moon' && <path d="M20.5 15.3A8.5 8.5 0 0 1 8.7 3.5 8.5 8.5 0 1 0 20.5 15.3Z" />}
       {name === 'system' && (
         <>
-          {/* Device-aware "system" glyph: shows monitor / tablet / phone by viewport */}
           <g className={styles['sys-desktop']}>
             <rect x="3" y="4" width="18" height="13" rx="2" />
             <path d="M8 21h8M12 17v4" />

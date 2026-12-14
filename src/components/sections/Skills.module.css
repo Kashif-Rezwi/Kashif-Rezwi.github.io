@@ -42,8 +42,6 @@
   opacity: 0.35;
 }
 
-/* Full-width groups use the available section space before wrapping.
-   Alternating alignment retains the existing rhythm on wider screens. */
 .tech-grid {
   display: flex;
   flex-direction: column;
@@ -94,7 +92,6 @@
   }
 }
 
-/* Soft skills items (Clean free-floating cluster without enclosing card) */
 .soft-skills-items {
   display: flex;
   flex-wrap: wrap;
@@ -104,7 +101,6 @@
   margin: 0;
 }
 
-/* Tech & soft item chips */
 .tech-item {
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -131,7 +127,6 @@
   transition: opacity 0.2s ease, color 0.2s ease;
 }
 
-/* Component-rendered marks follow the same neutral-to-brand hover behavior. */
 .tech-item--identified :global(svg) {
   flex-shrink: 0;
   opacity: 0.75;

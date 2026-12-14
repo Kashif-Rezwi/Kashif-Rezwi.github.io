@@ -1,17 +1,4 @@
 import styles from './About.module.css';
-/**
- * About — Engineering background, core product pillars & career context (nav stop #2).
- *
- * Grounded in verified evidence from evidence-ledger.md and positioning.md.
- * Features:
- * 1. Primary Full-Stack Product Engineering narrative
- * 2. 3 Core Engineering Pillars (Product UI, APIs & Data, Personal AI & Tooling)
- * 3. Career Ledger & Quick Facts Strip
- * 4. Interactive Resume Download & Navigation Gateways
- *
- * Vertical alignment and spacing tuned for balanced, unclipped viewport presentation.
- * Icons are clean and consistent without bounding box/backgrounds.
- */
 import SectionHeader from '@/components/ui/SectionHeader';
 import { resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
 
@@ -62,7 +49,6 @@ export default function About() {
         <SectionHeader label="About" title="Engineering background & product focus" />
 
         <div className={styles['about-layout']}>
-          {/* 1. Primary Narrative Card */}
           <article className={`${styles['about-card']} ${styles['narrative-card']} reveal`}>
             <div className={styles['card-header-bar']}>
               <svg
@@ -102,7 +88,6 @@ export default function About() {
             </div>
           </article>
 
-          {/* 2. Core Pillars Bento Grid (3 Cards) */}
           <div className={styles['pillars-grid']}>
             {pillars.map(({ icon, title, description, tags }, index) => (
               <article key={title} className={`${styles['about-card']} ${styles['pillar-card']} reveal delay-${(index + 1) * 100}`}>
@@ -131,7 +116,6 @@ export default function About() {
             ))}
           </div>
 
-          {/* 3. Career Ledger & Quick Facts Strip */}
           <article className={`${styles['about-card']} ${styles['ledger-card']} reveal delay-400`}>
             <div className={styles['facts-grid']}>
               <div className={styles['fact-item']}>

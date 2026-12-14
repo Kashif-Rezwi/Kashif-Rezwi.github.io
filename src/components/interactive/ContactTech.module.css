@@ -5,7 +5,7 @@
   max-width: 100%;
 }
 
-/* Preserve the original glyph size inside the portfolio's fixed 38-column slot. */
+/* Use the portfolio font size for Nanodes within the 38-column slot. */
 .contact-tech :global(.nanodes-art) {
   font-size: inherit;
 }

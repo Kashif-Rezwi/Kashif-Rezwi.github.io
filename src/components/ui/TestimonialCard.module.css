@@ -35,8 +35,6 @@
   margin: 0;
 }
 
-/* Quiet highlight treatment: typography stays dominant; the accent is an
-   editorial underline rather than a repeated set of blue text blocks. */
 .testimonial-quote .testimonial-highlight {
   background: transparent;
   color: var(--color-ink);
@@ -49,9 +47,7 @@
   transition: background var(--duration-slow) ease, border-color var(--duration-slow) ease;
 }
 
-/* Card hover: the editorial underline blooms into a soft marker wash with a
-   full-strength accent underline, so the key phrases are easier to pick out.
-   Colors only — no padding change, so the quote never reflows on hover. */
+/* Change only the highlight colors on hover so the quote keeps its layout. */
 .testimonial-card:hover .testimonial-highlight {
   background: var(--color-accent-soft);
   border-bottom-color: var(--color-accent);

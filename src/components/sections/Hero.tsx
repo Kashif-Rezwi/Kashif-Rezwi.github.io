@@ -11,25 +11,18 @@ export default function Hero() {
     <section id="home" className={styles['hero-section']}>
       <HeroDotMatrix />
       <div className={`container-site ${styles['hero-inner']}`}>
-        {/* Main Left Column: Vertical Social Rail + Text Content */}
         <div className={styles['hero-left-layout']}>
-          {/* Vertical Social Links Rail */}
           <SocialRail label="Social and coding profiles" className={styles['hero-social-rail']} linkClassName={styles['hero-social-btn']} />
 
-          {/* Identity text block */}
           <div className={`${styles['hero-content']} ${styles['hero-textshadow']}`}>
-            {/* Name — single line */}
             <h1 className={`${styles['hero-name']} delay-100 animate-fade-up`}>Kashif Rezwi</h1>
 
-            {/* ASCII role headline with an accessible text equivalent */}
             <HeroRole />
 
-            {/* Direction — old deployed accent style restored */}
             <p className={`${styles['hero-direction']} delay-350 animate-fade-up`}>
               <span className="gradient-text">Frontend-focused</span> SaaS&nbsp;&amp; workflow engineering
             </p>
 
-            {/* Bio */}
             <p className={`${styles['hero-bio']} delay-400 animate-fade-up`}>
               I build customer-facing products with React, Next.js, TypeScript, Node.js, and MongoDB. With 2+
               years of professional experience, I’ve contributed to CRM, email and WhatsApp campaigns,
@@ -37,7 +30,6 @@ export default function Hero() {
               and APIs to production support.
             </p>
 
-            {/* CTA row */}
             <div className={`${styles['hero-ctas']} delay-500 animate-fade-up`}>
               <a
                 href={resumeViewUrl}
@@ -57,7 +49,6 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* Portrait */}
         <div className={`${styles['hero-portrait']} delay-300 animate-fade-up`}>
           <div className={styles['portrait-wrapper']}>
             <Image

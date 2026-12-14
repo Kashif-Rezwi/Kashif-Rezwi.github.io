@@ -1,5 +1,4 @@
 import styles from './Contact.module.css';
-/** Contact layout and dot field; glyph rendering is provided by Nanodes. */
 import HeroDotMatrix from '@/components/interactive/HeroDotMatrix';
 import { contactLinks } from '@/data/contact';
 import SocialRail from '@/components/ui/SocialRail';
@@ -13,12 +12,9 @@ export default function Contact() {
     <section id="contact" className={`section-block ${styles['contact-section']}`}>
       <HeroDotMatrix />
       <div className={`container-site ${styles['contact-inner']}`}>
-        {/* Main Left Column: Vertical Social Rail + Text Content (Identical to Hero layout) */}
         <div className={styles['contact-left-layout']}>
-          {/* Vertical Social Links Rail */}
           <SocialRail label="Contact and social profiles" className={styles['contact-social-rail']} linkClassName={styles['contact-social-btn']} />
 
-          {/* Identity & Contact text block */}
           <GlassPanel variant="panel" className={`${styles['contact-content']} glass-role-surface`}>
             <p className="section-label">Contact</p>
             <h2 className={styles['contact-heading']}>
@@ -31,7 +27,6 @@ export default function Contact() {
               LinkedIn, and dev.to.
             </p>
 
-            {/* CTA row */}
             <div className={styles['contact-ctas']}>
               <a href={`mailto:${contactLinks.email}`} className="btn">
                 Send an email →
@@ -39,7 +34,6 @@ export default function Contact() {
               <span className={styles['contact-email-plain']}>{contactLinks.email}</span>
             </div>
 
-            {/* Extra Direct Meta (Phone & Location) */}
             <div className={styles['contact-extra-meta']}>
               <a href="tel:+919883909187" className={styles['contact-meta-link']}>
                 <Icon name="phone" size={15} />
@@ -53,7 +47,6 @@ export default function Contact() {
           </GlassPanel>
         </div>
 
-        {/* Right Column: Pure Borderless High-Density ASCII Visual Element (Symmetrically aligned like Hero Portrait) */}
         <div className={styles['contact-right-element']}>
           <ContactTech techNames={contactTech.map(({ name }) => name).join(' · ')} />
         </div>

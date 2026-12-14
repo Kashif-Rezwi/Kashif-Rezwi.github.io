@@ -9,7 +9,6 @@
   width: 100%;
 }
 
-/* --- Shared Glass Card Surface --- */
 .about-card {
   background: var(--glass-surface-bg);
   border: 1px solid var(--glass-surface-border);
@@ -29,15 +28,11 @@
   pointer-events: none;
 }
 
-/* Hover-only primary tint: every About card rests in the shared surface
-   recipe and warms to the primary glass tint under the cursor. */
 .about-card:hover {
   background: var(--glass-primary-bg);
   border-color: var(--glass-primary-border);
 }
 
-
-/* --- 1. Narrative Card --- */
 .narrative-card {
   display: flex;
   flex-direction: column;
@@ -98,7 +93,6 @@
   font-weight: 600;
 }
 
-/* --- 2. Pillars Grid (3 Cards) --- */
 .pillars-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -172,7 +166,6 @@
   padding: 0.15rem 0.5rem;
 }
 
-/* --- 3. Ledger Card & Facts Grid --- */
 .ledger-card {
   display: flex;
   flex-direction: column;

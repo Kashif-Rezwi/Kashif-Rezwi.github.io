@@ -2,11 +2,6 @@ import { pageMetadata } from '@/lib/metadata';
 import styles from './page.module.css';
 import { withBase, resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
 
-// /resume — hub for the resume. The resume itself lives in Google Drive as
-// the single source of truth (owner decision DL-103, superseding OQ-05);
-// the Drive file ID and derived URLs live in src/lib/paths.ts and are shared
-// with the hero CTA and the navbar Resume item. Both actions below behave
-// like the rest of the site: open the Drive viewer in a new tab AND download.
 
 export const metadata = pageMetadata(
   'resume/',

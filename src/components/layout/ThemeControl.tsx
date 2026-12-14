@@ -1,13 +1,7 @@
 import styles from './ThemeControl.module.css';
 import Icon from '@/components/icons/Icon';
-/**
- * Theme color control: system / light / dark segmented control.
- *
- * Rendered in the header on desktop and (optionally, via `idPrefix`) inside
- * the mobile drawer. Each instance must use a distinct `idPrefix` so the
- * radio inputs keep unique ids in the same document.
- */
 interface Props {
+  // The desktop and mobile controls render together and need distinct input IDs.
   idPrefix?: string;
 }
 

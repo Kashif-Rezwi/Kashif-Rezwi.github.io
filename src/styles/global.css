@@ -3,61 +3,37 @@
 @source '../components/**/*.tsx';
 @import 'nanodes/styles.css';
 
-/* ===========================================================================
-   REBUILD-03: "Responsive Engineering Field"
-
-   The hero matrix is the one expressive visual signature. Below it, the system
-   is deliberately quiet: local system typography, a single cornflower accent,
-   three radii, and surfaces differentiated primarily through spacing.
-   =========================================================================== */
-
-/* ---------------------------------------------------------------------------
-   Design tokens — dual light/dark via light-dark() (CSS Color 4)
---------------------------------------------------------------------------- */
 @theme static {
-  /* Local system stacks: no third-party font request is required to render. */
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Type scale */
-  --text-body: 1.0625rem;         /* 17px */
+  --text-body: 1.0625rem;
   --text-body--line-height: 1.65;
 
-  /* Color pairs follow the active color scheme. */
+  --color-canvas: light-dark(#f8f8f8, #0f0f0f);
+  --color-surface: light-dark(#ffffff, #161616);
+  --color-surface-2: light-dark(#f0f0f0, #1c1c1c);
+  --color-border: light-dark(#dfdfdf, #2a2a2a);
 
-  /* Backgrounds */
-  --color-canvas: light-dark(#f8f8f8, #0f0f0f);         /* true near-black base */
-  --color-surface: light-dark(#ffffff, #161616);        /* card / raised surface */
-  --color-surface-2: light-dark(#f0f0f0, #1c1c1c);     /* slightly lighter surface */
-  --color-border: light-dark(#dfdfdf, #2a2a2a);        /* subtle hairline border */
+  --color-ink: light-dark(#111111, #f0f0f0);
+  --color-ink-muted: light-dark(#555555, #8d8d8d);
+  --color-ink-dim: light-dark(#707070, #808080);
+  --color-ink-dim-glass: light-dark(#6a6a6a, #8b8b8b);
 
-  /* Ink */
-  --color-ink: light-dark(#111111, #f0f0f0);            /* primary text — near white */
-  --color-ink-muted: light-dark(#555555, #8d8d8d);      /* R5-5 raised: AA on glass at the glow-peak centre (4.63:1) */
-  --color-ink-dim: light-dark(#707070, #808080);        /* tertiary — dim meta text, AA-safe on canvas (#0f0f0f) */
-  --color-ink-dim-glass: light-dark(#6a6a6a, #8b8b8b);  /* R5-3/5: dim meta ON glass/band — 4.51:1 at the glow-peak centre */
+  --color-accent: #6495ed;
+  --color-accent-light: light-dark(#4b74d3, #89b4ff);
+  --color-accent-text: light-dark(#2f57ad, #a9c8ff);
+  --color-accent-glow: light-dark(#3862c018, #6495ed26);
+  --color-accent-soft: light-dark(#3862c010, #6495ed14);
 
-  /* Accent — cornflowerblue family */
-  --color-accent: #6495ed;          /* cornflowerblue core */
-  --color-accent-light: light-dark(#4b74d3, #89b4ff);    /* hover/decorative tint */
-  --color-accent-text: light-dark(#2f57ad, #a9c8ff);     /* accessible text/link tint on dark */
-  --color-accent-glow: light-dark(#3862c018, #6495ed26);   /* sparse matrix / focus halo only */
-  --color-accent-soft: light-dark(#3862c010, #6495ed14);   /* restrained tag background */
-
-  /* ── R5 glass material (glass-foundation, §5.1/5.2) ──────────────────────
-     A translucent "console plane" over the dot field. Never animated;
-     static per surface. Contrast floor enforced at implementation time. */
-  --glass-blur: 12px;                                 /* inside the 8–15 px band */
-  --glass-saturate: 1.15;                             /* dark: field stays rich behind the plane */
+  --glass-blur: 12px;
+  --glass-saturate: 1.15;
   --glass-bg: light-dark(color-mix(in srgb, #ffffff 82%, color-mix(in srgb, var(--color-accent) 6%, transparent)), color-mix(in srgb, var(--color-canvas) 62%, color-mix(in srgb, var(--color-accent) 8%, transparent)));
   --glass-border: light-dark(color-mix(in srgb, var(--color-ink) 12%, transparent), color-mix(in srgb, #ffffff 14%, transparent));
   --glass-highlight-color: light-dark(color-mix(in srgb, #ffffff 80%, transparent), color-mix(in srgb, #ffffff 10%, transparent));
   --glass-highlight: linear-gradient(180deg, var(--glass-highlight-color), transparent 55%);
-  --glass-bg-solid: var(--color-surface);            /* fallback / reduced-transparency floor */
+  --glass-bg-solid: var(--color-surface);
 
-  /* Signal Field material roles. Glass is a controlled material hierarchy:
-     primary surfaces sit over the live field, surface glass supports content
-     on quiet bands, and utility glass keeps controls visually lightweight. */
   --glass-primary-bg: light-dark(color-mix(in srgb, #ffffff 88%, color-mix(in srgb, var(--color-accent) 5%, transparent)), color-mix(in srgb, var(--color-canvas) 54%, color-mix(in srgb, var(--color-accent) 12%, transparent)));
   --glass-primary-border: light-dark(color-mix(in srgb, var(--color-ink) 14%, transparent), color-mix(in srgb, #ffffff 17%, transparent));
   --glass-surface-bg: light-dark(color-mix(in srgb, #ffffff 94%, color-mix(in srgb, var(--color-accent) 3%, transparent)), color-mix(in srgb, var(--color-canvas) 74%, color-mix(in srgb, var(--color-accent) 5%, transparent)));
@@ -71,7 +47,6 @@
   --button-hover: light-dark(#466dca, #89b4ff);
   --section-band: color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas));
 
-  /* ── Motion + elevation seeds (R5) — no default depth ── */
   --duration-fast: 150ms;
   --duration-base: 250ms;
   --duration-slow: 400ms;
@@ -79,9 +54,6 @@
   --interaction-lift: -2px;
 }
 
-/* ---------------------------------------------------------------------------
-   Theme tokens — system is the default; explicit user preference wins.
---------------------------------------------------------------------------- */
 :root {
   --header-height: 65px;
   --header-bar-height: var(--header-height);
@@ -122,24 +94,16 @@
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Base layer — root-level theme + resets
---------------------------------------------------------------------------- */
 @layer base {
   :root {
-    /* Smooth scrollbar colors for the active theme */
     scrollbar-color: var(--color-border) transparent;
     scrollbar-width: thin;
-    /* Accent color for native controls */
     accent-color: var(--color-accent);
   }
 
   html {
     scroll-behavior: smooth;
-    /* Prevent layout shift from scrollbar appearance */
     scrollbar-gutter: stable;
-    /* Keep anchored sections clear of the fixed header. 65px = header height
-       (body padding-top) — anchors land exactly under the bar, top-aligned. */
     scroll-padding-top: var(--header-height);
   }
 
@@ -147,7 +111,6 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    /* Reserve space for the fixed header so content never sits underneath it */
     padding-top: var(--header-height);
     background-color: var(--color-canvas);
     color: var(--color-ink);
@@ -165,9 +128,6 @@
     color: var(--color-accent-light);
   }
 
-  /* Focus affordances — WCAG 2.4.11. Use the accessible accent tint so the
-     focus ring keeps ≥3:1 against canvas in both themes (accent alone fails
-     the light theme). */
   :focus-visible {
     outline: 2px solid var(--color-accent-text);
     outline-offset: 3px;
@@ -175,12 +135,8 @@
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Component layer
---------------------------------------------------------------------------- */
 @layer components {
 
-  /* --- Skip link (WCAG 2.4.1) --- */
   .skip-link {
     position: absolute;
     left: 0.5rem;
@@ -199,11 +155,10 @@
     transform: translateY(0);
   }
 
-  /* --- Site container --- */
   .container-site {
     margin-inline: auto;
     width: 100%;
-    max-width: 72rem;  /* 1152px */
+    max-width: 72rem;
     padding-inline: 1.5rem;
   }
 
@@ -213,24 +168,19 @@
     }
   }
 
-  /* --- Section label (overline) --- */
   .section-label {
     font-family: var(--font-mono);
-    font-size: 0.6875rem; /* 11px */
+    font-size: 0.6875rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--color-accent-text); /* readable accent tint — accent alone fails AA in light theme */
+    color: var(--color-accent-text);
     font-weight: 500;
   }
 
-/* --- R5 text utilities (defect E extraction; wired into components in R5-5/R5-6) --- */
-
-  /* --- Gradient text utility --- */
   .gradient-text {
     color: var(--color-accent-text);
   }
 
-  /* --- Visually hidden (screen-reader-only) --- */
   .visually-hidden {
     position: absolute;
     width: 1px;
@@ -244,7 +194,6 @@
     border: 0;
   }
 
-  /* --- Links --- */
   .link-accent {
     color: var(--color-accent-text);
     text-decoration: underline;
@@ -257,7 +206,6 @@
     text-decoration-color: var(--color-accent-text);
   }
 
-  /* --- Buttons --- */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -293,7 +241,7 @@
     font-size: 0.8125rem;
     font-weight: 500;
     border-radius: var(--radius-control);
-    border: 1px solid var(--color-accent-text); /* readable accent — border alone fails non-text AA on light */
+    border: 1px solid var(--color-accent-text);
     cursor: pointer;
     transition: background var(--duration-fast) ease, transform 0.1s ease;
     text-decoration: none;
@@ -303,9 +251,6 @@
     transform: translateY(-1px);
   }
 
-  /* Compact button variant for cards & footer */
-
-  /* --- Tech tags --- */
   .tech-tag {
     display: inline-block;
     padding: 0.2rem 0.55rem;
@@ -319,7 +264,6 @@
     letter-spacing: 0.01em;
   }
 
-  /* Glass panels and cards share material, shape and transparency fallbacks. */
   .glass-panel, .glass-card {
     position: relative;
     background: var(--glass-bg);
@@ -329,16 +273,11 @@
     border-radius: var(--radius-card);
   }
 
-  /* Signal Field glass roles. These modifiers deliberately stay separate from
-     shape classes so any surface switches recipe by swapping one class. The
-     primary recipe is hover-only feedback on cards — nothing rests in it. */
-
   .glass-role-surface,
   .glass-role-utility {
     position: relative;
     border: 1px solid var(--glass-role-border);
     background: var(--glass-role-bg);
-    /* Hover tint fades at the slow seed (400ms) — a soft bloom, not a snap. */
     transition: background var(--duration-slow) ease, border-color var(--duration-slow) ease;
   }
 
@@ -354,17 +293,10 @@
     --glass-role-bg: var(--glass-utility-bg);
     --glass-role-border: var(--glass-utility-border);
   }
-  /* Hover-only primary tint (owner-directed): every glass card rests in the
-     quieter surface recipe and warms to the primary glass tint under the
-     cursor. Utility is excluded — it styles the site header, not a card.
-     Custom-property swap only, so the solid fallbacks below stay unaffected. */
   .glass-role-surface:hover {
     --glass-role-bg: var(--glass-primary-bg);
     --glass-role-border: var(--glass-primary-border);
   }
-  /* Shape utilities already supply this static catch light. Add it only to
-     role-only surfaces (the case hero and More Projects), rather than
-     painting the same highlight twice on every role + card combination. */
 
   .glass-role-surface:not(.glass-panel):not(.glass-card)::before,
   .glass-role-utility:not(.glass-panel):not(.glass-card)::before {
@@ -376,7 +308,6 @@
     border-radius: inherit;
     pointer-events: none;
   }
-  /* Top-edge "catch light" — cheap, premium, static (no animation). */
   .glass-panel::before, .glass-card::before {
     content: '';
     position: absolute;
@@ -386,8 +317,6 @@
     border-radius: inherit;
     pointer-events: none;
   }
-  /* Fallback: no backdrop-filter support → near-opaque surface tint ("today's
-     look"), so content stays readable on any browser (S-9). */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass-panel, .glass-card {
       background: var(--glass-bg-solid);
@@ -407,7 +336,7 @@
     .glass-role-utility::before { display: none; }
   }
 
-  /* OS transparency preference → glass becomes solid (S-9). */
+  /* Use an opaque surface when the user requests reduced transparency. */
   @media (prefers-reduced-transparency: reduce) {
     .glass-panel, .glass-card {
       background: var(--glass-bg-solid);
@@ -427,12 +356,6 @@
     .glass-role-utility::before { display: none; }
   }
 
-  /* R5-4 focus echo: when any control inside a glass surface holds focus, the
-     glass edge tints accent — feedback complementing the global :focus-visible
-     outline (WCAG 2.4.11). Non-motion affordance, so it stays active under
-     prefers-reduced-motion. The compound selector keeps the transition from
-     being overridden by component-level hover transitions (e.g. .work-card
-     transform lift) while composing smoothly with them. */
   .glass-panel:focus-within,
   .glass-card:focus-within {
     border-color: var(--color-accent-text);
@@ -450,23 +373,15 @@
       transform var(--duration-base) ease;
   }
 
-  /* Shared home section layout. */
   .section-block {
     padding-block: clamp(2rem, 3.5vh, 2.75rem);
-    /* One section per viewport (owner-directed): nav targets fill the screen
-       so neighbouring sections never peek in after a nav click. Short
-       sections center their content; tall ones simply grow. 65px = fixed
-       header height (body padding-top); svh matches the hero's mobile-safe
-       precedent. The single in-flow child is .container-site (Contact's
-       dot matrix is position:absolute → unaffected by the centering). */
+    /* Short home sections fill the space below the fixed header. Taller sections grow with their content. */
     min-height: calc(100svh - var(--header-height));
     display: flex;
     flex-direction: column;
     justify-content: center;
   }
 
-
-  /* --- Markdown (case studies) --- */
   .markdown h2 {
     margin-top: 2.5rem;
     font-size: 1.25rem;
@@ -516,8 +431,6 @@
     overflow-x: auto;
     line-height: 1.5;
   }
-  /* Reset the inline-code treatment inside fenced blocks (LingoAgent case
-     study: README architecture diagram + 7-step pipeline table). */
   .markdown pre code {
     background: transparent;
     border: 0;
@@ -546,8 +459,7 @@
     letter-spacing: 0.08em;
     color: var(--color-ink);
   }
-  /* Wide tables scroll inside their own box on small screens instead of
-     overflowing the page. */
+  /* Keep horizontal scrolling inside wide tables on small screens. */
   @media (max-width: 640px) {
     .markdown table {
       display: block;
@@ -575,15 +487,11 @@
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Animations (motion-safe only)
---------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
 
-  /* Fade-up entrance animation */
   @keyframes fade-up {
     from {
       opacity: 0;
@@ -595,10 +503,6 @@
     }
   }
 
-  /* Glass settle-in (R5-4): hero plate fades to crisp with a short rise.
-     Distinct, shorter translate than content reveals (§6 "glass panels vary
-     the translate direction slightly"); gated no-preference so reduced-motion
-     is instant and the plate is simply visible. Transform/opacity only. */
   @keyframes glass-settle {
     from {
       opacity: 0;
@@ -617,7 +521,6 @@
     animation: glass-settle var(--duration-xslow) ease-out both;
   }
 
-  /* Staggered delay utilities */
   .delay-100 { animation-delay: 0.1s; }
   .delay-200 { animation-delay: 0.2s; }
   .delay-300 { animation-delay: 0.3s; }
@@ -625,14 +528,11 @@
   .delay-400 { animation-delay: 0.4s; }
   .delay-500 { animation-delay: 0.5s; }
 
-  /* Intersection-observer reveal is enhancement-only: no-JS content remains visible.
-     R5-4: transition unified to the --duration-slow seed (§5.2 motion sync). */
+  /* Only hide reveal targets after the browser observer is attached. */
   .js-reveal .reveal {
     opacity: 0;
     transform: translateY(24px);
-    /* background/border-color ride along so glass cards keep a smooth
-       hover-tint fade — this rule's transition shorthand otherwise overrides
-       the layered glass-role transition and the tint would snap instantly. */
+    /* Keep glass tint transitions when the reveal rule overrides the transition shorthand. */
     transition: opacity var(--duration-slow) ease, transform var(--duration-slow) ease, background var(--duration-slow) ease, border-color var(--duration-slow) ease;
   }
   .js-reveal .reveal.is-visible,
@@ -643,7 +543,6 @@
   .js-reveal .reveal:focus-within:not(.is-visible) { transition: none; }
 }
 
-/* Honor prefers-reduced-motion strictly */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

@@ -4,14 +4,10 @@ header.glass-role-utility {
   left: 0;
   right: 0;
   z-index: 50;
-  /* R5 glass (spec §5.1): the navbar's historical frost becomes the token recipe. */
   background: var(--glass-utility-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  /* Utility glass is a pinned navigation plane, not a card. Keep the
-     established single bottom divider; the role's generic all-edge border
-     made an unintended blue frame around the header while a control held
-     focus. */
+  /* Keep the header border on the bottom edge, including during focus. */
   border: 0;
   border-bottom: 1px solid var(--glass-utility-border);
   transition: background var(--duration-base) ease, border-color var(--duration-base) ease;
@@ -21,7 +17,6 @@ header.glass-role-utility::before {
   display: none;
 }
 
-/* Fallback: no backdrop-filter support → near-opaque surface (S-9). */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   header.glass-role-utility {
     background: var(--glass-bg-solid);
@@ -30,7 +25,6 @@ header.glass-role-utility::before {
   }
 }
 
-/* OS transparency preference → solid (S-9). */
 @media (prefers-reduced-transparency: reduce) {
   header.glass-role-utility {
     background: var(--glass-bg-solid);
@@ -103,7 +97,6 @@ header.glass-role-utility::before {
   width: 100%;
 }
 
-/* Resume badge styling on desktop — subtle outline pill with clear CTA hierarchy */
 .nav-link.accent {
   color: var(--color-accent-text);
   padding: 0.2rem 0.65rem;
@@ -129,7 +122,6 @@ header.glass-role-utility::before {
   gap: 0.875rem;
 }
 
-/* Mobile hamburger */
 .mobile-menu-btn {
   display: none;
   flex-direction: column;
@@ -150,9 +142,6 @@ header.glass-role-utility::before {
   transition: transform var(--duration-base) ease, opacity var(--duration-base) ease;
 }
 
-/* Mobile nav drawer — R5-5: same navbar glass recipe so the open drawer is
-   one continuous glass panel with the fixed header. Blur is a static layer
-   (never animated); fallbacks mirror the header. */
 .mobile-nav {
   display: none;
   overflow: hidden;
@@ -180,8 +169,7 @@ header.glass-role-utility::before {
   }
 }
 .mobile-nav[data-open='true'] {
-  /* Six links + list padding + theme row need more room than the old
-     4-item drawer; oversized on purpose so nothing clips. */
+  /* Cap the open drawer to the viewport so the last controls stay reachable. */
   max-height: min(26rem, calc(100dvh - var(--header-bar-height)));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -218,7 +206,6 @@ header.glass-role-utility::before {
   margin-top: 0.25rem;
 }
 
-/* Hamburger → X animation when open */
 .mobile-menu-btn[aria-expanded="true"] .hamburger-line:nth-child(1) {
   transform: translateY(7px) rotate(45deg);
 }
@@ -229,8 +216,7 @@ header.glass-role-utility::before {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* Tablet: six links + logo + theme control is tight in 641–768px —
-   tighten gaps only (no label/layout changes). */
+/* Tighten desktop link spacing before it switches to the mobile layout. */
 @media (min-width: 641px) and (max-width: 768px) {
   .primary-nav {
     gap: 1rem;
@@ -247,7 +233,6 @@ header.glass-role-utility::before {
   .nav-tools {
     margin-left: auto;
   }
-  /* Theme control lives in the hamburger drawer; hide the header one. */
   .nav-tools :global([data-theme-group]) {
     display: none;
   }
@@ -258,7 +243,6 @@ header.glass-role-utility::before {
     display: block;
   }
 }
-
 
 header.glass-role-utility:not([data-enhanced]) .nav-tools,
 header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn {

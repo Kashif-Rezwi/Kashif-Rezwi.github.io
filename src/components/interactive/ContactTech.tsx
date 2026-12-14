@@ -24,7 +24,6 @@ export default function ContactTech({ techNames }: { techNames: string }) {
           color: tech.color,
           nodes: [
             { type: 'svg' as const, path: tech.svg, scale: tech.scaleModifier },
-            // Keep the complete name legible within the fixed-width grid.
             {
               type: 'text' as const,
               text: tech.name === 'REACT QUERY' ? 'REACT\nQUERY' : tech.name,
@@ -39,7 +38,7 @@ export default function ContactTech({ techNames }: { techNames: string }) {
         });
         const glyph = target.querySelector<HTMLElement>('.nanodes-glyph');
         function releasePointerFocus(event: MouseEvent) {
-          // A pointer click should not leave a focus hold behind.
+          // Release pointer focus so autoplay can resume. Keyboard focus stays in place.
           if (event.detail > 0) glyph?.blur();
         }
         if (glyph) {

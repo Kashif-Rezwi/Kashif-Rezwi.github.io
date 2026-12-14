@@ -59,14 +59,13 @@
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-accent) 45%, transparent));
 }
 
-/* T1 (R5-8a): subtle text-legibility treatment over the live dot matrix */
 .hero-textshadow {
   text-shadow:
     0 1px 2px color-mix(in srgb, var(--color-canvas) 55%, transparent),
     0 0 18px color-mix(in srgb, var(--color-canvas) 40%, transparent);
   -webkit-text-stroke: 0.5px color-mix(in srgb, var(--color-canvas) 22%, transparent);
 }
-/* Reset inherited shadow on interactive children */
+/* Keep the legibility treatment off the solid button and social icons. */
 .hero-textshadow .btn,
 .hero-social-btn {
   text-shadow: none;
@@ -120,9 +119,7 @@
   flex-shrink: 0;
 }
 .portrait-wrapper {
-  /* Signal Field signature: a fixed print-like extrusion, not simulated
-     lighting. The foreground moves up-left as its accent plate resolves
-     down-right, giving the portrait deliberate geometric depth. */
+  /* Pair the portrait and its accent plate with opposing hover offsets. */
   --portrait-front-shift: -6px, -6px;
   --portrait-plate-shift: 10px, 12px;
   position: relative;
@@ -150,8 +147,7 @@
   transition: transform var(--duration-slow) ease;
 }
 
-/* Keep this tactile effect to devices that actually hover. Touch layouts
-   retain the composed resting shape, and reduced-motion avoids a jump. */
+/* Enable portrait movement only with hover and motion enabled. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hero-portrait:hover .portrait-wrapper::after {
     inset: 0;

@@ -1,9 +1,7 @@
 import { brandPaths } from './brand-paths';
 import type { ImageItem } from 'nanodes';
 
-// Portfolio technology artwork and sequence; not a Nanodes preset.
 export const contactTech: readonly ImageItem[] = [
-  // 1. Languages
   {
     name: 'JAVASCRIPT',
     color: '#F7DF1E',
@@ -19,7 +17,6 @@ export const contactTech: readonly ImageItem[] = [
     color: '#FFD43B',
     svg: brandPaths.python
   },
-  // 2. Frontend
   {
     name: 'REACT',
     color: '#61DAFB',
@@ -45,7 +42,6 @@ export const contactTech: readonly ImageItem[] = [
     color: '#FF4154',
     svg: brandPaths.reactquery
   },
-  // 3. Backend
   {
     name: 'NODE.JS',
     color: '#5FA04E',
@@ -59,7 +55,7 @@ export const contactTech: readonly ImageItem[] = [
   {
     name: 'REST APIS',
     color: '#58a6ff',
-    scaleModifier: 0.88, // Scaled down by ~12% for visual balance
+    scaleModifier: 0.88,
     svg: brandPaths.rest
   },
   {
@@ -70,7 +66,7 @@ export const contactTech: readonly ImageItem[] = [
   {
     name: 'WEBSOCKET',
     color: '#58a6ff',
-    scaleModifier: 0.88, // Scaled down by ~12% for visual balance
+    scaleModifier: 0.88,
     svg: brandPaths.websocket
   },
   {
@@ -78,7 +74,6 @@ export const contactTech: readonly ImageItem[] = [
     color: '#FF6600',
     svg: brandPaths.rabbitmq
   },
-  // 4. Databases & Infra
   {
     name: 'POSTGRES',
     color: '#4169E1',
@@ -114,7 +109,6 @@ export const contactTech: readonly ImageItem[] = [
     color: '#2088FF',
     svg: brandPaths.githubactions
   },
-  // 5. AI & Tools
   {
     name: 'VERCEL AI',
     color: '#A78BFA',

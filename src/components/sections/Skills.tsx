@@ -24,7 +24,6 @@ export default function Skills({ technicalSkills, softSkills }: {
         <SectionHeader label="Skills" title="What I work with" />
 
         <div className={styles['skills-wrapper']}>
-          {/* 1. Technical Skills Subsection */}
           <div className={styles['skills-subsection']}>
             <h3 className={styles['skills-subsection-title']}>Technical Skills</h3>
             <div className={styles['tech-grid']}>
@@ -76,7 +75,6 @@ export default function Skills({ technicalSkills, softSkills }: {
             </div>
           </div>
 
-          {/* 2. Soft Skills Subsection (No enclosing card, distinct vertical gap, semantic SVG icons) */}
           {softSkills.length > 0 && (
             <div
               className={`${styles['skills-subsection']} ${styles['soft-skills-subsection']} reveal delay-100`}
@@ -88,7 +86,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                     key={item.name}
                     className={`${styles['tech-item']} tech-item`}
                   >
-                    {/* 1. Ownership: Target / Bullseye icon */}
                     {item.icon === 'target' && (
                       <svg
                         className={styles['inline-icon']}
@@ -107,7 +104,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                         <circle cx="12" cy="12" r="2" />
                       </svg>
                     )}
-                    {/* 2. Collaboration: Users Team icon */}
                     {item.icon === 'users' && (
                       <svg
                         className={styles['inline-icon']}
@@ -127,7 +123,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                         <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                       </svg>
                     )}
-                    {/* 3. Communication: Chat Message icon */}
                     {item.icon === 'message' && (
                       <svg
                         className={styles['inline-icon']}
@@ -144,7 +139,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                       </svg>
                     )}
-                    {/* 4. Problem-solving: Lightbulb icon */}
                     {item.icon === 'bulb' && (
                       <svg
                         className={styles['inline-icon']}
@@ -163,7 +157,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                         <path d="M10 22h4" />
                       </svg>
                     )}
-                    {/* 5. Adaptability: Arrows icon */}
                     {item.icon === 'arrows' && (
                       <svg
                         className={styles['inline-icon']}
@@ -183,7 +176,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                         <path d="m8 21-4-4 4-4" />
                       </svg>
                     )}
-                    {/* 6. Prioritization: Ordered list icon */}
                     {item.icon === 'list' && (
                       <svg
                         className={styles['inline-icon']}

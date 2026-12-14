@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { colorScheme: 'dark light' };
 
-// Apply the explicit preference before the initial paint and before hydration.
+// Apply a saved theme before paint to avoid a color flash.
 const initializeTheme = `
 try {
   const query = new URLSearchParams(location.search).get('theme');

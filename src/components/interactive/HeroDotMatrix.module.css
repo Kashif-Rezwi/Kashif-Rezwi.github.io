@@ -21,7 +21,6 @@
   display: none;
 }
 
-/* Light theme — explicit user preference wins … */
 :global(html[data-theme='light']) .hero-dot-matrix {
   --matrix-opacity: 0.78;
 }
@@ -29,7 +28,6 @@
   opacity: 0.18;
 }
 
-/* … otherwise follow the system preference when no choice is stored */
 @media (prefers-color-scheme: light) {
   :global(html:not([data-theme])) .hero-dot-matrix {
     --matrix-opacity: 0.78;
@@ -39,7 +37,7 @@
   }
 }
 
-/* Match the canvas grid density on narrow screens */
+/* Match the canvas spacing at the same breakpoint. */
 @media (max-width: 639px) {
   .hero-dot-fallback {
     background-size: 27px 27px;
