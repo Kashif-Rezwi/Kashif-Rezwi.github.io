@@ -4,9 +4,7 @@ import SectionHeader from '@/components/ui/SectionHeader';
 import GlassPanel from '@/components/ui/GlassPanel';
 import { withBase } from '@/lib/paths';
 
-import { contactLinks } from '@/data/contact';
-
-export default function Now({ hasLessons }: { hasLessons: boolean }) {
+export default function Now({ hasPerplexity }: { hasPerplexity: boolean }) {
   return (
     <section id="now" className={`section-block ${styles['now-bg']}`}>
       <div className="container-site">
@@ -26,11 +24,11 @@ export default function Now({ hasLessons }: { hasLessons: boolean }) {
                 <h3 className={styles['now-row-title']}>Building</h3>
               </div>
               <p className={styles['now-row-desc']}>
-                An agent-governed lesson pipeline that turns raw technical course material into rigorously
-                evaluated, interactive HTML lessons — enforced by versioned prompt contracts, append-only
-                evidence records, and a six-audit adversarial gate before anything releases.{' '}
-                {hasLessons && (
-                  <a href={withBase('work/interactive-lessons/')} className="link-accent">
+                I’m working on Perplexity Clone, an AI research app built with Next.js, NestJS, and
+                PostgreSQL. It searches the web, streams answers with linked citations, and rewrites
+                follow-up questions using prior chat context, backed by 182 tests.{' '}
+                {hasPerplexity && (
+                  <a href={withBase('work/perplexity/')} className="link-accent">
                     Read the case study →
                   </a>
                 )}
@@ -44,14 +42,18 @@ export default function Now({ hasLessons }: { hasLessons: boolean }) {
                 <h3 className={styles['now-row-title']}>Shipping</h3>
               </div>
               <p className={styles['now-row-desc']}>
-                I’m turning recurring engineering problems into small, reusable tools and shipping them for
-                others to use — most recently{' '}
-                <a href={contactLinks.npmPackage} className="link-accent" target="_blank" rel="noopener noreferrer">
-                  server-active-indicator
+                I packaged the glowing character displays from this site into{' '}
+                <a
+                  href="https://www.npmjs.com/package/nanodes"
+                  className="link-accent"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  nanodes
                 </a>
-                , built to solve a UX problem I kept encountering across my own free-tier projects. It ships
-                with a 5-state lifecycle, adaptive backoff, a React adapter, and zero runtime dependencies.
-                <span className={styles['now-row-meta']}>· npm · v0.3.2 · MIT</span>
+                , a small npm library anyone can drop into a project. It turns text and filled SVG shapes
+                into animated character displays with server-rendered text and zero runtime dependencies.{' '}
+                <span className={styles['now-row-meta']}>· npm · v0.1.3 · MIT</span>
               </p>
             </div>
             <div className={styles['now-row']}>
@@ -59,14 +61,12 @@ export default function Now({ hasLessons }: { hasLessons: boolean }) {
                 <span className={styles['now-row-icon']}>
                   <Icon name="learning" size={15} strokeWidth={2} />
                 </span>
-                <h3 className={styles['now-row-title']}>EXPLORING</h3>
+                <h3 className={styles['now-row-title']}>Exploring</h3>
               </div>
               <p className={styles['now-row-desc']}>
-                I&apos;m continuously deepening my AI and software-engineering practice by using frontier models,
-                coding agents, and AI-assisted development tools in my day-to-day workflow — from
-                brainstorming and system design to implementation, debugging, and iteration. I experiment with
-                different models and approaches, learning where they add real value and where careful
-                engineering judgment still matters.
+                I use coding agents and frontier AI models in my daily workflow across design, coding, and
+                debugging. Testing different tools hands-on helps me see where AI genuinely speeds things
+                up and where my own engineering judgment still makes the difference.
               </p>
             </div>
           </div>

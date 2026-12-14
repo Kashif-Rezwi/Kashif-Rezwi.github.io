@@ -23,8 +23,7 @@ export default function Contact() {
               <span className="gradient-text">worth shipping.</span>
             </h2>
             <p className={styles['contact-sub']}>
-              For freelance projects and conversations, reach me by email or phone, or find me on GitHub,
-              LinkedIn, and dev.to.
+              I’m based in Kolkata and open to full-stack roles on product teams. Get in touch by email or LinkedIn.
             </p>
 
             <div className={styles['contact-ctas']}>

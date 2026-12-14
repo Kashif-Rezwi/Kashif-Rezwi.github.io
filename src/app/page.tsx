@@ -29,7 +29,7 @@ export default function HomePage() {
       <Experience />
       <Education />
       <Testimonials testimonials={testimonials} />
-      <Now hasLessons={published.some(({ id }) => id === 'interactive-lessons')} />
+      <Now hasPerplexity={published.some(({ id }) => id === 'perplexity')} />
       <Contact />
     </>
   );

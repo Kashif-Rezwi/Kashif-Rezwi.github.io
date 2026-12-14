@@ -9,12 +9,6 @@ import type { Work as WorkData } from '@/lib/content/schemas';
 
 type Entry = { id: string; data: WorkData };
 
-const compactDescriptions: Partial<Record<string, string>> = {
-  nanodes: 'An open-source library for adding expressive glyph displays to websites, turning text and SVG silhouettes into glowing character grids with diagonal shimmer transitions.',
-  'interactive-lessons': 'Documentation-first, agent-governed pipeline that turns technical course material into rigorously evaluated, interactive HTML lessons.',
-  'lingo-agent': 'Full-stack AI agent pipeline for Next.js App Router repos — 7 deterministic tools, E2B sandbox execution, Babel AST extraction, auto PR with preview deploy.',
-};
-
 export default function Work({ entries }: { entries: Entry[] }) {
   const featured = entries.filter(({ data }) => data.order <= 4);
   const secondary = entries.filter(({ data }) => data.order > 4);
@@ -25,7 +19,7 @@ export default function Work({ entries }: { entries: Entry[] }) {
         <SectionHeader
           label="Projects"
           title="Things I've built"
-          subtitle="AI products and developer tools, built as personal projects with live demos."
+          subtitle="Personal projects in AI applications, learning, and developer tools."
         />
 
         <div className={styles['work-grid']}>
@@ -61,7 +55,7 @@ export default function Work({ entries }: { entries: Entry[] }) {
                   { href: data.demo, label: 'Live', icon: 'external' },
                 ]}
               >
-                {compactDescriptions[id] ?? data.summary}
+                {data.summary}
               </ProjectRow>
             ))}
           </ul>

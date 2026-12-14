@@ -19,15 +19,8 @@ export default function Hero() {
 
             <HeroRole />
 
-            <p className={`${styles['hero-direction']} delay-350 animate-fade-up`}>
-              <span className="gradient-text">Frontend-focused</span> SaaS&nbsp;&amp; workflow engineering
-            </p>
-
             <p className={`${styles['hero-bio']} delay-400 animate-fade-up`}>
-              I build customer-facing products with React, Next.js, TypeScript, Node.js, and MongoDB. With 2+
-              years of professional experience, I’ve contributed to CRM, email and WhatsApp campaigns,
-              workflow and landing-page builders, analytics, and AI-assisted features—from product interfaces
-              and APIs to production support.
+              I’m a full-stack developer with over two years of experience building scalable SaaS products in fast-paced startup environments. I create seamless interfaces with React, Next.js, and TypeScript and connect them with robust Node.js, Express, and MongoDB backends. I thrive on owning features end-to-end, from database to dashboard, and bringing that experience to the product team.
             </p>
 
             <div className={`${styles['hero-ctas']} delay-500 animate-fade-up`}>
