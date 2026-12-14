@@ -121,29 +121,17 @@
   --hover-border-mix: 45%;
 }
 
-.tech-item .inline-icon {
-  flex-shrink: 0;
-  opacity: 0.75;
-  transition: opacity 0.2s ease, color 0.2s ease;
-}
-
-.tech-item--identified :global(svg) {
+.tech-item :global(svg) {
   flex-shrink: 0;
   opacity: 0.75;
   transition: opacity 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 }
-.tech-item--identified[data-icon-plate='dark'] :global(svg) {
+
+.tech-item[data-icon-plate='dark'] :global(svg) {
   box-sizing: content-box;
   border-radius: 2px;
   padding: 2px;
 }
-.tech-item--identified:hover :global(svg) {
-  color: var(--active-brand);
-  opacity: 1;
-}
-.tech-item--identified[data-icon-plate='dark']:hover :global(svg) { background: #17231e; }
-.tech-item--identified:hover :global(.react-flow-neutral) { visibility: hidden; }
-.tech-item--identified:hover :global(.react-flow-brand) { visibility: visible; }
 
 .tech-item:hover {
   color: var(--hover-text);
@@ -154,7 +142,19 @@
   box-shadow: 0 2px 8px color-mix(in srgb, var(--active-brand) 14%, transparent);
 }
 
-.tech-item:hover .inline-icon {
+.tech-item:hover :global(svg) {
   opacity: 1;
   color: var(--active-brand);
+}
+
+.tech-item[data-icon-plate='dark']:hover :global(svg) {
+  background: #17231e;
+}
+
+.tech-item:hover :global(.react-flow-neutral) {
+  visibility: hidden;
+}
+
+.tech-item:hover :global(.react-flow-brand) {
+  visibility: visible;
 }

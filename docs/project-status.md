@@ -7,7 +7,7 @@
 
 ## Current work
 
-**VERIFIED** — Commits `f313f9c` and `85f91d8` on `migrate-nextjs` (matching `origin/migrate-nextjs`) capture the owner-committed `Full Stack Developer` Hero role and bio, unified seven-project summaries, updated Current Focus (`Perplexity Clone`, `nanodes`, daily AI workflows), and Kolkata / open-to-roles Contact copy. The follow-up alignment pass (`DL-151` — syncing home/resume/manifest metadata and `scripts/make-og-card.mjs`, centralizing `contactLinks.npmPackage`, fixing Contact heading spacing, removing dead `.hero-direction`/`.delay-350` CSS, and updating canonical docs) is unstaged in the local working tree for owner review. [Alignment decision](decision-log.md#dl-151--align-project-summaries-current-focus-metadata-and-home-styles).
+**VERIFIED** — Commits `f313f9c` and `85f91d8` on `migrate-nextjs` (matching `origin/migrate-nextjs`) capture the owner-committed `Full Stack Developer` Hero role and bio, unified seven-project summaries, updated Current Focus (`Perplexity Clone`, `nanodes`, daily AI workflows), and Kolkata / open-to-roles Contact copy. The follow-up alignment pass (`DL-151` — restoring hover brand colors across all 43 skill icons, syncing home/resume/manifest metadata and `scripts/make-og-card.mjs`, centralizing `contactLinks.npmPackage`, fixing Contact heading spacing, removing dead `.hero-direction`/`.delay-350` CSS, and updating canonical docs) is unstaged in the local working tree for owner review. [Alignment decision](decision-log.md#dl-151--align-project-summaries-current-focus-metadata-and-home-styles).
 
 ## Next.js migration — 2026-12-14 (DL-146)
 

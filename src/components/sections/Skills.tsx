@@ -37,13 +37,7 @@ export default function Skills({ technicalSkills, softSkills }: {
                     {group.items.map((item) => (
                       <li
                         key={item.name}
-                        className={[
-                          'tech-item',
-                          styles['tech-item'],
-                          item.identified && styles['tech-item--identified'],
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
+                        className={`tech-item ${styles['tech-item']}`}
                         data-icon-plate={item.iconPlate}
                         style={brandStyle(item)}
                       >
@@ -51,7 +45,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                           <TechIcon name={item.icon} size={13} />
                         ) : (
                           <svg
-                            className={styles['inline-icon']}
                             width="13"
                             height="13"
                             viewBox="0 0 24 24"
@@ -88,7 +81,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                   >
                     {item.icon === 'target' && (
                       <svg
-                        className={styles['inline-icon']}
                         width="13"
                         height="13"
                         viewBox="0 0 24 24"
@@ -106,7 +98,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                     )}
                     {item.icon === 'users' && (
                       <svg
-                        className={styles['inline-icon']}
                         width="13"
                         height="13"
                         viewBox="0 0 24 24"
@@ -125,7 +116,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                     )}
                     {item.icon === 'message' && (
                       <svg
-                        className={styles['inline-icon']}
                         width="13"
                         height="13"
                         viewBox="0 0 24 24"
@@ -141,7 +131,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                     )}
                     {item.icon === 'bulb' && (
                       <svg
-                        className={styles['inline-icon']}
                         width="13"
                         height="13"
                         viewBox="0 0 24 24"
@@ -159,7 +148,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                     )}
                     {item.icon === 'arrows' && (
                       <svg
-                        className={styles['inline-icon']}
                         width="13"
                         height="13"
                         viewBox="0 0 24 24"
@@ -178,7 +166,6 @@ export default function Skills({ technicalSkills, softSkills }: {
                     )}
                     {item.icon === 'list' && (
                       <svg
-                        className={styles['inline-icon']}
                         width="13"
                         height="13"
                         viewBox="0 0 24 24"
