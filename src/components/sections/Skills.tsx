@@ -1,3 +1,6 @@
+import SkillDeck from './SkillDeck';
+import { deckKeys } from '@/data/skill-keys';
+import { withBase } from '@/lib/paths';
 import styles from './Skills.module.css';
 import TechIcon from '@/components/icons/TechIcon';
 import SectionHeader from '@/components/ui/SectionHeader';
@@ -26,46 +29,48 @@ export default function Skills({ technicalSkills, softSkills }: {
         <div className={styles['skills-wrapper']}>
           <div className={styles['skills-subsection']}>
             <h3 className={styles['skills-subsection-title']}>Technical Skills</h3>
-            <div className={styles['tech-grid']}>
-              {technicalSkills.map((group, i) => (
-                <div
-                  key={group.category}
-                  className={`${styles['tech-group']} reveal delay-${((i % 5) + 1) * 100}`}
-                >
-                  <h4 className={styles['tech-group-label']}>{group.category}</h4>
-                  <ul className={styles['tech-group-items']} role="list">
-                    {group.items.map((item) => (
-                      <li
-                        key={item.name}
-                        className={`tech-item ${styles['tech-item']}`}
-                        data-icon-plate={item.iconPlate}
-                        style={brandStyle(item)}
-                      >
-                        {item.icon ? (
-                          <TechIcon name={item.icon} size={13} />
-                        ) : (
-                          <svg
-                            width="13"
-                            height="13"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                            focusable="false"
-                          >
-                            <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
-                          </svg>
-                        )}
-                        {item.name}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
+            <SkillDeck keys={deckKeys(technicalSkills)} renderer={withBase('skills/scene.js')}>
+              <div className={styles['tech-grid']}>
+                {technicalSkills.map((group, i) => (
+                  <div
+                    key={group.category}
+                    className={`${styles['tech-group']} reveal delay-${((i % 5) + 1) * 100}`}
+                  >
+                    <h4 className={styles['tech-group-label']}>{group.category}</h4>
+                    <ul className={styles['tech-group-items']} role="list">
+                      {group.items.map((item) => (
+                        <li
+                          key={item.name}
+                          className={`tech-item ${styles['tech-item']}`}
+                          data-icon-plate={item.iconPlate}
+                          style={brandStyle(item)}
+                        >
+                          {item.icon ? (
+                            <TechIcon name={item.icon} size={13} />
+                          ) : (
+                            <svg
+                              width="13"
+                              height="13"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                              focusable="false"
+                            >
+                              <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
+                            </svg>
+                          )}
+                          {item.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </SkillDeck>
           </div>
 
           {softSkills.length > 0 && (

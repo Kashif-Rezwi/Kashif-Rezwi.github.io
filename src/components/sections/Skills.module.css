@@ -158,3 +158,159 @@
 .tech-item:hover :global(.react-flow-brand) {
   visibility: visible;
 }
+
+.views,
+.reset,
+.feedback,
+.legend button {
+  font: 0.75rem/1.5 var(--font-mono);
+  color: var(--color-ink-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.views {
+  display: flex;
+  align-self: flex-start;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 0.2rem;
+}
+
+.views button,
+.reset,
+.legend button {
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-control);
+}
+
+.reset {
+  border: 1px solid var(--color-border);
+  transition: color var(--duration-fast) ease, background-color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+
+.reset:hover {
+  color: var(--color-ink);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-text);
+}
+
+.views [aria-pressed='true'] {
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
+}
+
+.deck {
+  width: min(100%, 54rem);
+  margin-inline: auto;
+}
+
+.deck:focus,
+.deck:focus-visible,
+.stage canvas:focus,
+.stage canvas:focus-visible {
+  outline: none;
+}
+
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  text-align: center;
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+
+.loading {
+  position: absolute;
+  inset: 45% 0 auto;
+  font: 0.8125rem var(--font-mono);
+  color: var(--color-ink-muted);
+}
+
+.feedback {
+  margin-bottom: 1rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.125rem 0.375rem;
+  margin-top: 0.65rem;
+  margin-inline: auto;
+  max-width: 45rem;
+}
+
+.legend button {
+  padding: 0.375rem 0.5rem;
+  border: 1px solid transparent;
+  --active-brand: var(--brand-on-dark, var(--brand, var(--color-accent)));
+  transition:
+    color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    transform var(--duration-fast) ease;
+}
+
+:global(:root[data-theme='light']) .legend button {
+  --active-brand: var(--brand, var(--color-accent));
+}
+
+@media (prefers-color-scheme: light) {
+  :global(:root:not([data-theme])) .legend button {
+    --active-brand: var(--brand, var(--color-accent));
+  }
+}
+
+.legend kbd {
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-accent-text);
+}
+
+.legend [data-active='true'],
+.legend button:focus-visible {
+  color: var(--color-ink);
+  background: color-mix(in oklab, var(--active-brand) 10%, var(--glass-bg));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--active-brand) 22%, transparent);
+}
+
+.legend [data-pressed='true'] {
+  color: var(--color-ink);
+  background: color-mix(in oklab, var(--active-brand) 16%, var(--glass-bg));
+  box-shadow: 0 0 12px color-mix(in oklab, var(--active-brand) 28%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.legend button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+@media (forced-colors: active) {
+  .legend [data-pressed='true'] {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+  }
+}
+
+@media (pointer: coarse) {
+  .legend button {
+    min-height: 44px;
+  }
+}
