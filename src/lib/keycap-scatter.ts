@@ -1,4 +1,4 @@
-import type { SpareKeycapData } from '@/data/spare-keycaps';
+import type { SpareKeycapData } from '@/data/skill-inventory';
 
 export const SCATTER_VIEWBOX = {
   width: 740,
