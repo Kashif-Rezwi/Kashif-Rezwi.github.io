@@ -172,7 +172,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.5rem;
 }
 
 .views {
@@ -187,13 +187,25 @@
 .reset,
 .legend button {
   cursor: pointer;
-  padding: 0.5rem 0.75rem;
   border-radius: var(--radius-control);
 }
 
+.views button {
+  padding: 0.5rem 0.75rem;
+}
+
 .reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.45rem;
+  height: 2.45rem;
   border: 1px solid var(--color-border);
   transition: color var(--duration-fast) ease, background-color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+
+.reset svg {
+  transition: transform var(--duration-fast) ease;
 }
 
 .reset:hover {
@@ -202,30 +214,45 @@
   border-color: var(--color-accent-text);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .reset:hover svg {
+    transform: rotate(-30deg);
+  }
+}
+
 .views [aria-pressed='true'] {
   color: var(--color-accent-text);
   background: var(--color-accent-soft);
 }
 
 .deck {
-  width: min(100%, 54rem);
+  width: 100%;
   margin-inline: auto;
 }
 
 .deck:focus,
 .deck:focus-visible,
-.stage canvas:focus,
-.stage canvas:focus-visible {
+.canvasBox canvas:focus,
+.canvasBox canvas:focus-visible {
   outline: none;
 }
 
 .stage {
   position: relative;
-  aspect-ratio: 16 / 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.canvasBox {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  min-height: 20rem;
+  width: 100%;
   text-align: center;
 }
 
-.stage canvas {
+.canvasBox canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -245,20 +272,179 @@
   margin-bottom: 1rem;
 }
 
+/* OpenAI Sky–inspired translucent floating typing pill placed in the open MacBook screen area */
+.sky {
+  position: absolute;
+  top: 0;
+  height: var(--macbook-screen-h, 36%);
+  left: var(--macbook-center-x, 50%);
+  transform: translateX(-50%);
+  width: min(var(--macbook-span-w, 92%), 28rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.35rem;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.skySent,
+.skyBubble {
+  max-width: 100%;
+  backdrop-filter: blur(22px) saturate(1.45);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+  .skySent,
+  .skyBubble {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+
+.skySent {
+  padding: 0.32rem 0.9rem;
+  border-radius: var(--radius-pill);
+  font: 450 0.8125rem/1.3 var(--font-sans);
+  letter-spacing: 0.015em;
+  color: color-mix(in srgb, var(--color-ink) 66%, transparent);
+  background: light-dark(rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.05));
+  border: 1px solid light-dark(color-mix(in srgb, var(--color-ink) 8%, transparent), rgba(255, 255, 255, 0.09));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.72;
+}
+
+.skyBubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.48rem 1.25rem;
+  border-radius: var(--radius-pill);
+  font: 450 1rem/1.3 var(--font-sans);
+  letter-spacing: 0.025em;
+  color: light-dark(var(--color-ink), rgba(246, 248, 255, 0.95));
+  background: light-dark(rgba(255, 255, 255, 0.62), color-mix(in srgb, #ffffff 6%, rgba(18, 22, 34, 0.34)));
+  border: 1px solid light-dark(color-mix(in srgb, var(--color-ink) 9%, transparent), rgba(255, 255, 255, 0.11));
+  box-shadow: 0 11px 28px light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.24));
+  --active-chip: light-dark(var(--chip-brand, var(--color-accent)), var(--chip-brand-on-dark, var(--chip-brand, var(--color-accent))));
+}
+
+.skyDotBrand {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--active-chip);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--active-chip) 65%, transparent);
+}
+
+.skyEllipsis {
+  color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  margin-right: -0.25rem;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.skyText {
+  white-space: pre;
+}
+
+.skySkillChar {
+  --active-char: light-dark(
+    color-mix(in srgb, var(--char-brand) 82%, #111111),
+    var(--char-brand-on-dark, var(--char-brand))
+  );
+  color: var(--active-char);
+  font-weight: 550;
+  text-shadow:
+    0 0 11px color-mix(in srgb, var(--active-char) 58%, transparent),
+    0 0 3px color-mix(in srgb, var(--active-char) 32%, transparent);
+}
+
+.skyCaret {
+  width: 1.75px;
+  height: 1.05em;
+  border-radius: 1px;
+  background: var(--color-accent-light);
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skyCaret {
+    animation: skyCaretPulse 1.15s ease-in-out infinite;
+  }
+}
+
+@keyframes skyCaretPulse {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skySent,
+  .skyBubble {
+    transition-duration: 80ms;
+  }
+
+  @starting-style {
+    .skySent,
+    .skyBubble {
+      transform: none;
+    }
+  }
+}
+
+/* Stack rail: docked inside the canvas stage on the right on desktop, compact glass panel on mobile */
 .legend {
+  background: var(--glass-surface-bg);
+  border: 1px solid var(--glass-surface-border);
+  border-radius: var(--radius-card);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 1px 0 var(--glass-highlight-color);
+  padding: 0.8rem 0.75rem;
+}
+
+.legendTitle {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-accent-text);
+  font-weight: 600;
+  padding: 0.05rem 0.35rem 0.55rem;
+  border-bottom: 1px solid var(--glass-surface-border);
+  margin-bottom: 0.55rem;
+}
+
+.legendList {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.125rem 0.375rem;
-  margin-top: 0.65rem;
-  margin-inline: auto;
-  max-width: 45rem;
+  gap: 0.45rem;
 }
 
 .legend button {
-  padding: 0.375rem 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.36rem 0.5rem;
   border: 1px solid transparent;
-  --active-brand: var(--brand-on-dark, var(--brand, var(--color-accent)));
+  text-align: left;
+  --active-brand: light-dark(
+    var(--brand, var(--color-accent)),
+    var(--brand-on-dark, var(--brand, var(--color-accent)))
+  );
   transition:
     color var(--duration-fast) ease,
     background-color var(--duration-fast) ease,
@@ -267,39 +453,109 @@
     transform var(--duration-fast) ease;
 }
 
-:global(:root[data-theme='light']) .legend button {
-  --active-brand: var(--brand, var(--color-accent));
-}
-
-@media (prefers-color-scheme: light) {
-  :global(:root:not([data-theme])) .legend button {
-    --active-brand: var(--brand, var(--color-accent));
-  }
-}
-
 .legend kbd {
   font: inherit;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--color-accent-text);
+  min-width: 1.45rem;
+  height: 1.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 0.3rem;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
 }
 
 .legend [data-active='true'],
 .legend button:focus-visible {
   color: var(--color-ink);
-  background: color-mix(in oklab, var(--active-brand) 10%, var(--glass-bg));
-  box-shadow: 0 0 10px color-mix(in oklab, var(--active-brand) 22%, transparent);
+  background: color-mix(in oklab, var(--active-brand) 11%, var(--glass-bg));
+  border-color: color-mix(in oklab, var(--active-brand) 36%, var(--glass-border));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--active-brand) 18%, transparent);
+}
+
+.legend [data-active='true'] kbd,
+.legend button:focus-visible kbd {
+  color: var(--active-brand);
+  border-color: color-mix(in oklab, var(--active-brand) 48%, var(--glass-border));
 }
 
 .legend [data-pressed='true'] {
   color: var(--color-ink);
-  background: color-mix(in oklab, var(--active-brand) 16%, var(--glass-bg));
-  box-shadow: 0 0 12px color-mix(in oklab, var(--active-brand) 28%, transparent);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
+  background: color-mix(in oklab, var(--active-brand) 18%, var(--glass-bg));
+  border-color: color-mix(in oklab, var(--active-brand) 52%, var(--glass-border));
+  box-shadow: 0 0 12px color-mix(in oklab, var(--active-brand) 26%, transparent);
+}
+
+.legend [data-pressed='true'] kbd {
+  color: var(--active-brand);
+  border-color: color-mix(in oklab, var(--active-brand) 65%, var(--glass-border));
 }
 
 .legend button:not(:disabled):active {
   transform: translateY(1px);
+}
+
+@media (min-width: 880px) {
+  .stage {
+    display: block;
+    height: clamp(25.5rem, calc(100svh - 17rem), 35rem);
+  }
+
+  .canvasBox {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .sky {
+    gap: 0.45rem;
+  }
+
+  .skyBubble {
+    min-height: 2.5rem;
+    padding: 0.48rem 1.3rem;
+    font-size: 1.0625rem;
+  }
+
+  .legend {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    width: 12rem;
+    max-height: calc(100% - 0.5rem);
+    overflow-y: auto;
+    z-index: 2;
+    padding: 0.65rem 0.6rem;
+  }
+
+  .legendTitle {
+    padding: 0.05rem 0.35rem 0.45rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .legendList {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.24rem;
+  }
+
+  .legend button {
+    width: 100%;
+    padding: 0.26rem 0.45rem;
+  }
+
+  .legend kbd {
+    min-width: 1.35rem;
+    height: 1.35rem;
+  }
 }
 
 @media (forced-colors: active) {

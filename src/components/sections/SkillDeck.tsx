@@ -1,8 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
 import styles from './Skills.module.css';
+
+type KeyPressEvent =
+  | { kind: 'skill'; id: KeyId; capsLock: boolean }
+  | { kind: 'passive'; code: string; capsLock: boolean };
 
 type Controls = {
   preview: (id: KeyId | null) => void;
@@ -12,6 +16,7 @@ type Controls = {
   holdPassive: (code: string, down: boolean) => boolean;
   releaseAllHeld: () => void;
   nudge: (dYaw: number, dPitch: number) => void;
+  setTypingView: () => void;
   resetView: () => void;
   dispose: () => void;
 };
@@ -22,9 +27,45 @@ type Renderer = {
     ready: () => void;
     change: (active: KeyId | null, pressed: KeyId | null) => void;
     transform: (rotated: boolean) => void;
+    keyPress: (event: KeyPressEvent) => void;
     fail: () => void;
   }) => Promise<Controls>;
 };
+
+const MAX_TYPED_LENGTH = 64;
+const MAX_VISIBLE_TYPED = 24;
+
+const PASSIVE_CHARS: Record<string, string> = {
+  Space: ' ',
+  Backquote: '`',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+};
+
+const EASTER_EGGS: Record<string, string> = {
+  headless: 'Headless MacBook · 100% keyboard, 0% screen',
+  slabtop: 'Slabtop mode active · no display needed',
+  macbook: 'Headless MacBook Air · display sold separately',
+  screen: 'Display not found — running headless',
+  display: 'Display not found — running headless',
+  lid: 'Lid removed for extra aerodynamics',
+};
+
+function passiveChar(code: string, capsLock: boolean): string | null {
+  if (code.startsWith('Key') && code.length === 4) {
+    return capsLock ? code[3].toUpperCase() : code[3].toLowerCase();
+  }
+  if (code.startsWith('Digit') && code.length === 6) return code[5];
+  return PASSIVE_CHARS[code] ?? null;
+}
 
 // Only the standalone WebGL root resolves these bare specifiers. Keep the heavy
 // module graph out of the initial export and share one React and Three instance.
@@ -68,11 +109,243 @@ export default function SkillDeck({ keys, renderer, children }: {
   const [pressed, setPressed] = useState<KeyId | null>(null);
   const [announced, setAnnounced] = useState<KeyId | null>(null);
   const [rotated, setRotated] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [sent, setSent] = useState<{ id: number; text: string } | null>(null);
+  const [inspectedSkill, setInspectedSkill] = useState<KeyId | null>(null);
+
+  const deckRef = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const controls = useRef<Controls | null>(null);
+  const sentTimer = useRef<number | null>(null);
+  const sentSeq = useRef(0);
+  const inViewRef = useRef(false);
+  const typedRef = useRef('');
+  const rotatedRef = useRef(false);
+
   const open = mode === 'loading' || mode === 'ready';
-  const announcedName = keys.find((key) => key.id === announced)?.name;
-  const keyByLetter = useMemo(() => new Map(keys.map((key) => [key.letter, key.id])), [keys]);
+  const keyById = useMemo(() => new Map(keys.map((key) => [key.id, key])), [keys]);
+  const keyByLetter = useMemo(() => new Map(keys.map((key) => [key.letter, key])), [keys]);
+  const announcedName = announced ? keyById.get(announced)?.name : undefined;
+  const inspectedEntry = inspectedSkill ? keyById.get(inspectedSkill) : undefined;
+
+  const setTypedSynced = useCallback((next: string) => {
+    typedRef.current = next;
+    setTyped(next);
+  }, []);
+
+  const clearSky = useCallback(() => {
+    if (sentTimer.current !== null) {
+      window.clearTimeout(sentTimer.current);
+      sentTimer.current = null;
+    }
+    setTypedSynced('');
+    setSent(null);
+    setInspectedSkill(null);
+  }, [setTypedSynced]);
+
+  const showFloatingNote = useCallback((text: string) => {
+    if (sentTimer.current !== null) window.clearTimeout(sentTimer.current);
+    sentSeq.current += 1;
+    setSent({ id: sentSeq.current, text });
+    sentTimer.current = window.setTimeout(() => {
+      setSent(null);
+      sentTimer.current = null;
+    }, 3400);
+  }, []);
+
+  const commitTyped = useCallback(() => {
+    const text = typedRef.current.trim();
+    setTypedSynced('');
+    if (!text) return;
+    showFloatingNote(EASTER_EGGS[text.toLowerCase()] ?? text);
+  }, [setTypedSynced, showFloatingNote]);
+
+  const appendChar = useCallback((ch: string) => {
+    setInspectedSkill(null);
+    setTypedSynced((typedRef.current + ch).slice(-MAX_TYPED_LENGTH));
+  }, [setTypedSynced]);
+
+  const backspace = useCallback(() => {
+    setInspectedSkill(null);
+    setTypedSynced(typedRef.current.slice(0, -1));
+  }, [setTypedSynced]);
+
+  const handleReset = useCallback(() => {
+    clearSky();
+    setAnnounced(null);
+    controls.current?.releaseAllHeld();
+    controls.current?.resetView();
+  }, [clearSky]);
+
+  const switchView = useCallback((next: 'classic' | 'loading') => {
+    clearSky();
+    setActive(null);
+    setPressed(null);
+    rotatedRef.current = false;
+    setRotated(false);
+    if (next === 'loading') setAnnounced(null);
+    setMode(next);
+  }, [clearSky]);
+
+  const selectSkill = useCallback((id: KeyId) => {
+    setAnnounced(id);
+    if (!typedRef.current) setInspectedSkill(id);
+    controls.current?.setTypingView();
+  }, []);
+
+  const handle3DKeyPress = useCallback((event: KeyPressEvent) => {
+    if (event.kind === 'skill') {
+      const skill = keyById.get(event.id);
+      if (!skill) return;
+      setAnnounced(skill.id);
+      appendChar(event.capsLock ? skill.letter : skill.letter.toLowerCase());
+      return;
+    }
+    if (event.code === 'Escape') {
+      clearSky();
+      setAnnounced(null);
+      return;
+    }
+    if (event.code === 'Backspace') { backspace(); return; }
+    if (event.code === 'Enter') { commitTyped(); return; }
+    if (event.code === 'F1' || event.code === 'F2') {
+      showFloatingNote('Brightness: N/A (no screen)');
+      return;
+    }
+    const ch = passiveChar(event.code, event.capsLock);
+    if (ch !== null) appendChar(ch);
+  }, [appendChar, backspace, clearSky, commitTyped, keyById, showFloatingNote]);
+
+  const keyPressRef = useRef(handle3DKeyPress);
+  useEffect(() => {
+    keyPressRef.current = handle3DKeyPress;
+  }, [handle3DKeyPress]);
+
+  useEffect(() => () => {
+    if (sentTimer.current !== null) window.clearTimeout(sentTimer.current);
+  }, []);
+
+  useEffect(() => {
+    const deckEl = deckRef.current;
+    if (mode !== 'ready' || !deckEl) {
+      inViewRef.current = false;
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const visible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.2);
+        inViewRef.current = visible;
+        if (!visible) controls.current?.releaseAllHeld();
+      },
+      { threshold: [0, 0.2, 0.5] },
+    );
+    observer.observe(deckEl);
+
+    const isDeckInView = () => {
+      if (inViewRef.current) return true;
+      const rect = deckEl.getBoundingClientRect();
+      const visibleH = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+      return rect.height > 0 && visibleH >= Math.min(rect.height * 0.2, 120);
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target && (target.isContentEditable || target.matches('input, textarea, select'))) return;
+
+      const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const insideDeck = Boolean(activeEl && deckEl.contains(activeEl));
+      const onDeck = activeEl === deckEl;
+      if (!insideDeck && !isDeckInView()) return;
+
+      if (event.ctrlKey || event.altKey || event.metaKey || event.key === 'Tab') {
+        controls.current?.releaseAllHeld();
+        return;
+      }
+
+      const onInteractive = Boolean(
+        activeEl && activeEl !== deckEl && activeEl.matches('a, button, summary, [role="button"], [role="link"], [role="tab"]'),
+      );
+
+      if (insideDeck) {
+        if (event.key === 'ArrowLeft') { event.preventDefault(); controls.current?.nudge(-0.18, 0); return; }
+        if (event.key === 'ArrowRight') { event.preventDefault(); controls.current?.nudge(0.18, 0); return; }
+        if (event.key === 'ArrowUp') { event.preventDefault(); controls.current?.nudge(0, -0.14); return; }
+        if (event.key === 'ArrowDown') { event.preventDefault(); controls.current?.nudge(0, 0.14); return; }
+        if (event.key === 'Home') { event.preventDefault(); handleReset(); return; }
+      }
+
+      if (event.key === 'Escape') {
+        if (!insideDeck && !typedRef.current && !rotatedRef.current) return;
+        event.preventDefault();
+        handleReset();
+        controls.current?.tap('Escape');
+        return;
+      }
+
+      if (event.key === 'Backspace') {
+        if (!insideDeck && !typedRef.current) return;
+        event.preventDefault();
+        backspace();
+        controls.current?.setTypingView();
+        controls.current?.holdPassive('Backspace', true);
+        return;
+      }
+
+      if (event.key === 'Enter') {
+        if (onInteractive || (!onDeck && !typedRef.current)) return;
+        event.preventDefault();
+        commitTyped();
+        controls.current?.setTypingView();
+        controls.current?.holdPassive('Enter', true);
+        return;
+      }
+
+      if (event.key.length === 1) {
+        if (event.code === 'Space') {
+          if (onInteractive || (!onDeck && !typedRef.current)) return;
+          event.preventDefault();
+        }
+        appendChar(event.key);
+        controls.current?.setTypingView();
+        const skill = keyByLetter.get(event.key.toUpperCase());
+        if (skill) {
+          setAnnounced(skill.id);
+          if (!event.repeat) controls.current?.hold(skill.id, true);
+        } else if (!event.repeat) {
+          controls.current?.holdPassive(event.code, true);
+        }
+        return;
+      }
+
+      if (event.repeat || onInteractive) return;
+      if (controls.current?.holdPassive(event.code, true)) {
+        controls.current.setTypingView();
+        if (event.code === 'F1' || event.code === 'F2') {
+          event.preventDefault();
+          showFloatingNote('Brightness: N/A (no screen)');
+        }
+      }
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      const skill = keyByLetter.get(event.key.toUpperCase());
+      if (skill) {
+        controls.current?.hold(skill.id, false);
+        return;
+      }
+      controls.current?.holdPassive(event.code, false);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [mode, appendChar, backspace, commitTyped, handleReset, keyByLetter, showFloatingNote]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -106,7 +379,13 @@ export default function SkillDeck({ keys, renderer, children }: {
         },
         transform(isRotated) {
           if (signal.aborted) return;
+          rotatedRef.current = isRotated;
           setRotated(isRotated);
+          if (!isRotated) clearSky();
+        },
+        keyPress(event) {
+          if (signal.aborted) return;
+          keyPressRef.current(event);
         },
       });
       if (signal.aborted) scene.dispose();
@@ -120,48 +399,53 @@ export default function SkillDeck({ keys, renderer, children }: {
       controls.current?.dispose();
       controls.current = null;
     };
-  }, [open, renderer, keys]);
+  }, [open, renderer, keys, clearSky]);
+
+  const showTypingBubble = typed.length > 0;
+  const showSkillBubble = !showTypingBubble && Boolean(inspectedEntry);
+  const showSky = mode === 'ready' && (showTypingBubble || showSkillBubble || Boolean(sent));
+  const visibleStart = Math.max(0, typed.length - MAX_VISIBLE_TYPED);
 
   return (
     <>
       {hydrated && (
         <div className={styles.toolbar}>
           <div className={styles.views} role="group" aria-label="Technical skills view">
-            <button
-              type="button"
-              aria-pressed={!open}
-              onClick={() => {
-                setActive(null);
-                setPressed(null);
-                setRotated(false);
-                setMode('classic');
-              }}
-            >
+            <button type="button" aria-pressed={!open} onClick={() => switchView('classic')}>
               All skills
             </button>
             <button
               type="button"
               aria-pressed={open}
-              onClick={() => {
-                if (!open) {
-                  setActive(null);
-                  setPressed(null);
-                  setAnnounced(null);
-                  setRotated(false);
-                  setMode('loading');
-                }
-              }}
+              title="No display needed — type, press F1/F2, or drag in 3D"
+              onClick={() => { if (!open) switchView('loading'); }}
             >
-              3D keyboard
+              Headless MacBook
             </button>
           </div>
           {mode === 'ready' && rotated && (
             <button
               type="button"
               className={styles.reset}
-              onClick={() => controls.current?.resetView()}
+              aria-label="Reset view"
+              title="Reset view (Esc)"
+              onClick={handleReset}
             >
-              Reset view
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
             </button>
           )}
         </div>
@@ -171,6 +455,7 @@ export default function SkillDeck({ keys, renderer, children }: {
       )}
       {open && (
         <div
+          ref={deckRef}
           className={styles.deck}
           role="group"
           aria-label="Core skills keyboard"
@@ -186,98 +471,108 @@ export default function SkillDeck({ keys, renderer, children }: {
               controls.current?.releaseAllHeld();
             }
           }}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (event.ctrlKey || event.altKey || event.metaKey) {
-              controls.current?.releaseAllHeld();
-              return;
-            }
-            if (event.key === 'Tab') {
-              controls.current?.releaseAllHeld();
-              return;
-            }
-            if (event.key === 'ArrowLeft') { event.preventDefault(); controls.current?.nudge(-0.18, 0); return; }
-            if (event.key === 'ArrowRight') { event.preventDefault(); controls.current?.nudge(0.18, 0); return; }
-            if (event.key === 'ArrowUp') { event.preventDefault(); controls.current?.nudge(0, -0.14); return; }
-            if (event.key === 'ArrowDown') { event.preventDefault(); controls.current?.nudge(0, 0.14); return; }
-            if (event.key === 'Home') { event.preventDefault(); controls.current?.resetView(); return; }
-            if (event.repeat) return;
-            if (event.key === 'Escape') {
-              controls.current?.releaseAllHeld();
-              controls.current?.resetView();
-              controls.current?.tap('Escape');
-              setAnnounced(null);
-              return;
-            }
-            const skillId = keyByLetter.get(event.key.toUpperCase());
-            if (skillId) {
-              setAnnounced(skillId);
-              controls.current?.resetView();
-              controls.current?.hold(skillId, true);
-              return;
-            }
-            if (event.target === event.currentTarget) {
-              if (event.code === 'Space') event.preventDefault();
-              if (controls.current?.holdPassive(event.code, true)) {
-                controls.current.resetView();
-              }
-            }
-          }}
-          onKeyUp={(event) => {
-            const skillId = keyByLetter.get(event.key.toUpperCase());
-            if (skillId) {
-              controls.current?.hold(skillId, false);
-              return;
-            }
-            controls.current?.holdPassive(event.code, false);
-          }}
         >
-          <div className={styles.stage}>
-            <canvas ref={canvas} aria-hidden="true" />
-            {mode === 'loading' && <span className={styles.loading} role="status">Loading keyboard…</span>}
+          <div className={styles.stage} data-skill-stage="">
+            <div className={styles.canvasBox}>
+              <canvas ref={canvas} aria-hidden="true" />
+              {mode === 'loading' && <span className={styles.loading} role="status">Booting headless MacBook…</span>}
+              {showSky && (
+                <div className={styles.sky} data-sky-hud="">
+                  {sent && (
+                    <div key={sent.id} className={styles.skySent} aria-hidden="true">
+                      {sent.text}
+                    </div>
+                  )}
+                  {showTypingBubble && (
+                    <div className={styles.skyBubble} data-sky-typed="">
+                      {visibleStart > 0 && (
+                        <span className={styles.skyEllipsis} aria-hidden="true">…</span>
+                      )}
+                      <span className={styles.skyText}>
+                        {Array.from(typed.slice(visibleStart)).map((ch, idx) => {
+                          const skill = keyByLetter.get(ch.toUpperCase());
+                          if (!skill) return ch;
+                          return (
+                            <span
+                              key={`${visibleStart + idx}-${ch}`}
+                              className={styles.skySkillChar}
+                              data-skill-char={skill.id}
+                              style={{
+                                '--char-brand': skill.brandLight,
+                                '--char-brand-on-dark': skill.brand,
+                              } as React.CSSProperties}
+                            >
+                              {ch}
+                            </span>
+                          );
+                        })}
+                      </span>
+                      <span className={styles.skyCaret} aria-hidden="true" />
+                    </div>
+                  )}
+                  {showSkillBubble && inspectedEntry && (
+                    <div
+                      className={styles.skyBubble}
+                      data-sky-typed=""
+                      style={{
+                        '--chip-brand': inspectedEntry.brandLight,
+                        '--chip-brand-on-dark': inspectedEntry.brand,
+                      } as React.CSSProperties}
+                    >
+                      <span className={styles.skyDotBrand} aria-hidden="true" />
+                      <span className={styles.skyText}>{inspectedEntry.name}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            <aside className={styles.legend} data-skill-rail="" aria-label="Core skill keys">
+              <span className={styles.legendTitle} aria-hidden="true">Core stack</span>
+              <div className={styles.legendList}>
+                {keys.map(({ name, id, letter, brand, brandLight }) => (
+                  <button
+                    type="button"
+                    key={id}
+                    disabled={mode !== 'ready'}
+                    data-active={id === active}
+                    data-pressed={id === pressed}
+                    aria-keyshortcuts={letter}
+                    style={{ '--brand': brandLight, '--brand-on-dark': brand } as React.CSSProperties}
+                    onFocus={() => controls.current?.preview(id)}
+                    onBlur={() => {
+                      controls.current?.hold(id, false);
+                      controls.current?.preview(null);
+                    }}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === 'mouse') controls.current?.preview(id);
+                    }}
+                    onPointerLeave={() => {
+                      controls.current?.hold(id, false);
+                      controls.current?.preview(null);
+                    }}
+                    onPointerDown={(event) => {
+                      if (event.isPrimary && (event.pointerType !== 'mouse' || event.button === 0)) {
+                        selectSkill(id);
+                        controls.current?.hold(id, true);
+                      }
+                    }}
+                    onPointerUp={() => controls.current?.hold(id, false)}
+                    onPointerCancel={() => controls.current?.hold(id, false)}
+                    onClick={(event) => {
+                      if (event.detail === 0) {
+                        selectSkill(id);
+                        controls.current?.press(id);
+                      }
+                    }}
+                  >
+                    <kbd aria-hidden="true">{letter}</kbd>
+                    <span>{name}</span>
+                  </button>
+                ))}
+              </div>
+            </aside>
           </div>
           <span className="sr-only" aria-live="polite" aria-atomic="true">{announcedName}</span>
-          <div className={styles.legend}>
-            {keys.map(({ name, id, letter, brand, brandLight }) => (
-              <button
-                type="button"
-                key={id}
-                disabled={mode !== 'ready'}
-                data-active={id === active}
-                data-pressed={id === pressed}
-                aria-keyshortcuts={letter}
-                style={{ '--brand': brandLight, '--brand-on-dark': brand } as React.CSSProperties}
-                onFocus={() => controls.current?.preview(id)}
-                onBlur={() => {
-                  controls.current?.hold(id, false);
-                  controls.current?.preview(null);
-                }}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === 'mouse') controls.current?.preview(id);
-                }}
-                onPointerLeave={() => {
-                  controls.current?.hold(id, false);
-                  controls.current?.preview(null);
-                }}
-                onPointerDown={(event) => {
-                  if (event.isPrimary && (event.pointerType !== 'mouse' || event.button === 0)) {
-                    setAnnounced(id);
-                    controls.current?.resetView();
-                    controls.current?.hold(id, true);
-                  }
-                }}
-                onPointerUp={() => controls.current?.hold(id, false)}
-                onPointerCancel={() => controls.current?.hold(id, false)}
-                onClick={(event) => {
-                  setAnnounced(id);
-                  controls.current?.resetView();
-                  if (event.detail === 0) controls.current?.press(id);
-                }}
-              >
-                <kbd aria-hidden="true">{letter}</kbd> {name}
-              </button>
-            ))}
-          </div>
         </div>
       )}
       <div hidden={mode === 'ready'}>{children}</div>

@@ -35,7 +35,7 @@ export const technicalSkills: TechGroup[] = [
       { name: 'PostgreSQL', color: '#4169E1', icon: 'postgresql' },
       { name: 'Prisma', color: '#2D3748', colorLight: '#D3D9E0', icon: 'prisma' },
       { name: 'Redis', color: '#FF4438', icon: 'redis' },
-      { name: 'ClickHouse (working knowledge)', color: '#FFCC01', icon: 'clickhouse' },
+      { name: 'ClickHouse', color: '#FFCC01', icon: 'clickhouse' },
       { name: 'S3-compatible storage', icon: 'storage', identified: true },
     ],
   },
@@ -44,7 +44,7 @@ export const technicalSkills: TechGroup[] = [
     items: [
       { name: 'Background jobs', icon: 'background-jobs', identified: true },
       { name: 'BullMQ', color: '#e0234e', icon: 'bullmq' },
-      { name: 'RabbitMQ (working knowledge)', color: '#FF6600', icon: 'rabbitmq' },
+      { name: 'RabbitMQ', color: '#FF6600', icon: 'rabbitmq' },
     ],
   },
   {
@@ -71,7 +71,7 @@ export const technicalSkills: TechGroup[] = [
       { name: 'Git', color: '#F03C2E', icon: 'git' },
       { name: 'GitHub Actions', color: '#2088FF', icon: 'githubactions' },
       { name: 'Docker', color: '#2496ED', icon: 'docker' },
-      { name: 'Python (working knowledge)', color: '#3776AB', icon: 'python' },
+      { name: 'Python', color: '#3776AB', icon: 'python' },
     ],
   },
 ];
