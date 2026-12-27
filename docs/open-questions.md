@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-14 (OQ-21, Next.js migration).
+- **Last updated** — 2026-12-27 (OQ-23, Skills UX review).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -68,6 +68,12 @@
 - **Owner** — Kashif.
 - **Open** — Confirm the active Pages source before promotion and decide whether to replace the historical Astro JavaScript target with a Next.js budget.
 - **Evidence** — The hardening branch measures payload in CI and preserves the two static export targets. [Verification](engineering/nextjs-hardening.md).
+
+## OQ-23 — Skills interaction and scope
+
+- **Owner** — Kashif.
+- **OPEN QUESTION** — Should the [Skills review](rebuild-02/36-skills-ux-audit.md) proceed with a grouped Core card, logo selection by default and a separate typing action? Should the second view keep the 33 mapped technologies under a precise label or include all 40 technical entries with seven text-only additions?
+- **Resolution** — Owner alignment before implementation. The preview and application code remain unchanged.
 
 ## Source safety record
 

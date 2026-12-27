@@ -2,10 +2,16 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-14 (DL-152, CI/Deploy workflow fixes).
+- **Last updated** — 2026-12-27 (DL-153, Skills UX review).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED** — [Skills UX review](rebuild-02/36-skills-ux-audit.md) completed on `update-skills-section` at `15fcc3c`, matching the local `origin/update-skills-section` ref. The review covers the running local version and both visual themes. Application code and tests are unchanged.
+
+**Next action** — [Owner review of the recommendations](open-questions.md#oq-23--skills-interaction-and-scope) before implementation.
+
+## CI and deployment review — 2026-12-14 (DL-152)
 
 **VERIFIED** — Commits `f313f9c`, `85f91d8`, and `9c002e9` landed on `migrate-nextjs`, were merged into `develop` (`ac1d710`), and were merged into `main` (`22df46f`). On `main`, the `DL-152` fix (`src/app/work/[slug]/page.module.css`, `src/components/layout/Header.module.css`, `.github/workflows/validate.yml`, `.github/workflows/deploy.yml`) resolves the Ubuntu 320px `LingoAgent` title overflow, WebKit/reduced-motion mobile-drawer focus failure, and workflow ordering/concurrency, and is unstaged in the local working tree for owner commit and push. [CI/Deploy fix record](decision-log.md#dl-152--fix-github-actions-ci-and-pages-deployment-workflow-failures).
 

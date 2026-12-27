@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-14 (DL-147).
+- **Last updated** — 2026-12-27 (DL-153).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -1341,3 +1341,9 @@
 - **Root causes** — (1) `LingoAgent` `.case-title` (`clamp(2rem, 5vw, 3rem)`) overflowed a `320px` viewport by `8px` under Ubuntu Linux system fonts; (2) `.mobile-nav` had `transition: max-height 0.3s ease` outside `prefers-reduced-motion: no-preference`, causing a `0.01ms` transition race under `global.css` reduced-motion rules, and WebKit did not invalidate inherited `visibility: hidden` on `#mobile-nav` descendants when `data-open="true"` was toggled; (3) `.github/workflows/validate.yml` built the `/portfolio-preview` (`noindex`, `dist/`) companion export after the production build (`out/`) — though Next.js writes preview to `dist/`, running preview validation before the production snapshot/build ensures `out/` is built last right before `actions/upload-pages-artifact`; and `deploy.yml` lacked a `pages` concurrency group.
 - **Decision** — Add `overflow-wrap: anywhere` and scale `.case-title` at `<= 640px` (`clamp(1.625rem, 7.5vw, 2rem)`) in `src/app/work/[slug]/page.module.css`; scope `.mobile-nav` `max-height` transitions to `prefers-reduced-motion: no-preference`, set `transition-property: none` under `prefers-reduced-motion: reduce`, and force `visibility: visible` on `.mobile-nav[data-open='true'] *` in `src/components/layout/Header.module.css`; run the companion preview verification before the production contribution refresh/build in `.github/workflows/validate.yml`; and add `concurrency: { group: pages, cancel-in-progress: false }` to `.github/workflows/deploy.yml`.
 - **VERIFIED** — Re-ran the full `validate.yml` check suite locally (ESLint, unit tests, contrast, glass contrast, `/portfolio-preview` build + Chromium Playwright, production build + TypeScript + `out/robots.txt` sitemap check, and full 3-browser Chromium/Firefox/WebKit Playwright suite). All checks passed; edits remain unstaged on `main` (`22df46f`) for owner review before commit and push.
+
+## DL-153 — Review Skills before implementation
+
+- **Date and authority** — 2026-12-27. The owner requested benchmarking and an audit of the MacBook and Keycap Kit, with implementation deferred until alignment.
+- **VERIFIED** — The [Skills review](rebuild-02/36-skills-ux-audit.md) records the local preview, responsive measurements, source review and focused checks at `15fcc3c`. Only documentation changed.
+- **INFERRED** — Prefer one grouped Core card, shared selection behavior and an explicit typing action. The recommendation awaits [owner review](open-questions.md#oq-23--skills-interaction-and-scope).
