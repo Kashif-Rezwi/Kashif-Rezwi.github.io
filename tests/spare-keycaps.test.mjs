@@ -23,7 +23,7 @@ test('spareKeycaps yields all 35 unique A–Z + 1–9 skills matching Headless M
   const mountedByName = new Map(mounted.map((k) => [k.name, k.letter]));
   const allCaps = spareKeycaps(skillInventory(technicalSkills));
 
-  assert.equal(mounted.length, 10);
+  assert.equal(mounted.length, 16);
   assert.equal(allCaps.length, 35);
   assert.deepEqual(
     SPARE_FILTERS.map((f) => f.label),

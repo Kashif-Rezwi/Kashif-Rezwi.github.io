@@ -54,7 +54,7 @@ test('Core names and inspection work during loading and after WebGL failure; All
   const skills = page.locator('#skills');
   const rail = skills.locator('[data-skill-rail]');
   await expect(skills.getByRole('button',{name:'Core skills',exact:true})).toHaveAttribute('aria-pressed','true');
-  await expect(rail.locator('[data-skill-id]')).toHaveCount(10);
+  await expect(rail.locator('[data-skill-id]')).toHaveCount(16);
   const react = rail.getByRole('button',{name:'React',exact:true});
   await react.click();
   await expect(react).toHaveAttribute('aria-pressed','true');
@@ -302,8 +302,8 @@ for (const theme of ['dark','light']) {
       await section.getByRole('button',{name:'Core skills',exact:true}).click();
       await page.evaluate(() => document.querySelector('#skills')?.scrollIntoView({behavior:'instant',block:'start'}));
       const core=section.locator('[data-skill-rail]');
-      await expect(core.locator('[data-skill-id]')).toHaveCount(10);
-      await expectDirectoryAlignment(core,10);
+      await expect(core.locator('[data-skill-id]')).toHaveCount(16);
+      await expectDirectoryAlignment(core,16);
       const card=(await core.boundingBox())!;
       const artwork=(await section.locator('[data-skill-art]').boundingBox())!;
       if (width<1024) expect(card.y+card.height).toBeLessThanOrEqual(artwork.y+1);
@@ -331,7 +331,7 @@ test.describe('without JavaScript',()=>{
   test('Core names and complete static disclosure remain readable',async({page})=>{
     await page.goto('./#skills');
     const section=page.locator('#skills');
-    await expect(section.locator('[data-skill-rail] [data-skill-id]')).toHaveCount(10);
+    await expect(section.locator('[data-skill-rail] [data-skill-id]')).toHaveCount(16);
     await section.locator('summary').click();
     await expect(section.locator('noscript details li')).toHaveCount(35);
     await expect(section.locator('noscript details')).toHaveAttribute('open','');
@@ -559,5 +559,5 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
   await expect.poll(async()=> (await canvas.screenshot()).equals(beforeTilt)).toBe(false);
   await canvas.dispatchEvent('webglcontextlost');
   await expect(skills.getByRole('button',{name:'Retry 3D'})).toBeVisible();
-  await expect(rail.locator('[data-skill-id]')).toHaveCount(10);
+  await expect(rail.locator('[data-skill-id]')).toHaveCount(16);
 });
