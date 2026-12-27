@@ -15,9 +15,9 @@ const primitive = (node) => gltf.meshes[node.mesh].primitives[0];
 
 test('the 11 core logos sit on their QWERTY keys, with N for Next.js and O for Node.js', () => {
   assert.deepEqual(Object.fromEntries(keys.map(({ letter, name }) => [letter, name])), {
-    E: 'Express', R: 'React', T: 'TypeScript', O: 'Node.js', P: 'Python (working knowledge)',
+    E: 'Express', R: 'React', T: 'TypeScript', O: 'Node.js', P: 'Python',
     D: 'Docker', G: 'Git', J: 'JavaScript',
-    C: 'ClickHouse (working knowledge)', N: 'Next.js', M: 'MongoDB',
+    C: 'ClickHouse', N: 'Next.js', M: 'MongoDB',
   });
   assert.equal(technicalSkills.flatMap((group) => group.items).length, 37);
   assert.equal(keys.length, 11);

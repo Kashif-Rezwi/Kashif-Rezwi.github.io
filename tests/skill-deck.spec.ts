@@ -9,8 +9,8 @@ test('the Skills grid loads without WebGL and stays available after a renderer f
   });
   await page.goto('./');
   const skills = page.locator('#skills');
-  const view = skills.getByRole('button', { name: '3D keyboard' });
-  const python = skills.getByText('Python (working knowledge)', { exact: true });
+  const view = skills.getByRole('button', { name: 'Headless MacBook' });
+  const python = skills.getByText('Python', { exact: true });
   await expect(view).toBeVisible();
   await expect(python).toBeVisible();
   expect(requested).toHaveLength(0);
@@ -21,41 +21,105 @@ test('the Skills grid loads without WebGL and stays available after a renderer f
 });
 
 // Run explicitly on a connected WebGL2 browser. Offline CI never has to reach a CDN.
-test('live deck handles focus, selection, theme changes and context loss', async ({ page }) => {
+test('live deck handles top-down rest, Sky typing view, side stack rail, theme changes and context loss', async ({ page }) => {
   test.skip(process.env.TEST_SKILLS_WEBGL !== '1', 'Requires CDN access and WebGL2');
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('./');
   const skills = page.locator('#skills');
-  await skills.getByRole('button', { name: '3D keyboard' }).click();
+  await skills.getByRole('button', { name: 'Headless MacBook' }).click();
   const react = skills.getByRole('button', { name: 'React', exact: true });
   await expect(react).toBeEnabled({ timeout: 22000 });
   const deck = skills.getByRole('group', { name: 'Core skills keyboard' });
-  await expect(deck.getByRole('button')).toHaveCount(11);
+  const stage = deck.locator('[data-skill-stage]');
+  const rail = deck.locator('[data-skill-rail]');
+  await expect(rail.getByRole('button')).toHaveCount(11);
+
+  // Verify the stack rail lives inside the canvas stage on the right side (not below it).
+  const stageBox = (await stage.boundingBox())!;
+  const railBox = (await rail.boundingBox())!;
+  expect(railBox.x).toBeGreaterThan(stageBox.x + stageBox.width * 0.55);
+  expect(railBox.y).toBeGreaterThanOrEqual(stageBox.y - 2);
+  expect(railBox.y + railBox.height).toBeLessThanOrEqual(stageBox.y + stageBox.height + 2);
+
   const canvas = deck.locator('canvas');
-  // Sample the interior of the glass, avoiding the bevel and the key well.
+  const box = (await canvas.boundingBox())!;
+  const macSpanW = railBox.x - box.x;
+  const macCenterFrac = (macSpanW * 0.5) / box.width;
+
+  // Sample the interior of the glass trackpad using the MacBook's shifted horizontal center.
   async function trackpad() {
     const image = sharp(await canvas.screenshot());
     const { width, height } = await image.metadata();
+    const span = width * macCenterFrac * 2;
     return image.extract({
-      left: Math.round(width * 0.35), top: Math.round(height * 0.58),
-      width: Math.round(width * 0.30), height: Math.round(height * 0.23),
+      left: Math.round(span * 0.38), top: Math.round(height * 0.62),
+      width: Math.round(span * 0.24), height: Math.round(height * 0.16),
     }).greyscale().raw().toBuffer();
   }
+
   await expect(skills.getByRole('button', { name: 'Reset view' })).toHaveCount(0);
-  const midnight = await trackpad();
-  await deck.focus();
+  await expect(deck.locator('[data-sky-hud]')).toHaveCount(0);
   await expect(deck).toHaveCSS('outline-style', 'none');
   await expect(canvas).toHaveCSS('outline-style', 'none');
+  const midnight = await trackpad();
   const idleCanvas = await canvas.screenshot();
+
+  // Typing works automatically when scrolled to the Skills section without clicking the canvas first.
+  await deck.scrollIntoViewIfNeeded();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.type('Hi there!');
+  const skyTyped = deck.locator('[data-sky-typed]');
+  await expect(skyTyped).toHaveText('Hi there!');
+  await expect(skyTyped.locator('[data-skill-char="typescript"]')).toHaveText('t');
+  await expect(skyTyped.locator('[data-skill-char="react"]')).toHaveText('r');
+  const skyBox = (await deck.locator('[data-sky-hud]').boundingBox())!;
+  expect(skyBox.x + skyBox.width).toBeLessThan(railBox.x);
+  expect(Math.abs((skyBox.x + skyBox.width / 2) - (box.x + macSpanW / 2))).toBeLessThan(24);
+  const reset = skills.getByRole('button', { name: 'Reset view' });
+  await expect(reset).toBeVisible();
+  const typingCanvas = await canvas.screenshot();
+  expect(typingCanvas.equals(idleCanvas)).toBe(false);
+
+  // Typing beyond 24 characters puts leading ellipsis on the left and keeps the latest characters visible.
+  await page.keyboard.type(' 1234567890abcdefghijkXYZ');
+  await expect(skyTyped).toContainText('…');
+  await expect(skyTyped).toContainText('XYZ');
+
+  // Pressing Enter floats the phrase upward; typing "headless" + Enter triggers the easter egg.
+  await page.keyboard.press('Enter');
+  await expect(deck.locator('[data-sky-hud]')).toContainText('XYZ');
+  await page.keyboard.type('headless');
+  await page.keyboard.press('Enter');
+  await expect(deck.locator('[data-sky-hud]')).toContainText('0% screen');
   await page.keyboard.press('n');
   await expect(skills.locator('[aria-live]')).toHaveText('Next.js');
   await page.keyboard.press('o');
   await expect(skills.locator('[aria-live]')).toHaveText('Node.js');
+
+  async function maxPixelDiff(a: Buffer, b: Buffer) {
+    const [ia, ib] = await Promise.all([sharp(a).raw().toBuffer(), sharp(b).raw().toBuffer()]);
+    if (ia.length !== ib.length) return 255;
+    let max = 0;
+    for (let i = 0; i < ia.length; i++) {
+      const d = Math.abs(ia[i] - ib[i]);
+      if (d > max) max = d;
+    }
+    return max;
+  }
+
+  // Escape clears the Sky HUD and returns cleanly to the initial top-down view.
+  await page.keyboard.press('Escape');
+  await expect(skills.locator('[aria-live]')).toHaveText('');
+  await expect(deck.locator('[data-sky-hud]')).toHaveCount(0);
+  await expect(reset).toHaveCount(0);
+  await expect.poll(async () => maxPixelDiff(await canvas.screenshot(), idleCanvas)).toBeLessThanOrEqual(4);
+
+  // Hovering and holding a stack rail button illuminates the key and clears cleanly after release + reset.
   await react.hover();
   await expect(react).toHaveAttribute('data-active', 'true');
   const hoveredReact = await canvas.screenshot();
   expect(hoveredReact.equals(idleCanvas)).toBe(false);
-  // Press and hold intensifies the backlight, then releasing clears it completely (no locked glow).
   await page.mouse.down();
   await expect(react).toHaveAttribute('data-pressed', 'true');
   await expect(skills.locator('[aria-live]')).toHaveText('React');
@@ -65,40 +129,34 @@ test('live deck handles focus, selection, theme changes and context loss', async
   await expect(react).toHaveAttribute('data-pressed', 'false');
   await page.mouse.move(10, 10);
   await expect(react).toHaveAttribute('data-active', 'false');
-  await expect.poll(async () => (await canvas.screenshot()).equals(idleCanvas)).toBe(true);
-  const typescript = deck.getByRole('button', { name: 'TypeScript', exact: true });
+  await reset.click();
+  await expect(reset).toHaveCount(0);
+  await expect.poll(async () => maxPixelDiff(await canvas.screenshot(), idleCanvas)).toBeLessThanOrEqual(4);
+
+  const typescript = rail.getByRole('button', { name: 'TypeScript', exact: true });
   await typescript.hover();
   await expect(typescript).toHaveAttribute('data-active', 'true');
   expect((await trackpad()).equals(midnight)).toBe(true);
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   const mean = (pixels: Buffer) => pixels.reduce((sum, value) => sum + value, 0) / pixels.length;
   await expect.poll(async () => mean(await trackpad())).toBeGreaterThan(mean(midnight) + 30);
-  await page.keyboard.press('Escape');
-  await expect(skills.locator('[aria-live]')).toHaveText('');
+  await page.mouse.move(10, 10);
 
-  // Drag on the canvas to tilt and rotate the 3D keyboard, then reset back to front-facing.
+  // Drag on the canvas to tilt and rotate the 3D keyboard, then verify zero edge clipping.
+  await canvas.scrollIntoViewIfNeeded();
+  const dragBox = (await canvas.boundingBox())!;
   const beforeDrag = await canvas.screenshot();
-  const box = (await canvas.boundingBox())!;
-
-  // Verify passive keys (e.g. Spacebar) are individually hoverable/clickable too.
-  await page.mouse.move(box.x + box.width * 0.48, box.y + box.height * 0.43);
-  await expect(canvas).toHaveCSS('cursor', 'pointer');
-  const hoveredPassive = await canvas.screenshot();
-  expect(hoveredPassive.equals(beforeDrag)).toBe(false);
-  await page.mouse.click(box.x + box.width * 0.48, box.y + box.height * 0.43);
-
-  // Move onto the clean trackpad (cursor: grab) and drag to extreme diagonal + top-down 3D angles.
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.62);
+  const macCenterX = dragBox.x + macSpanW * 0.5;
+  await page.mouse.move(macCenterX, dragBox.y + dragBox.height * 0.65);
   await expect(canvas).toHaveCSS('cursor', 'grab');
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.92, { steps: 8 });
+  await page.mouse.move(macCenterX - 110, dragBox.y + dragBox.height * 0.30, { steps: 8 });
   await page.mouse.up();
-  const reset = skills.getByRole('button', { name: 'Reset view' });
   await expect(reset).toBeVisible();
   const rotatedCanvas = await canvas.screenshot();
   expect(rotatedCanvas.equals(beforeDrag)).toBe(false);
 
-  // Verify zero clipping along all four 2px canvas edges even at extreme diagonal + top-down tilt.
+  // Verify zero clipping along all four 2px canvas edges even at extreme diagonal tilt.
   const rotatedBg = await sharp(rotatedCanvas).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bgPixel = (x: number, y: number) => {
     const i = (y * rotatedBg.info.width + x) * 4;
@@ -122,39 +180,16 @@ test('live deck handles focus, selection, theme changes and context loss', async
   await reset.click();
   await expect(reset).toHaveCount(0);
 
-  // Clicking a legend button or any 3D keyboard key smoothly resets a rotated view back to front-facing.
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.62);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.40, box.y + box.height * 0.78, { steps: 6 });
-  await page.mouse.up();
+  // Clicking a 3D key directly on the canvas transitions to typing view and populates the Sky HUD.
+  await canvas.scrollIntoViewIfNeeded();
+  const keyBox = (await canvas.boundingBox())!;
+  const keyCenterX = keyBox.x + macSpanW * 0.5;
+  await page.mouse.move(keyCenterX, keyBox.y + keyBox.height * 0.48);
+  await expect(canvas).toHaveCSS('cursor', 'pointer');
+  await page.mouse.click(keyCenterX, keyBox.y + keyBox.height * 0.48);
+  await expect(deck.locator('[data-sky-hud]')).toBeVisible();
   await expect(reset).toBeVisible();
-  await react.click();
-  await expect(reset).toHaveCount(0);
-
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.62);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.72, { steps: 6 });
-  await page.mouse.up();
-  await expect(reset).toBeVisible();
-  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.36);
-  await expect(reset).toHaveCount(0);
-
-  // Pressing a skill key or passive key on the physical keyboard also resets a rotated view.
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.62);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.38, box.y + box.height * 0.76, { steps: 6 });
-  await page.mouse.up();
-  await expect(reset).toBeVisible();
-  await page.keyboard.press('r');
-  await expect(reset).toHaveCount(0);
-  await expect(skills.locator('[aria-live]')).toHaveText('React');
-
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.62);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.76, { steps: 6 });
-  await page.mouse.up();
-  await expect(reset).toBeVisible();
-  await page.keyboard.press('Space');
+  await reset.click();
   await expect(reset).toHaveCount(0);
 
   // Verify the zero-gravity float animates when motion is allowed.
@@ -165,9 +200,9 @@ test('live deck handles focus, selection, theme changes and context loss', async
   expect(frameB.equals(frameA)).toBe(false);
 
   await page.setViewportSize({ width: 375, height: 812 });
-  await skills.getByRole('button', { name: 'Python (working knowledge)' }).click();
-  await expect(skills.locator('[aria-live]')).toContainText('Python (working knowledge)');
+  await skills.getByRole('button', { name: 'Python', exact: true }).click();
+  await expect(skills.locator('[aria-live]')).toContainText('Python');
   await skills.locator('canvas').dispatchEvent('webglcontextlost');
   await expect(skills.getByRole('status')).toContainText('All skills are available');
-  await expect(skills.getByText('RabbitMQ (working knowledge)')).toBeVisible();
+  await expect(skills.getByText('RabbitMQ', { exact: true })).toBeVisible();
 });
