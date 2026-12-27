@@ -6,8 +6,6 @@
   --skills-focus-bg: color-mix(in srgb, var(--color-accent) 22%, var(--glass-surface-bg));
   --skills-divider: color-mix(in srgb, var(--glass-border) 60%, transparent);
   --skills-card-height: clamp(26rem, 58svh, 31rem);
-  justify-content: flex-start;
-  padding-block: clamp(1.75rem, 3.2svh, 2.5rem);
   background: linear-gradient(to bottom, var(--color-canvas), var(--section-band));
 }
 .toolbar {

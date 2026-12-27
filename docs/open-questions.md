@@ -96,9 +96,8 @@
 ## OQ-27 — Section spacing vs one section per viewport
 
 - **Owner** — Kashif.
-- **OPEN QUESTION** — Choose whether to preserve the earlier DL-075 viewport-filling section/navigation behavior or replace it with natural content-driven section heights to achieve a predictable visual rhythm. Larger shared padding can be applied in both approaches, but only the latter removes variable viewport-induced gaps.
-- **Recommendation** — Natural content height with a shared responsive section inset; preserve the Hero composition, header offset and existing navigation IDs.
-- **Resolution** — Owner choice before application CSS changes. See [DL-171 plan](rebuild-02/37-section-spacing-plan.md).
+- **VERIFIED — Resolved 2026-12-28 (DL-172).** The owner initially approved content-driven natural heights, then reviewed screenshots of the resulting Contact navigation and explicitly required that no other section's elements peek into an anchored section.
+- **Resolution** — Retain a full unobstructed viewport as the minimum for all nine home sections, allow taller content to grow, and use shared larger responsive padding for the eight standard sections. The exact content-to-content spacing may exceed the common minimum when a short section needs extra free space. [Implementation and verification](rebuild-02/37-section-spacing-plan.md#implementation-and-corrective-verification--2026-12-28-dl-172).
 
 ## Source safety record
 
