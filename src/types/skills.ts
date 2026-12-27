@@ -1,16 +1,13 @@
 import type { TechIconName } from '@/components/icons/TechIcon';
 
-export interface TechItem {
+interface TechItem {
   name: string;
-  color?: string;
+  color: string;
   colorLight?: string;
-  icon?: TechIconName;
-  identified?: boolean;
+  icon: TechIconName;
 }
 
 export interface TechGroup {
   category: string;
   items: TechItem[];
 }
-
-export type SoftSkill = { name: string; icon: 'target' | 'users' | 'message' | 'bulb' | 'arrows' | 'list' };

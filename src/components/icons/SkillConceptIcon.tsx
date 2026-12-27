@@ -1,6 +1,8 @@
 // Lucide concept icons. See docs/engineering/third-party-notices.md for the ISC notice.
+export type SkillConceptIconName = 'llm' | 'ai-agents' | 'context' | 'tool-calling' | 'rag' | 'prompt-eng';
+
 interface Props {
-  name: string;
+  name: SkillConceptIconName;
   size?: number;
 }
 

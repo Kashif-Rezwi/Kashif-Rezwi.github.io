@@ -409,15 +409,6 @@
   transform: translateX(-4%) scale(1.48);
 }
 
-/* Always display full-color brand mark on React Flow keycap (matching MacBook keys) */
-.cap :global(.react-flow-neutral) {
-  visibility: hidden;
-}
-
-.cap :global(.react-flow-brand) {
-  visibility: visible;
-}
-
 .capSlot[data-highlighted='true'] .capIcon {
   opacity: 1;
   filter: drop-shadow(0 0 4.5px color-mix(in oklab, var(--cap-brand) 52%, transparent));
@@ -544,7 +535,7 @@
 @media (prefers-reduced-motion: reduce) {
   .capSlot, .cap, .capHalo, .capIcon, .capGlare, .capShell, .capUnderlight { transition-duration: 0ms; }
   .capSlot[data-dimmed], .capSlot[data-highlighted] { --category-scale: 1; --category-lift: 0px; }
-  .cap:hover, .cap:focus-visible, .capSlot[data-active='true'] .cap, .capSlot[data-selected='true'] .cap { transform: none; }
+  .modeBtn:hover, .cap:hover, .cap:focus-visible, .capSlot[data-active='true'] .cap, .capSlot[data-selected='true'] .cap { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .modeBtn { background: var(--glass-bg-solid); }

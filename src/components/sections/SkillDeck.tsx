@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import KeycapReplacementKit from '@/components/skills/KeycapReplacementKit';
-import StackDirectory, { SkillDetail } from '@/components/skills/StackDirectory';
+import StackDirectory, { isSkillDetailHidden, SkillDetail } from '@/components/skills/StackDirectory';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
 import type { SkillEntry, SpareBucket } from '@/data/skill-inventory';
 import type { PlacedKeycap } from '@/lib/keycap-scatter';
@@ -145,9 +145,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
   const selectSkill = useCallback((id: KeyId, fromCanvas = false) => {
     cancelIntro();
     exitTyping();
-    const rail = deckRef.current?.querySelector('[data-skill-rail]');
-    const detail = (rail?.querySelector('[data-skill-detail]') ?? rail)?.getBoundingClientRect();
-    setDetailOutside(Boolean(fromCanvas && detail && (detail.bottom < 65 || detail.top > window.innerHeight)));
+    setDetailOutside(fromCanvas && isSkillDetailHidden(deckRef.current));
     pin(selectedRef.current === id ? null : id);
   }, [cancelIntro, exitTyping, pin]);
   const commitTyped = useCallback(() => {
@@ -259,12 +257,16 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
       introTimer.current = window.setTimeout(() => {
         introTimer.current = null;
         controls.current?.preview(null);
-      },800);
+      }, 800);
     }, { threshold: 0.25 });
     observer.observe(element);
-    motion.addEventListener('change',cancelIntro);
-    document.addEventListener('visibilitychange',cancelIntro);
-    return () => { observer.disconnect(); motion.removeEventListener('change',cancelIntro); document.removeEventListener('visibilitychange',cancelIntro); };
+    motion.addEventListener('change', cancelIntro);
+    document.addEventListener('visibilitychange', cancelIntro);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener('change', cancelIntro);
+      document.removeEventListener('visibilitychange', cancelIntro);
+    };
   }, [core, engine, cancelIntro]);
 
   const switchView = (next: 'core' | 'all') => {
@@ -279,12 +281,19 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
     controls.current?.preview(null);
     setView(next);
   };
-  const handlePreview = (id: string | null) => {
+  const handlePreview = useCallback((id: string | null) => {
     cancelIntro();
     const key = id ? keyIdByEntryId.get(id) ?? null : null;
     setPreview(key);
     controls.current?.preview(key);
-  };
+  }, [cancelIntro, keyIdByEntryId]);
+  const handleCoreSelect = useCallback((id: string) => {
+    const keyId = keyIdByEntryId.get(id);
+    if (keyId) {
+      selectSkill(keyId);
+      controls.current?.press(keyId);
+    }
+  }, [keyIdByEntryId, selectSkill]);
   const shownTyped = typed.slice(-24);
 
   return <>
@@ -300,10 +309,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
       <div className={styles.stage} data-skill-stage="">
         <StackDirectory core interactive={hydrated} groups={coreGroups} selected={entryId(selected)} preview={entryId(preview)}
           pressed={pressedSet}
-          onPreview={handlePreview} onSelect={(id) => {
-            const keyId = keyIdByEntryId.get(id);
-            if (keyId) { selectSkill(keyId); controls.current?.press(keyId); }
-          }}/>
+          onPreview={handlePreview} onSelect={handleCoreSelect}/>
         <div className={styles.artwork} data-skill-art="" onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) exitTyping();
         }}>

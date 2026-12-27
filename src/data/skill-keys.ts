@@ -33,7 +33,7 @@ export function deckKeys(groups: readonly TechGroup[]): DeckKey[] {
   const badges = groups.flatMap((group) => group.items);
   return CORE_KEYS.map(([id, letter]) => {
     const badge = badges.find((entry) => entry.icon === id);
-    if (!badge?.color) throw new Error(`Missing Skills badge or brand color for ${id}`);
+    if (!badge) throw new Error(`Missing Skills badge for ${id}`);
     return {
       id,
       letter,

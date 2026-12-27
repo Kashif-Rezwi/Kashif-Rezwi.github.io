@@ -283,13 +283,21 @@
   pointer-events: auto;
   transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
-.skyClose:hover, .skyClose:focus-visible {
+@media (hover: hover) {
+  .skyClose:hover {
+    background: var(--skills-focus-bg);
+    border-color: var(--skills-active-border);
+    color: var(--color-accent-text);
+    transform: scale(1.05);
+  }
+}
+.skyClose:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
   background: var(--skills-focus-bg);
   border-color: var(--skills-active-border);
   color: var(--color-accent-text);
 }
-.skyClose:focus-visible { outline: 2px solid transparent; outline-offset: -2px; }
-.skyClose:hover { transform: scale(1.05); }
 .skyClose:active { transform: scale(.95); }
 .skyText {
   white-space: pre;
@@ -348,6 +356,7 @@
 
   .skySent { animation: none; }
   .skySent[data-sky-departing] { display: none; }
+  .artControls button:hover, .unavailable button:hover, .skyClose:hover { transform: none; }
   .skyClose { transition: none; transform: none; }
 }
 

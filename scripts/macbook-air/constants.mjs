@@ -26,15 +26,15 @@ export const KEY_GAP_Z = 2.36;
 export const KEY_CORNER_R = 1.42;                              // Real 13" MacBook Air M4 keycap corner radius
 export const KEY_CUTOUT_PAD = 0.42;                            // Uniform dark scissor-pocket gap around every keycap
 export const CUTOUT_CORNER_R = KEY_CORNER_R + KEY_CUTOUT_PAD;  // 1.84 mm (concentric with keycap corner radius)
-export const ROW_UNITS = 14.5;
+const ROW_UNITS = 14.5;
 export const KB_LEFT = -(ROW_UNITS * PITCH_X) / 2;             // -134.85 mm
 export const ROW_Z = [-84.5, -66.3, -48.1, -29.9, -11.7, 6.5];
 
 // Exact outermost keycap & key-cutout bounds derived from layout constants.
-export const KB_KEY_X0 = KB_LEFT + KEY_GAP_X / 2;              // -133.65 mm
-export const KB_KEY_X1 = -KB_KEY_X0;                           // +133.65 mm
-export const KB_KEY_Z0 = ROW_Z[0] - (PITCH_Z - KEY_GAP_Z) / 2; // -92.42 mm
-export const KB_KEY_Z1 = ROW_Z[5] + (PITCH_Z - KEY_GAP_Z) / 2; // +14.42 mm
+const KB_KEY_X0 = KB_LEFT + KEY_GAP_X / 2;                     // -133.65 mm
+const KB_KEY_X1 = -KB_KEY_X0;                                  // +133.65 mm
+const KB_KEY_Z0 = ROW_Z[0] - (PITCH_Z - KEY_GAP_Z) / 2;        // -92.42 mm
+const KB_KEY_Z1 = ROW_Z[5] + (PITCH_Z - KEY_GAP_Z) / 2;        // +14.42 mm
 export const KB_CUT_X0 = KB_KEY_X0 - KEY_CUTOUT_PAD;           // -134.07 mm
 export const KB_CUT_X1 = KB_KEY_X1 + KEY_CUTOUT_PAD;           // +134.07 mm
 export const KB_CUT_Z0 = KB_KEY_Z0 - KEY_CUTOUT_PAD;           // -92.84 mm
@@ -43,9 +43,9 @@ export const KB_CUT_Z1 = KB_KEY_Z1 + KEY_CUTOUT_PAD;           // +14.84 mm
 // Authentic 13" MacBook Air M4 recessed keyboard cavity:
 // uniform 2.85 mm margin around all 4 sides (1.50 mm flat recessed shoulder + 1.35 mm sculpted bevel wall)
 // with strictly concentric corner arcs sharing the exact center of the 4 corner keys (Esc, Touch ID, Fn, Right).
-export const WELL_SHOULDER = 1.50;
+const WELL_SHOULDER = 1.50;
 export const WELL_BEVEL = 1.35;
-export const WELL_MARGIN = WELL_SHOULDER + WELL_BEVEL;         // 2.85 mm uniform on all 4 sides
+const WELL_MARGIN = WELL_SHOULDER + WELL_BEVEL;                // 2.85 mm uniform on all 4 sides
 export const WELL_X0 = KB_CUT_X0 - WELL_MARGIN;                // -136.92 mm (safely inside -arcX = -138.45 mm)
 export const WELL_X1 = KB_CUT_X1 + WELL_MARGIN;                // +136.92 mm
 export const WELL_Z0 = KB_CUT_Z0 - WELL_MARGIN;                // -95.69 mm (8.61 mm below HINGE_Z_CUT)
@@ -123,7 +123,7 @@ export const FOOT_COORDS = [
 // Exact 13-inch MacBook Air (M4/M5) 54.5 mm front thumb bevel & 232.4 mm rear hinge stations.
 export const SCOOP_HX = 27.25;
 export const SCOOP_FLAT_HX = 18.25;
-export const SCOOP_IN = 2.55;
+const SCOOP_IN = 2.55;
 export const SCOOP_DROP = 3.25;
 export const SCOOP_Z_EDGE = HZ - 0.16;
 export const SCOOP_Z_BACK = HZ - SCOOP_IN; // 104.95 mm (2.80 mm solid bridge ahead of trackpad)

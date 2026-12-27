@@ -103,18 +103,15 @@ const usage: Partial<Record<string, SkillUsage>> = {
 
 // Stable name IDs keep the original cap placements and shortcuts intact.
 export function skillInventory(groups: readonly TechGroup[]): SkillEntry[] {
-  return groups.flatMap((group) => group.items.flatMap((item) => {
-    if (!item.icon) return [];
-    return [{
-      id: item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-      keyLabel: SKILL_KEY_LABELS[item.name],
-      name: item.name,
-      category: group.category,
-      bucket: CATEGORY_TO_BUCKET[group.category] ?? 'tooling',
-      icon: item.icon,
-      brand: item.colorLight ?? item.color ?? '#89b4ff',
-      brandLight: item.color ?? '#58a6ff',
-      usage: usage[item.name],
-    }];
-  }));
+  return groups.flatMap((group) => group.items.map((item) => ({
+    id: item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    keyLabel: SKILL_KEY_LABELS[item.name],
+    name: item.name,
+    category: group.category,
+    bucket: CATEGORY_TO_BUCKET[group.category] ?? 'tooling',
+    icon: item.icon,
+    brand: item.colorLight ?? item.color,
+    brandLight: item.color,
+    usage: usage[item.name],
+  })));
 }

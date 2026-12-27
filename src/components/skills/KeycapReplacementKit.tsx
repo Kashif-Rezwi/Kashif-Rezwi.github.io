@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import SpareKeycap from './SpareKeycap';
-import StackDirectory, { SkillDetail } from './StackDirectory';
+import StackDirectory, { isSkillDetailHidden, SkillDetail } from './StackDirectory';
 import { SPARE_FILTERS, spareKeycaps, type SkillEntry, type SpareBucket } from '@/data/skill-inventory';
 import {
   KEYCAP_SIZE,
@@ -84,7 +84,7 @@ export default function KeycapReplacementKit({
       size.disconnect();
       unbind();
     };
-  },[releaseAll,capByLetter]);
+  }, [releaseAll, capByLetter]);
 
   const handleDragOffset = useCallback((id: string, offset: { x: number; y: number }) => {
     setDragOffsets((previous) => {
@@ -95,30 +95,37 @@ export default function KeycapReplacementKit({
       delete next[id];
       return next;
     });
-  },[]);
+  }, []);
   const select = useCallback((id: string, fromSurface = false) => {
     const entry = entriesById.get(id);
     if (!entry) return;
     if (category && category !== entry.bucket) onCategory(entry.bucket);
-    const rail = kitRef.current?.querySelector('[data-kit-rail]');
-    const card = rail?.getBoundingClientRect();
-    const footer = rail?.querySelector('[data-skill-detail]')?.getBoundingClientRect();
     // The fixed directory scrolls the selected row into view without moving the page.
     // When the footer is off-screen on a phone, repeat the detail next to the artwork.
-    const detailVisible = Boolean(card && footer && footer.bottom > 65 && footer.top < window.innerHeight);
-    setDetailOutside(fromSurface && !detailVisible);
-    setSelectedId((previous) => previous === id ? null : id);
-  },[entriesById,category,onCategory]);
-  const selectCap = useCallback((id: string) => select(id,true),[select]);
-  const setFilter = (next: SpareBucket | null) => {
+    setDetailOutside(fromSurface && isSkillDetailHidden(kitRef.current));
+    setSelectedId((previous) => (previous === id ? null : id));
+  }, [entriesById, category, onCategory]);
+  const selectCap = useCallback((id: string) => select(id, true), [select]);
+  const setFilter = useCallback((next: SpareBucket | null) => {
     setHoveredFilter(undefined);
     setInspectedId(null);
+    setDetailOutside(false);
     onCategory(next);
-    if (selectedId && next && entriesById.get(selectedId)?.bucket !== next) {
-      setSelectedId(null);
-      setDetailOutside(false);
-    }
-  };
+    setSelectedId((current) => (current && next && entriesById.get(current)?.bucket !== next ? null : current));
+  }, [entriesById, onCategory]);
+  const filterHeader = useMemo(() => (
+    <div className={styles.filters} role="group" aria-label="Filter technical skills">
+      {FILTER_OPTIONS.map((filter) => (
+        <button key={filter.id ?? 'all'} type="button" className={styles.filterChip}
+          aria-pressed={category === filter.id}
+          onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHoveredFilter(filter.id); }}
+          onPointerLeave={() => setHoveredFilter(undefined)}
+          onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) setHoveredFilter(filter.id); }}
+          onBlur={() => setHoveredFilter(undefined)}
+          onClick={() => setFilter(filter.id)}>{filter.label}</button>
+      ))}
+    </div>
+  ), [category, setFilter]);
   const highlightBucket = hoveredFilter === undefined ? category : hoveredFilter;
 
   return (
@@ -128,17 +135,7 @@ export default function KeycapReplacementKit({
           selected={selectedId} preview={inspectedId} pressed={keyboardPressedIds}
           previewBucket={hoveredFilter ?? null}
           onPreview={setInspectedId} onSelect={select}
-          header={<div className={styles.filters} role="group" aria-label="Filter technical skills">
-            {FILTER_OPTIONS.map((filter) => (
-              <button key={filter.id ?? 'all'} type="button" className={styles.filterChip}
-                aria-pressed={category === filter.id}
-                onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHoveredFilter(filter.id); }}
-                onPointerLeave={() => setHoveredFilter(undefined)}
-                onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) setHoveredFilter(filter.id); }}
-                onBlur={() => setHoveredFilter(undefined)}
-                onClick={() => setFilter(filter.id)}>{filter.label}</button>
-            ))}
-          </div>}/>
+          header={filterHeader}/>
         <div className={styles.artwork}>
           <div ref={surfaceRef} className={styles.surface} style={SURFACE_CAP_STYLE} data-kit-surface="" data-tidy={tidy} data-visible={visible}
             role="group" aria-label="Keycap Kit keyboard. Press A to Z or 1 to 9 while the artwork is visible." tabIndex={0}

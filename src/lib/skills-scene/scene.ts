@@ -23,7 +23,7 @@ import {
 import { releaseObject } from './shaders';
 import { advanceSwitch, travel } from './switch';
 
-export type MagSafeState = 'off' | 'charging' | 'charged';
+type MagSafeState = 'off' | 'charging' | 'charged';
 
 export type KeyPressEvent =
   | { kind: 'skill'; id: KeyId; capsLock: boolean }
@@ -46,7 +46,7 @@ export interface SceneControls {
   dispose: () => void;
 }
 
-export interface MountOptions {
+interface MountOptions {
   signal: AbortSignal;
   modelBytes: Promise<ArrayBuffer>;
   ready: () => void;

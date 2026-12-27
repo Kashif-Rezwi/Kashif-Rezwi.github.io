@@ -11,6 +11,7 @@
   border: 1px solid var(--glass-surface-border);
   transition: border-color var(--duration-slow) ease, background var(--duration-slow) ease;
 }
+
 .card::before {
   content: '';
   position: absolute;
@@ -20,23 +21,32 @@
   border-radius: inherit;
   pointer-events: none;
 }
+
 @media (hover: hover) {
   .card:hover {
     background: var(--glass-primary-bg);
     border-color: var(--glass-primary-border);
   }
 }
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .card {
     background: var(--glass-bg-solid);
   }
-  .card::before { display: none; }
+
+  .card::before {
+    display: none;
+  }
 }
+
 @media (prefers-reduced-transparency: reduce) {
   .card {
     background: var(--glass-bg-solid);
   }
-  .card::before { display: none; }
+
+  .card::before {
+    display: none;
+  }
 }
 
 .cardHeader {
@@ -49,16 +59,19 @@
   margin-bottom: .5rem;
   border-bottom: 1px solid var(--skills-divider);
 }
+
 .cardTitleGroup {
   display: inline-flex;
   align-items: center;
   gap: .5rem;
   min-width: 0;
 }
+
 .headerIcon {
   color: var(--color-accent-text);
   flex-shrink: 0;
 }
+
 .title {
   font: 600 .6875rem/1.4 var(--font-mono);
   letter-spacing: .1em;
@@ -66,6 +79,7 @@
   color: var(--color-accent-text);
   margin: 0;
 }
+
 .count {
   font: 500 .6875rem/1.4 var(--font-mono);
   color: var(--color-ink-dim-glass);
@@ -84,16 +98,39 @@
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   padding-inline-end: .2rem;
 }
+
 @supports not (scrollbar-color: auto) {
-  .inventory { scrollbar-width: auto; }
-  .inventory::-webkit-scrollbar { width: 6px; height: 6px; }
-  .inventory::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: var(--radius-pill); }
-  .inventory::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+  .inventory {
+    scrollbar-width: auto;
+  }
+
+  .inventory::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .inventory::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: var(--radius-pill);
+  }
+
+  .inventory::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 }
 
-.group { margin-block: .75rem; }
-.group:first-of-type { margin-block-start: 0; }
-.group:last-of-type { margin-block-end: 0; }
+.group {
+  margin-block: .75rem;
+}
+
+.group:first-of-type {
+  margin-block-start: 0;
+}
+
+.group:last-of-type {
+  margin-block-end: 0;
+}
+
 .group h4 {
   font: 500 .6875rem/1.4 var(--font-mono);
   letter-spacing: .08em;
@@ -101,18 +138,23 @@
   color: var(--color-ink-dim-glass);
   margin: 0 0 .35rem;
 }
+
 .list {
-  --skill-row-tracks: 18px minmax(0,1fr) 1.25rem;
+  --skill-row-tracks: 18px minmax(0, 1fr) 1.25rem;
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .15rem .4rem;
   list-style: none;
   padding: 0;
   margin: 0;
 }
-.list li { min-width: 0; }
+
+.list li {
+  min-width: 0;
+}
+
 .list button {
-  --active-brand: light-dark(var(--brand),var(--brand-dark));
+  --active-brand: light-dark(var(--brand), var(--brand-dark));
   position: relative;
   display: grid;
   grid-template-columns: var(--skill-row-tracks);
@@ -129,40 +171,62 @@
   cursor: pointer;
   transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
-.list button:disabled { opacity: 1; cursor: default; }
-.list button[data-active='true'], .list button[data-pressed='true'] {
+
+.list button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.list button[data-active='true'],
+.list button[data-pressed='true'] {
   background: color-mix(in srgb, var(--active-brand) 10%, transparent);
 }
+
 .list button[aria-pressed='true'] {
   background: color-mix(in srgb, var(--active-brand) 15%, transparent);
 }
+
 /* Keep small labels readable against the composited brand tint. */
-.list button:is([data-active='true'],[data-pressed='true'],[aria-pressed='true']) kbd {
+.list button:is([data-active='true'], [data-pressed='true'], [aria-pressed='true']) kbd {
   color: var(--color-ink);
   border-color: color-mix(in srgb, var(--active-brand) 42%, transparent);
   background: color-mix(in srgb, var(--active-brand) 14%, transparent);
 }
+
 .list button:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: color-mix(in srgb, var(--active-brand) 20%, transparent);
 }
+
 .detail a:focus-visible {
   outline: 2px solid transparent;
   outline-offset: 1px;
   color: var(--color-accent-text);
   text-decoration-thickness: 2px;
 }
+
 .icon {
   display: inline-grid;
   width: 18px;
   height: 18px;
   place-items: center;
-  color: light-dark(var(--icon-light),var(--icon-dark));
+  color: light-dark(var(--icon-light), var(--icon-dark));
 }
-.icon :global(.react-flow-neutral) { visibility: hidden; }
-.icon :global(.react-flow-brand) { visibility: visible; }
-.name { overflow-wrap: break-word; min-width: 0; }
+
+.icon :global(.react-flow-neutral) {
+  visibility: hidden;
+}
+
+.icon :global(.react-flow-brand) {
+  visibility: visible;
+}
+
+.name {
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
 .list kbd {
   grid-column: 3;
   display: inline-grid;
@@ -188,19 +252,23 @@
   font: .8125rem/1.45 var(--font-sans);
   overflow-wrap: anywhere;
 }
+
 .detail strong {
   font-size: .875rem;
   font-weight: 600;
   color: var(--color-ink);
 }
+
 .detail span {
   color: var(--color-ink-muted);
 }
+
 .detail small {
   font-family: var(--font-mono);
   font-size: .75rem;
   color: var(--color-ink-dim-glass);
 }
+
 .detail a {
   align-self: flex-start;
   max-width: 100%;
@@ -208,14 +276,16 @@
   font-size: .75rem;
   font-weight: 500;
 }
-.card > .detail {
+
+.card>.detail {
   flex: 0 0 5.25rem;
   min-block-size: 0;
   overflow-y: auto;
   scrollbar-width: thin;
 }
+
 /* Mobile offscreen fallback callout matches the portfolio glass card recipe. */
-:not(.card) > .detail {
+:not(.card)>.detail {
   margin-top: .75rem;
   padding: .85rem 1rem;
   border: 1px solid var(--glass-surface-border);
@@ -226,29 +296,74 @@
 /* Add a column only when every cell still has room for the longest skill name.
    Never give individual items wider slots, or change the grid on selection. */
 @container (min-width: 610px) {
-  .card[data-core='false'] .list { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .card[data-core='false'] .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
+
 @container (max-width: 280px) {
-  .list { --skill-row-tracks: 18px minmax(0,1fr); }
-  .list kbd { display: none; }
+  .list {
+    --skill-row-tracks: 18px minmax(0, 1fr);
+  }
+
+  .list kbd {
+    display: none;
+  }
 }
+
 @media (max-width: 640px) {
-  .card { padding: 1rem 1.05rem; }
-  .cardHeader { padding-bottom: .5rem; margin-bottom: .65rem; }
+  .card {
+    padding: 1rem 1.05rem;
+  }
+
+  .cardHeader {
+    padding-bottom: .5rem;
+    margin-bottom: .65rem;
+  }
 }
-@media (max-width: 450px), (pointer: coarse) {
-  .list { --skill-row-tracks: 18px minmax(0,1fr); }
-  .list kbd { display: none; }
+
+@media (max-width: 450px),
+(pointer: coarse) {
+  .list {
+    --skill-row-tracks: 18px minmax(0, 1fr);
+  }
+
+  .list kbd {
+    display: none;
+  }
 }
+
 @media (pointer: coarse) {
-  .list button { min-height: 44px; }
+  .list button {
+    min-height: 44px;
+  }
 }
+
 @media (max-width: 350px) {
-  .card { padding: .8rem; }
-  .list button { font-size: .8rem; gap: .3rem; padding-inline: .2rem; }
+  .card {
+    padding: .8rem;
+  }
+
+  .list button {
+    font-size: .8rem;
+    gap: .3rem;
+    padding-inline: .2rem;
+  }
 }
+
 @media (forced-colors: active) {
-  .card { border-color: CanvasText; }
-  .list button[aria-pressed='true'] { color: HighlightText; background: Highlight; forced-color-adjust: none; }
-  .list button:focus-visible, .detail a:focus-visible { outline-color: Highlight; }
+  .card {
+    border-color: CanvasText;
+  }
+
+  .list button[aria-pressed='true'] {
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .list button:focus-visible,
+  .detail a:focus-visible {
+    outline-color: Highlight;
+  }
 }

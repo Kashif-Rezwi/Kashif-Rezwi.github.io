@@ -2,7 +2,7 @@
 // A critically damped spring has an exact analytical solution so variable frame rates stay exact.
 export const travel = 0.00095;
 
-export interface SwitchState {
+interface SwitchState {
   lift: number;
   velocity: number;
 }
