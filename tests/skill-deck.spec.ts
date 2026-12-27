@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 
-test('the Skills grid loads without WebGL and stays available after a renderer failure', async ({ page }) => {
+test('Core skills is active by default, defers 3D boot until scrolled near, and falls back to All skills on renderer failure', async ({ page }) => {
   const requested: string[] = [];
   await page.route('**/skills/scene.js', (route) => {
     requested.push(route.request().url());
@@ -9,15 +9,144 @@ test('the Skills grid loads without WebGL and stays available after a renderer f
   });
   await page.goto('./');
   const skills = page.locator('#skills');
-  const view = skills.getByRole('button', { name: 'Headless MacBook' });
-  const python = skills.getByText('Python', { exact: true });
-  await expect(view).toBeVisible();
-  await expect(python).toBeVisible();
+  const coreBtn = skills.getByRole('button', { name: 'Core skills' });
+  await expect(coreBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(skills.locator('[data-view-title]')).toContainText('Headless MacBook');
   expect(requested).toHaveLength(0);
-  await view.click();
-  await expect(skills.getByRole('status')).toContainText('All skills are available');
-  await expect(python).toBeVisible();
+
+  await skills.scrollIntoViewIfNeeded();
+  await expect(skills.getByRole('status').first()).toContainText('All skills are available');
+  await expect(skills.getByText('Python', { exact: true })).toBeVisible();
   await expect(skills.getByRole('button', { name: 'All skills' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(skills.locator('[data-view-title]')).toContainText('Keycap Kit');
+  await expect(skills.getByText(/Mounted on Headless MacBook/i)).toHaveCount(0);
+});
+
+test('All skills Keycap Kit centers all 26 A–Z keycaps beside the Tech Stack card with embedded filters and mobile cluster', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('./');
+  const skills = page.locator('#skills');
+
+  // Top switcher shows Core skills active first, then All skills; switching tabs causes zero vertical shift.
+  await skills.scrollIntoViewIfNeeded();
+  const switcherButtons = skills.getByRole('group', { name: 'Technical skills view' }).getByRole('button');
+  await expect(switcherButtons).toHaveText(['Core skills', 'All skills']);
+  await expect(switcherButtons.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  const tabYBefore = (await switcherButtons.nth(0).boundingBox())!.y;
+  await switcherButtons.nth(1).click();
+  await expect(skills.locator('[data-view-title]')).toContainText('Keycap Kit');
+  const tabYAfter = (await switcherButtons.nth(0).boundingBox())!.y;
+  expect(Math.abs(tabYAfter - tabYBefore), 'Tab bar must not shift vertically when switching tabs').toBeLessThanOrEqual(0.5);
+
+  const kit = skills.locator('[data-keycap-kit]');
+  await kit.scrollIntoViewIfNeeded();
+
+  const surface = kit.locator('[data-kit-surface]');
+  const kitRail = kit.locator('[data-kit-rail]');
+  const caps = surface.getByRole('button');
+  await expect(caps).toHaveCount(26);
+  await expect(kitRail.locator('button[aria-keyshortcuts]')).toHaveCount(26);
+  await expect(kitRail.getByRole('button', { name: 'React', exact: true })).toBeVisible();
+  await expect(kitRail.getByRole('button', { name: 'Python', exact: true })).toBeVisible();
+  await expect(kit.getByText('AI & LLM', { exact: true })).toHaveCount(0);
+
+  // Right-hand Tech Stack card sits to the right of the scattered keycaps and hosts the category filters & Tidy toggle.
+  const surfBox = (await surface.boundingBox())!;
+  const kitRailBox = (await kitRail.boundingBox())!;
+  expect(kitRailBox.x).toBeGreaterThanOrEqual(surfBox.x + surfBox.width - 2);
+
+  // Verify zero pairwise overlap AND vertical centering of the 26 keycaps relative to the Tech Stack card.
+  const boxes = await caps.evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, label: el.getAttribute('aria-label') };
+    }),
+  );
+  let minTop = Infinity;
+  let maxBottom = -Infinity;
+  for (let i = 0; i < boxes.length; i++) {
+    minTop = Math.min(minTop, boxes[i].top);
+    maxBottom = Math.max(maxBottom, boxes[i].bottom);
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      expect(
+        overlapX <= 1 || overlapY <= 1,
+        `Keycaps overlapped: ${a.label} vs ${b.label}`,
+      ).toBe(true);
+    }
+  }
+  const capsMidY = (minTop + maxBottom) / 2;
+  const railMidY = kitRailBox.y + kitRailBox.height / 2;
+  expect(Math.abs(capsMidY - railMidY), 'Scattered keycaps must align vertically centered with Tech Stack card').toBeLessThan(12);
+
+  // Hovering a skill in the right-hand card illuminates its matching loose keycap.
+  const railNest = kitRail.getByRole('button', { name: 'NestJS', exact: true });
+  await railNest.hover();
+  await expect(surface.locator('[data-active="true"]')).toHaveCount(1);
+  await page.mouse.move(10, 10);
+
+  // Hovering a category chip embedded inside the Tech Stack card highlights matching caps without click-locking.
+  const frontendChip = kitRail.getByText('Frontend', { exact: true });
+  await frontendChip.hover();
+  await expect(surface.locator('[data-highlighted="true"]')).toHaveCount(10);
+  await expect(surface.locator('[data-dimmed="true"]')).toHaveCount(16);
+  await page.mouse.move(10, 10);
+  await expect(surface.locator('[data-dimmed="true"]')).toHaveCount(0);
+
+  // Live physical keyboard presses (A–Z) depress & glow matching keycaps and highlight the Tech Stack card without clicking first.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const tailwind = surface.getByRole('button', { name: /Tailwind CSS/ });
+  const railTailwind = kitRail.getByRole('button', { name: 'Tailwind CSS', exact: true });
+  const reactCap = surface.getByRole('button', { name: /React —/ });
+  const railReact = kitRail.getByRole('button', { name: 'React', exact: true });
+  await page.keyboard.down('w');
+  await page.keyboard.down('r');
+  await expect(tailwind).toHaveAttribute('data-pressed', 'true');
+  await expect(railTailwind).toHaveAttribute('data-pressed', 'true');
+  await expect(reactCap).toHaveAttribute('data-pressed', 'true');
+  await expect(railReact).toHaveAttribute('data-pressed', 'true');
+  await expect(kit.locator('[aria-live]')).toHaveText('React');
+  await page.keyboard.up('w');
+  await page.keyboard.up('r');
+  await expect(tailwind).toHaveAttribute('data-pressed', 'false');
+  await expect(railTailwind).toHaveAttribute('data-pressed', 'false');
+  await expect(reactCap).toHaveAttribute('data-pressed', 'false');
+  await expect(railReact).toHaveAttribute('data-pressed', 'false');
+
+  // Clicking a spare keycap toggles selection and Escape clears it cleanly.
+  await tailwind.click();
+  await expect(tailwind).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(tailwind).toHaveAttribute('aria-pressed', 'false');
+
+  // Dragging a loose keycap moves freely across the full canvas (past the old 140px limit) with no Reset button.
+  const pythonCap = surface.getByRole('button', { name: /Python —/ });
+  const beforeDragBox = (await pythonCap.boundingBox())!;
+  const targetX = surfBox.x + surfBox.width - 36;
+  const targetY = surfBox.y + 36;
+  await page.mouse.move(beforeDragBox.x + beforeDragBox.width / 2, beforeDragBox.y + beforeDragBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(targetX, targetY, { steps: 10 });
+  await page.mouse.up();
+  const afterDragBox = (await pythonCap.boundingBox())!;
+  expect(afterDragBox.x - beforeDragBox.x).toBeGreaterThan(220);
+  await expect(kitRail.getByRole('button', { name: /Reset/i })).toHaveCount(0);
+
+  // Tidy toggle embedded inside the Tech Stack card snaps caps cleanly and switches back to Scatter.
+  const tidyBtn = kitRail.getByRole('button', { name: 'Tidy', exact: true });
+  await tidyBtn.click();
+  await expect(surface).toHaveAttribute('data-tidy', 'true');
+  await kitRail.getByRole('button', { name: 'Scatter', exact: true }).click();
+  await expect(surface).toHaveAttribute('data-tidy', 'false');
+
+  // Mobile staggered cluster has zero horizontal overflow.
+  await page.setViewportSize({ width: 375, height: 812 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
 });
 
 // Run explicitly on a connected WebGL2 browser. Offline CI never has to reach a CDN.
@@ -27,13 +156,17 @@ test('live deck handles top-down rest, Sky typing view, side stack rail, theme c
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('./');
   const skills = page.locator('#skills');
-  await skills.getByRole('button', { name: 'Headless MacBook' }).click();
+  await skills.scrollIntoViewIfNeeded();
+  await expect(skills.getByRole('button', { name: 'Core skills' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(skills.locator('[data-view-title]')).toContainText('Headless MacBook');
   const react = skills.getByRole('button', { name: 'React', exact: true });
   await expect(react).toBeEnabled({ timeout: 22000 });
   const deck = skills.getByRole('group', { name: 'Core skills keyboard' });
   const stage = deck.locator('[data-skill-stage]');
   const rail = deck.locator('[data-skill-rail]');
-  await expect(rail.getByRole('button')).toHaveCount(11);
+  await expect(rail.getByRole('button')).toHaveCount(10);
+  await expect(rail.getByRole('button', { name: 'Python', exact: true })).toHaveCount(0);
+  await expect(skills.locator('[data-keycap-kit]')).toHaveCount(0);
 
   // Verify the stack rail lives inside the canvas stage on the right side (not below it).
   const stageBox = (await stage.boundingBox())!;
@@ -76,8 +209,7 @@ test('live deck handles top-down rest, Sky typing view, side stack rail, theme c
   const skyBox = (await deck.locator('[data-sky-hud]').boundingBox())!;
   expect(skyBox.x + skyBox.width).toBeLessThan(railBox.x);
   expect(Math.abs((skyBox.x + skyBox.width / 2) - (box.x + macSpanW / 2))).toBeLessThan(24);
-  const reset = skills.getByRole('button', { name: 'Reset view' });
-  await expect(reset).toBeVisible();
+  await expect(skills.getByRole('button', { name: /Reset/i })).toHaveCount(0);
   const typingCanvas = await canvas.screenshot();
   expect(typingCanvas.equals(idleCanvas)).toBe(false);
 
@@ -112,10 +244,9 @@ test('live deck handles top-down rest, Sky typing view, side stack rail, theme c
   await page.keyboard.press('Escape');
   await expect(skills.locator('[aria-live]')).toHaveText('');
   await expect(deck.locator('[data-sky-hud]')).toHaveCount(0);
-  await expect(reset).toHaveCount(0);
   await expect.poll(async () => maxPixelDiff(await canvas.screenshot(), idleCanvas)).toBeLessThanOrEqual(4);
 
-  // Hovering and holding a stack rail button illuminates the key and clears cleanly after release + reset.
+  // Hovering and holding a stack rail button illuminates the key and clears cleanly after release + Escape.
   await react.hover();
   await expect(react).toHaveAttribute('data-active', 'true');
   const hoveredReact = await canvas.screenshot();
@@ -129,8 +260,7 @@ test('live deck handles top-down rest, Sky typing view, side stack rail, theme c
   await expect(react).toHaveAttribute('data-pressed', 'false');
   await page.mouse.move(10, 10);
   await expect(react).toHaveAttribute('data-active', 'false');
-  await reset.click();
-  await expect(reset).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await expect.poll(async () => maxPixelDiff(await canvas.screenshot(), idleCanvas)).toBeLessThanOrEqual(4);
 
   const typescript = rail.getByRole('button', { name: 'TypeScript', exact: true });
@@ -152,7 +282,7 @@ test('live deck handles top-down rest, Sky typing view, side stack rail, theme c
   await page.mouse.down();
   await page.mouse.move(macCenterX - 110, dragBox.y + dragBox.height * 0.30, { steps: 8 });
   await page.mouse.up();
-  await expect(reset).toBeVisible();
+  await expect(skills.getByRole('button', { name: /Reset/i })).toHaveCount(0);
   const rotatedCanvas = await canvas.screenshot();
   expect(rotatedCanvas.equals(beforeDrag)).toBe(false);
 
@@ -177,10 +307,10 @@ test('live deck handles top-down rest, Sky typing view, side stack rail, theme c
   }
   expect(maxEdgeDelta, 'MacBook must stay completely inside canvas bounds without edge clipping').toBeLessThan(12);
 
-  await reset.click();
-  await expect(reset).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
-  // Clicking a 3D key directly on the canvas transitions to typing view and populates the Sky HUD.
+  // Clicking a 3D key directly on the canvas transitions to typing view and populates the Sky HUD,
+  // and clicking the circular close bubble beside the text bubble dismisses it and returns to top-down view.
   await canvas.scrollIntoViewIfNeeded();
   const keyBox = (await canvas.boundingBox())!;
   const keyCenterX = keyBox.x + macSpanW * 0.5;
@@ -188,9 +318,13 @@ test('live deck handles top-down rest, Sky typing view, side stack rail, theme c
   await expect(canvas).toHaveCSS('cursor', 'pointer');
   await page.mouse.click(keyCenterX, keyBox.y + keyBox.height * 0.48);
   await expect(deck.locator('[data-sky-hud]')).toBeVisible();
-  await expect(reset).toBeVisible();
-  await reset.click();
-  await expect(reset).toHaveCount(0);
+  const closeBubble = deck.getByRole('button', { name: 'Close', exact: true });
+  await expect(closeBubble).toBeVisible();
+  const bubbleBox = (await deck.locator('[data-sky-typed]').boundingBox())!;
+  const closeBox = (await closeBubble.boundingBox())!;
+  expect(closeBox.x).toBeGreaterThanOrEqual(bubbleBox.x + bubbleBox.width);
+  await closeBubble.click();
+  await expect(deck.locator('[data-sky-hud]')).toHaveCount(0);
 
   // Verify the zero-gravity float animates when motion is allowed.
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
@@ -200,8 +334,8 @@ test('live deck handles top-down rest, Sky typing view, side stack rail, theme c
   expect(frameB.equals(frameA)).toBe(false);
 
   await page.setViewportSize({ width: 375, height: 812 });
-  await skills.getByRole('button', { name: 'Python', exact: true }).click();
-  await expect(skills.locator('[aria-live]')).toContainText('Python');
+  await skills.getByRole('button', { name: 'Docker', exact: true }).click();
+  await expect(skills.locator('[aria-live]')).toContainText('Docker');
   await skills.locator('canvas').dispatchEvent('webglcontextlost');
   await expect(skills.getByRole('status')).toContainText('All skills are available');
   await expect(skills.getByText('RabbitMQ', { exact: true })).toBeVisible();

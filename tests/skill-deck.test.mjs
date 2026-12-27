@@ -13,14 +13,14 @@ const gltf = JSON.parse(file.subarray(20, end).toString());
 const nodes = new Map(gltf.nodes.map((node) => [node.name, node]));
 const primitive = (node) => gltf.meshes[node.mesh].primitives[0];
 
-test('the 11 core logos sit on their QWERTY keys, with N for Next.js and O for Node.js', () => {
+test('the 10 core logos sit on their QWERTY keys, with N for Next.js and O for Node.js', () => {
   assert.deepEqual(Object.fromEntries(keys.map(({ letter, name }) => [letter, name])), {
-    E: 'Express', R: 'React', T: 'TypeScript', O: 'Node.js', P: 'Python',
+    E: 'Express', R: 'React', T: 'TypeScript', O: 'Node.js',
     D: 'Docker', G: 'Git', J: 'JavaScript',
     C: 'ClickHouse', N: 'Next.js', M: 'MongoDB',
   });
   assert.equal(technicalSkills.flatMap((group) => group.items).length, 37);
-  assert.equal(keys.length, 11);
+  assert.equal(keys.length, 10);
   assert.equal(nodes.size, gltf.nodes.length);
   for (const prefix of ['Key_', 'Well_']) {
     assert.equal([...nodes.keys()].filter((name) => name.startsWith(prefix)).length, keys.length);
