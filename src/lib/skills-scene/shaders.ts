@@ -138,7 +138,7 @@ export function attachSkillBacklight(
     uPress: { value: 0 },
     uBrandTint: { value: brandColor.clone() },
   };
-  material.customProgramCacheKey = () => 'skill-keycap-backlit-v4';
+  material.customProgramCacheKey = () => 'skill-keycap-backlit-v5';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uLogoGlow = uniforms.uLogoGlow;
     shader.uniforms.uSubsurface = uniforms.uSubsurface;
@@ -157,7 +157,10 @@ varying float vCapTopMask;`,
       )
       .replace(
         '#include <map_fragment>',
-        `#include <map_fragment>
+        `#ifdef USE_MAP
+vec4 sampledDiffuseColor = texture2D( map, vMapUv, -0.45 );
+diffuseColor *= sampledDiffuseColor;
+#endif
 vec3 vRawBrandRgb = diffuseColor.rgb;
 float bgDist = length(sqrt(max(diffuseColor.rgb, 0.0)) - vec3(0.0634, 0.0634, 0.0691));
 float vSkillBgMask = 1.0 - smoothstep(0.022, 0.055, bgDist);
@@ -175,14 +178,14 @@ totalEmissiveRadiance += uBrandTint * (vSkillBgMask * vCapTopMask * uSubsurface)
   return uniforms;
 }
 
-// Pure backlit shader for all 68 passive MacBook Air keycaps:
+// Pure backlit shader for all 62 passive MacBook Air keycaps:
 // illuminates ONLY translucent laser-etched white legends on the top face and darkens during press.
 export function attachPassiveBacklight(material: THREE.MeshStandardMaterial): PassiveBacklightUniforms {
   const uniforms: PassiveBacklightUniforms = {
     uLegendGlow: { value: 0 },
     uPress: { value: 0 },
   };
-  material.customProgramCacheKey = () => 'passive-keycap-backlit-v3';
+  material.customProgramCacheKey = () => 'passive-keycap-backlit-v4';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uLegendGlow = uniforms.uLegendGlow;
     shader.uniforms.uPress = uniforms.uPress;
@@ -197,8 +200,11 @@ varying float vCapTopMask;`,
       )
       .replace(
         '#include <map_fragment>',
-        `#include <map_fragment>
-float vLegendMask = smoothstep(0.025, 0.18, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))) * vCapTopMask;
+        `#ifdef USE_MAP
+vec4 sampledDiffuseColor = texture2D( map, vMapUv, -0.45 );
+diffuseColor *= sampledDiffuseColor;
+#endif
+float vLegendMask = smoothstep(0.015, 0.68, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))) * vCapTopMask;
 diffuseColor.rgb *= (1.0 - 0.18 * uPress * (1.0 - vLegendMask));`,
       )
       .replace(
@@ -224,7 +230,7 @@ void main() {
 }`;
 
 // Unified hollow-center perimeter Gaussian backlight diffuser shader for ALL 78 keys
-// (10 skill keys + 68 passive keys of any aspect ratio).
+// (16 skill keys + 62 passive keys of any aspect ratio).
 export function createKeyDiffuserMaterial(color: THREE.ColorRepresentation = '#eef4ff'): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -251,7 +257,7 @@ varying float vViewDot;
 void main() {
   if (vViewDot <= 0.01) discard;
   vec2 p = (vUv * 2.0 - 1.0) * uQuadHalf;
-  float r = min(0.00118, min(uCapHalf.x, uCapHalf.y) * 0.32);
+  float r = min(0.00142, min(uCapHalf.x, uCapHalf.y) * 0.42);
   vec2 q = abs(p) - (uCapHalf - vec2(r));
   float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
   if (sdf <= -0.00010) discard;
@@ -270,34 +276,54 @@ void main() {
   });
 }
 
-// Dissolve the braided MagSafe 3 cable smoothly along its 3D arc length (uv.y)
-// well before reaching the canvas bounds or the tube tip from any viewing angle.
+// Procedural 2-over-2 woven diamond textile braid + smooth arc-length dissolve on the
+// MagSafe 3 cable (phase-locked to the baked 8-strand tubular braid normal map).
 export function attachCableFade(material: THREE.MeshStandardMaterial): void {
   material.transparent = true;
   material.depthWrite = false;
-  material.customProgramCacheKey = () => 'magsafe-cable-fade-v1';
+  material.customProgramCacheKey = () => 'magsafe-cable-weave-fade-v2';
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
-varying float vCableArc;`,
+varying vec2 vCableUv;`,
       )
       .replace(
         '#include <uv_vertex>',
         `#include <uv_vertex>
-vCableArc = uv.y;`,
+vCableUv = uv;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
-varying float vCableArc;`,
+varying vec2 vCableUv;`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-float cableFade = 1.0 - smoothstep(1.9, 6.0, vCableArc);
+vec2 bc = vCableUv * 8.0;
+float ba = bc.x + bc.y;
+float bb = bc.x - bc.y;
+float ia = floor(ba);
+float ib = floor(bb);
+float fa = fract(ba);
+float fb = fract(bb);
+float overA = step(mod(ia - ib, 4.0), 1.5);
+float profA = sin(fa * 3.14159265);
+float profB = sin(fb * 3.14159265);
+float ribA = 0.94 + 0.06 * cos(fa * 18.849556);
+float ribB = 0.94 + 0.06 * cos(fb * 18.849556);
+float hA = profA * (0.72 + 0.28 * sin(fb * 3.14159265)) * ribA;
+float hB = profB * (0.72 + 0.28 * sin(fa * 3.14159265)) * ribB;
+float yarnH = mix(hB, hA, overA);
+float plyTone = mix(0.93, 1.06, overA);
+float braidFw = max(fwidth(ba), fwidth(bb));
+float braidAa = 1.0 - smoothstep(0.35, 1.15, braidFw);
+float weaveShade = mix(1.0, mix(0.64, 1.16, smoothstep(0.06, 0.92, yarnH)) * plyTone, braidAa);
+diffuseColor.rgb *= weaveShade;
+float cableFade = 1.0 - smoothstep(1.8, 5.2, vCableUv.y);
 diffuseColor.a *= cableFade * cableFade;
 if (diffuseColor.a < 0.002) discard;`,
       );

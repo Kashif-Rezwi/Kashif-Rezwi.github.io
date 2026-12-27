@@ -5,21 +5,22 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
 import {
-  attachCableFade,
-  attachPassiveBacklight,
-  attachSkillBacklight,
-  brandGain,
-  createFloatingShadow,
-  createKeyDiffuserMaterial,
-  createLedHalo,
-  diffuserScale,
-  isWhiteBrand,
-  releaseObject,
-  splitComponents,
-  type PassiveBacklightUniforms,
-  type SkillBacklightUniforms,
-  type SplitPart,
-} from './shaders';
+  createCameraRig,
+  idleLookY,
+  maxPitch,
+  minPitch,
+  restPitch,
+  typingLookY,
+  typingPitch,
+} from './camera';
+import {
+  createStudioEnvironment,
+  ledPalette,
+  prepareScene,
+  type PassiveEntry,
+  type SkillEntry,
+} from './setup';
+import { releaseObject } from './shaders';
 import { advanceSwitch, travel } from './switch';
 
 export type MagSafeState = 'off' | 'charging' | 'charged';
@@ -55,123 +56,6 @@ export interface MountOptions {
   fail: () => void;
 }
 
-// Bake the exact 6-panel studio lightbox environment map once via PMREMGenerator.
-function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color('#c6cad0');
-
-  const panelGeom = new THREE.PlaneGeometry(1, 1);
-  const panels: Array<[[number, number, number], [number, number, number], number]> = [
-    [[0.0, 5.2, -0.6], [7.8, 5.6, 1], 2.15],
-    [[1.6, 3.4, -4.6], [6.4, 1.1, 1], 2.2],
-    [[-4.4, 2.2, 0.8], [2.4, 4.4, 1], 1.25],
-    [[4.4, 2.0, 0.6], [2.2, 4.4, 1], 1.15],
-    [[0.0, 2.1, 4.6], [7.2, 2.4, 1], 1.55],
-    [[0, -3.6, 0.5], [7, 7, 1], 0.55],
-  ];
-
-  const materials: THREE.MeshBasicMaterial[] = [];
-  for (const [pos, scale, intensity] of panels) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(1, 1, 1).multiplyScalar(intensity),
-      side: THREE.DoubleSide,
-      toneMapped: false,
-    });
-    materials.push(mat);
-    const mesh = new THREE.Mesh(panelGeom, mat);
-    mesh.position.set(pos[0], pos[1], pos[2]);
-    mesh.scale.set(scale[0], scale[1], scale[2]);
-    mesh.lookAt(0, 0, 0);
-    envScene.add(mesh);
-  }
-
-  try {
-    return pmrem.fromScene(envScene, 0, 0.1, 100);
-  } finally {
-    panelGeom.dispose();
-    for (const mat of materials) mat.dispose();
-    pmrem.dispose();
-  }
-}
-
-// Official Apple MacBook Air (M3/M4) anodized aluminum finishes:
-// - Dark theme: Midnight (deep stealthy blue-black anodized aluminum + matching well & MagSafe 3)
-// - Light theme: Silver (neutral silver anodized aluminum + matching well & MagSafe 3)
-const finishes = {
-  midnight: {
-    body: '#212d40',
-    well: '#1c2637',
-    rim: '#344763',
-    glass: '#1c2636',
-    plug: '#273549',
-    cable: '#1d2635',
-    shadowOpacity: 0.45,
-  },
-  silver: {
-    body: '#d6d8da',
-    well: '#c7c9cb',
-    rim: '#eef0f2',
-    glass: '#c6c8ca',
-    plug: '#d6d8da',
-    cable: '#c4c6c9',
-    shadowOpacity: 0.26,
-  },
-};
-
-// Physically calibrated Apple hardware LED spectra:
-// - Zero-blue fiery amber-orange (~602 nm) avoids ACES Filmic salmon/pink desaturation
-// - Low-blue pure emerald (~526 nm) avoids cyan/mint clipping on dark & light themes
-// - Theme-matched unlit micro-lenses disappear cleanly into Midnight, Silver, and matte PBT
-const ledPalette = {
-  magsafeOff: { dark: new THREE.Color('#18202c'), light: new THREE.Color('#b9bcc0') },
-  capsOff: new THREE.Color('#0d0d10'),
-  amber: {
-    lens: new THREE.Color('#421200'),
-    emissive: new THREE.Color('#ff4800'),
-    core: new THREE.Color('#ffbe52'),
-    glow: new THREE.Color('#ff4200'),
-  },
-  emerald: {
-    lens: new THREE.Color('#063414'),
-    emissive: new THREE.Color('#14e846'),
-    core: new THREE.Color('#c8ffa2'),
-    glow: new THREE.Color('#10dc44'),
-  },
-};
-
-const restPitch = 0.65;
-const typingPitch = 0;
-const minPitch = -1.15;
-const maxPitch = 0.85;
-const minTapPulseMs = 150;
-const idleLookY = 0;
-const typingLookY = 0.025;
-const lookZ = -0.004;
-
-// Extreme hull points (metres, in rig-local space with generous float/tilt padding)
-// covering all 8 unibody corners + MagSafe 3 plug and visible faded cable envelope.
-const hullPoints = [
-  [-0.156, -0.014, -0.112], [0.156, -0.014, -0.112],
-  [-0.156, 0.016, -0.112], [0.156, 0.016, -0.112],
-  [-0.156, -0.014, 0.112], [0.156, -0.014, 0.112],
-  [-0.156, 0.016, 0.112], [0.156, 0.016, 0.112],
-  [-0.168, 0.008, -0.088], [-0.194, 0.008, -0.095],
-  [-0.208, 0.008, -0.120], [-0.214, 0.008, -0.140],
-].map(([x, y, z]) => new THREE.Vector3(x, y, z));
-
-// Passive key codes sorted top-to-bottom (row z) and left-to-right (column x).
-const passiveRowCodes = [
-  ['Escape', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'TouchID'],
-  ['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'Backspace'],
-  ['Tab', 'KeyQ', 'KeyW', 'KeyY', 'KeyU', 'KeyI', 'BracketLeft', 'BracketRight', 'Backslash'],
-  ['CapsLock', 'KeyA', 'KeyS', 'KeyF', 'KeyH', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Enter'],
-  ['ShiftLeft', 'KeyZ', 'KeyX', 'KeyV', 'KeyB', 'Comma', 'Period', 'Slash', 'ShiftRight'],
-  ['ArrowUp'],
-  ['Fn', 'ControlLeft', 'AltLeft', 'MetaLeft', 'Space', 'MetaRight', 'AltRight'],
-  ['ArrowLeft', 'ArrowDown', 'ArrowRight'],
-];
-
 type HitTarget =
   | { kind: 'skill'; id: KeyId }
   | { kind: 'passive'; code: string }
@@ -186,318 +70,35 @@ interface NavigatorWithBattery extends Navigator {
   getBattery?: () => Promise<BatteryManagerLike>;
 }
 
-interface SkillEntry {
-  cap: THREE.Mesh;
-  guide: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  glowColor: THREE.Color;
-  lightThemeColor: THREE.Color;
-  white: boolean;
-  gain: number;
-  uniforms: SkillBacklightUniforms;
-  base: number;
-  lift: number;
-  velocity: number;
-  hover: number;
-  pressGlow: number;
+const minTapPulseMs = 150;
+
+function updateKeyLight(
+  light: THREE.PointLight,
+  strength: number,
+  key: SkillEntry | null,
+  dampRate: number,
+  activeScale: number,
+  idleScale: number,
+  dt: number,
+  reduced: boolean,
+): { strength: number; moving: boolean } {
+  const target = key ? 1 : 0;
+  const next = reduced ? target : THREE.MathUtils.damp(strength, target, dampRate, dt);
+  const snapped = Math.abs(next - target) < 0.002 ? target : next;
+  if (key) {
+    light.color.copy(key.glowColor);
+    light.position.set(key.cap.position.x, key.base + 0.0022, key.cap.position.z);
+  }
+  light.intensity = snapped * (key ? activeScale * key.gain : idleScale);
+  return { strength: snapped, moving: snapped !== target };
 }
 
-interface PassiveEntry {
-  code: string;
-  cap: THREE.Mesh;
-  uniforms: PassiveBacklightUniforms;
-  cx: number;
-  cz: number;
-  w: number;
-  d: number;
-  base: number;
-  lift: number;
-  velocity: number;
-  glow: number;
-}
-
-function getMesh(root: THREE.Object3D, name: string): THREE.Mesh {
-  const obj = root.getObjectByName(name);
-  if (!(obj instanceof THREE.Mesh)) {
-    throw new Error(`Missing expected mesh "${name}" in Skills GLB`);
-  }
-  return obj;
-}
-
-function prepare(model: THREE.Group, keys: DeckKey[]) {
-  const passiveMesh = getMesh(model, 'Passive_keys');
-  const keycapTemplate = passiveMesh.material as THREE.MeshStandardMaterial;
-  if (keycapTemplate.map) keycapTemplate.map.anisotropy = 4;
-
-  const plug = getMesh(model, 'MagSafe_3_Plug');
-  const cable = getMesh(model, 'MagSafe_3_Cable');
-  const led = getMesh(model, 'MagSafe_3_LED');
-
-  const cableTemplate = cable.material as THREE.MeshStandardMaterial;
-  const cableMat = cableTemplate.clone();
-  attachCableFade(cableMat);
-  cable.material = cableMat;
-  cableTemplate.dispose();
-
-  // MagSafe 3 charge indicator micro-lens + optical halo + subtle localized metallic bounce light.
-  const ledMat = led.material as THREE.MeshStandardMaterial;
-  ledMat.metalness = 0.04;
-  ledMat.roughness = 0.34;
-  ledMat.color.copy(ledPalette.magsafeOff.dark);
-  ledMat.emissive.set('#000000');
-  ledMat.emissiveIntensity = 0;
-  const magsafeHalo = createLedHalo(0.0050, 0.24);
-  magsafeHalo.position.set(0, 0.00010, 0);
-  led.add(magsafeHalo);
-  const magsafeLight = new THREE.PointLight('#ff4a00', 0, 0.028, 2);
-  magsafeLight.position.set(0, 0.0018, 0);
-  led.add(magsafeLight);
-
-  // Dual localized keywell point lights (hover + momentary click/hold) with tight 22 mm cutoff.
-  const hoverLight = new THREE.PointLight('#ffffff', 0, 0.022, 2);
-  hoverLight.position.set(0, 0.0102, -0.032);
-  model.add(hoverLight);
-
-  const pressLight = new THREE.PointLight('#ffffff', 0, 0.022, 2);
-  pressLight.position.set(0, 0.0102, -0.032);
-  model.add(pressLight);
-
-  const templates = new Set<THREE.Material>([keycapTemplate]);
-  const replacedTextures = new Set<THREE.Texture>();
-  const switches = new Map<KeyId, SkillEntry>();
-  const capSize = new THREE.Vector3();
-  const guideSize = new THREE.Vector3();
-
-  for (const skill of keys) {
-    const cap = getMesh(model, 'Key_' + skill.letter);
-    const guide = getMesh(model, 'Well_' + skill.letter);
-    if (cap.userData.skillId !== skill.id) {
-      throw new Error(`Missing or mismatched logo on ${skill.letter}`);
-    }
-    const origCapMat = cap.material as THREE.MeshStandardMaterial;
-    const origGuideMat = guide.material as THREE.MeshStandardMaterial;
-    templates.add(origCapMat);
-    templates.add(origGuideMat);
-    if (origGuideMat.map) replacedTextures.add(origGuideMat.map);
-
-    const brand = new THREE.Color(skill.brand);
-    const white = isWhiteBrand(brand);
-    const glowColor = white ? new THREE.Color('#eef4ff') : brand.clone();
-    const lightThemeColor = white
-      ? new THREE.Color('#e8f0ff')
-      : brand.clone().offsetHSL(0, 0.08, -0.06);
-    const gain = brandGain(brand);
-
-    const capMat = origCapMat.clone();
-    if (capMat.map) capMat.map.anisotropy = 4;
-    capMat.color.set('#ffffff');
-    const uniforms = attachSkillBacklight(capMat, glowColor);
-    cap.material = capMat;
-
-    cap.geometry.computeBoundingBox();
-    guide.geometry.computeBoundingBox();
-    cap.geometry.boundingBox!.getSize(capSize);
-    guide.geometry.boundingBox!.getSize(guideSize);
-    const diffuser = createKeyDiffuserMaterial(glowColor);
-    diffuser.uniforms.uCapHalf.value.set(capSize.x * 0.5, capSize.z * 0.5);
-    diffuser.uniforms.uQuadHalf.value.set(guideSize.x * 0.5, guideSize.z * 0.5);
-    guide.material = diffuser;
-    guide.visible = false;
-    guide.renderOrder = 1;
-
-    switches.set(skill.id, {
-      cap,
-      guide: guide as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>,
-      glowColor,
-      lightThemeColor,
-      white,
-      gain,
-      uniforms,
-      base: cap.position.y,
-      lift: 0,
-      velocity: 0,
-      hover: 0,
-      pressGlow: 0,
-    });
-  }
-
-  // Lightweight pool of exact-aspect hollow-center SDF white under-key diffusers for active passive keys.
-  const passiveDiffGeom = new THREE.PlaneGeometry(1, 1);
-  passiveDiffGeom.rotateX(-Math.PI / 2);
-  const passiveDiffPool = Array.from({ length: 6 }, () => {
-    const mesh = new THREE.Mesh(passiveDiffGeom, createKeyDiffuserMaterial('#eef4ff'));
-    mesh.visible = false;
-    mesh.renderOrder = 1;
-    model.add(mesh);
-    return mesh;
-  });
-
-  // Split the merged Passive_keys geometry into 67 individually clickable keycaps.
-  const passiveKeys = new Map<string, PassiveEntry>();
-  const passiveParts = splitComponents(passiveMesh.geometry);
-  const rows: Array<{ cz: number; items: SplitPart[] }> = [];
-  for (const part of passiveParts) {
-    let row = rows.find((entry) => Math.abs(entry.cz - part.cz) < 0.0025);
-    if (!row) {
-      row = { cz: part.cz, items: [] };
-      rows.push(row);
-    }
-    row.items.push(part);
-  }
-  rows.sort((a, b) => a.cz - b.cz);
-  const passiveList: PassiveEntry[] = [];
-  rows.forEach((row, rowIndex) => {
-    row.items.sort((a, b) => a.cx - b.cx);
-    const rowCodes = passiveRowCodes[rowIndex] ?? [];
-    row.items.forEach((part, colIndex) => {
-      const code = rowCodes[colIndex] ?? `Key_${rowIndex}_${colIndex}`;
-      const material = keycapTemplate.clone();
-      const uniforms = attachPassiveBacklight(material);
-      const cap = new THREE.Mesh(part.geometry, material);
-      cap.name = `Passive_${code}`;
-      model.add(cap);
-      const entry: PassiveEntry = {
-        code,
-        cap,
-        uniforms,
-        cx: part.cx,
-        cz: part.cz,
-        w: part.w,
-        d: part.d,
-        base: 0,
-        lift: 0,
-        velocity: 0,
-        glow: 0,
-      };
-      passiveKeys.set(code, entry);
-      passiveList.push(entry);
-    });
-  });
-  model.remove(passiveMesh);
-  passiveMesh.geometry.dispose();
-  for (const material of templates) material.dispose();
-  for (const texture of replacedTextures) {
-    if (texture.image && typeof texture.image.close === 'function') texture.image.close();
-    texture.dispose();
-  }
-
-  // Split Touch_ID (Touch ID sensor pad + Caps Lock LED dot) and attach each piece to its keycap.
-  let capsLed: THREE.MeshStandardMaterial | null = null;
-  let capsHalo: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null;
-  const touchObj = model.getObjectByName('Touch_ID');
-  if (touchObj instanceof THREE.Mesh) {
-    const touchTemplate = touchObj.material as THREE.MeshStandardMaterial;
-    const accents = splitComponents(touchObj.geometry);
-    for (const part of accents) {
-      let nearest = passiveList[0];
-      let bestDist = Infinity;
-      for (const candidate of passiveList) {
-        const dist = Math.hypot(candidate.cx - part.cx, candidate.cz - part.cz);
-        if (dist < bestDist) {
-          bestDist = dist;
-          nearest = candidate;
-        }
-      }
-      const material = touchTemplate.clone();
-      const piece = new THREE.Mesh(part.geometry, material);
-      if (nearest.code === 'CapsLock') {
-        material.metalness = 0.02;
-        material.roughness = 0.72;
-        material.color.copy(ledPalette.capsOff);
-        material.emissive.copy(ledPalette.emerald.emissive);
-        material.emissiveIntensity = 0;
-        capsLed = material;
-        const ledCenter = new THREE.Vector3();
-        part.geometry.boundingBox!.getCenter(ledCenter);
-        capsHalo = createLedHalo(0.0036, 0.28);
-        capsHalo.material.uniforms.uCoreColor.value.copy(ledPalette.emerald.core);
-        capsHalo.material.uniforms.uGlowColor.value.copy(ledPalette.emerald.glow);
-        capsHalo.position.set(ledCenter.x, part.geometry.boundingBox!.max.y + 0.00009, ledCenter.z);
-        nearest.cap.add(capsHalo);
-      }
-      nearest.cap.add(piece);
-    }
-    model.remove(touchObj);
-    touchObj.geometry.dispose();
-    touchTemplate.dispose();
-  }
-
-  // Center the unibody inside a rig group so 3D rotation and tilt pivot cleanly around the deck center.
-  const rig = new THREE.Group();
-  rig.rotation.order = 'XYZ';
-  model.position.set(0, -0.006, -0.004);
-  rig.add(model);
-
-  const shadow = createFloatingShadow();
-  let baseShadowOpacity = finishes.midnight.shadowOpacity;
-  let isDarkTheme = true;
-
-  const unibodyMesh = getMesh(model, 'Unibody');
-  const trackpadMesh = getMesh(model, 'Trackpad_Glass');
-  const glass = trackpadMesh.material as THREE.MeshStandardMaterial;
-  const metal = unibodyMesh.material as THREE.MeshStandardMaterial;
-  const well = getMesh(model, 'Keywell').material as THREE.MeshStandardMaterial;
-  const edge = getMesh(model, 'Polished_edges').material as THREE.MeshStandardMaterial;
-  const plugMetal = plug.material as THREE.MeshStandardMaterial;
-  const occluders: THREE.Object3D[] = [unibodyMesh, trackpadMesh];
-
-  function finish(dark: boolean) {
-    isDarkTheme = dark;
-    const palette = dark ? finishes.midnight : finishes.silver;
-    metal.color.set(palette.body);
-    well.color.set(palette.well);
-    edge.color.set(palette.rim);
-    glass.color.set(palette.glass);
-    plugMetal.color.set(palette.plug);
-    cableMat.color.set(palette.cable);
-    baseShadowOpacity = palette.shadowOpacity;
-    shadow.material.opacity = baseShadowOpacity;
-
-    for (const key of switches.values()) {
-      const useAdditive = dark || key.white;
-      key.guide.material.blending = useAdditive ? THREE.AdditiveBlending : THREE.NormalBlending;
-      if (dark) {
-        key.guide.material.uniforms.uColor.value.copy(key.glowColor).multiplyScalar(diffuserScale(key.glowColor));
-      } else {
-        key.guide.material.uniforms.uColor.value.copy(key.lightThemeColor);
-      }
-      key.guide.material.needsUpdate = true;
-    }
-    for (const diff of passiveDiffPool) {
-      diff.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
-      diff.material.uniforms.uColor.value.set(dark ? '#eef4ff' : '#bfd8ff');
-      diff.material.needsUpdate = true;
-    }
-    const idleLegend = dark ? 0.14 : 0;
-    for (const key of passiveKeys.values()) {
-      if (!key.glow) key.uniforms.uLegendGlow.value = idleLegend;
-    }
-    // MagSafe halo adapts blending to anodized finish (additive on dark Midnight, rich normal on Silver);
-    // Caps Lock sits on a matte-black keycap in both themes, so it always uses additive optical bloom.
-    magsafeHalo.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
-    magsafeHalo.material.uniforms.uDarkMode.value = dark ? 1 : 0;
-    magsafeHalo.material.needsUpdate = true;
-  }
-
-  return {
-    rig,
-    shadow,
-    occluders,
-    switches,
-    passiveKeys,
-    passiveDiffPool,
-    capsLed,
-    capsHalo,
-    plug,
-    led,
-    ledMat,
-    magsafeHalo,
-    magsafeLight,
-    hoverLight,
-    pressLight,
-    finish,
-    isDark: () => isDarkTheme,
-    getShadowOpacity: () => baseShadowOpacity,
-  };
+function sameTarget(a: HitTarget | null, b: HitTarget | null): boolean {
+  if (!a || !b || a.kind !== b.kind) return false;
+  if (a.kind === 'magsafe') return true;
+  return a.kind === 'skill' && b.kind === 'skill'
+    ? a.id === b.id
+    : a.kind === 'passive' && b.kind === 'passive' && a.code === b.code;
 }
 
 export async function mount(
@@ -541,62 +142,14 @@ export async function mount(
     throw error;
   }
   scene.environment = envRT.texture;
-  const hemi = new THREE.HemisphereLight('#ffffff', '#aeb2b8', 0.68);
-  scene.add(hemi);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#aeb2b8', 0.68));
 
-  const lookTarget = new THREE.Vector3(0, idleLookY, lookZ);
-  const camDir = new THREE.Vector3(0, 0.625, 0.545).normalize();
-  const baseDist = 0.73;
-  const camera = new THREE.PerspectiveCamera(19.2, 1, 0.08, 4.0);
-  const camRight = new THREE.Vector3(1, 0, 0);
-  const camUp = new THREE.Vector3().crossVectors(camDir, camRight).normalize();
-  const fitQuat = new THREE.Quaternion();
-  const fitEuler = new THREE.Euler(0, 0, 0, 'XYZ');
-  const fitVec = new THREE.Vector3();
-  const hingeProj = new THREE.Vector3();
-  const fitMargin = 0.93;
+  const cameraRig = createCameraRig();
+  const { camera } = cameraRig;
 
-  let camDist = baseDist;
-  let lastCamDist = -1;
-  let lastLookY = Number.NaN;
   let lastScreenH = -1;
   let typingMode = false;
   let lookY = idleLookY;
-
-  function placeCamera(dist: number, curLookY = lookY) {
-    camDist = dist;
-    if (dist === lastCamDist && curLookY === lastLookY) return;
-    lastCamDist = dist;
-    lastLookY = curLookY;
-    lookTarget.set(0, curLookY, lookZ);
-    camera.position.copy(camDir).multiplyScalar(dist).add(lookTarget);
-    camera.lookAt(lookTarget);
-    camera.updateMatrixWorld();
-  }
-  placeCamera(baseDist, idleLookY);
-
-  function requiredDistance(curPitch: number, curYaw: number, curLookY = lookY): number {
-    const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-    const tanX = tanY * Math.max(camera.aspect, 0.5);
-    fitEuler.set(curPitch, curYaw, 0, 'XYZ');
-    fitQuat.setFromEuler(fitEuler);
-    let needed = baseDist;
-    const topMargin = typingMode ? 0.62 : fitMargin;
-    for (const pt of hullPoints) {
-      fitVec.copy(pt).applyQuaternion(fitQuat);
-      fitVec.y -= curLookY;
-      fitVec.z -= lookZ;
-      const rx = Math.abs(fitVec.dot(camRight));
-      const ry = fitVec.dot(camUp);
-      const rz = fitVec.dot(camDir);
-      const distX = rz + rx / (fitMargin * tanX);
-      const marginY = ry > 0 ? topMargin : fitMargin;
-      const distY = rz + Math.abs(ry) / (marginY * tanY);
-      if (distX > needed) needed = distX;
-      if (distY > needed) needed = distY;
-    }
-    return needed;
-  }
 
   const cleanups: Array<() => void> = [];
   let shadowMesh: THREE.Mesh | null = null;
@@ -623,7 +176,7 @@ export async function mount(
     const {
       rig, shadow, occluders, switches, passiveKeys, passiveDiffPool, capsLed, capsHalo,
       plug, led, ledMat, magsafeHalo, magsafeLight, hoverLight, pressLight, finish, isDark, getShadowOpacity,
-    } = prepare(model, keys);
+    } = prepareScene(model, keys, renderer.capabilities.getMaxAnisotropy());
     shadowMesh = shadow;
     scene.add(rig);
     scene.add(shadow);
@@ -730,10 +283,6 @@ export async function mount(
       stage.dataset.capsLock = String(on);
       ledsDirty = true;
       wake();
-    }
-
-    function toggleCapsLock() {
-      setCapsLock(!capsLockOn);
     }
 
     function setMagSafe(next: MagSafeState) {
@@ -1019,34 +568,25 @@ export async function mount(
       rig.position.set(0, floatY, 0);
       rig.rotation.set(pitch + floatPitch, yaw + floatYaw, floatRoll);
 
-      const neededDist = requiredDistance(pitch, yaw, lookY);
+      const neededDist = cameraRig.requiredDistance(pitch, yaw, lookY, typingMode);
       let nextDist = neededDist;
-      if (!reduced && neededDist < camDist) {
-        const damped = THREE.MathUtils.damp(camDist, neededDist, 11, dt);
+      const curDist = cameraRig.getDist();
+      if (!reduced && neededDist < curDist) {
+        const damped = THREE.MathUtils.damp(curDist, neededDist, 11, dt);
         nextDist = Math.abs(damped - neededDist) < 0.0005 ? neededDist : damped;
         if (nextDist !== neededDist) moving = true;
       }
-      placeCamera(nextDist, lookY);
+      cameraRig.place(nextDist, lookY);
 
       if (frameHeight > 0) {
-        fitEuler.set(pitch, yaw, 0, 'XYZ');
-        fitQuat.setFromEuler(fitEuler);
-        hingeProj.set(0, 0.013, -0.110).applyQuaternion(fitQuat).project(camera);
-        const hingeY = (1 - (hingeProj.y * 0.5 + 0.5)) * frameHeight;
-        const screenH = Math.round(Math.max(52, Math.min(hingeY - 14, frameHeight * 0.52)));
-        if (Math.abs(screenH - lastScreenH) >= 1) {
+        const screenH = cameraRig.projectHingeY(pitch, yaw, frameHeight);
+        if (screenH !== lastScreenH) {
           lastScreenH = screenH;
           stage.style.setProperty('--macbook-screen-h', `${screenH}px`);
         }
       }
 
-      fitEuler.set(pitch + floatPitch, yaw + floatYaw, floatRoll, 'XYZ');
-      fitQuat.setFromEuler(fitEuler);
-      let minHullY = Infinity;
-      for (const pt of hullPoints) {
-        const wy = fitVec.copy(pt).applyQuaternion(fitQuat).y + floatY;
-        if (wy < minHullY) minHullY = wy;
-      }
+      const minHullY = cameraRig.lowestHullY(pitch + floatPitch, yaw + floatYaw, floatRoll, floatY);
       shadow.position.y = Math.min(-0.044, minHullY - 0.026);
       const liftRatio = (floatY + 0.0052) / 0.0104;
       const underFade = THREE.MathUtils.smoothstep(pitch, -0.95, -0.35);
@@ -1143,29 +683,14 @@ export async function mount(
         prevActivePassives = activePassives.length;
       }
 
-      const updateKeyLight = (
-        light: THREE.PointLight,
-        strength: number,
-        key: SkillEntry | null,
-        dampRate: number,
-        activeScale: number,
-        idleScale: number,
-      ) => {
-        const target = key ? 1 : 0;
-        const next = reduced ? target : THREE.MathUtils.damp(strength, target, dampRate, dt);
-        const snapped = Math.abs(next - target) < 0.002 ? target : next;
-        if (key) {
-          light.color.copy(key.glowColor);
-          light.position.set(key.cap.position.x, key.base + 0.0022, key.cap.position.z);
-        }
-        light.intensity = snapped * (key ? activeScale * key.gain : idleScale);
-        if (snapped !== target) moving = true;
-        return snapped;
-      };
-
       const hoveredKey = active && switches.get(active) !== activePressedKey ? (switches.get(active) ?? null) : null;
-      hoverLightStrength = updateKeyLight(hoverLight, hoverLightStrength, hoveredKey, 24, 0.00055, 0.0005);
-      pressLightStrength = updateKeyLight(pressLight, pressLightStrength, activePressedKey, 28, 0.00095, 0.00085);
+      const nextHoverLight = updateKeyLight(hoverLight, hoverLightStrength, hoveredKey, 24, 0.00055, 0.0005, dt, reduced);
+      hoverLightStrength = nextHoverLight.strength;
+      if (nextHoverLight.moving) moving = true;
+
+      const nextPressLight = updateKeyLight(pressLight, pressLightStrength, activePressedKey, 28, 0.00095, 0.00085, dt, reduced);
+      pressLightStrength = nextPressLight.strength;
+      if (nextPressLight.moving) moving = true;
 
       if (updateLeds(dt, reduced, dark)) moving = true;
 
@@ -1182,14 +707,6 @@ export async function mount(
       ray.setFromCamera(cursor, camera);
       const first = ray.intersectObjects(rayTargets, false)[0];
       return first ? hitTargets.get(first.object) ?? null : null;
-    }
-
-    function sameTarget(a: HitTarget | null, b: HitTarget | null): boolean {
-      if (!a || !b || a.kind !== b.kind) return false;
-      if (a.kind === 'magsafe') return true;
-      return a.kind === 'skill' && b.kind === 'skill'
-        ? a.id === b.id
-        : a.kind === 'passive' && b.kind === 'passive' && a.code === b.code;
     }
 
     function releaseDrag() {
@@ -1292,7 +809,7 @@ export async function mount(
           keyPress({ kind: 'magsafe', state: nextState });
         } else {
           if (target.kind === 'passive' && target.code === 'CapsLock') {
-            toggleCapsLock();
+            setCapsLock(!capsLockOn);
           }
           keyPress(
             target.kind === 'skill'
@@ -1362,16 +879,17 @@ export async function mount(
       frameHeight = height;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
       renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      placeCamera(Math.max(camDist, requiredDistance(pitch, yaw, lookY)), lookY);
+      cameraRig.setAspect(width / height);
+      cameraRig.place(Math.max(cameraRig.getDist(), cameraRig.requiredDistance(pitch, yaw, lookY, typingMode)), lookY);
     }
 
     theme();
     setCapsLock(false);
     setMagSafe('off');
     syncSize();
-    placeCamera(requiredDistance(pitch, yaw, lookY), lookY);
+    if (!frameHeight) {
+      cameraRig.place(cameraRig.requiredDistance(pitch, yaw, lookY, typingMode), lookY);
+    }
 
     // Sync the MagSafe 3 charge indicator LED live with the user's real battery charging status
     // (amber-orange while actively charging, emerald green when plugged in & full, off when unplugged).
