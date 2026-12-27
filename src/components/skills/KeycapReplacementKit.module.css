@@ -1,133 +1,81 @@
-.kit {
-  width: 100%;
-}
-
-.railHeader {
-  display: flex;
-  flex-direction: column;
-  gap: 0.42rem;
-  padding: 0 0.1rem 0.48rem;
-  border-bottom: 1px solid var(--glass-surface-border);
-  margin-bottom: 0.4rem;
-  flex-shrink: 0;
-}
-
-.railTitleRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-inline: 0.2rem;
-}
-
-.railTitle {
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--color-accent-text);
-  font-weight: 600;
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.16rem;
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--glass-bg) 82%, transparent);
-  border: 1px solid color-mix(in srgb, var(--glass-surface-border) 80%, transparent);
-}
-
-.filterChip,
-.modeBtn {
-  font: 0.65rem/1.35 var(--font-mono);
-  color: var(--color-ink-muted);
-  border-radius: calc(var(--radius-control) - 2px);
-  border: 1px solid transparent;
-  background: transparent;
-  transition:
-    color var(--duration-fast) ease,
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
-}
-
-.filterChip {
-  flex: 1 1 auto;
-  text-align: center;
-  white-space: nowrap;
-  padding: 0.22rem 0.42rem;
-  cursor: default;
-  user-select: none;
-  outline: none;
-}
-
-.modeBtn {
-  padding: 0.15rem 0.46rem;
-  border-color: color-mix(in srgb, var(--glass-surface-border) 90%, transparent);
-  background: color-mix(in srgb, var(--glass-bg) 65%, transparent);
-  cursor: pointer;
-  outline: none;
-}
-
-.filterChip:hover,
-.filterChip[data-active='true'],
-.filterChip:focus-visible {
-  color: var(--color-accent-text);
-  background: var(--color-accent-soft);
-  border-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
-}
-
-.filterChip:focus-visible,
-.modeBtn:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-accent-text) 72%, transparent);
-}
-
-.modeBtn:hover {
-  color: var(--color-ink);
-  background: color-mix(in srgb, var(--color-accent-soft) 75%, transparent);
-}
-
-.modeBtn[aria-pressed='true'] {
-  color: var(--color-accent-text);
-  background: var(--color-accent-soft);
-  border-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
-}
-
-/* Unified stage matching the Headless MacBook canvas + right-hand glass stack rail */
+.kit { width: 100%; }
 .stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-items: start;
   gap: 1rem;
-  width: 100%;
 }
-
-/* Borderless open desk surface (seamless against the portfolio canvas) */
+.artwork { min-width: 0; position: relative; padding-top: .75rem; }
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0,.68fr) minmax(0,1.15fr) minmax(0,1.7fr) minmax(0,.9fr) minmax(0,1fr);
+  flex-shrink: 0;
+  align-items: stretch;
+  gap: .25rem;
+  padding: .1rem 0;
+  margin-bottom: .9rem;
+}
+.filterChip, .modeBtn {
+  position: relative;
+  font: 500 .75rem/1.35 var(--font-sans);
+  color: var(--color-ink-muted);
+  border-radius: var(--radius-control);
+  padding: .4rem .55rem;
+  cursor: pointer;
+}
+.filterChip { min-width: 0; padding-inline: .25rem; }
+.modeBtn { background: var(--skills-control-bg); color: var(--color-ink); }
+.filterChip:hover, .filterChip[aria-pressed='true'], .modeBtn:hover, .modeBtn[aria-pressed='true'] {
+  background: var(--skills-active-bg);
+  color: var(--color-accent-text);
+}
+.filterChip:focus-visible, .modeBtn:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  background: var(--skills-focus-bg);
+  color: var(--color-accent-text);
+}
+.surface:focus-visible { outline: none; }
+.artControls > span { position: relative; }
+.artwork:has(.surface:focus-visible) .artControls > span { color: var(--color-accent-text); }
+.artwork:has(.surface:focus-visible) .artControls > span::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -.6rem;
+  inset-block-start: calc(50% - .175rem);
+  width: .35rem; height: .35rem;
+  border-radius: 50%;
+  background: currentColor;
+}
 .surface {
   position: relative;
   width: 100%;
   container-type: inline-size;
   overflow: clip;
-  padding: 0.6rem 0.25rem;
+  padding: .8rem .25rem;
+  touch-action: pan-y pinch-zoom;
 }
-
-/* Mobile / narrow layout: organic staggered cluster with zero horizontal overflow */
 .capsLayer {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.9rem 0.8rem;
-  z-index: 1;
+  gap: .7rem;
 }
-
+.surface[data-tidy='false'] .capsLayer { gap: .9rem .8rem; }
+.artControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem .75rem;
+  min-height: 2rem;
+  color: var(--color-ink-muted);
+  font: .75rem/1.4 var(--font-mono);
+}
 .capSlot {
   position: relative;
-  transform: rotate(var(--cap-mobile-rot));
+  transform: translate3d(var(--drag-x,0px),var(--drag-y,0px),0) rotate(var(--cap-mobile-rot));
   transition:
     transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 220ms ease,
@@ -135,8 +83,15 @@
 }
 
 .capSlot[data-dimmed='true'] {
-  opacity: 0.24;
-  filter: saturate(0.35);
+  --category-scale: .93;
+  opacity: .56;
+  filter: saturate(.55);
+}
+
+.capSlot[data-highlighted='true'] {
+  --category-scale: 1.10;
+  --category-lift: -2px;
+  z-index: 5;
 }
 
 .capSlot[data-dragging='true'] {
@@ -159,7 +114,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .capSlot[data-tidy='false'][data-dragging='false'] .capFloat {
+  .surface[data-visible='true'] .capSlot[data-tidy='false'][data-dragging='false'] .capFloat {
     animation: capDrift var(--float-dur, 7s) ease-in-out var(--float-delay, 0s) infinite;
   }
 
@@ -198,19 +153,19 @@
 }
 
 .capSlot[data-highlighted='true'] .capHalo {
-  opacity: 0.6;
+  opacity: .35;
 }
 
 .capSlot:hover .capHalo,
 .capSlot:focus-within .capHalo,
 .capSlot[data-active='true'] .capHalo,
 .capSlot[data-selected='true'] .capHalo {
-  opacity: 0.86;
+  opacity: .54;
   transform: scale(1.06);
 }
 
 .capSlot[data-pulsing='true'] .capHalo {
-  opacity: 1;
+  opacity: .72;
   transform: scale(1.1);
 }
 
@@ -225,10 +180,59 @@
   border: 0;
   border-radius: 0.36rem;
   cursor: grab;
-  touch-action: manipulation;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   transform-style: preserve-3d;
-  /* Ultra-slim tapered ABS shell matching Apple's 1 mm low-profile scissor cap */
+  background: transparent;
+  box-shadow: 0 10px 18px -4px light-dark(rgba(15, 23, 42, 0.28), rgba(0, 0, 0, 0.7));
+  transform: translateY(var(--category-lift, 0px)) scale(var(--category-scale, 1)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A separate optical diffuser BELOW the opaque cap skirt, like the MacBook key well.
+   The skirt occludes the center and most of the upper edge; light emerges from
+   the sides and the small gap beneath the base, never from the printed face. */
+.capUnderlight {
+  --cap-emission: color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 86%, #eef4ff);
+  position: absolute;
+  inset: 1.4px -1.25px -3.65px;
+  border-radius: calc(.36rem + 1px);
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--cap-emission) 40%, transparent) 28%,
+    var(--cap-emission) 86%
+  );
+  box-shadow:
+    0 1.8px 2.5px color-mix(in srgb, var(--cap-emission) 48%, transparent),
+    0 3px 6px color-mix(in srgb, var(--cap-emission) 30%, transparent);
+  transition: opacity 200ms ease;
+}
+.cap:hover .capUnderlight,
+.cap:focus-visible .capUnderlight,
+.capSlot[data-active='true'] .capUnderlight {
+  opacity: .42;
+}
+.capSlot[data-selected='true'] .capUnderlight {
+  opacity: .84;
+}
+.cap[data-pressed='true'] .capUnderlight,
+.capSlot[data-pulsing='true'] .capUnderlight {
+  opacity: .94;
+}
+
+/* Original ultra-slim tapered ABS shell and physical depth, above the diffuser. */
+.capShell {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
   background: linear-gradient(
     162deg,
     #2b2d34 0%,
@@ -243,12 +247,8 @@
     inset 0 -1px 0 rgba(0, 0, 0, 0.8),
     0 1px 0 #121318,
     0 2.25px 0 #090a0d,
-    0 3px 1px rgba(0, 0, 0, 0.55),
-    0 10px 18px -4px light-dark(rgba(15, 23, 42, 0.28), rgba(0, 0, 0, 0.7));
-  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    0 3px 1px rgba(0, 0, 0, 0.55);
+  transition: box-shadow 200ms ease;
 }
 
 /* Sculpted inset top keycap face (subtle micro-chamfer matching MacBook Air keys) */
@@ -316,7 +316,7 @@
 
 .capSlot[data-highlighted='true'] .capIcon {
   opacity: 1;
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 78%, transparent));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 58%, transparent));
 }
 
 /* Hover / focus / active-from-rail / selected lift + 3D tilt + pure backlit luminescence */
@@ -324,15 +324,20 @@
 .cap:focus-visible,
 .capSlot[data-active='true'] .cap,
 .capSlot[data-selected='true'] .cap {
-  transform: translateY(-3.5px) scale(1.08) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform: translateY(-3.5px) scale(max(1.08, var(--category-scale, 1))) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  box-shadow: 0 14px 24px -4px light-dark(rgba(15, 23, 42, 0.32), rgba(0, 0, 0, 0.8));
+}
+.cap:hover .capShell,
+.cap:focus-visible .capShell,
+.capSlot[data-active='true'] .capShell,
+.capSlot[data-selected='true'] .capShell {
   box-shadow:
     inset 0 0.75px 0 rgba(255, 255, 255, 0.22),
     inset 0.75px 0 0 rgba(255, 255, 255, 0.08),
     inset -0.75px 0 0 rgba(0, 0, 0, 0.55),
     inset 0 -1px 0 rgba(0, 0, 0, 0.8),
     0 1px 0 #16181e,
-    0 2.75px 0 #090a0d,
-    0 14px 24px -4px light-dark(rgba(15, 23, 42, 0.32), rgba(0, 0, 0, 0.8));
+    0 2.75px 0 #090a0d;
 }
 
 .cap:hover .capIcon,
@@ -342,149 +347,46 @@
 .capSlot[data-pulsing='true'] .capIcon {
   opacity: 1;
   transform: scale(1.06);
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 92%, transparent));
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 72%, transparent));
 }
 
 /* Crisp low-profile 1 mm scissor-switch press-down detent (beats hover/active lift) */
 .capSlot .cap:active,
 .capSlot .cap[data-pressed='true'] {
   transform: translateY(2.5px) scale(0.96) rotateX(0deg) rotateY(0deg);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+}
+.capSlot .cap:active .capShell,
+.capSlot .cap[data-pressed='true'] .capShell {
   box-shadow:
     inset 0 0.75px 0 rgba(255, 255, 255, 0.14),
     inset 0 2px 4px rgba(0, 0, 0, 0.56),
-    0 1px 0 #0b0c0f,
-    0 3px 8px rgba(0, 0, 0, 0.65);
+    0 1px 0 #0b0c0f;
 }
 
 .capSlot[data-dragging='true'] .cap {
   cursor: grabbing;
   transform: translateY(-7px) scale(1.12) rotate(var(--drag-spin, 0deg));
+  box-shadow: 0 22px 32px rgba(0, 0, 0, 0.72);
+}
+.capSlot[data-dragging='true'] .capShell {
   box-shadow:
     inset 0 0.75px 0 rgba(255, 255, 255, 0.24),
-    0 2.5px 0 #090a0d,
-    0 22px 32px rgba(0, 0, 0, 0.72);
+    0 2.5px 0 #090a0d;
 }
 
 .cap:focus-visible {
   outline: none;
 }
 
-/* Right-hand glass stack rail matching Headless MacBook's CORE STACK card */
-.rail {
-  background: var(--glass-surface-bg);
-  border: 1px solid var(--glass-surface-border);
-  border-radius: var(--radius-card);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: inset 0 1px 0 var(--glass-highlight-color);
-  padding: 0.65rem 0.6rem;
-  display: flex;
-  flex-direction: column;
-}
 
-.railList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-
-.railItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.28rem 0.45rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-  font: 0.72rem/1.35 var(--font-mono);
-  color: var(--color-ink-muted);
-  --active-brand: light-dark(
-    var(--brand, var(--color-accent)),
-    var(--brand-on-dark, var(--brand, var(--color-accent)))
-  );
-  transition:
-    color var(--duration-fast) ease,
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease,
-    box-shadow var(--duration-fast) ease,
-    opacity var(--duration-fast) ease,
-    transform var(--duration-fast) ease;
-}
-
-.railItem[data-dimmed='true'] {
-  opacity: 0.35;
-}
-
-.railKey {
-  font: inherit;
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: var(--color-accent-text);
-  min-width: 1.25rem;
-  height: 1.25rem;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.28rem;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
-}
-
-.railName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.railItem[data-active='true'],
-.railItem:hover,
-.railItem:focus-visible {
-  outline: none;
-  color: var(--color-ink);
-  background: color-mix(in oklab, var(--active-brand) 11%, var(--glass-bg));
-  border-color: color-mix(in oklab, var(--active-brand) 36%, var(--glass-border));
-  box-shadow: 0 0 10px color-mix(in oklab, var(--active-brand) 18%, transparent);
-}
-
-.railItem[data-active='true'] .railKey,
-.railItem:hover .railKey,
-.railItem:focus-visible .railKey {
-  color: var(--active-brand);
-  border-color: color-mix(in oklab, var(--active-brand) 52%, var(--glass-border));
-}
-
-.railItem[data-pressed='true'] {
-  color: var(--color-ink);
-  background: color-mix(in oklab, var(--active-brand) 18%, var(--glass-bg));
-  border-color: color-mix(in oklab, var(--active-brand) 54%, var(--glass-border));
-  box-shadow: 0 0 12px color-mix(in oklab, var(--active-brand) 26%, transparent);
-}
-
-.railItem[data-pressed='true'] .railKey {
-  color: var(--active-brand);
-  border-color: color-mix(in oklab, var(--active-brand) 68%, var(--glass-border));
-}
-
-.railItem:active {
-  transform: translateY(1px);
-}
-
-/* Desktop unified stage (>= 880px): open scattered keycaps left + glass stack card right */
-@media (min-width: 880px) {
-  .stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 25rem;
-    align-items: center;
-    gap: 1rem;
-    min-height: var(--skills-stage-h, 26rem);
-  }
-
+@media (min-width: 1024px) and (pointer: fine) {
+  .stage { grid-template-columns: minmax(0,1fr) 29rem; gap: 1rem; align-items: center; }
+  .stage > aside { grid-column: 2; grid-row: 1; }
+  .artwork { grid-column: 1; grid-row: 1; padding-top: 0; }
   .surface {
     aspect-ratio: 740 / 450;
+    margin-top: 0;
     padding: 0;
   }
 
@@ -524,78 +426,31 @@
     inset: 0.24cqi 0.24cqi 0.44cqi 0.24cqi;
   }
 
-  .rail {
-    margin-right: 0.5rem;
-    padding: 0.62rem 0.6rem;
-  }
 
-  .railList {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.18rem 0.34rem;
-  }
-
-  .railItem {
-    width: 100%;
-    gap: 0.38rem;
-    padding: 0.2rem 0.3rem;
-    font-size: 0.6875rem;
-    line-height: 1.32;
-  }
-
-  .railKey {
-    min-width: 1.18rem;
-    width: 1.18rem;
-    height: 1.18rem;
-    font-size: 0.625rem;
-  }
 }
-
-/* Wide desktop (>= 1024px): compact 3-column Tech Stack grid */
-@media (min-width: 1024px) {
-  .stage {
-    grid-template-columns: minmax(0, 1fr) 29rem;
-  }
-
-  .railList {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.18rem 0.24rem;
-  }
-
-  .railItem[data-wide='true'] {
-    grid-column: span 2;
-  }
+@media (min-width: 1024px) and (pointer: coarse) {
+  .stage { grid-template-columns: minmax(0,1fr) minmax(0,29rem); align-items: center; }
+  .stage > aside { grid-column: 2; grid-row: 1; }
+  .artwork { grid-column: 1; grid-row: 1; }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .capSlot,
-  .cap {
-    transition-duration: 80ms;
-  }
-
-  .cap:hover,
-  .cap:focus-visible,
-  .capSlot[data-active='true'] .cap,
-  .capSlot[data-selected='true'] .cap {
-    transform: none;
-  }
+  .capSlot, .cap, .capHalo, .capIcon, .capGlare, .capShell, .capUnderlight { transition-duration: 0ms; }
+  .capSlot[data-dimmed], .capSlot[data-highlighted] { --category-scale: 1; --category-lift: 0px; }
+  .cap:hover, .cap:focus-visible, .capSlot[data-active='true'] .cap, .capSlot[data-selected='true'] .cap { transform: none; }
 }
-
 @media (forced-colors: active) {
-  .railItem[data-pressed='true'],
-  .cap[data-pressed='true'] {
-    border-color: Highlight;
-    outline: 1px solid Highlight;
-  }
+  .filterChip[aria-pressed='true'], .modeBtn[aria-pressed='true'] { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+  .surface:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+  .cap:focus-visible { outline: 2px solid Highlight; }
+  .filterChip:focus-visible, .modeBtn:focus-visible { outline-color: Highlight; }
+  .capSlot[data-selected='true'] .capUnderlight { background: Highlight; box-shadow: none; opacity: 1; forced-color-adjust: none; }
 }
-
+/* Never leave a single stretched category on a second row on a phone. */
+@media (max-width: 480px) {
+  .filters { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); }
+  .filterChip { grid-column: span 2; min-height: 2.25rem; }
+  .filterChip:nth-last-child(-n + 2) { grid-column: span 3; }
+}
 @media (pointer: coarse) {
-  .modeBtn,
-  .railItem {
-    min-height: 40px;
-  }
-
-  .cap {
-    min-height: 48px;
-  }
+  .filterChip, .modeBtn { min-height: 44px; }
 }

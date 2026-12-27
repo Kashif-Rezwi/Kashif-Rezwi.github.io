@@ -1,0 +1,141 @@
+.card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  block-size: var(--skills-card-height);
+  padding: 1rem;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.title {
+  font: 600 .75rem/1.4 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+  margin: 0 0 .75rem;
+}
+.inventory {
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  scrollbar-color: color-mix(in srgb, var(--color-ink-muted) 38%, transparent) transparent;
+  padding-inline-end: .15rem;
+}
+.group { margin-block: .6rem; }
+.group:first-child { margin-block-start: 0; }
+.group:last-child { margin-block-end: 0; }
+.group h4 {
+  font: 600 .75rem/1.4 var(--font-sans);
+  color: var(--color-ink-muted);
+  margin: 0 0 .25rem;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .125rem .375rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.list li { min-width: 0; }
+.list button {
+  --active-brand: light-dark(var(--brand),var(--brand-dark));
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 2rem;
+  align-items: center;
+  gap: .45rem;
+  border-radius: var(--radius-control);
+  padding: .25rem .35rem;
+  color: var(--color-ink);
+  font: 500 .875rem/1.35 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.list button:disabled { opacity: 1; cursor: default; }
+.list button[data-active='true'], .list button[data-pressed='true'] {
+  background: color-mix(in srgb,var(--active-brand) 9%,var(--color-surface));
+}
+.list button[aria-pressed='true'] {
+  background: color-mix(in srgb,var(--active-brand) 13%,var(--color-surface));
+  font-weight: 600;
+}
+/* Keep small labels readable against the composited brand tint. */
+.list button:is([data-active='true'],[data-pressed='true'],[aria-pressed='true']) kbd {
+  color: var(--color-ink);
+}
+.list button:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--active-brand) 20%, var(--color-surface));
+}
+.detail a:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  color: var(--color-accent-text);
+  text-decoration-thickness: 2px;
+}
+.icon {
+  display: inline-grid;
+  flex: 0 0 18px;
+  place-items: center;
+  color: var(--active-brand);
+}
+.icon[data-bright='true'] {
+  background: light-dark(#303742, transparent);
+  border-radius: 3px;
+}
+.icon[data-bright='true'] svg { width: 15px; height: 15px; }
+.icon :global(.react-flow-neutral) { visibility: hidden; }
+.icon :global(.react-flow-brand) { visibility: visible; }
+.name { overflow-wrap: break-word; min-width: 0; }
+.list kbd {
+  margin-left: auto;
+  font: 500 .65rem var(--font-mono);
+  color: var(--color-ink-muted);
+  flex-shrink: 0;
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  padding: .65rem .35rem .15rem;
+  margin-top: .5rem;
+  border-top: 1px solid var(--skills-divider);
+  color: var(--color-ink);
+  font: .82rem/1.4 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.detail small, .detail a {
+  color: var(--color-ink-muted);
+  font-size: .75rem;
+}
+.detail a { align-self: flex-start; max-width: 100%; text-decoration: underline; text-underline-offset: 3px; }
+.detail strong { font-weight: 600; }
+.card > .detail { flex: 0 0 5.25rem; min-block-size: 0; overflow-y: auto; scrollbar-width: thin; }
+@container (min-width: 410px) {
+  .card[data-core='false'] .list { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .card[data-core='false'] .list li[data-long='true'] { grid-column: span 2; }
+}
+@container (max-width: 310px) {
+  .list kbd { display: none; }
+}
+@media(max-width: 450px), (pointer: coarse) {
+  .list kbd { display: none; }
+}
+@media(pointer: coarse) {
+  .list button { min-height: 44px; }
+}
+@media(max-width: 350px) {
+  .card { padding: .65rem; }
+  .list button { font-size: .8rem; gap: .3rem; padding-inline: .15rem; }
+}
+@media(forced-colors: active) {
+  .card { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .list button[aria-pressed='true'] { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+  .list button:focus-visible, .detail a:focus-visible { outline-color: Highlight; }
+}

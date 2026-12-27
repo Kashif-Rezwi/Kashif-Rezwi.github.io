@@ -2,287 +2,176 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SpareKeycap from './SpareKeycap';
-import { SPARE_FILTERS, type SpareBucket, type SpareKeycapData } from '@/data/spare-keycaps';
+import StackDirectory, { SkillDetail } from './StackDirectory';
+import { SPARE_FILTERS, spareKeycaps, type SkillEntry, type SpareBucket } from '@/data/skill-inventory';
 import type { PlacedKeycap } from '@/lib/keycap-scatter';
-import { isEditableTarget, observeViewportVisibility } from '@/lib/viewport-visibility';
+import { keyLabelFromCode } from '@/lib/skill-keyboard';
 import styles from './KeycapReplacementKit.module.css';
 
-interface KeycapReplacementKitProps {
-  caps: readonly SpareKeycapData[];
+interface Props {
+  inventory: readonly SkillEntry[];
   placements: readonly PlacedKeycap[];
+  category: SpareBucket | null;
+  onCategory: (category: SpareBucket | null) => void;
+  arrangement: boolean;
+  onArrangement: (tidy: boolean) => void;
 }
 
 const ZERO_OFFSET = { x: 0, y: 0 } as const;
-const WIDE_LABEL_MIN_CHARS = 16;
-
 export default function KeycapReplacementKit({
-  caps,
-  placements,
-}: KeycapReplacementKitProps) {
-  const [hoveredFilter, setHoveredFilter] = useState<SpareBucket | null>(null);
-  const [tidy, setTidy] = useState(false);
+  inventory, placements, category, onCategory, arrangement: tidy, onArrangement,
+}: Props) {
+  const caps = useMemo(() => spareKeycaps(inventory), [inventory]);
+  // undefined = no preview; null = temporarily preview All, even with a pinned category.
+  const [hoveredFilter, setHoveredFilter] = useState<SpareBucket | null | undefined>(undefined);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
-  const [railPressedId, setRailPressedId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailOutside, setDetailOutside] = useState(false);
   const [keyboardPressedIds, setKeyboardPressedIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [announcedName, setAnnouncedName] = useState('');
   const [dragOffsets, setDragOffsets] = useState<Record<string, { x: number; y: number }>>({});
+  const [visible, setVisible] = useState(false);
 
   const kitRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const layoutById = useMemo(() => new Map(placements.map((item) => [item.id, item])),[placements]);
+  const capByLetter = useMemo(() => new Map(caps.map((cap) => [cap.keyLabel.toUpperCase(),cap])),[caps]);
+  const entriesById = useMemo(() => new Map(inventory.map((entry) => [entry.id, entry])),[inventory]);
+  const groups = useMemo(() => SPARE_FILTERS.filter((filter) => !category || category === filter.id)
+    .map(({ id,label }) => ({ label, entries: inventory.filter((entry) => entry.bucket === id) })),[inventory,category]);
 
-  const layoutById = useMemo(
-    () => new Map(placements.map((item) => [item.id, item])),
-    [placements],
-  );
-  const capByLetter = useMemo(
-    () => new Map(caps.map((cap) => [cap.keyLabel.toUpperCase(), cap])),
-    [caps],
-  );
-
-  // Live physical keyboard presses (A–Z & 1–7) depress and backlight the matching keycap & rail item
-  // automatically whenever the Keycap Kit is scrolled into view — mirroring the 3D Headless MacBook.
+  const releaseAll = useCallback(() => setKeyboardPressedIds((previous) => previous.size ? new Set() : previous),[]);
   useEffect(() => {
-    const kitEl = kitRef.current;
-    if (!kitEl) return;
-
-    const releaseAll = () => {
-      setKeyboardPressedIds((prev) => (prev.size === 0 ? prev : new Set()));
-    };
-
-    const viewport = observeViewportVisibility(kitEl, releaseAll);
-
-    const resolveCap = (event: KeyboardEvent): SpareKeycapData | undefined => {
-      if (event.key.length === 1) {
-        const byKey = capByLetter.get(event.key.toUpperCase());
-        if (byKey) return byKey;
-      }
-      if (event.code.startsWith('Key') && event.code.length === 4) {
-        return capByLetter.get(event.code[3].toUpperCase());
-      }
-      if (event.code.startsWith('Digit') && event.code.length === 6) {
-        return capByLetter.get(event.code[5]);
-      }
-      return undefined;
-    };
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.isComposing || isEditableTarget(event.target)) return;
-
-      const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      const insideKit = Boolean(activeEl && kitEl.contains(activeEl));
-      if (!insideKit && !viewport.isVisible()) return;
-
-      if (event.ctrlKey || event.altKey || event.metaKey || event.key === 'Tab') {
-        releaseAll();
-        return;
-      }
-
-      if (event.key === 'Escape') {
-        setInspectedId(null);
-        setSelectedId(null);
-        setRailPressedId(null);
-        setAnnouncedName('');
-        releaseAll();
-        return;
-      }
-
-      if (event.key.length !== 1) return;
-      const cap = resolveCap(event);
-      if (!cap) return;
-
-      setAnnouncedName(cap.name);
-      if (event.repeat) return;
-      setKeyboardPressedIds((prev) => {
-        if (prev.has(cap.id)) return prev;
-        const next = new Set(prev);
-        next.add(cap.id);
-        return next;
-      });
-    };
-
-    const onKeyUp = (event: KeyboardEvent) => {
-      const cap = resolveCap(event);
-      if (!cap) return;
-      setKeyboardPressedIds((prev) => {
-        if (!prev.has(cap.id)) return prev;
-        const next = new Set(prev);
-        next.delete(cap.id);
-        return next;
-      });
-    };
-
-    const onVisibilityChange = () => {
-      if (document.hidden) releaseAll();
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', releaseAll);
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    let inView = false;
+    const sync = () => setVisible(inView && !document.hidden);
+    const visibility = new IntersectionObserver(([entry]) => { inView = Boolean(entry?.isIntersecting); sync(); });
+    visibility.observe(surface);
+    const size = new ResizeObserver(() => setDragOffsets((previous) => Object.keys(previous).length ? {} : previous));
+    size.observe(surface);
+    const onVisibility = () => { sync(); if (document.hidden) releaseAll(); };
+    window.addEventListener('blur',releaseAll);
+    document.addEventListener('visibilitychange',onVisibility);
     return () => {
-      viewport.disconnect();
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', releaseAll);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      size.disconnect();
+      visibility.disconnect();
+      window.removeEventListener('blur',releaseAll);
+      document.removeEventListener('visibilitychange',onVisibility);
     };
-  }, [capByLetter]);
+  },[releaseAll]);
 
   const handleDragOffset = useCallback((id: string, offset: { x: number; y: number }) => {
-    setDragOffsets((prev) => ({ ...prev, [id]: offset }));
-  }, []);
-
-  const handleSelectCap = useCallback((id: string) => {
-    setSelectedId((prev) => (prev === id ? null : id));
-  }, []);
-
-  const handleToggleTidy = useCallback(() => {
-    setDragOffsets({});
-    setTidy((prev) => !prev);
-  }, []);
+    setDragOffsets((previous) => {
+      const current = previous[id] ?? ZERO_OFFSET;
+      if (current.x === offset.x && current.y === offset.y) return previous;
+      if (offset.x || offset.y) return { ...previous, [id]: offset };
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
+  },[]);
+  const select = useCallback((id: string, fromSurface = false) => {
+    const entry = entriesById.get(id);
+    if (!entry) return;
+    if (category && category !== entry.bucket) onCategory(entry.bucket);
+    const rail = kitRef.current?.querySelector('[data-kit-rail]');
+    const card = rail?.getBoundingClientRect();
+    const footer = rail?.querySelector('[data-skill-detail]')?.getBoundingClientRect();
+    // The fixed directory scrolls the selected row into view without moving the page.
+    // When the footer is off-screen on a phone, repeat the detail next to the artwork.
+    const detailVisible = Boolean(card && footer && footer.bottom > 65 && footer.top < window.innerHeight);
+    setDetailOutside(fromSurface && !detailVisible);
+    setSelectedId((previous) => previous === id ? null : id);
+  },[entriesById,category,onCategory]);
+  const selectCap = useCallback((id: string) => select(id,true),[select]);
+  const setFilter = (next: SpareBucket | null) => {
+    setHoveredFilter(undefined);
+    setInspectedId(null);
+    onCategory(next);
+    if (selectedId && next && entriesById.get(selectedId)?.bucket !== next) {
+      setSelectedId(null);
+      setDetailOutside(false);
+    }
+  };
+  const highlightBucket = hoveredFilter === undefined ? category : hoveredFilter;
 
   return (
     <div ref={kitRef} className={styles.kit} data-keycap-kit="">
-      {/* Unified stage: centered scattered keycaps left + right-hand glass Tech Stack card with embedded filters */}
       <div className={styles.stage}>
-        <div
-          ref={surfaceRef}
-          className={styles.surface}
-          data-kit-surface=""
-          data-tidy={tidy}
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setSelectedId(null);
-          }}
-        >
-          <div className={styles.capsLayer}>
-            {caps.map((cap) => {
-              const layout = layoutById.get(cap.id);
-              if (!layout) return null;
-              const matches = hoveredFilter === null || cap.bucket === hoveredFilter;
-              const dimmed = hoveredFilter !== null && !matches;
-              const highlighted = hoveredFilter !== null && matches;
-              const isKeyPressed = keyboardPressedIds.has(cap.id);
-              return (
-                <SpareKeycap
-                  key={cap.id}
-                  cap={cap}
-                  layout={layout}
-                  surfaceRef={surfaceRef}
-                  tidy={tidy}
-                  dimmed={dimmed}
-                  highlighted={highlighted}
-                  active={inspectedId === cap.id}
-                  externalPressed={railPressedId === cap.id || isKeyPressed}
-                  selected={selectedId === cap.id}
-                  dragOffset={dragOffsets[cap.id] ?? ZERO_OFFSET}
-                  onDragOffset={handleDragOffset}
-                  onInspect={setInspectedId}
-                  onSelect={handleSelectCap}
-                />
-              );
-            })}
+        <StackDirectory groups={groups}
+          selected={selectedId} preview={inspectedId} pressed={keyboardPressedIds}
+          previewBucket={hoveredFilter ?? null}
+          onPreview={setInspectedId} onSelect={(id) => select(id)}
+          header={<div className={styles.filters} role="group" aria-label="Filter technical skills">
+            {[{id: null,label:'All'}, ...SPARE_FILTERS].map((filter) => (
+              <button key={filter.id ?? 'all'} type="button" className={styles.filterChip}
+                aria-pressed={category === filter.id}
+                onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHoveredFilter(filter.id); }}
+                onPointerLeave={() => setHoveredFilter(undefined)}
+                onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) setHoveredFilter(filter.id); }}
+                onBlur={() => setHoveredFilter(undefined)}
+                onClick={() => setFilter(filter.id)}>{filter.label}</button>
+            ))}
+          </div>}/>
+        <div className={styles.artwork}>
+          <div ref={surfaceRef} className={styles.surface} data-kit-surface="" data-tidy={tidy} data-visible={visible}
+            role="group" aria-label="Keycap Kit keyboard. Focus to press A to Z or 1 to 7." tabIndex={0}
+            onPointerDown={() => surfaceRef.current?.focus({preventScroll:true})}
+            onClick={(event) => {
+              if (event.target === event.currentTarget || (event.target as HTMLElement).hasAttribute('data-caps-layer')) {
+                setSelectedId(null);
+                setInspectedId(null);
+                setDetailOutside(false);
+              }
+            }}
+            onBlur={releaseAll}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
+              if (event.key === 'Escape') {
+                if (selectedId || keyboardPressedIds.size) {
+                  event.preventDefault(); setSelectedId(null); setInspectedId(null); setDetailOutside(false); releaseAll();
+                }
+                return;
+              }
+              const cap = capByLetter.get(keyLabelFromCode(event.code) ?? '');
+              if (!cap) return;
+              event.preventDefault();
+              if (!event.repeat) setKeyboardPressedIds((previous) => new Set(previous).add(cap.id));
+            }}
+            onKeyUp={(event) => {
+              const cap = capByLetter.get(keyLabelFromCode(event.code) ?? '');
+              if (!cap) return;
+              setKeyboardPressedIds((previous) => {
+                if (!previous.has(cap.id)) return previous;
+                const next = new Set(previous);
+                next.delete(cap.id);
+                return next;
+              });
+            }}>
+            <div className={styles.capsLayer} data-caps-layer="">
+              {caps.map((cap) => {
+                const layout = layoutById.get(cap.id);
+                if (!layout) return null;
+                const active = inspectedId === cap.id || keyboardPressedIds.has(cap.id);
+                const selected = selectedId === cap.id;
+                return <SpareKeycap key={cap.id} cap={cap} layout={layout} surfaceRef={surfaceRef}
+                  tidy={tidy} dimmed={Boolean(highlightBucket && cap.bucket !== highlightBucket && !active && !selected)}
+                  highlighted={Boolean(highlightBucket && cap.bucket === highlightBucket)}
+                  active={active} externalPressed={keyboardPressedIds.has(cap.id)} selected={selected}
+                  dragOffset={dragOffsets[cap.id] ?? ZERO_OFFSET} onDragOffset={handleDragOffset}
+                  onInspect={setInspectedId} onSelect={selectCap}/>;
+              })}
+            </div>
           </div>
+          <div className={styles.artControls}>
+            <span>{tidy ? 'Tap a key to inspect' : 'Drag to rearrange · Tap to inspect'}</span>
+            <button type="button" className={styles.modeBtn} aria-pressed={tidy}
+              onClick={() => { setDragOffsets({}); onArrangement(!tidy); }}>{tidy ? 'Scatter' : 'Tidy'}</button>
+            {!tidy && Object.keys(dragOffsets).length > 0 && <button type="button" className={styles.modeBtn} onClick={() => setDragOffsets({})}>Reset layout</button>}
+          </div>
+          {detailOutside && selectedId && <SkillDetail entry={entriesById.get(selectedId)}/>}
         </div>
-
-        <aside
-          className={styles.rail}
-          data-kit-rail=""
-          aria-label="All technical skills"
-        >
-          <div className={styles.railHeader}>
-            <div className={styles.railTitleRow}>
-              <span className={styles.railTitle} aria-hidden="true">Tech stack</span>
-              <button
-                type="button"
-                className={styles.modeBtn}
-                aria-pressed={tidy}
-                onClick={(event) => {
-                  if (event.detail > 0) event.currentTarget.blur();
-                  handleToggleTidy();
-                }}
-                title={tidy ? 'Scatter loose keycaps' : 'Snap keycaps into tidy rows'}
-              >
-                {tidy ? 'Scatter' : 'Tidy'}
-              </button>
-            </div>
-
-            <div
-              className={styles.filters}
-              role="group"
-              aria-label="Hover a category to highlight matching skills"
-              onPointerLeave={() => setHoveredFilter(null)}
-            >
-              {SPARE_FILTERS.map((filter) => (
-                <span
-                  key={filter.id}
-                  tabIndex={0}
-                  className={styles.filterChip}
-                  data-active={hoveredFilter === filter.id}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === 'mouse') setHoveredFilter(filter.id);
-                  }}
-                  onFocus={() => setHoveredFilter(filter.id)}
-                  onBlur={() => setHoveredFilter(null)}
-                >
-                  {filter.label}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className={styles.railList}>
-            {caps.map((cap) => {
-              const matches = hoveredFilter === null || cap.bucket === hoveredFilter;
-              const dimmed = hoveredFilter !== null && !matches;
-              const isActive = inspectedId === cap.id;
-              const isPressed =
-                railPressedId === cap.id || selectedId === cap.id || keyboardPressedIds.has(cap.id);
-              return (
-                <button
-                  key={cap.id}
-                  type="button"
-                  className={styles.railItem}
-                  data-active={isActive}
-                  data-pressed={isPressed}
-                  data-dimmed={dimmed}
-                  data-wide={cap.name.length >= WIDE_LABEL_MIN_CHARS || undefined}
-                  aria-keyshortcuts={cap.keyLabel}
-                  aria-pressed={selectedId === cap.id}
-                  style={{ '--brand': cap.brandLight, '--brand-on-dark': cap.brand } as React.CSSProperties}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === 'mouse') setInspectedId(cap.id);
-                  }}
-                  onPointerLeave={() => {
-                    setRailPressedId((prev) => (prev === cap.id ? null : prev));
-                    setInspectedId((prev) => (prev === cap.id ? null : prev));
-                  }}
-                  onFocus={() => setInspectedId(cap.id)}
-                  onBlur={() => {
-                    setRailPressedId((prev) => (prev === cap.id ? null : prev));
-                    setInspectedId((prev) => (prev === cap.id ? null : prev));
-                  }}
-                  onPointerDown={(event) => {
-                    if (event.isPrimary && (event.pointerType !== 'mouse' || event.button === 0)) {
-                      setRailPressedId(cap.id);
-                      setInspectedId(cap.id);
-                    }
-                  }}
-                  onPointerUp={() => setRailPressedId(null)}
-                  onPointerCancel={() => setRailPressedId(null)}
-                  onClick={(event) => {
-                    if (event.detail > 0) event.currentTarget.blur();
-                    handleSelectCap(cap.id);
-                  }}
-                >
-                  <kbd className={styles.railKey} aria-hidden="true">{cap.keyLabel}</kbd>
-                  <span className={styles.railName}>{cap.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
       </div>
-      <span className="sr-only" aria-live="polite" aria-atomic="true">{announcedName}</span>
     </div>
   );
 }
