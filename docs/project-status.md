@@ -2,14 +2,18 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-27 (DL-154, Skills implementation specification).
+- **Last updated** — 2026-12-27 (DL-159, final local Skills pre-production audit).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
-**VERIFIED** — Skills UX audit completed at `15fcc3c` and recorded in `3aa19d4`. Current `update-skills-section` HEAD `45855fd` matches the local `origin/update-skills-section` ref and includes subsequent MagSafe LED, Caps Lock and battery handling changes. The owner approved the five design preferences for planning. The [implementation specification](rebuild-02/36-skills-ux-audit.md#implementation-specification--2026-12-27-dl-154) is ready for review. Application code and tests remain unchanged in this planning pass.
+**VERIFIED** — The owner-approved [Skills implementation](rebuild-02/36-skills-ux-audit.md#implementation-and-verification--2026-12-27-dl-155) preserves both 3D views, grouped directories and 40 named skills (33 keycaps). DL-157 supersedes the preceding visual focus treatment: both views share a fixed responsive card height, with pinned header/filter and detail areas, an internal inventory scrollbar, stable category controls, no working-knowledge label, restored keycap and glass-bubble treatments, one previous message with a fading departure, and smooth category-based keycap lift/scale. Redundant outlines and the visible keyboard-active message are removed; localized keyboard focus and forced-colors support remain. TypeScript, lint, unit/contrast checks, production export and interactive desktop/narrow viewport checks passed; the browser-launch permission restriction still blocks automated release qualification. [DL-157 evidence](rebuild-02/36-skills-ux-audit.md#stable-layout-and-interaction-polish--2026-12-27-dl-157).
 
-**Next action** — [Owner confirmation of the specification](open-questions.md#oq-24--approve-skills-implementation-specification) before application implementation.
+**VERIFIED — DL-158 follow-up:** All 33 original scatter positions match the pre-redesign revision exactly. Default loose scatter now applies at every viewport; the caps retain their original matte faces and use a separate under-skirt brand diffuser instead of an illuminated logo-face border. Drag thresholds and edge bounds reduce accidental shifts. Both desktop themes, narrow cap bounds, selection and drag/reset were checked interactively; typecheck, lint, nine unit tests, contrast scripts and production build passed. Focused automated Chromium launch remains blocked. [DL-158 evidence](rebuild-02/36-skills-ux-audit.md#physical-keycap-lighting-and-original-scatter--2026-12-27-dl-158).
+
+**VERIFIED — DL-159 follow-up:** The current Skills code has been audited and locally refactored without changing its approved design. Renderer lifecycle and message timers have dedicated hooks; the kit derives keyed entries from one inventory; keyboard/pointer cancellation and renderer teardown are consolidated; obsolete projection/state plumbing is removed. Strict TypeScript, lint, 10 unit tests, 48 contrast checks, both 14-route static builds, 704 local references, 20 responsive/theme/view combinations, and four scoped production axe runs (zero violations; color-contrast incomplete/manual-review) completed. Playwright launch is still blocked. [Final audit evidence](rebuild-02/36-skills-ux-audit.md#final-pre-production-code-audit--2026-12-27-dl-159).
+
+**Next action** — Owner review of the local polish and [remaining verification](open-questions.md#oq-26--skills-release-verification). The current branch is `skills-update-2`, HEAD `40d1b6b`, with no configured upstream; local `origin/update-skills-section` remains at `45855fd`. The 17 pre-existing staged files were left untouched in the index and this pass remains working-tree-only. The owner explicitly prohibits staging, committing and pushing; no deployment was performed.
 
 ## CI and deployment review — 2026-12-14 (DL-152)
 

@@ -1,8 +1,8 @@
 # Skills UX review — Headless MacBook and Keycap Kit
 
 - **Purpose** — Help a visitor identify the full stack within three seconds and discover the keyboard without a tutorial.
-- **Authority** — Owner request for audit, followed by approval of the design direction for further planning. Application implementation awaits explicit approval of the specification.
-- **Last updated** — 2026-12-27 (DL-154)
+- **Authority** — Owner request for audit, approval of the design direction and subsequent explicit implementation approval. Work must remain local without staging, committing or pushing.
+- **Last updated** — 2026-12-27 (DL-156)
 - **Related** — [Status](../project-status.md) · [Audit decision](../decision-log.md#dl-153--review-skills-before-implementation) · [Approved direction](../decision-log.md#dl-154--confirm-skills-design-direction-for-planning) · [Implementation gate](../open-questions.md#oq-24--approve-skills-implementation-specification) · [Workflow](../engineering/engineering-workflow.md)
 
 **INFERRED** — Keep both views. The first thing I can describe is the computer. The first thing a hiring manager needs is the combination of interface, server and data skills. The cleanest fix is to make the existing names easier to read and give a key press a useful payoff. Adding more motion alone would draw even more attention to the hardware.
@@ -204,4 +204,113 @@ Owner review gates: confirm this specification before step 0/any editing of appl
 
 **VERIFIED — Planning-only checks:** At `45855fd`, the five focused tests (`node --test tests/skill-deck.test.mjs tests/spare-keycaps.test.mjs`) and both repository contrast scripts completed successfully. These checks establish part of the baseline; the responsive values, selection behavior and new success criteria are not implementation results. No application rebuild was run during this planning step.
 
-**OPEN QUESTION** — [OQ-24](../open-questions.md#oq-24--approve-skills-implementation-specification) is the remaining owner approval gate. The five design preferences are approved, but no implementation authorization has been granted.
+**VERIFIED — Approval:** The owner subsequently granted implementation approval, resolving [OQ-24](../open-questions.md#oq-24--approve-skills-implementation-specification), and instructed that work must not be staged, committed or pushed.
+
+## Implementation and verification — 2026-12-27 (DL-155)
+
+### Delivered locally
+
+- [Skills section](../../src/components/sections/SkillDeck.tsx) and shared [stack directory](../../src/components/skills/StackDirectory.tsx): ten grouped Core skills, names and brand-colored icons, synchronized hover and pinned selection, short examples, one explicit typing control, scoped keyboard navigation and a conditional reset. On narrow screens the directory precedes the illustration. On wide screens the illustration and card have dedicated columns.
+- [Keycap Kit](../../src/components/skills/KeycapReplacementKit.tsx): 40 category-filterable named skills, 33 existing mapped keycaps, seven text-only entries, persistent filters, preserved Tidy/Scatter and drag. Clicking an unmatched cap reveals its matching category and detail. Tidy is the initial compact arrangement, Scatter the initial wide arrangement.
+- [Inventory](../../src/data/spare-keycaps.ts): 39 supported usage records, three working-knowledge qualifiers and no invented project example for React Testing Library (OQ-25). Personal-project references link to case studies; professional examples remain attributed to team work.
+- [Three.js scene](../../src/lib/skills-scene/scene.ts): selection is independent of typing and camera movement; selected keys use a brand-color rim. Keep the physical model and key map, Midnight/Silver theme appearance, MagSafe, Caps Lock, lazy renderer, cache and visibility behavior. An 800 ms linked preview is scheduled once per visit, subject to interaction and motion preferences. No new dependencies or GLB changes. The finish is a rendered visual interpretation, not a calibrated hardware color match.
+- Accessibility/fallback implementation: the ten Core names appear in server HTML, all 40 names are available through a no-script disclosure, and renderer failure retains the directory with retry. Named directory controls are the primary keyboard path; physical keys are supplementary.
+
+### Verification evidence
+
+| Check | Result |
+| --- | --- |
+| TypeScript, ESLint | Passed |
+| Unit tests | 9 passed, including model, mapping, layout and complete inventory |
+| Repository contrast and glass contrast scripts | Both passed (24 checks each) |
+| Production and `/portfolio-preview` static builds | Passed |
+| Static link/reference checks | 352 local href/src references across both exports; none missing |
+| Server-rendered HTML | 10 Core names; no-script disclosure contains all 40 |
+| Interactive browser responsive matrix | 32 combinations: eight specified viewport sizes × both themes × both views. No horizontal overflow or clipped rows/cap bounds in the checked layouts; 10/40 skill counts and 33 caps confirmed. All ten Core names were above the model at 320×568 and 390×844. |
+| Interactive WebGL and input checks | Observed row and physical-key selection, React detail, independent typing and Escape, drag/tilt and reset, category filtering (including text-only skill), unmatched-cap selection, cap drag, arrangement reset and view switching. The ready scene remained mounted; no browser console warning/error was observed during these checks. |
+| Root/prefixed payload report | Home HTML 56,374/56,458 bytes gzip; referenced scripts 177,930/178,010 bytes gzip. No directly comparable fresh baseline measurement was taken. |
+| GLB and Git | Existing 1,148,900-byte GLB unchanged; no dependencies changed. The four already-staged files remain unchanged in the Git index. HEAD stays at `45855fd`. |
+
+The responsive matrix preceded the final small detail-placement and contrast refinements; both final exports and static checks passed after those refinements. The visual checks used the interactive browser with viewport simulation and were not physical mobile-device tests. The model remains fully framed rather than forcing an exact aesthetic whitespace measurement.
+
+**Outstanding release verification:** The expanded [Playwright suite](../../tests/skill-deck.spec.ts) is authored but local browser launch was blocked (Chromium Mach-port permission failure; Firefox and WebKit aborted). The complete automated browser regressions, full scoped axe checks, physical touch, real 200% zoom, failure/reduced-motion assertions, resource refetch instrumentation, intro timing and Lighthouse/CLS/LCP comparison are not certified. No recruited three-second recall test was conducted. See [OQ-26](../open-questions.md#oq-26--skills-release-verification). Local implementation is ready for owner review, not an assertion of completed release qualification. No staging, commit, push, merge or deployment was performed.
+
+## Outline and focus polish — 2026-12-27 (DL-156)
+
+**VERIFIED — Owner request and git truth:** The owner supplied screenshots of the large focus frame around the MacBook and the double border on selected rows, and requested a thorough local refinement of Skills outlines. At the start of this task, `update-skills-section` was at `40d1b6b`, with local upstream and merge base `45855fd`; 17 files from earlier work were already staged. Scope is limited to Skills visual states, associated markup and tests. Preserve all interaction and content behavior. Do not add to the index, commit or push.
+
+**Decision:** Removing every focus indicator would eliminate an essential keyboard affordance. Keeping perimeter outlines on the full surfaces and double outlines on controls makes the section unnecessarily busy. Instead, use a consistent surface and local-focus hierarchy:
+
+- Use one neutral, borderless directory surface; retain the single detail divider. Use filled mode controls and category selection without enclosing filter borders. At phone widths, arrange the five filters in balanced rows of three and two.
+- Replace the selected skill-row border and inset ring with a narrow brand marker, a lightly tinted background and stronger text weight. Preserve original brand icons and the real MacBook key rim. For spare caps, place the rim on the cap face rather than outside its silhouette.
+- Replace the canvas and kit-surface keyboard focus rectangles with a concise, underlined keyboard cue local to the artwork. While typing, use the existing typing HUD with a small focus underline; mode buttons and directory rows use a distinct inward underline when keyboard-focused. Pointer interaction does not add a focus perimeter. Preserve a high-contrast system outline in forced-colors mode.
+- Keep the original keyboard, click/tap, typing, filtering, reset and drag behavior. No renderer, model, inventory, or global focus-style changes. Update the focused browser regression and run local QA.
+
+**VERIFIED — Local evidence:** TypeScript, ESLint, all nine unit tests, both 24-check contrast scripts and production static export passed. Computed RGB-token contrast against composited selected-row fills across all 40 skills: minimum selection marker ratios 3.11:1 (light), 4.88:1 (dark); focus underline 5.05:1/7.32:1; all selected name text above 10.8:1. Active-control focus accent contrast 5.33:1/8.31:1. The interactive browser verified desktop dark/light views, selection and details, direct cap selection, filtering, typing and Escape, keyboard rotation, and localized focus cues with no full-surface outlines. At 390 px light and 320 px dark, both views retained their correct inventory counts, no clipped rows or horizontal page overflow, the directory-first Core ordering, and a balanced mobile filter layout. The 390 px Kit focus cue sat above the caps without overlap. No error/warning logged during the interactive review. Browser viewport/theme settings were restored.
+
+**OPEN QUESTION:** The focused automated Chromium test could not reach its assertions due to the existing Mach-port browser launch permission failure. The forced-colors rules are present but not visually verified here; full automated cross-browser and axe release qualification remain covered by OQ-26. This pass does not claim those checks passed.
+
+**Git boundary:** The working-tree polish and documentation were not staged. The 17 pre-existing staged entries were preserved byte-for-byte; HEAD remains `40d1b6b`. No Git add, commit, push, merge or deployment was performed.
+
+
+## Stable layout and interaction polish — 2026-12-27 (DL-157)
+
+**Owner-directed scope:** Replace the variable-height Tech Stack and resizing category controls with stable geometry, remove all visible working-knowledge qualifiers and the keyboard-active helper line, restore earlier keycap and glass-bubble treatments, implement a single-message history transition, and add subtle category-based emphasis. Preserve the grouped directory, all 40 names, 33 keycaps, documented examples, brand-colored icons, physical key rims, selection and drag/typing/arrangement behavior.
+
+**Implementation:** Both views use the same responsive card height; the heading and category bar stay above the internal scrollable inventory, and the detail footer remains anchored. The no-script directory is exempt from the fixed height. The five filters use fixed grid tracks and unchanged font weight, with balanced rows on phones. Selecting a cap scrolls its directory item into view without rearranging the page; selecting a cap when the real footer is out of view can repeat its usage next to the artwork. The 29rem desktop Keycap Kit rail and original compact mobile keycap proportions are restored. Category hover or keyboard focus previews, click pins, and hovering All temporarily resets the preview. Matching caps lift 2px/scale to 110%; other caps scale to 93% with reduced saturation/opacity. Reduced motion disables the scale transitions. The composer restores a separate round X and translucent glass styling; each Enter keeps exactly one current submitted message with a 260ms outgoing fade/slide of the previous one, or immediate replacement under reduced motion. Hardware status notes continue to expire. Decorative blue lines and selection markers are removed; keyboard focus retains a local fill/dot and forced-colors outlines. No global style, 3D asset, data-source or dependency changes.
+
+**Verified evidence:**
+- TypeScript, zero-warning ESLint, 9 unit tests, 24 contrast and 24 glass-contrast checks, and the production static build passed.
+- Interactive dark 1440×900: Core and every All category card measured 560px high. Category-filter widths stayed 52/88/130/69/77px and heights stayed 29px for all six successive selections. All/Frontend/Backend & Data/Gen AI/Tooling row counts were 40/10/16/8/6; no qualifier labels or horizontal overflow. Gen AI highlighted seven caps, dimmed 26, measured approximate scales 1.097/.932 during settlement; hover All cleared emphasis and pointer leave restored the pinned category.
+- Interactive light desktop inspected both views. Enter produced `hello`, then `world` while `hello` departed, and subsequently only `world` remained above the composer. X dismissed the HUD and returned focus to Try typing.
+- Interactive light 390×844 Core and All measured 489.5px high. At 320×568 the card stayed 416px across all five categories, category sizes remained unchanged, all 40 entries were scrollable and Python at the bottom revealed its documented detail. No page horizontal overflow or browser errors were observed. Viewport and theme settings restored.
+- Focused new Playwright regressions were authored, but local automated Chromium launch was denied by the host (Mach-port error), before assertions. Cross-browser, scoped axe, physical touch, and forced-colors visual checks remain unqualified; see OQ-26. Internal scrolling is the intentional trade-off of a fixed-height full directory.
+
+**Git:** `update-skills-section` HEAD `40d1b6b` and the initial staged diff fingerprint `0fb404982cbc41b9bc1c05f3db0d24377aca953630b67f8ebc1f28d16151ef32` are unchanged. No staging, committing, pushing, merging or deployment.
+
+## Physical keycap lighting and original scatter — 2026-12-27 (DL-158)
+
+**Owner-directed scope:** Correct the detached keycap's selected lighting and restore the earlier visual arrangement, referencing both the original kit and the Headless MacBook. Preserve the rest of the approved Skills UI and interactions.
+
+**Source comparison:** The pre-redesign `45855fd` kit used the matte shell, recessed logo face, soft radial brand halo and a loose scatter default; the MacBook scene uses a hollow-center diffuser beneath its opaque key rather than a top-face outline. The redesign introduced a new face pseudo-element with a bright brand rim, which caused the pictured effect. Transpiling the current and historical data and comparing the generated scatter arrays verified identical cap order and coordinates for all 33 entries (both SHA-256 `6f150673c2be71742e7111c5b2cc7ec68abac24ea9fa620a2d7a6ca4ac462b8c`). MongoDB's original normalized center is 79.61%/44.28%; MCP's is 86.92%/29.81%. The screenshot's displaced MongoDB and visible Reset layout are consistent with a locally dragged cap rather than a modified scatter template.
+
+**Implementation:** Remove the illuminated face pseudo-element. Use an opaque original-matte shell above an independently animated brand diffuser, with the center occluded, an upper inset, and the emission concentrated below the skirt with a subtle surrounding pool. Keep the logo's original colors, unlit bevel, shell thickness, hover/selection contrast and category pop; no GLB or renderer changes. Hover and row preview are lighter than persistent selection; press is momentarily stronger. Under reduced motion changes are immediate and in forced colors the system highlight replaces the decorative color. Keep the original loose arrangement at compact widths as well as desktop, preserve manual Tidy/Scatter and reset, and require 8px mouse/12px touch motion before starting a drag, with 7px edge margin. Clicking a blank canvas clears selection without changing positions.
+
+**Verified evidence:**
+- TypeScript, zero-warning ESLint, nine unit tests including the historical layout hash, 24 contrast and 24 glass contrast checks, production static build, and whitespace checks passed.
+- Interactive dark desktop selected MCP: face border width 0px and no pseudo-element; diffuser z-index 0 below the opaque shell at 1, selected opacity .84; diffuser begins about 1.5px below the shell's top and extends about 4px beneath its bottom in the rendered geometry. The visible purple light sits below the skirt instead of enclosing the logo. Deselecting restores opacity 0 without a drag offset or Reset layout button. Light desktop checked MongoDB under-skirt green illumination.
+- Interactive Gen AI category retained seven emphasized and 26 de-emphasized caps; card height remained 560px. Intentional MongoDB movement and reset returned the cap to its original coordinates. Tidy and Scatter both worked. Widths 320, 390, 768 and 1024px showed 33 caps, default loose arrangement, no clipped cap bounds and zero horizontal document overflow. No browser errors logged.
+- The focused Chromium regression now asserts no face border/pseudo-element, shell/diffuser order and below-skirt placement, selected/deselected emission, and no accidental drag from selection. The browser launch failed before assertions due to the host's Mach-port permission denial; physical device touch, forced-colors visual review and full cross-browser/axe release qualification remain open under OQ-26.
+
+**Git:** Branch `skills-update-2` HEAD `40d1b6b`. No configured upstream; historical local `origin/update-skills-section` remains `45855fd`. The pre-existing staged diff fingerprint `0fb404982cbc41b9bc1c05f3db0d24377aca953630b67f8ebc1f28d16151ef32` is unchanged. No staging, committing, pushing, merging or deployment.
+
+## Final pre-production code audit — 2026-12-27 (DL-159)
+
+**Scope and gate:** Owner requested a final local audit and cleanup of the current Skills changes. Preserve the approved layout, all 40 skill entries, 33 original caps, typography, lighting, animations, category behavior, hardware and cache. Do not stage, commit, push or deploy. Start: `skills-update-2`, HEAD `40d1b6b`, historical baseline `45855fd`; 17 entries already staged, no unstaged changes, staged diff SHA-256 `5d3c9d5d86647e902c7f25e8c052a47a878953da0b8a24289fe6f4c75de77ff7`.
+
+**Approach:** A broad rewrite of the component/scene hierarchy would risk the already-reviewed visual behavior; a lint-only pass would miss interaction and payload duplication. Prefer focused extraction of genuinely independent lifecycle/message logic, single-source cap metadata, scoped keyboard and pointer cleanup, and removal of confirmed unused presentation/state plumbing. Verify the exact historical scatter hash, typecheck including unused declarations, lint, unit and browser regressions, both static exports and local interactive visual/behavior checks. Document remaining launch/device limits rather than weakening gates.
+
+**Implemented cleanup:**
+
+- Extract `useMacBookRenderer` for asset prewarm, lazy boot, mount/abort, pause, failure, retry and scoped disposal. Renderer failures now abort immediately and cannot publish a late ready callback after teardown. Extract `useSkyNotes` for the two bounded message slots and their timeout cleanup. Keep selection, typing, and view orchestration in SkillDeck; avoid a new state library. SkillDeck decreased from 455 to 359 lines, with asset and message responsibilities isolated.
+- Split shared inventory types/filter definitions from the authored examples. Produce the 40-entry catalogue once on the server and derive the 33 keyed entries from it; remove the duplicated serialized `allCaps` array and legacy `usedIn` field. The exact original layout fingerprint and reviewed content are unchanged. Keep the model version/hash, static no-JS inventory and lazy Three.js import.
+- Use the same physical QWERTY code lookup for key down and release across both surfaces; typing still records actual typed characters. Scope Kit release events to the focused surface, cancel held keys on Escape/blur, and avoid redundant scene wakes when a global keyup did not correspond to a held key. Consolidate cap pointerup/cancel/lost-capture cleanup; tidy gestures no longer leave a pressed cap or select it after movement, and deliberate scatter drags/reset remain intact. Avoid storing unchanged/zero drag offsets.
+- Dispose parsed GLB resources on renderer initialization failure, dispose the studio generator/materials in its failure path, and handle lost pointer capture in the 3D scene. Cache measured frame height instead of reading it each animation frame. Use CSS for the centered HUD width instead of obsolete projection-offset variables. Remove unused MagSafe event level, unused passive-key return value, redundant DOM attributes/rules, and focus-marker layout shift. Retain theme and brand rendering, preview, selection, focus and reduced-motion affordances. No dependencies, mesh, shader, keycap CSS art or unrelated sections changed in this audit.
+
+**VERIFIED — Final checks:**
+
+| Gate | Result |
+| --- | --- |
+| ESLint (zero warnings) and TypeScript with unused locals/parameters enabled | Passed |
+| Unit tests | 10 passed; includes modifier-independent physical mapping, original scatter SHA-256, data identity, and unchanged GLB hardware checks |
+| Repository contrast checks | 24 normal + 24 glass checks passed |
+| Production and prefixed preview | Both 14-route static builds passed |
+| Static references | 352 per export, 704 total, none missing; duplicate `allCaps` and legacy `usedIn` serialization absent |
+| Current gzip home payload | Production HTML 55,679 bytes and initial referenced scripts 177,605 bytes; prefixed HTML 55,780 and scripts 177,686. These are current measurements, not a controlled before/after benchmark. |
+| Interactive responsive | 20 combinations (320/390/768/1024/1440px × both themes × both views); no horizontal overflow or out-of-bounds resting caps; 10/40 rows, 33 spare caps, matching card heights of 416/489.5/496/492.8/560px at respective sizes. Ready scene remained mounted. |
+| Interactive behavior | Core selection and usage, two consecutive typed submissions with one outgoing message, close and reset view; All category emphasis (seven Gen AI / 26 dimmed), physical modifier release with no held cap, under-skirt selection without face border, tidy drag suppression, scatter drag and reset. No console errors/warnings observed. |
+| Scoped WCAG-tagged axe | Actual production export tested in a disposable local same-origin iframe harness using installed axe-core; dark/light × Core/All with React selected: 0 violations in all four (15 applicable passes Core, 16 All). Color-contrast returned incomplete/manual-review in each, so this is not full WCAG certification. The repository's independent contrast checks passed. No audit scripts added to app or export. |
+| Playwright | Focused run with WebGL enabled: two Chromium and one Firefox launch failures before assertions (including host Mach-port denial); max-failure gate stopped the three remaining cases. New keyboard/gesture regressions authored but not certified by the blocked suite. |
+| Git | HEAD and index unchanged; no staging, commit, push, merge or deployment. |
+
+**Remaining release gate:** The blocked automated Chromium/Firefox/WebKit suite, manual color-contrast review for axe-incomplete elements, physical touch/zoom, forced-colors visual review, browser failure/recovery and cache-request assertions, and a controlled Lighthouse/CLS/LCP comparison are still outstanding (OQ-26). No changes to delivery/CI or dependency versions were authorized. The current implementation is locally reviewed and buildable, not a claim of complete release certification.
