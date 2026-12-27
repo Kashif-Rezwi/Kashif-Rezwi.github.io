@@ -1,7 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import KeycapReplacementKit from '@/components/skills/KeycapReplacementKit';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
+import type { SpareKeycapData } from '@/data/spare-keycaps';
+import type { PlacedKeycap } from '@/lib/keycap-scatter';
+import { isEditableTarget, observeViewportVisibility } from '@/lib/viewport-visibility';
 import styles from './Skills.module.css';
 
 type KeyPressEvent =
@@ -98,17 +102,18 @@ const subscribe = () => () => {};
 const inBrowser = () => true;
 const onServer = () => false;
 
-export default function SkillDeck({ keys, renderer, children }: {
+export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
   keys: DeckKey[];
+  allCaps: readonly SpareKeycapData[];
+  allLayout: readonly PlacedKeycap[];
   renderer: string;
-  children: React.ReactNode;
 }) {
   const hydrated = useSyncExternalStore(subscribe, inBrowser, onServer);
-  const [mode, setMode] = useState<'classic' | 'loading' | 'ready' | 'error'>('classic');
+  const [mode, setMode] = useState<'classic' | 'loading' | 'ready' | 'error'>('loading');
+  const [shouldBoot, setShouldBoot] = useState(false);
   const [active, setActive] = useState<KeyId | null>(null);
   const [pressed, setPressed] = useState<KeyId | null>(null);
   const [announced, setAnnounced] = useState<KeyId | null>(null);
-  const [rotated, setRotated] = useState(false);
   const [typed, setTyped] = useState('');
   const [sent, setSent] = useState<{ id: number; text: string } | null>(null);
   const [inspectedSkill, setInspectedSkill] = useState<KeyId | null>(null);
@@ -118,11 +123,10 @@ export default function SkillDeck({ keys, renderer, children }: {
   const controls = useRef<Controls | null>(null);
   const sentTimer = useRef<number | null>(null);
   const sentSeq = useRef(0);
-  const inViewRef = useRef(false);
   const typedRef = useRef('');
   const rotatedRef = useRef(false);
 
-  const open = mode === 'loading' || mode === 'ready';
+  const open = hydrated && (mode === 'loading' || mode === 'ready');
   const keyById = useMemo(() => new Map(keys.map((key) => [key.id, key])), [keys]);
   const keyByLetter = useMemo(() => new Map(keys.map((key) => [key.letter, key])), [keys]);
   const announcedName = announced ? keyById.get(announced)?.name : undefined;
@@ -182,8 +186,10 @@ export default function SkillDeck({ keys, renderer, children }: {
     setActive(null);
     setPressed(null);
     rotatedRef.current = false;
-    setRotated(false);
-    if (next === 'loading') setAnnounced(null);
+    if (next === 'loading') {
+      setAnnounced(null);
+      setShouldBoot(true);
+    }
     setMode(next);
   }, [clearSky]);
 
@@ -227,37 +233,18 @@ export default function SkillDeck({ keys, renderer, children }: {
 
   useEffect(() => {
     const deckEl = deckRef.current;
-    if (mode !== 'ready' || !deckEl) {
-      inViewRef.current = false;
-      return;
-    }
+    if (mode !== 'ready' || !deckEl) return;
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const visible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.2);
-        inViewRef.current = visible;
-        if (!visible) controls.current?.releaseAllHeld();
-      },
-      { threshold: [0, 0.2, 0.5] },
-    );
-    observer.observe(deckEl);
-
-    const isDeckInView = () => {
-      if (inViewRef.current) return true;
-      const rect = deckEl.getBoundingClientRect();
-      const visibleH = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
-      return rect.height > 0 && visibleH >= Math.min(rect.height * 0.2, 120);
-    };
+    const releaseHeld = () => controls.current?.releaseAllHeld();
+    const viewport = observeViewportVisibility(deckEl, releaseHeld);
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.isComposing) return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target && (target.isContentEditable || target.matches('input, textarea, select'))) return;
+      if (event.isComposing || isEditableTarget(event.target)) return;
 
       const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const insideDeck = Boolean(activeEl && deckEl.contains(activeEl));
       const onDeck = activeEl === deckEl;
-      if (!insideDeck && !isDeckInView()) return;
+      if (!insideDeck && !viewport.isVisible()) return;
 
       if (event.ctrlKey || event.altKey || event.metaKey || event.key === 'Tab') {
         controls.current?.releaseAllHeld();
@@ -338,18 +325,45 @@ export default function SkillDeck({ keys, renderer, children }: {
       controls.current?.holdPassive(event.code, false);
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) releaseHeld();
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', releaseHeld);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-      observer.disconnect();
+      viewport.disconnect();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', releaseHeld);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [mode, appendChar, backspace, commitTyped, handleReset, keyByLetter, showFloatingNote]);
 
+  // Defer 3D WebGL boot on initial page load until #skills approaches the viewport
+  // so above-the-fold LCP never fetches 3D assets until needed.
+  useEffect(() => {
+    const deckEl = deckRef.current;
+    if (!open || shouldBoot || !deckEl) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setShouldBoot(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+    observer.observe(deckEl);
+    return () => observer.disconnect();
+  }, [open, shouldBoot]);
+
   useEffect(() => {
     const element = canvas.current;
-    if (!open || !element) return;
+    if (!open || !shouldBoot || !element) return;
     const controller = new AbortController();
     const { signal } = controller;
     const fail = () => {
@@ -380,7 +394,6 @@ export default function SkillDeck({ keys, renderer, children }: {
         transform(isRotated) {
           if (signal.aborted) return;
           rotatedRef.current = isRotated;
-          setRotated(isRotated);
           if (!isRotated) clearSky();
         },
         keyPress(event) {
@@ -399,7 +412,7 @@ export default function SkillDeck({ keys, renderer, children }: {
       controls.current?.dispose();
       controls.current = null;
     };
-  }, [open, renderer, keys, clearSky]);
+  }, [open, shouldBoot, renderer, keys, clearSky]);
 
   const showTypingBubble = typed.length > 0;
   const showSkillBubble = !showTypingBubble && Boolean(inspectedEntry);
@@ -411,43 +424,32 @@ export default function SkillDeck({ keys, renderer, children }: {
       {hydrated && (
         <div className={styles.toolbar}>
           <div className={styles.views} role="group" aria-label="Technical skills view">
-            <button type="button" aria-pressed={!open} onClick={() => switchView('classic')}>
-              All skills
-            </button>
             <button
               type="button"
               aria-pressed={open}
-              title="No display needed — type, press F1/F2, or drag in 3D"
-              onClick={() => { if (!open) switchView('loading'); }}
+              title="Interactive 3D Headless MacBook — type, press F1/F2, or drag in 3D"
+              onClick={(event) => {
+                if (event.detail > 0) event.currentTarget.blur();
+                if (!open) switchView('loading');
+              }}
             >
-              Headless MacBook
+              Core skills
             </button>
-          </div>
-          {mode === 'ready' && rotated && (
             <button
               type="button"
-              className={styles.reset}
-              aria-label="Reset view"
-              title="Reset view (Esc)"
-              onClick={handleReset}
+              aria-pressed={!open}
+              onClick={(event) => {
+                if (event.detail > 0) event.currentTarget.blur();
+                switchView('classic');
+              }}
             >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                <path d="M3 3v5h5" />
-              </svg>
+              All skills
             </button>
-          )}
+          </div>
+          <h3 className={styles.viewTitle} data-view-title="">
+            <span className={styles.viewSlash} aria-hidden="true">/</span>
+            {open ? 'Headless MacBook' : 'Keycap Kit'}
+          </h3>
         </div>
       )}
       {mode === 'error' && (
@@ -483,44 +485,73 @@ export default function SkillDeck({ keys, renderer, children }: {
                       {sent.text}
                     </div>
                   )}
-                  {showTypingBubble && (
-                    <div className={styles.skyBubble} data-sky-typed="">
-                      {visibleStart > 0 && (
-                        <span className={styles.skyEllipsis} aria-hidden="true">…</span>
-                      )}
-                      <span className={styles.skyText}>
-                        {Array.from(typed.slice(visibleStart)).map((ch, idx) => {
-                          const skill = keyByLetter.get(ch.toUpperCase());
-                          if (!skill) return ch;
-                          return (
-                            <span
-                              key={`${visibleStart + idx}-${ch}`}
-                              className={styles.skySkillChar}
-                              data-skill-char={skill.id}
-                              style={{
-                                '--char-brand': skill.brandLight,
-                                '--char-brand-on-dark': skill.brand,
-                              } as React.CSSProperties}
-                            >
-                              {ch}
-                            </span>
-                          );
-                        })}
-                      </span>
-                      <span className={styles.skyCaret} aria-hidden="true" />
-                    </div>
-                  )}
-                  {showSkillBubble && inspectedEntry && (
-                    <div
-                      className={styles.skyBubble}
-                      data-sky-typed=""
-                      style={{
-                        '--chip-brand': inspectedEntry.brandLight,
-                        '--chip-brand-on-dark': inspectedEntry.brand,
-                      } as React.CSSProperties}
-                    >
-                      <span className={styles.skyDotBrand} aria-hidden="true" />
-                      <span className={styles.skyText}>{inspectedEntry.name}</span>
+                  {(showTypingBubble || (showSkillBubble && inspectedEntry)) && (
+                    <div className={styles.skyRow}>
+                      {showTypingBubble ? (
+                        <div className={styles.skyBubble} data-sky-typed="">
+                          {visibleStart > 0 && (
+                            <span className={styles.skyEllipsis} aria-hidden="true">…</span>
+                          )}
+                          <span className={styles.skyText}>
+                            {Array.from(typed.slice(visibleStart)).map((ch, idx) => {
+                              const skill = keyByLetter.get(ch.toUpperCase());
+                              if (!skill) return ch;
+                              return (
+                                <span
+                                  key={`${visibleStart + idx}-${ch}`}
+                                  className={styles.skySkillChar}
+                                  data-skill-char={skill.id}
+                                  style={{
+                                    '--char-brand': skill.brandLight,
+                                    '--char-brand-on-dark': skill.brand,
+                                  } as React.CSSProperties}
+                                >
+                                  {ch}
+                                </span>
+                              );
+                            })}
+                          </span>
+                          <span className={styles.skyCaret} aria-hidden="true" />
+                        </div>
+                      ) : inspectedEntry ? (
+                        <div
+                          className={styles.skyBubble}
+                          data-sky-typed=""
+                          style={{
+                            '--chip-brand': inspectedEntry.brandLight,
+                            '--chip-brand-on-dark': inspectedEntry.brand,
+                          } as React.CSSProperties}
+                        >
+                          <span className={styles.skyDotBrand} aria-hidden="true" />
+                          <span className={styles.skyText}>{inspectedEntry.name}</span>
+                        </div>
+                      ) : null}
+                      <button
+                        type="button"
+                        className={styles.skyClose}
+                        aria-label="Close"
+                        title="Close (Esc)"
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          if (event.detail > 0) event.currentTarget.blur();
+                          handleReset();
+                          controls.current?.tap('Escape');
+                        }}
+                      >
+                        <svg
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M18 6 6 18M6 6l12 12" />
+                        </svg>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -556,7 +587,10 @@ export default function SkillDeck({ keys, renderer, children }: {
                         controls.current?.hold(id, true);
                       }
                     }}
-                    onPointerUp={() => controls.current?.hold(id, false)}
+                    onPointerUp={(event) => {
+                      controls.current?.hold(id, false);
+                      if (event.pointerType === 'mouse') event.currentTarget.blur();
+                    }}
                     onPointerCancel={() => controls.current?.hold(id, false)}
                     onClick={(event) => {
                       if (event.detail === 0) {
@@ -575,7 +609,12 @@ export default function SkillDeck({ keys, renderer, children }: {
           <span className="sr-only" aria-live="polite" aria-atomic="true">{announcedName}</span>
         </div>
       )}
-      <div hidden={mode === 'ready'}>{children}</div>
+      {!open && allCaps.length > 0 && (
+        <KeycapReplacementKit
+          caps={allCaps}
+          placements={allLayout}
+        />
+      )}
     </>
   );
 }

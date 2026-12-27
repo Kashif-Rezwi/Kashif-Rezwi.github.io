@@ -1,0 +1,578 @@
+.kit {
+  width: 100%;
+}
+
+.railHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0 0.1rem 0.48rem;
+  border-bottom: 1px solid var(--glass-surface-border);
+  margin-bottom: 0.4rem;
+  flex-shrink: 0;
+}
+
+.railTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-inline: 0.2rem;
+}
+
+.railTitle {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.16rem;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--glass-bg) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-surface-border) 80%, transparent);
+}
+
+.filterChip,
+.modeBtn {
+  font: 0.65rem/1.35 var(--font-mono);
+  color: var(--color-ink-muted);
+  border-radius: calc(var(--radius-control) - 2px);
+  border: 1px solid transparent;
+  background: transparent;
+  transition:
+    color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.filterChip {
+  flex: 1 1 auto;
+  text-align: center;
+  white-space: nowrap;
+  padding: 0.22rem 0.42rem;
+  cursor: default;
+  user-select: none;
+  outline: none;
+}
+
+.modeBtn {
+  padding: 0.15rem 0.46rem;
+  border-color: color-mix(in srgb, var(--glass-surface-border) 90%, transparent);
+  background: color-mix(in srgb, var(--glass-bg) 65%, transparent);
+  cursor: pointer;
+  outline: none;
+}
+
+.filterChip:hover,
+.filterChip[data-active='true'],
+.filterChip:focus-visible {
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
+  border-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+
+.filterChip:focus-visible,
+.modeBtn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-accent-text) 72%, transparent);
+}
+
+.modeBtn:hover {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-accent-soft) 75%, transparent);
+}
+
+.modeBtn[aria-pressed='true'] {
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
+  border-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
+}
+
+/* Unified stage matching the Headless MacBook canvas + right-hand glass stack rail */
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+/* Borderless open desk surface (seamless against the portfolio canvas) */
+.surface {
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  overflow: clip;
+  padding: 0.6rem 0.25rem;
+}
+
+/* Mobile / narrow layout: organic staggered cluster with zero horizontal overflow */
+.capsLayer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.9rem 0.8rem;
+  z-index: 1;
+}
+
+.capSlot {
+  position: relative;
+  transform: rotate(var(--cap-mobile-rot));
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    filter 220ms ease;
+}
+
+.capSlot[data-dimmed='true'] {
+  opacity: 0.24;
+  filter: saturate(0.35);
+}
+
+.capSlot[data-dragging='true'] {
+  z-index: 25;
+  transition: none;
+}
+
+.capSlot:hover,
+.capSlot:focus-within,
+.capSlot[data-active='true'],
+.capSlot[data-selected='true'],
+.capSlot[data-pulsing='true'] {
+  z-index: 15;
+}
+
+.capFloat {
+  position: relative;
+  perspective: 420px;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .capSlot[data-tidy='false'][data-dragging='false'] .capFloat {
+    animation: capDrift var(--float-dur, 7s) ease-in-out var(--float-delay, 0s) infinite;
+  }
+
+  .capSlot:hover .capFloat,
+  .capSlot:focus-within .capFloat,
+  .capSlot[data-active='true'] .capFloat,
+  .capSlot[data-selected='true'] .capFloat {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes capDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) rotate(0.6deg);
+  }
+}
+
+/* Under-skirt optical brand backlight diffusion pool (matches 3D MacBook Air diffuser) */
+.capHalo {
+  position: absolute;
+  inset: -7px;
+  border-radius: 0.72rem;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 74% 72% at 50% 54%,
+    color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 52%, transparent) 0%,
+    color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 18%, transparent) 52%,
+    transparent 76%
+  );
+  filter: blur(8px);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.capSlot[data-highlighted='true'] .capHalo {
+  opacity: 0.6;
+}
+
+.capSlot:hover .capHalo,
+.capSlot:focus-within .capHalo,
+.capSlot[data-active='true'] .capHalo,
+.capSlot[data-selected='true'] .capHalo {
+  opacity: 0.86;
+  transform: scale(1.06);
+}
+
+.capSlot[data-pulsing='true'] .capHalo {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* Hyper-realistic low-profile detached 1u MacBook Air Midnight scissor keycap
+   (identical scale, subtle chamfer, matte obsidian ABS surface & pure backlit logo) */
+.cap {
+  position: relative;
+  display: block;
+  width: 2.95rem;
+  height: 2.85rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.36rem;
+  cursor: grab;
+  touch-action: manipulation;
+  user-select: none;
+  transform-style: preserve-3d;
+  /* Ultra-slim tapered ABS shell matching Apple's 1 mm low-profile scissor cap */
+  background: linear-gradient(
+    162deg,
+    #2b2d34 0%,
+    #191a1f 22%,
+    #121317 65%,
+    #0b0c0f 100%
+  );
+  box-shadow:
+    inset 0 0.75px 0 rgba(255, 255, 255, 0.16),
+    inset 0.75px 0 0 rgba(255, 255, 255, 0.05),
+    inset -0.75px 0 0 rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.8),
+    0 1px 0 #121318,
+    0 2.25px 0 #090a0d,
+    0 3px 1px rgba(0, 0, 0, 0.55),
+    0 10px 18px -4px light-dark(rgba(15, 23, 42, 0.28), rgba(0, 0, 0, 0.7));
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Sculpted inset top keycap face (subtle micro-chamfer matching MacBook Air keys) */
+.capTop {
+  position: absolute;
+  inset: 2px 2px 3.5px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.28rem;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 84% 72% at 50% 42%, #1d1f24 0%, #16171b 58%, #111216 100%);
+  box-shadow:
+    inset 0 0.75px 0 rgba(255, 255, 255, 0.11),
+    inset 0 2px 5px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.035);
+}
+
+/* Live studio specular sheen gliding over the matte-black keycap dish */
+.capGlare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.34;
+  background: radial-gradient(
+    circle 36px at var(--glare-x, 50%) var(--glare-y, 26%),
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.03) 48%,
+    transparent 74%
+  );
+  transition: opacity 180ms ease;
+}
+
+.cap:hover .capGlare,
+.cap:focus-visible .capGlare,
+.capSlot[data-active='true'] .capGlare {
+  opacity: 0.92;
+}
+
+.capIcon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cap-brand-on-dark, var(--cap-brand));
+  opacity: 0.96;
+  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 28%, transparent));
+  transition:
+    opacity 180ms ease,
+    filter 180ms ease,
+    transform 180ms ease;
+}
+
+/* Always display full-color brand mark on React Flow keycap (matching MacBook keys) */
+.cap :global(.react-flow-neutral) {
+  visibility: hidden;
+}
+
+.cap :global(.react-flow-brand) {
+  visibility: visible;
+}
+
+.capSlot[data-highlighted='true'] .capIcon {
+  opacity: 1;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 78%, transparent));
+}
+
+/* Hover / focus / active-from-rail / selected lift + 3D tilt + pure backlit luminescence */
+.cap:hover,
+.cap:focus-visible,
+.capSlot[data-active='true'] .cap,
+.capSlot[data-selected='true'] .cap {
+  transform: translateY(-3.5px) scale(1.08) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  box-shadow:
+    inset 0 0.75px 0 rgba(255, 255, 255, 0.22),
+    inset 0.75px 0 0 rgba(255, 255, 255, 0.08),
+    inset -0.75px 0 0 rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.8),
+    0 1px 0 #16181e,
+    0 2.75px 0 #090a0d,
+    0 14px 24px -4px light-dark(rgba(15, 23, 42, 0.32), rgba(0, 0, 0, 0.8));
+}
+
+.cap:hover .capIcon,
+.cap:focus-visible .capIcon,
+.capSlot[data-active='true'] .capIcon,
+.capSlot[data-selected='true'] .capIcon,
+.capSlot[data-pulsing='true'] .capIcon {
+  opacity: 1;
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--cap-brand-on-dark, var(--cap-brand)) 92%, transparent));
+}
+
+/* Crisp low-profile 1 mm scissor-switch press-down detent (beats hover/active lift) */
+.capSlot .cap:active,
+.capSlot .cap[data-pressed='true'] {
+  transform: translateY(2.5px) scale(0.96) rotateX(0deg) rotateY(0deg);
+  box-shadow:
+    inset 0 0.75px 0 rgba(255, 255, 255, 0.14),
+    inset 0 2px 4px rgba(0, 0, 0, 0.56),
+    0 1px 0 #0b0c0f,
+    0 3px 8px rgba(0, 0, 0, 0.65);
+}
+
+.capSlot[data-dragging='true'] .cap {
+  cursor: grabbing;
+  transform: translateY(-7px) scale(1.12) rotate(var(--drag-spin, 0deg));
+  box-shadow:
+    inset 0 0.75px 0 rgba(255, 255, 255, 0.24),
+    0 2.5px 0 #090a0d,
+    0 22px 32px rgba(0, 0, 0, 0.72);
+}
+
+.cap:focus-visible {
+  outline: none;
+}
+
+/* Right-hand glass stack rail matching Headless MacBook's CORE STACK card */
+.rail {
+  background: var(--glass-surface-bg);
+  border: 1px solid var(--glass-surface-border);
+  border-radius: var(--radius-card);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 1px 0 var(--glass-highlight-color);
+  padding: 0.65rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.railList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.railItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.28rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: 0.72rem/1.35 var(--font-mono);
+  color: var(--color-ink-muted);
+  --active-brand: light-dark(
+    var(--brand, var(--color-accent)),
+    var(--brand-on-dark, var(--brand, var(--color-accent)))
+  );
+  transition:
+    color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    opacity var(--duration-fast) ease,
+    transform var(--duration-fast) ease;
+}
+
+.railItem[data-dimmed='true'] {
+  opacity: 0.35;
+}
+
+.railKey {
+  font: inherit;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--color-accent-text);
+  min-width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.28rem;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
+}
+
+.railName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.railItem[data-active='true'],
+.railItem:hover,
+.railItem:focus-visible {
+  outline: none;
+  color: var(--color-ink);
+  background: color-mix(in oklab, var(--active-brand) 11%, var(--glass-bg));
+  border-color: color-mix(in oklab, var(--active-brand) 36%, var(--glass-border));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--active-brand) 18%, transparent);
+}
+
+.railItem[data-active='true'] .railKey,
+.railItem:hover .railKey,
+.railItem:focus-visible .railKey {
+  color: var(--active-brand);
+  border-color: color-mix(in oklab, var(--active-brand) 52%, var(--glass-border));
+}
+
+.railItem[data-pressed='true'] {
+  color: var(--color-ink);
+  background: color-mix(in oklab, var(--active-brand) 18%, var(--glass-bg));
+  border-color: color-mix(in oklab, var(--active-brand) 54%, var(--glass-border));
+  box-shadow: 0 0 12px color-mix(in oklab, var(--active-brand) 26%, transparent);
+}
+
+.railItem[data-pressed='true'] .railKey {
+  color: var(--active-brand);
+  border-color: color-mix(in oklab, var(--active-brand) 68%, var(--glass-border));
+}
+
+.railItem:active {
+  transform: translateY(1px);
+}
+
+/* Desktop unified stage (>= 880px): open scattered keycaps left + 2-column glass stack card right */
+@media (min-width: 880px) {
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25.75rem;
+    align-items: center;
+    gap: 1rem;
+    min-height: var(--skills-stage-h, 26rem);
+  }
+
+  .surface {
+    aspect-ratio: 740 / 450;
+    padding: 0;
+  }
+
+  .capsLayer {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .capSlot {
+    position: absolute;
+    left: var(--cap-x);
+    top: var(--cap-y);
+    transform: translate(-50%, -50%) translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) rotate(var(--cap-rot));
+    transition:
+      left 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      top 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease,
+      filter 220ms ease;
+  }
+
+  .capSlot:hover,
+  .capSlot:focus-within,
+  .capSlot[data-active='true'],
+  .capSlot[data-selected='true'],
+  .capSlot[data-dragging='true'] {
+    transform: translate(-50%, -50%) translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) rotate(0deg);
+  }
+
+  .cap {
+    width: var(--cap-w-cqi);
+    height: var(--cap-h-cqi);
+  }
+
+  .capTop {
+    inset: 0.24cqi 0.24cqi 0.44cqi 0.24cqi;
+  }
+
+  .rail {
+    margin-right: 0.5rem;
+    padding: 0.65rem 0.65rem;
+  }
+
+  .railList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.2rem 0.38rem;
+  }
+
+  .railItem {
+    width: 100%;
+    gap: 0.42rem;
+    padding: 0.2rem 0.36rem;
+    font-size: 0.6875rem;
+    line-height: 1.32;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capSlot,
+  .cap {
+    transition-duration: 80ms;
+  }
+
+  .cap:hover,
+  .cap:focus-visible,
+  .capSlot[data-active='true'] .cap,
+  .capSlot[data-selected='true'] .cap {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .railItem[data-pressed='true'],
+  .cap[data-pressed='true'] {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+  }
+}
+
+@media (pointer: coarse) {
+  .modeBtn,
+  .railItem {
+    min-height: 40px;
+  }
+
+  .cap {
+    min-height: 48px;
+  }
+}
