@@ -210,6 +210,19 @@ totalEmissiveRadiance += vec3(0.93, 0.96, 1.0) * (vLegendMask * uLegendGlow);`,
   return uniforms;
 }
 
+// Shared view-angle vertex shader for flush surface diffusers and LED optical halos.
+const VIEW_DOT_VERTEX_SHADER = `
+varying vec2 vUv;
+varying float vViewDot;
+void main() {
+  vUv = uv;
+  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+  vec3 viewDir = normalize(-mvPos.xyz);
+  vec3 viewNormal = normalize(normalMatrix * normal);
+  vViewDot = dot(viewNormal, viewDir);
+  gl_Position = projectionMatrix * mvPos;
+}`;
+
 // Unified hollow-center perimeter Gaussian backlight diffuser shader for ALL 78 keys
 // (10 skill keys + 68 passive keys of any aspect ratio).
 export function createKeyDiffuserMaterial(color: THREE.ColorRepresentation = '#eef4ff'): THREE.ShaderMaterial {
@@ -225,17 +238,7 @@ export function createKeyDiffuserMaterial(color: THREE.ColorRepresentation = '#e
       uCapHalf: { value: new THREE.Vector2(0.0081, 0.00792) },
       uQuadHalf: { value: new THREE.Vector2(0.00985, 0.00967) },
     },
-    vertexShader: `
-varying vec2 vUv;
-varying float vViewDot;
-void main() {
-  vUv = uv;
-  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-  vec3 viewDir = normalize(-mvPos.xyz);
-  vec3 viewNormal = normalize(normalMatrix * normal);
-  vViewDot = dot(viewNormal, viewDir);
-  gl_Position = projectionMatrix * mvPos;
-}`,
+    vertexShader: VIEW_DOT_VERTEX_SHADER,
     fragmentShader: `
 uniform vec3 uColor;
 uniform float uOpacity;
@@ -295,6 +298,61 @@ diffuseColor.a *= cableFade * cableFade;
 if (diffuseColor.a < 0.002) discard;`,
       );
   };
+}
+
+// Physically-inspired multi-zone optical LED shader for Caps Lock and MagSafe 3 indicators:
+// hot frosted micro-lens core -> tight diffraction ring -> soft Lorentzian scatter veil
+// with viewing-angle attenuation so it stays flush and authentic from any 3D orbit angle.
+export function createLedHalo(
+  diameter: number,
+  coreRadius = 0.25,
+): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
+  const geometry = new THREE.PlaneGeometry(diameter, diameter);
+  geometry.rotateX(-Math.PI / 2);
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    side: THREE.FrontSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uCoreColor: { value: new THREE.Color('#ffbe52') },
+      uGlowColor: { value: new THREE.Color('#ff4200') },
+      uOpacity: { value: 0 },
+      uCoreRadius: { value: coreRadius },
+      uDarkMode: { value: 1 },
+    },
+    vertexShader: VIEW_DOT_VERTEX_SHADER,
+    fragmentShader: `
+uniform vec3 uCoreColor;
+uniform vec3 uGlowColor;
+uniform float uOpacity;
+uniform float uCoreRadius;
+uniform float uDarkMode;
+varying vec2 vUv;
+varying float vViewDot;
+void main() {
+  if (vViewDot <= 0.01) discard;
+  float r = length(vUv * 2.0 - 1.0);
+  if (r >= 1.0) discard;
+  float core = exp(-pow(r / uCoreRadius, 2.6));
+  float ring = exp(-pow(r / (uCoreRadius * 2.0), 2.0));
+  float edgeMask = smoothstep(1.0, 0.22, r);
+  float veil = (1.0 / (1.0 + pow(r / (uCoreRadius * 1.9), 2.5))) * edgeMask;
+  float angleFade = smoothstep(0.03, 0.34, vViewDot);
+  float intensity = core * 1.08 + ring * mix(0.56, 0.64, uDarkMode) + veil * mix(0.20, 0.42, uDarkMode);
+  float alpha = clamp(intensity, 0.0, 1.0) * angleFade * uOpacity;
+  if (alpha < 0.002) discard;
+  vec3 col = mix(uGlowColor, uCoreColor, smoothstep(0.18, 0.85, core));
+  col *= mix(1.0, 1.0 + 0.35 * core, uDarkMode);
+  gl_FragColor = vec4(col, alpha);
+  #include <colorspace_fragment>
+}`,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.visible = false;
+  mesh.renderOrder = 2;
+  return mesh;
 }
 
 // Soft floating shadow below the suspended deck that breathes gently with zero-G height

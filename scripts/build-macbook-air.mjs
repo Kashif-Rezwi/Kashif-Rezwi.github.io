@@ -1157,8 +1157,8 @@ function buildMagSafePlug() {
 function buildMagSafeLed() {
   const b = createMeshBuilder(false);
   const segs = 20;
-  const r = 0.52;
-  const h = 0.08;
+  const r = 0.60;
+  const h = 0.04;
   const cTop = b.addVertex(0, h, 0, 0, 1, 0, 0.5, 0.5);
   const topIds = [];
   for (let i = 0; i < segs; i++) {
@@ -1342,13 +1342,13 @@ function buildSkillWell(w, d) {
   return b;
 }
 
-// Build Touch ID matte circular ring + Caps Lock circular LED dot (both split & parented in scene.js).
+// Build Touch ID matte circular ring + Caps Lock circular LED dot (both split & parented in scene.ts).
 function buildTouchIdAndCapsLed(touchKey, capsKey) {
   const b = createMeshBuilder(false);
-  // 1. Touch ID circular recessed ring on top of Touch ID key
+  // 1. Touch ID circular recessed ring on top of Touch ID key (CCW upward +Y normal)
   const segs = 28;
   const rOut = 5.4, rIn = 4.65;
-  const yT = KEY_BASE_Y + KEY_HEIGHT + 0.006;
+  const yT = KEY_BASE_Y + KEY_HEIGHT + 0.014;
   const oIds = [], iIds = [];
   for (let i = 0; i < segs; i++) {
     const a = (i / segs) * Math.PI * 2;
@@ -1357,22 +1357,22 @@ function buildTouchIdAndCapsLed(touchKey, capsKey) {
   }
   for (let i = 0; i < segs; i++) {
     const j = (i + 1) % segs;
-    b.addQuad(oIds[i], oIds[j], iIds[j], iIds[i]);
+    b.addQuad(oIds[i], iIds[i], iIds[j], oIds[j]);
   }
 
-  // 2. Caps Lock LED dot on top-left corner of Caps Lock key
-  const ledX = capsKey.cx - capsKey.w / 2 + 3.1;
-  const ledZ = capsKey.cz - capsKey.d / 2 + 3.0;
-  const ledR = 0.68;
+  // 2. Caps Lock laser-perforated LED pinhole on top-left corner of Caps Lock key (CCW upward +Y normal)
+  const ledX = capsKey.cx - capsKey.w / 2 + 2.9;
+  const ledZ = capsKey.cz - capsKey.d / 2 + 2.8;
+  const ledR = 0.54;
   const ledSegs = 16;
-  const yL = KEY_BASE_Y + KEY_HEIGHT + 0.008;
+  const yL = KEY_BASE_Y + KEY_HEIGHT + 0.018;
   const cLed = b.addVertex(ledX, yL, ledZ, 0, 1, 0, 0.5, 0.5);
   const ringLed = [];
   for (let i = 0; i < ledSegs; i++) {
     const a = (i / ledSegs) * Math.PI * 2;
     ringLed.push(b.addVertex(ledX + Math.cos(a) * ledR, yL, ledZ + Math.sin(a) * ledR, 0, 1, 0, 0.5, 0.5));
   }
-  for (let i = 0; i < ledSegs; i++) b.addTri(cLed, ringLed[i], ringLed[(i + 1) % ledSegs]);
+  for (let i = 0; i < ledSegs; i++) b.addTri(cLed, ringLed[(i + 1) % ledSegs], ringLed[i]);
 
   return b;
 }

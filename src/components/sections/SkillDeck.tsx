@@ -155,6 +155,16 @@ export default function SkillDeck({ keys, allCaps, allLayout, modelUrl }: {
   }, []);
 
   const handle3DKeyPress = useCallback((event: KeyPressEvent) => {
+    if (event.kind === 'magsafe') {
+      const pct = typeof event.level === 'number' ? ` (${Math.round(event.level * 100)}%)` : '';
+      const note = event.state === 'charging'
+        ? `MagSafe 3 · Charging${pct}`
+        : event.state === 'charged'
+          ? 'MagSafe 3 · Fully charged'
+          : 'MagSafe 3 · Unplugged';
+      showFloatingNote(note);
+      return;
+    }
     if (event.kind === 'skill') {
       const skill = keyById.get(event.id);
       if (!skill) return;
@@ -199,12 +209,21 @@ export default function SkillDeck({ keys, allCaps, allLayout, modelUrl }: {
     const viewport = observeViewportVisibility(deckEl, releaseHeld);
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // Mirror the user's real hardware Caps Lock LED state on every physical keyboard event.
+      if (typeof event.getModifierState === 'function') {
+        controls.current?.setCapsLock(event.getModifierState('CapsLock'));
+      }
       if (event.isComposing || isEditableTarget(event.target)) return;
 
       const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const insideDeck = Boolean(activeEl && deckEl.contains(activeEl));
       const onDeck = activeEl === deckEl;
       if (!insideDeck && !viewport.isVisible()) return;
+
+      if (event.code === 'CapsLock') {
+        if (!event.repeat) controls.current?.tap('CapsLock', 130);
+        return;
+      }
 
       if (event.ctrlKey || event.altKey || event.metaKey || event.key === 'Tab') {
         controls.current?.releaseAllHeld();
@@ -277,6 +296,18 @@ export default function SkillDeck({ keys, allCaps, allLayout, modelUrl }: {
     };
 
     const onKeyUp = (event: KeyboardEvent) => {
+      if (typeof event.getModifierState === 'function') {
+        controls.current?.setCapsLock(event.getModifierState('CapsLock'));
+      }
+      // On macOS, turning Caps Lock OFF fires only keyup (never keydown); animate a crisp key tap too.
+      if (event.code === 'CapsLock') {
+        if (isEditableTarget(event.target)) return;
+        const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if ((activeEl && deckEl.contains(activeEl)) || viewport.isVisible()) {
+          controls.current?.tap('CapsLock', 110);
+        }
+        return;
+      }
       const skill = keyByLetter.get(event.key.toUpperCase());
       if (skill) {
         controls.current?.hold(skill.id, false);
@@ -289,15 +320,25 @@ export default function SkillDeck({ keys, allCaps, allLayout, modelUrl }: {
       if (document.hidden) releaseHeld();
     };
 
+    // Sync initial OS Caps Lock LED state on first pointer movement so visitors arriving with
+    // Caps Lock already enabled see the green LED lit immediately without overwriting manual clicks.
+    const onInitialPointer = (event: PointerEvent) => {
+      if (typeof event.getModifierState === 'function' && event.getModifierState('CapsLock')) {
+        controls.current?.setCapsLock(true);
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', releaseHeld);
+    window.addEventListener('pointermove', onInitialPointer, { once: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       viewport.disconnect();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', releaseHeld);
+      window.removeEventListener('pointermove', onInitialPointer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [showCore, engine, appendChar, backspace, commitTyped, handleReset, keyByLetter, showFloatingNote]);

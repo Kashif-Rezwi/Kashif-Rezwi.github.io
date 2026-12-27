@@ -119,6 +119,28 @@ test('GLB stays self-contained, within budget and matches 13-inch MacBook Air ha
   const png = end + 8 + gltf.bufferViews[ao.bufferView].byteOffset;
   assert.equal(file.readUInt32BE(png + 16), 2048);
   assert.equal(file.readUInt32BE(png + 20), 2048);
+  // Verify Touch_ID (Touch ID ring + Caps Lock LED) and MagSafe_3_LED triangles wind upward (+Y)
+  // so WebGL front-face rendering never back-face culls either indicator LED.
+  for (const name of ['Touch_ID', 'MagSafe_3_LED']) {
+    const prim = primitive(nodes.get(name));
+    const posAcc = gltf.accessors[prim.attributes.POSITION];
+    const idxAcc = gltf.accessors[prim.indices];
+    const posOff = end + 8 + gltf.bufferViews[posAcc.bufferView].byteOffset;
+    const idxOff = end + 8 + gltf.bufferViews[idxAcc.bufferView].byteOffset;
+    const vertex = (vi) => [
+      file.readFloatLE(posOff + vi * 12),
+      file.readFloatLE(posOff + vi * 12 + 4),
+      file.readFloatLE(posOff + vi * 12 + 8),
+    ];
+    for (let i = 0; i < idxAcc.count; i += 3) {
+      const a = vertex(file.readUInt16LE(idxOff + i * 2));
+      const b = vertex(file.readUInt16LE(idxOff + (i + 1) * 2));
+      const c = vertex(file.readUInt16LE(idxOff + (i + 2) * 2));
+      const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+      assert.ok(ny > 0, `${name} triangle ${i / 3} must face upward (+Y), got ny=${ny}`);
+    }
+  }
+
   for (const mesh of gltf.meshes) {
     for (const { attributes, indices } of mesh.primitives) {
       const count = gltf.accessors[attributes.POSITION].count;

@@ -11,6 +11,7 @@ import {
   brandGain,
   createFloatingShadow,
   createKeyDiffuserMaterial,
+  createLedHalo,
   diffuserScale,
   isWhiteBrand,
   releaseObject,
@@ -21,9 +22,12 @@ import {
 } from './shaders';
 import { advanceSwitch, travel } from './switch';
 
+export type MagSafeState = 'off' | 'charging' | 'charged';
+
 export type KeyPressEvent =
   | { kind: 'skill'; id: KeyId; capsLock: boolean }
-  | { kind: 'passive'; code: string; capsLock: boolean };
+  | { kind: 'passive'; code: string; capsLock: boolean }
+  | { kind: 'magsafe'; state: MagSafeState; level?: number };
 
 export interface SceneControls {
   preview: (id: KeyId | null) => void;
@@ -31,6 +35,7 @@ export interface SceneControls {
   hold: (id: KeyId, down: boolean) => void;
   tap: (code: string, duration?: number) => void;
   holdPassive: (code: string, down: boolean) => boolean;
+  setCapsLock: (on: boolean) => void;
   releaseAllHeld: () => void;
   nudge: (dYaw: number, dPitch: number) => void;
   setTypingView: () => void;
@@ -111,6 +116,27 @@ const finishes = {
   },
 };
 
+// Physically calibrated Apple hardware LED spectra:
+// - Zero-blue fiery amber-orange (~602 nm) avoids ACES Filmic salmon/pink desaturation
+// - Low-blue pure emerald (~526 nm) avoids cyan/mint clipping on dark & light themes
+// - Theme-matched unlit micro-lenses disappear cleanly into Midnight, Starlight, and matte PBT
+const ledPalette = {
+  magsafeOff: { dark: new THREE.Color('#18202c'), light: new THREE.Color('#c2bab0') },
+  capsOff: new THREE.Color('#0d0d10'),
+  amber: {
+    lens: new THREE.Color('#421200'),
+    emissive: new THREE.Color('#ff4800'),
+    core: new THREE.Color('#ffbe52'),
+    glow: new THREE.Color('#ff4200'),
+  },
+  emerald: {
+    lens: new THREE.Color('#063414'),
+    emissive: new THREE.Color('#14e846'),
+    core: new THREE.Color('#c8ffa2'),
+    glow: new THREE.Color('#10dc44'),
+  },
+};
+
 const restPitch = 0.65;
 const typingPitch = 0;
 const minPitch = -1.15;
@@ -143,7 +169,19 @@ const passiveRowCodes = [
   ['ArrowLeft', 'ArrowDown', 'ArrowRight'],
 ];
 
-type HitTarget = { kind: 'skill'; id: KeyId } | { kind: 'passive'; code: string };
+type HitTarget =
+  | { kind: 'skill'; id: KeyId }
+  | { kind: 'passive'; code: string }
+  | { kind: 'magsafe' };
+
+interface BatteryManagerLike extends EventTarget {
+  charging: boolean;
+  level: number;
+}
+
+interface NavigatorWithBattery extends Navigator {
+  getBattery?: () => Promise<BatteryManagerLike>;
+}
 
 interface SkillEntry {
   cap: THREE.Mesh;
@@ -197,11 +235,19 @@ function prepare(model: THREE.Group, keys: DeckKey[]) {
   cable.material = cableMat;
   cableTemplate.dispose();
 
-  // Keep the MagSafe 3 charge indicator unmistakably green under ACES tone mapping.
+  // MagSafe 3 charge indicator micro-lens + optical halo + subtle localized metallic bounce light.
   const ledMat = led.material as THREE.MeshStandardMaterial;
-  ledMat.color.set('#0d4a18');
-  ledMat.emissive.set('#1ee048');
-  ledMat.emissiveIntensity = 1.45;
+  ledMat.metalness = 0.04;
+  ledMat.roughness = 0.34;
+  ledMat.color.copy(ledPalette.magsafeOff.dark);
+  ledMat.emissive.set('#000000');
+  ledMat.emissiveIntensity = 0;
+  const magsafeHalo = createLedHalo(0.0050, 0.24);
+  magsafeHalo.position.set(0, 0.00010, 0);
+  led.add(magsafeHalo);
+  const magsafeLight = new THREE.PointLight('#ff4a00', 0, 0.028, 2);
+  magsafeLight.position.set(0, 0.0018, 0);
+  led.add(magsafeLight);
 
   // Dual localized keywell point lights (hover + momentary click/hold) with tight 22 mm cutoff.
   const hoverLight = new THREE.PointLight('#ffffff', 0, 0.022, 2);
@@ -333,6 +379,7 @@ function prepare(model: THREE.Group, keys: DeckKey[]) {
 
   // Split Touch_ID (Touch ID sensor pad + Caps Lock LED dot) and attach each piece to its keycap.
   let capsLed: THREE.MeshStandardMaterial | null = null;
+  let capsHalo: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null;
   const touchObj = model.getObjectByName('Touch_ID');
   if (touchObj instanceof THREE.Mesh) {
     const touchTemplate = touchObj.material as THREE.MeshStandardMaterial;
@@ -350,9 +397,19 @@ function prepare(model: THREE.Group, keys: DeckKey[]) {
       const material = touchTemplate.clone();
       const piece = new THREE.Mesh(part.geometry, material);
       if (nearest.code === 'CapsLock') {
-        material.emissive.set('#1ee048');
+        material.metalness = 0.02;
+        material.roughness = 0.72;
+        material.color.copy(ledPalette.capsOff);
+        material.emissive.copy(ledPalette.emerald.emissive);
         material.emissiveIntensity = 0;
         capsLed = material;
+        const ledCenter = new THREE.Vector3();
+        part.geometry.boundingBox!.getCenter(ledCenter);
+        capsHalo = createLedHalo(0.0036, 0.28);
+        capsHalo.material.uniforms.uCoreColor.value.copy(ledPalette.emerald.core);
+        capsHalo.material.uniforms.uGlowColor.value.copy(ledPalette.emerald.glow);
+        capsHalo.position.set(ledCenter.x, part.geometry.boundingBox!.max.y + 0.00009, ledCenter.z);
+        nearest.cap.add(capsHalo);
       }
       nearest.cap.add(piece);
     }
@@ -411,6 +468,11 @@ function prepare(model: THREE.Group, keys: DeckKey[]) {
     for (const key of passiveKeys.values()) {
       if (!key.glow) key.uniforms.uLegendGlow.value = idleLegend;
     }
+    // MagSafe halo adapts blending to anodized finish (additive on dark Midnight, rich normal on Starlight);
+    // Caps Lock sits on a matte-black keycap in both themes, so it always uses additive optical bloom.
+    magsafeHalo.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+    magsafeHalo.material.uniforms.uDarkMode.value = dark ? 1 : 0;
+    magsafeHalo.material.needsUpdate = true;
   }
 
   return {
@@ -421,6 +483,12 @@ function prepare(model: THREE.Group, keys: DeckKey[]) {
     passiveKeys,
     passiveDiffPool,
     capsLed,
+    capsHalo,
+    plug,
+    led,
+    ledMat,
+    magsafeHalo,
+    magsafeLight,
     hoverLight,
     pressLight,
     finish,
@@ -538,8 +606,8 @@ export async function mount(
 
   try {
     const {
-      rig, shadow, occluders, switches, passiveKeys, passiveDiffPool, capsLed,
-      hoverLight, pressLight, finish, isDark, getShadowOpacity,
+      rig, shadow, occluders, switches, passiveKeys, passiveDiffPool, capsLed, capsHalo,
+      plug, led, ledMat, magsafeHalo, magsafeLight, hoverLight, pressLight, finish, isDark, getShadowOpacity,
     } = prepare(model, keys);
     shadowMesh = shadow;
     scene.add(rig);
@@ -550,8 +618,11 @@ export async function mount(
     const cursor = new THREE.Vector2();
     const ray = new THREE.Raycaster();
 
-    const rayTargets: THREE.Object3D[] = [...occluders];
-    const hitTargets = new Map<THREE.Object3D, HitTarget>();
+    const rayTargets: THREE.Object3D[] = [...occluders, plug, led];
+    const hitTargets = new Map<THREE.Object3D, HitTarget>([
+      [plug, { kind: 'magsafe' }],
+      [led, { kind: 'magsafe' }],
+    ]);
     for (const [id, { cap }] of switches) {
       rayTargets.push(cap);
       hitTargets.set(cap, { kind: 'skill', id });
@@ -572,6 +643,14 @@ export async function mount(
     const activePassives: PassiveEntry[] = [];
     let prevActivePassives = 0;
     let capsLockOn = false;
+    let capsLevel = 0;
+    let magsafeState: MagSafeState = 'off';
+    let magsafeLevel = 0;
+    let magsafeMix = 0; // 0 = charging amber, 1 = charged emerald
+    let ledsDirty = true;
+    let batteryCharging = false;
+    let batteryLevel: number | undefined;
+    const ledColorScratch = new THREE.Color();
     let lastActive: KeyId | null = null;
     let lastPressed: KeyId | null = null;
     let lastRotated = false;
@@ -631,10 +710,86 @@ export async function mount(
       }
     }
 
+    function setCapsLock(on: boolean) {
+      if (capsLockOn === on && stage.dataset.capsLock === String(on)) return;
+      capsLockOn = on;
+      stage.dataset.capsLock = String(on);
+      ledsDirty = true;
+      wake();
+    }
+
     function toggleCapsLock() {
-      if (!capsLed) return;
-      capsLockOn = !capsLockOn;
-      capsLed.emissiveIntensity = capsLockOn ? 1.6 : 0;
+      setCapsLock(!capsLockOn);
+    }
+
+    function setMagSafe(next: MagSafeState) {
+      if (magsafeState === next && stage.dataset.magsafe === next) return;
+      if (magsafeLevel < 0.01 && next !== 'off') {
+        magsafeMix = next === 'charged' ? 1 : 0;
+      }
+      magsafeState = next;
+      stage.dataset.magsafe = next;
+      ledsDirty = true;
+      wake();
+    }
+
+    function cycleMagSafe() {
+      const next: MagSafeState = magsafeState === 'off'
+        ? 'charging'
+        : magsafeState === 'charging'
+          ? 'charged'
+          : 'off';
+      setMagSafe(next);
+      return next;
+    }
+
+    function updateLeds(dt: number, reduced: boolean, dark: boolean): boolean {
+      const capsTarget = capsLockOn ? 1 : 0;
+      const magTarget = magsafeState === 'off' ? 0 : 1;
+      const magMixTarget = magsafeState === 'charged' ? 1 : magsafeState === 'charging' ? 0 : magsafeMix;
+      if (!ledsDirty && capsLevel === capsTarget && magsafeLevel === magTarget && magsafeMix === magMixTarget) {
+        return false;
+      }
+
+      const nextCaps = reduced ? capsTarget : THREE.MathUtils.damp(capsLevel, capsTarget, 28, dt);
+      capsLevel = Math.abs(nextCaps - capsTarget) < 0.002 ? capsTarget : nextCaps;
+
+      const nextMag = reduced ? magTarget : THREE.MathUtils.damp(magsafeLevel, magTarget, 12, dt);
+      magsafeLevel = Math.abs(nextMag - magTarget) < 0.002 ? magTarget : nextMag;
+
+      const nextMix = reduced ? magMixTarget : THREE.MathUtils.damp(magsafeMix, magMixTarget, 10, dt);
+      magsafeMix = Math.abs(nextMix - magMixTarget) < 0.002 ? magMixTarget : nextMix;
+
+      ledsDirty = false;
+
+      if (capsLed) {
+        capsLed.color.copy(ledPalette.capsOff).lerp(ledPalette.emerald.lens, capsLevel);
+        capsLed.roughness = THREE.MathUtils.lerp(0.72, 0.20, capsLevel);
+        capsLed.emissiveIntensity = capsLevel * (dark ? 1.60 : 1.45);
+      }
+      if (capsHalo) {
+        capsHalo.visible = capsLevel > 0.003;
+        capsHalo.material.uniforms.uOpacity.value = capsLevel * (dark ? 0.96 : 0.92);
+      }
+
+      const offColor = dark ? ledPalette.magsafeOff.dark : ledPalette.magsafeOff.light;
+      ledColorScratch.copy(ledPalette.amber.lens).lerp(ledPalette.emerald.lens, magsafeMix);
+      ledMat.color.copy(offColor).lerp(ledColorScratch, magsafeLevel);
+      ledMat.roughness = THREE.MathUtils.lerp(0.34, 0.18, magsafeLevel);
+      ledMat.emissive.copy(ledPalette.amber.emissive).lerp(ledPalette.emerald.emissive, magsafeMix);
+      ledMat.emissiveIntensity = magsafeLevel * (dark ? 1.65 : 1.42);
+
+      magsafeHalo.visible = magsafeLevel > 0.003;
+      magsafeHalo.material.uniforms.uCoreColor.value
+        .copy(ledPalette.amber.core).lerp(ledPalette.emerald.core, magsafeMix);
+      magsafeHalo.material.uniforms.uGlowColor.value
+        .copy(ledPalette.amber.glow).lerp(ledPalette.emerald.glow, magsafeMix);
+      magsafeHalo.material.uniforms.uOpacity.value = magsafeLevel * (dark ? 0.96 : 0.90);
+
+      magsafeLight.color.copy(ledMat.emissive);
+      magsafeLight.intensity = magsafeLevel * (dark ? 0.00058 : 0.00018);
+
+      return capsLevel !== capsTarget || magsafeLevel !== magTarget || magsafeMix !== magMixTarget;
     }
 
     function currentPressedSkill(): KeyId | null {
@@ -646,6 +801,7 @@ export async function mount(
 
     function theme() {
       finish(getComputedStyle(document.documentElement).colorScheme === 'dark');
+      ledsDirty = true;
       wake();
     }
 
@@ -730,16 +886,13 @@ export async function mount(
         wake();
       }, duration);
       passivePulses.set(code, id);
-      if (code === 'CapsLock') toggleCapsLock();
       wake();
     }
 
     function holdPassive(code: string, down: boolean): boolean {
       if (!passiveKeys.has(code)) return false;
       if (down) {
-        const wasHeld = heldPassives.has(code);
         heldPassives.add(code);
-        if (!wasHeld && code === 'CapsLock') toggleCapsLock();
       } else {
         heldPassives.delete(code);
       }
@@ -997,6 +1150,8 @@ export async function mount(
       hoverLightStrength = updateKeyLight(hoverLight, hoverLightStrength, hoveredKey, 24, 0.00055, 0.0005);
       pressLightStrength = updateKeyLight(pressLight, pressLightStrength, activePressedKey, 28, 0.00095, 0.00085);
 
+      if (updateLeds(dt, reduced, dark)) moving = true;
+
       return moving;
     }
 
@@ -1014,6 +1169,7 @@ export async function mount(
 
     function sameTarget(a: HitTarget | null, b: HitTarget | null): boolean {
       if (!a || !b || a.kind !== b.kind) return false;
+      if (a.kind === 'magsafe') return true;
       return a.kind === 'skill' && b.kind === 'skill'
         ? a.id === b.id
         : a.kind === 'passive' && b.kind === 'passive' && a.code === b.code;
@@ -1058,9 +1214,8 @@ export async function mount(
       velYaw = 0;
       velPitch = 0;
       if (target) {
-        heldTarget = target;
+        heldTarget = target.kind === 'magsafe' ? null : target;
         setPointerTarget(target);
-        if (target.kind === 'passive' && target.code === 'CapsLock') toggleCapsLock();
         notify();
       } else {
         wake();
@@ -1114,20 +1269,28 @@ export async function mount(
       const heldMs = performance.now() - downTime;
       releaseDrag();
       if (!moved && target && sameTarget(target, hit(event))) {
-        if (target.kind === 'passive' && target.code === 'Escape') {
-          resetView();
+        if (target.kind === 'magsafe') {
+          const nextState = cycleMagSafe();
+          const showLevel = batteryCharging && nextState === 'charging' ? batteryLevel : undefined;
+          keyPress({ kind: 'magsafe', state: nextState, level: showLevel });
         } else {
-          setTypingView();
-        }
-        keyPress(
-          target.kind === 'skill'
-            ? { kind: 'skill', id: target.id, capsLock: capsLockOn }
-            : { kind: 'passive', code: target.code, capsLock: capsLockOn },
-        );
-        const remaining = minTapPulseMs - heldMs;
-        if (remaining > 20) {
-          if (target.kind === 'skill') press(target.id, remaining);
-          else if (target.code !== 'CapsLock') tap(target.code, Math.min(remaining, 90));
+          if (target.kind === 'passive' && target.code === 'CapsLock') {
+            toggleCapsLock();
+          } else if (target.kind === 'passive' && target.code === 'Escape') {
+            resetView();
+          } else {
+            setTypingView();
+          }
+          keyPress(
+            target.kind === 'skill'
+              ? { kind: 'skill', id: target.id, capsLock: capsLockOn }
+              : { kind: 'passive', code: target.code, capsLock: capsLockOn },
+          );
+          const remaining = minTapPulseMs - heldMs;
+          if (remaining > 20) {
+            if (target.kind === 'skill') press(target.id, remaining);
+            else tap(target.code, Math.min(remaining, 90));
+          }
         }
       } else if (moved && !motion.matches) {
         setTarget(
@@ -1211,8 +1374,34 @@ export async function mount(
     }
 
     theme();
+    setCapsLock(false);
+    setMagSafe('off');
     syncSize();
     placeCamera(requiredDistance(pitch, yaw, lookY), lookY);
+
+    // Sync the MagSafe 3 charge indicator LED live with the user's real battery charging status
+    // (amber-orange while actively charging, emerald green when plugged in & full, off when unplugged).
+    const navWithBattery = navigator as NavigatorWithBattery;
+    if (typeof navWithBattery.getBattery === 'function') {
+      navWithBattery.getBattery().then((battery) => {
+        if (signal.aborted || disposed) return;
+        const syncBattery = () => {
+          if (signal.aborted || disposed) return;
+          batteryCharging = Boolean(battery.charging);
+          batteryLevel = typeof battery.level === 'number' ? battery.level : undefined;
+          if (!batteryCharging) {
+            setMagSafe('off');
+          } else if (battery.level < 0.995) {
+            setMagSafe('charging');
+          } else {
+            setMagSafe('charged');
+          }
+        };
+        syncBattery();
+        battery.addEventListener('chargingchange', syncBattery, { signal });
+        battery.addEventListener('levelchange', syncBattery, { signal });
+      }).catch(() => {});
+    }
 
     const resize = new ResizeObserver(() => {
       if (signal.aborted || paused) return;
@@ -1228,6 +1417,8 @@ export async function mount(
         stage.style.removeProperty('--macbook-center-x');
         stage.style.removeProperty('--macbook-span-w');
         stage.style.removeProperty('--macbook-screen-h');
+        delete stage.dataset.capsLock;
+        delete stage.dataset.magsafe;
       },
     );
 
@@ -1254,6 +1445,7 @@ export async function mount(
       hold,
       tap,
       holdPassive,
+      setCapsLock,
       releaseAllHeld,
       nudge,
       setTypingView,

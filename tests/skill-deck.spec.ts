@@ -193,6 +193,21 @@ test('live deck runs offline self-hosted, caches GLB, keeps alive across tabs, a
   });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 860 });
+  await page.addInitScript(() => {
+    const battery = Object.assign(new EventTarget(), { charging: false, level: 0.62 });
+    (window as Window & { __setBattery?: (charging: boolean, level: number) => void }).__setBattery = (charging, level) => {
+      const prevCharging = battery.charging;
+      const prevLevel = battery.level;
+      battery.charging = charging;
+      battery.level = level;
+      if (charging !== prevCharging) battery.dispatchEvent(new Event('chargingchange'));
+      if (level !== prevLevel) battery.dispatchEvent(new Event('levelchange'));
+    };
+    Object.defineProperty(navigator, 'getBattery', {
+      configurable: true,
+      value: () => Promise.resolve(battery),
+    });
+  });
   await page.goto('./');
   const skills = page.locator('#skills');
   await skills.scrollIntoViewIfNeeded();
@@ -211,6 +226,7 @@ test('live deck runs offline self-hosted, caches GLB, keeps alive across tabs, a
   await expect(skills.locator('[data-skill-stage] > [data-ready="true"] canvas')).toBeVisible();
   await expect(react).toBeEnabled();
   expect(glbFetchCount).toBe(fetchesBeforeSwitch);
+
   const deck = skills.getByRole('group', { name: 'Core skills keyboard' });
   const stage = deck.locator('[data-skill-stage]');
   const rail = deck.locator('[data-skill-rail]');
@@ -229,6 +245,40 @@ test('live deck runs offline self-hosted, caches GLB, keeps alive across tabs, a
   const box = (await canvas.boundingBox())!;
   const macSpanW = railBox.x - box.x;
   const macCenterFrac = (macSpanW * 0.5) / box.width;
+
+  // Live hardware LEDs: MagSafe 3 mirrors Battery API (off -> amber charging -> emerald charged -> off)
+  // and Caps Lock LED mirrors real OS Caps Lock state via getModifierState('CapsLock').
+  await expect(stage).toHaveAttribute('data-magsafe', 'off');
+  await expect(stage).toHaveAttribute('data-caps-lock', 'false');
+  const ledsOffCanvas = await canvas.screenshot();
+  await page.evaluate(() => {
+    (window as Window & { __setBattery?: (c: boolean, l: number) => void }).__setBattery?.(true, 0.62);
+    window.dispatchEvent(new KeyboardEvent('keydown', {
+      code: 'CapsLock',
+      key: 'CapsLock',
+      modifierCapsLock: true,
+      bubbles: true,
+    }));
+  });
+  await expect(stage).toHaveAttribute('data-magsafe', 'charging');
+  await expect(stage).toHaveAttribute('data-caps-lock', 'true');
+  const ledsActiveCanvas = await canvas.screenshot();
+  expect(ledsActiveCanvas.equals(ledsOffCanvas)).toBe(false);
+  await page.evaluate(() => {
+    (window as Window & { __setBattery?: (c: boolean, l: number) => void }).__setBattery?.(true, 1.0);
+  });
+  await expect(stage).toHaveAttribute('data-magsafe', 'charged');
+  await page.evaluate(() => {
+    (window as Window & { __setBattery?: (c: boolean, l: number) => void }).__setBattery?.(false, 0.62);
+    window.dispatchEvent(new KeyboardEvent('keyup', {
+      code: 'CapsLock',
+      key: 'CapsLock',
+      modifierCapsLock: false,
+      bubbles: true,
+    }));
+  });
+  await expect(stage).toHaveAttribute('data-magsafe', 'off');
+  await expect(stage).toHaveAttribute('data-caps-lock', 'false');
 
   // Sample the interior of the glass trackpad using the MacBook's shifted horizontal center.
   async function trackpad() {
