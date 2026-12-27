@@ -93,6 +93,13 @@
 - **OPEN QUESTION** — Final automated Playwright runs could not launch Chromium, Firefox or WebKit in the restricted execution environment. The available interactive browser was used for WebGL, responsive and interaction checks instead. DL-159 independently ran scoped axe on the production export in both themes and both views with zero violations; its color-contrast rule remained incomplete and needs manual review. DL-160 added a passing 40-icon palette check and live viewport key previews; its focused Chromium launch still failed before assertions. DL-161 verified the revised 37-entry directory and alignment across 20 responsive combinations; its focused Chromium launch also failed before assertions. Full automated regression/axe qualification, actual 200% browser zoom, physical touch, fallback/reduced-motion browser assertions, Lighthouse and CLS/LCP comparison remain unverified; the optional human three-second recall exercise was not conducted.
 - **Resolution** — Run the focused Skills browser suite and full regression suite on an unrestricted browser environment, review scoped axe and performance results, and validate physical touch and zoom before release. See the [implementation verification](rebuild-02/36-skills-ux-audit.md#implementation-and-verification--2026-12-27-dl-155). No staging, commit, push or deployment without a subsequent owner decision.
 
+## OQ-27 — Section spacing vs one section per viewport
+
+- **Owner** — Kashif.
+- **OPEN QUESTION** — Choose whether to preserve the earlier DL-075 viewport-filling section/navigation behavior or replace it with natural content-driven section heights to achieve a predictable visual rhythm. Larger shared padding can be applied in both approaches, but only the latter removes variable viewport-induced gaps.
+- **Recommendation** — Natural content height with a shared responsive section inset; preserve the Hero composition, header offset and existing navigation IDs.
+- **Resolution** — Owner choice before application CSS changes. See [DL-171 plan](rebuild-02/37-section-spacing-plan.md).
+
 ## Source safety record
 
 - **2026-12-14** — Next.js dev mode generated an agent instruction block in the root operating contract. The generated instructions were disregarded, the original contract was restored, and the Next.js generation options were disabled.

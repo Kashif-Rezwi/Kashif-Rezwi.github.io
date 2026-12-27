@@ -2,10 +2,15 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-28 (DL-170, final pre-production audit across the entire updated Skills subsystem).
+- **Last updated** — 2026-12-28 (DL-171, section spacing refinement planning).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — Current Git state / spacing refinement (DL-171):** `develop` at `85ba7ec` matches the local `origin/develop` ref and contains the updated Skills branch. The owner requested more generous, consistent home-section spacing. Source inspection identifies compact shared padding, Skills/Contact exceptions and the earlier owner-directed DL-075 viewport-filling rule. [Plan](rebuild-02/37-section-spacing-plan.md) recommends a responsive shared inset and natural content-driven section heights.
+
+**Next approved action:** Obtain the owner's choice on [OQ-27](open-questions.md#oq-27--section-spacing-vs-one-section-per-viewport) before changing application CSS because removing the viewport minimum changes the earlier one-section-per-viewport navigation behavior. Local preview startup was blocked by permissions, so render verification remains pending. Only planning records have changed; no application code or Git index/refs were modified.
+
 
 **VERIFIED** — The owner-approved [Skills implementation](rebuild-02/36-skills-ux-audit.md#implementation-and-verification--2026-12-27-dl-155) preserves both 3D views, grouped directories and originally 40 named skills (33 keycaps); DL-161 trimmed the directory to 37; DL-162 now has 35 named skills, all mapped to physical keys. DL-157 supersedes the preceding visual focus treatment: both views share a fixed responsive card height, with pinned header/filter and detail areas, an internal inventory scrollbar, stable category controls, no working-knowledge label, restored keycap and glass-bubble treatments, one previous message with a fading departure, and smooth category-based keycap lift/scale. Redundant outlines and the visible keyboard-active message are removed; localized keyboard focus and forced-colors support remain. TypeScript, lint, unit/contrast checks, production export and interactive desktop/narrow viewport checks passed; the browser-launch permission restriction still blocks automated release qualification. [DL-157 evidence](rebuild-02/36-skills-ux-audit.md#stable-layout-and-interaction-polish--2026-12-27-dl-157).
 
