@@ -29,13 +29,20 @@ function passiveChar(code: string, capsLock: boolean) {
   if (label) return capsLock ? label : label.toLowerCase();
   return PASSIVE_CHARS[code] ?? null;
 }
+const NUDGE_DELTAS: Record<string, readonly [number, number]> = {
+  ArrowLeft: [-0.18, 0],
+  ArrowRight: [0.18, 0],
+  ArrowUp: [0, -0.14],
+  ArrowDown: [0, 0.14],
+};
+const EMPTY_PRESSED_SET: ReadonlySet<string> = new Set();
 const subscribe = () => () => {};
 const inBrowser = () => true;
 const onServer = () => false;
 const CORE_GROUPS = [
-  { label: 'UI & Languages', ids: ['react','nextdotjs','typescript','javascript'] },
-  { label: 'Backend & Data', ids: ['nodedotjs','express','mongodb','clickhouse'] },
-  { label: 'Tools', ids: ['git','docker'] },
+  { label: 'UI & Languages', ids: ['react', 'nextdotjs', 'typescript', 'javascript', 'tailwindcss', 'reactquery', 'redux'] },
+  { label: 'Backend & Data', ids: ['nodedotjs', 'express', 'rest', 'mongodb', 'redis', 'clickhouse'] },
+  { label: 'Tools', ids: ['testinglibrary', 'git', 'docker'] },
 ] as const;
 
 export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
@@ -69,14 +76,31 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
   const keyById = useMemo(() => new Map(keys.map((key) => [key.id, key])), [keys]);
   const keyByLetter = useMemo(() => new Map(keys.map((key) => [key.letter, key])), [keys]);
   const entriesByIcon = useMemo(() => new Map(inventory.map((item) => [item.icon, item])), [inventory]);
+  const keyIdByEntryId = useMemo(() => {
+    const map = new Map<string, KeyId>();
+    for (const key of keys) {
+      const entry = entriesByIcon.get(key.id);
+      if (entry) map.set(entry.id, key.id);
+    }
+    return map;
+  }, [keys, entriesByIcon]);
   const coreGroups = useMemo(() => CORE_GROUPS.map(({ label, ids }) => ({
     label, entries: ids.flatMap((id) => {
       const entry = entriesByIcon.get(id);
       return entry ? [entry] : [];
     }),
   })), [entriesByIcon]);
-  const entryId = (id: KeyId | null) => id ? entriesByIcon.get(id)?.id ?? null : null;
+  const entryId = useCallback((id: KeyId | null) => (id ? entriesByIcon.get(id)?.id ?? null : null), [entriesByIcon]);
+  const pressedSet = useMemo(() => {
+    const id = entryId(pressed);
+    return id ? new Set([id]) : EMPTY_PRESSED_SET;
+  }, [entryId, pressed]);
   const selectedEntry = selected ? entriesByIcon.get(selected) : undefined;
+  const holdKeyCode = useCallback((code: string, down: boolean) => {
+    const skill = keyByLetter.get(keyLabelFromCode(code) ?? '');
+    if (skill) controls.current?.hold(skill.id, down);
+    else controls.current?.holdPassive(code, down);
+  }, [keyByLetter]);
 
   const cancelIntro = useCallback(() => {
     introDone.current = true;
@@ -155,8 +179,8 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
     }
     if (!typingRef.current) return;
     if (event.code === 'Enter') { commitTyped(); return; }
-    if (event.code === 'Backspace') { setDraft(typedRef.current.slice(0,-1)); return; }
-    const ch = passiveChar(event.code,event.capsLock);
+    if (event.code === 'Backspace') { setDraft(typedRef.current.slice(0, -1)); return; }
+    const ch = passiveChar(event.code, event.capsLock);
     if (ch !== null) setDraft((typedRef.current + ch).slice(-64));
   }, [cancelIntro, commitTyped, exitTyping, keyById, note, pin, selectSkill, setDraft]);
   const pressRef = useRef(handlePress);
@@ -188,20 +212,17 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
   useEffect(() => {
     const element = canvas.current;
     if (!core || engine !== 'ready' || !element) return;
-    const hold = (event: KeyboardEvent, down: boolean) => {
-      const skill = keyByLetter.get(keyLabelFromCode(event.code) ?? '');
-      if (skill) controls.current?.hold(skill.id, down);
-      else controls.current?.holdPassive(event.code, down);
-    };
     const unbind = bindViewportKeyboard(element, {
       down(event) {
         if (event.target === element && event.code === 'CapsLock') return;
         cancelIntro();
-        hold(event, true);
+        holdKeyCode(event.code, true);
       },
       up(event) {
-        if (event.code === 'CapsLock' && document.activeElement === element && isArtworkInViewport(element)) controls.current?.tap('CapsLock',110);
-        hold(event, false);
+        if (event.code === 'CapsLock' && document.activeElement === element && isArtworkInViewport(element)) {
+          controls.current?.tap('CapsLock', 110);
+        }
+        holdKeyCode(event.code, false);
       },
       release() {
         controls.current?.releaseAllHeld();
@@ -217,9 +238,9 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
     window.addEventListener('pointermove', initialPointer, { once: true });
     return () => {
       unbind();
-      window.removeEventListener('pointermove',initialPointer);
+      window.removeEventListener('pointermove', initialPointer);
     };
-  }, [core, engine, keyByLetter, exitTyping, cancelIntro]);
+  }, [core, engine, holdKeyCode, exitTyping, cancelIntro]);
 
   // The introduction requires BOTH an initialized renderer and a visible keyboard.
   useEffect(() => {
@@ -260,7 +281,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
   };
   const handlePreview = (id: string | null) => {
     cancelIntro();
-    const key = keys.find((item) => entryId(item.id) === id)?.id ?? null;
+    const key = id ? keyIdByEntryId.get(id) ?? null : null;
     setPreview(key);
     controls.current?.preview(key);
   };
@@ -278,10 +299,10 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
       onPointerDownCapture={cancelIntro} onPointerMoveCapture={cancelIntro} onKeyDownCapture={cancelIntro}>
       <div className={styles.stage} data-skill-stage="">
         <StackDirectory core interactive={hydrated} groups={coreGroups} selected={entryId(selected)} preview={entryId(preview)}
-          pressed={new Set(pressed ? [entryId(pressed)!] : [])}
+          pressed={pressedSet}
           onPreview={handlePreview} onSelect={(id) => {
-            const key = keys.find((item) => entryId(item.id) === id);
-            if (key) { selectSkill(key.id); controls.current?.press(key.id); }
+            const keyId = keyIdByEntryId.get(id);
+            if (keyId) { selectSkill(keyId); controls.current?.press(keyId); }
           }}/>
         <div className={styles.artwork} data-skill-art="" onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) exitTyping();
@@ -300,29 +321,27 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
                   else pin(null);
                   return;
                 }
-                if (event.code === 'CapsLock') { if (!event.repeat) scene?.tap('CapsLock',130); return; }
+                if (event.code === 'CapsLock') { if (!event.repeat) scene?.tap('CapsLock', 130); return; }
                 if (event.code === 'F1' || event.code === 'F2') {
                   event.preventDefault(); scene?.tap(event.code); note('Brightness: N/A (no screen)'); return;
                 }
                 if (!typingRef.current) {
                   if (keyLabelFromCode(event.code)) {
                     event.preventDefault();
-                    const key = keyByLetter.get(keyLabelFromCode(event.code) ?? '');
-                    if (!event.repeat) { if (key) scene?.hold(key.id,true); else scene?.holdPassive(event.code,true); }
+                    if (!event.repeat) holdKeyCode(event.code, true);
                     return;
                   }
-                  const delta: Record<string, [number,number]> = { ArrowLeft: [-.18,0], ArrowRight: [.18,0], ArrowUp: [0,-.14], ArrowDown: [0,.14] };
-                  if (delta[event.key]) { event.preventDefault(); scene?.nudge(...delta[event.key]); }
+                  const delta = NUDGE_DELTAS[event.key];
+                  if (delta) { event.preventDefault(); scene?.nudge(...delta); }
                   else if (event.key === 'Home') { event.preventDefault(); scene?.resetView(); }
                   return;
                 }
-                if (event.key === 'Enter') { event.preventDefault(); commitTyped(); scene?.holdPassive('Enter',true); return; }
-                if (event.key === 'Backspace') { event.preventDefault(); setDraft(typedRef.current.slice(0,-1)); scene?.holdPassive('Backspace',true); return; }
+                if (event.key === 'Enter') { event.preventDefault(); commitTyped(); scene?.holdPassive('Enter', true); return; }
+                if (event.key === 'Backspace') { event.preventDefault(); setDraft(typedRef.current.slice(0, -1)); scene?.holdPassive('Backspace', true); return; }
                 if (event.key.length === 1) {
                   event.preventDefault();
                   setDraft((typedRef.current + event.key).slice(-64));
-                  const key = keyByLetter.get(keyLabelFromCode(event.code) ?? '');
-                  if (!event.repeat) { if (key) scene?.hold(key.id,true); else scene?.holdPassive(event.code,true); }
+                  if (!event.repeat) holdKeyCode(event.code, true);
                 }
               }}/>}
             {engine === 'loading' && <span role="status" className={styles.loading}>Loading interactive MacBook…</span>}

@@ -1,36 +1,37 @@
 import type { TechGroup } from '@/types/skills';
 import type { SkillEntry, SkillUsage, SpareBucket } from '@/data/skill-inventory';
 
-// Complete 35-key mapping: all 26 A–Z QWERTY letters (10 Core Stack matching the 3D Headless MacBook
-// + 16 remaining tech skills), number-row keys 1–7 for Gen AI and 8–9 for networking.
+// Complete 35-key mapping: all 26 A–Z QWERTY letters + number-row keys 1–9
+// (16 Core Stack matching the 3D Headless MacBook + 19 remaining skills).
 const SKILL_KEY_LABELS: Record<string, string> = {
-  // Core Stack (10)
+  // Core Stack (16 — matching Headless MacBook mounted skill keycaps)
   React: 'R',
   'Next.js': 'N',
   JavaScript: 'J',
   TypeScript: 'T',
-  'Node.js': 'O',
-  Express: 'E',
-  MongoDB: 'M',
-  ClickHouse: 'C',
-  Git: 'G',
-  Docker: 'D',
-  // Additional Tech Stack (16)
-  Python: 'P',
-  HTML: 'H',
-  CSS: 'S',
   'Tailwind CSS': 'W',
   Redux: 'X',
   'React Query': 'Q',
+  'Node.js': 'O',
+  Express: 'E',
+  'REST APIs': '8',
+  MongoDB: 'M',
+  Redis: 'Z',
+  ClickHouse: 'C',
+  'React Testing Library': 'Y',
+  Git: 'G',
+  Docker: 'D',
+  // Additional Tech Stack (11)
+  Python: 'P',
+  HTML: 'H',
+  CSS: 'S',
   'React Flow': 'F',
   NestJS: 'K',
   PostgreSQL: 'L',
   Prisma: 'I',
-  Redis: 'Z',
   BullMQ: 'B',
   RabbitMQ: 'U',
   Vitest: 'V',
-  'React Testing Library': 'Y',
   'GitHub Actions': 'A',
   // Gen AI Stack (7 — number row 1–7)
   'LLM Inference': '1',
@@ -40,8 +41,7 @@ const SKILL_KEY_LABELS: Record<string, string> = {
   'Prompt Engineering': '5',
   'Context Management': '6',
   MCP: '7',
-  // Networking (additional number-row keys; preserve all existing shortcuts)
-  'REST APIs': '8',
+  // Additional networking
   WebSockets: '9',
 };
 
