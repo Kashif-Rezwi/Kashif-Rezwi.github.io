@@ -24,8 +24,6 @@ export const technicalSkills: TechGroup[] = [
       { name: 'NestJS', color: '#E0234E', icon: 'nestjs' },
       { name: 'REST APIs', color: '#58a6ff', icon: 'rest' },
       { name: 'WebSockets', color: '#58a6ff', icon: 'websocket' },
-      { name: 'SSE', icon: 'sse', identified: true },
-      { name: 'Webhooks', icon: 'webhooks', identified: true },
     ],
   },
   {
@@ -36,13 +34,11 @@ export const technicalSkills: TechGroup[] = [
       { name: 'Prisma', color: '#2D3748', colorLight: '#D3D9E0', icon: 'prisma' },
       { name: 'Redis', color: '#FF4438', icon: 'redis' },
       { name: 'ClickHouse', color: '#FFCC01', icon: 'clickhouse' },
-      { name: 'S3-compatible storage', icon: 'storage', identified: true },
     ],
   },
   {
     category: 'Async & Messaging',
     items: [
-      { name: 'Background jobs', icon: 'background-jobs', identified: true },
       { name: 'BullMQ', color: '#e0234e', icon: 'bullmq' },
       { name: 'RabbitMQ', color: '#FF6600', icon: 'rabbitmq' },
     ],
@@ -50,7 +46,6 @@ export const technicalSkills: TechGroup[] = [
   {
     category: 'AI Applications',
     items: [
-      { name: 'Vercel AI SDK', color: '#000000', colorLight: '#ffffff', icon: 'vercel' },
       { name: 'LLM Inference', color: '#7C3AED', colorLight: '#C084FC', icon: 'llm', identified: true },
       { name: 'AI Agents', color: '#059669', colorLight: '#34D399', icon: 'ai-agents', identified: true },
       { name: 'RAG', color: '#D97706', colorLight: '#FBBF24', icon: 'rag', identified: true },
@@ -63,7 +58,7 @@ export const technicalSkills: TechGroup[] = [
   {
     category: 'Testing & Delivery',
     items: [
-      { name: 'Vitest', color: '#00FF74', icon: 'vitest', iconPlate: 'dark', identified: true },
+      { name: 'Vitest', color: '#00FF74', icon: 'vitest', identified: true },
       { name: 'Git', color: '#F03C2E', icon: 'git' },
       {
         name: 'React Testing Library',

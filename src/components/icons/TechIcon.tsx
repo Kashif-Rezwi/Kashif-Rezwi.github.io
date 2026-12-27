@@ -4,10 +4,6 @@ import { withBase } from '@/lib/paths';
 import { brandPaths } from '@/lib/brand-paths';
 
 const conceptNames = [
-  'sse',
-  'webhooks',
-  'storage',
-  'background-jobs',
   'llm',
   'ai-agents',
   'context',

@@ -1,16 +1,42 @@
-import type { SpareKeycapData } from '@/data/spare-keycaps';
+import type { SpareKeycapData } from '@/data/skill-inventory';
 
 export const SCATTER_VIEWBOX = {
   width: 740,
   height: 450,
 } as const;
 
-// True-to-scale 1u MacBook Air keycap dimensions (16.0 mm × 15.6 mm ratio)
-// matching the physical key scale on the Headless MacBook.
-export const KEYCAP_SIZE = {
-  width: 46,
-  height: 44,
+// Official 13-inch MacBook Air (M3/M4) 1u alphanumeric keycap dimensions & pitch (mm),
+// synchronized with scripts/macbook-air/constants.mjs.
+export const MACBOOK_AIR_M4_KEY_MM = {
+  width: 16.2,
+  height: 15.84,
+  pitchX: 18.6,
+  pitchY: 18.2,
+  cornerRadius: 1.42,
 } as const;
+
+// True-to-ratio 13-inch MacBook Air M4 1u keycap in virtual viewBox units (~3.09 units/mm):
+// 50 / 49 = 1.0204 (within 0.22% of real 16.20 / 15.84 = 1.0227).
+export const KEYCAP_SIZE = {
+  width: 50,
+  height: 49,
+} as const;
+
+// Exact 13-inch MacBook Air M4 US ANSI 4-row alphanumeric block (9 + 10 + 9 + 7 = 35 keys)
+// with authentic row stagger relative to Digit1 (0u, +0.50u, +0.75u, +1.25u).
+const M4_ANSI_ROWS: readonly { readonly startU: number; readonly keys: readonly string[] }[] = [
+  { startU: 0.0, keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
+  { startU: 0.5, keys: ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'] },
+  { startU: 0.75, keys: ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'] },
+  { startU: 1.25, keys: ['Z', 'X', 'C', 'V', 'B', 'N', 'M'] },
+];
+
+const M4_ANSI_SLOTS = new Map<string, { row: number; colU: number }>();
+M4_ANSI_ROWS.forEach(({ startU, keys }, row) => {
+  keys.forEach((label, col) => {
+    M4_ANSI_SLOTS.set(label, { row, colU: startU + col });
+  });
+});
 
 export interface PlacedKeycap {
   id: string;
@@ -22,10 +48,10 @@ export interface PlacedKeycap {
   yPct: number;
   /** Gentle natural tilt in degrees (-12.5° to +12.5°). */
   angle: number;
-  /** Tidy-mode percentage coordinates (uniform centered rows). */
+  /** Tidy-mode percentage coordinates (real MacBook Air M4 US ANSI stagger & pitch). */
   tidyXPct: number;
   tidyYPct: number;
-  /** Uniform 1u keycap dimensions in virtual units. */
+  /** Uniform 1u MacBook Air M4 keycap dimensions in virtual units. */
   width: number;
   height: number;
   /** Subtle deterministic zero-gravity float timings. */
@@ -60,23 +86,50 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function computeTidyPositions(count: number): { xPct: number; yPct: number }[] {
+function computeTidyPositions(items: readonly SpareKeycapData[]): { xPct: number; yPct: number }[] {
   const { width, height } = SCATTER_VIEWBOX;
-  const cols = count > 27 ? 11 : 9;
-  const gapX = count > 27 ? 14 : 16;
-  const gapY = 22;
+  const pitchX = KEYCAP_SIZE.width * (MACBOOK_AIR_M4_KEY_MM.pitchX / MACBOOK_AIR_M4_KEY_MM.width);
+  const pitchY = KEYCAP_SIZE.height * (MACBOOK_AIR_M4_KEY_MM.pitchY / MACBOOK_AIR_M4_KEY_MM.height);
+
+  // Use the real 4-row US ANSI MacBook Air M4 alphanumeric stagger whenever every key maps into it.
+  const mapped = items.map((item) => M4_ANSI_SLOTS.get(item.keyLabel.toUpperCase()));
+  if (mapped.length > 0 && mapped.every((slot): slot is { row: number; colU: number } => slot !== undefined)) {
+    let minColU = Infinity;
+    let maxColU = -Infinity;
+    let minRow = Infinity;
+    let maxRow = -Infinity;
+    for (const { row, colU } of mapped) {
+      if (colU < minColU) minColU = colU;
+      if (colU > maxColU) maxColU = colU;
+      if (row < minRow) minRow = row;
+      if (row > maxRow) maxRow = row;
+    }
+    const spanX = (maxColU - minColU) * pitchX + KEYCAP_SIZE.width;
+    const spanY = (maxRow - minRow) * pitchY + KEYCAP_SIZE.height;
+    const originX = (width - spanX) * 0.5 + KEYCAP_SIZE.width * 0.5;
+    const originY = (height - spanY) * 0.5 + KEYCAP_SIZE.height * 0.5;
+
+    return mapped.map(({ row, colU }) => ({
+      xPct: Number((((originX + (colU - minColU) * pitchX) / width) * 100).toFixed(2)),
+      yPct: Number((((originY + (row - minRow) * pitchY) / height) * 100).toFixed(2)),
+    }));
+  }
+
+  // Fallback for arbitrary subsets: centered rows using exact MacBook Air M4 key pitch.
+  const count = items.length;
+  const cols = Math.min(10, Math.max(1, Math.ceil(count / 4)));
   const rows = Math.ceil(count / cols);
-  const totalH = rows * KEYCAP_SIZE.height + Math.max(0, rows - 1) * gapY;
+  const totalH = (rows - 1) * pitchY + KEYCAP_SIZE.height;
   const startY = (height - totalH) * 0.5 + KEYCAP_SIZE.height * 0.5;
   const coords: { xPct: number; yPct: number }[] = [];
 
   for (let row = 0; row < rows; row++) {
     const inRow = Math.min(cols, count - row * cols);
-    const rowW = inRow * KEYCAP_SIZE.width + Math.max(0, inRow - 1) * gapX;
+    const rowW = (inRow - 1) * pitchX + KEYCAP_SIZE.width;
     const startX = (width - rowW) * 0.5 + KEYCAP_SIZE.width * 0.5;
-    const y = startY + row * (KEYCAP_SIZE.height + gapY);
+    const y = startY + row * pitchY;
     for (let col = 0; col < inRow; col++) {
-      const x = startX + col * (KEYCAP_SIZE.width + gapX);
+      const x = startX + col * pitchX;
       coords.push({
         xPct: Number(((x / width) * 100).toFixed(2)),
         yPct: Number(((y / height) * 100).toFixed(2)),
@@ -88,17 +141,17 @@ function computeTidyPositions(count: number): { xPct: number; yPct: number }[] {
 
 /**
  * Computes deterministic, collision-free, centered scattered coordinates for identical 1u
- * MacBook-scale logo keycaps.
+ * MacBook Air M4 logo keycaps, paired with real US ANSI staggered Tidy positions.
  */
-export function computeKeycapScatter(
+export function computeSkillKeycapLayout(
   items: readonly SpareKeycapData[],
   seed = 20261237,
 ): PlacedKeycap[] {
   const rand = mulberry32(seed);
   const { width, height } = SCATTER_VIEWBOX;
-  const edgePadX = 24;
-  const edgePadY = 20;
-  const minGap = items.length > 27 ? 15 : 19;
+  const edgePadX = 20;
+  const edgePadY = 18;
+  const minGap = items.length > 27 ? 13 : 17;
 
   const nodes = items.map((item, idx) => {
     const rawAngle = (rand() * 2 - 1) * 12.5;
@@ -107,8 +160,8 @@ export function computeKeycapScatter(
 
     const goldenAngle = idx * 2.399963229728653;
     const normR = Math.pow((idx + 0.55) / Math.max(items.length, 1), 0.54);
-    const x = width * 0.5 + Math.cos(goldenAngle) * normR * (width * 0.43) + (rand() - 0.5) * 44;
-    const y = height * 0.5 + Math.sin(goldenAngle) * normR * (height * 0.41) + (rand() - 0.5) * 32;
+    const x = width * 0.5 + Math.cos(goldenAngle) * normR * (width * 0.44) + (rand() - 0.5) * 44;
+    const y = height * 0.5 + Math.sin(goldenAngle) * normR * (height * 0.42) + (rand() - 0.5) * 32;
 
     return {
       item,
@@ -123,8 +176,8 @@ export function computeKeycapScatter(
     };
   });
 
-  // Deterministic AABB separation with generous clear padding.
-  for (let iter = 0; iter < 400; iter++) {
+  // Deterministic AABB separation with clear inter-cap padding.
+  for (let iter = 0; iter < 500; iter++) {
     let moved = false;
 
     for (let i = 0; i < nodes.length; i++) {
@@ -159,8 +212,7 @@ export function computeKeycapScatter(
     if (!moved) break;
   }
 
-  // Recenter the relaxed cluster's exact visual bounding box to the canvas midpoint
-  // so scattered keycaps sit vertically and horizontally centered beside the stack card.
+  // Recenter the relaxed cluster's exact visual bounding box to the canvas midpoint.
   if (nodes.length > 0) {
     let minX = Infinity;
     let maxX = -Infinity;
@@ -180,7 +232,7 @@ export function computeKeycapScatter(
     }
   }
 
-  const tidy = computeTidyPositions(items.length);
+  const tidy = computeTidyPositions(items);
 
   return nodes.map((node, idx) => ({
     id: node.item.id,

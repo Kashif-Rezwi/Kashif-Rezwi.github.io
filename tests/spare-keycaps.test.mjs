@@ -3,8 +3,14 @@ import { test } from 'node:test';
 
 import { technicalSkills } from '../src/data/skills.ts';
 import { deckKeys } from '../src/data/skill-keys.ts';
-import { SPARE_FILTERS, spareKeycaps } from '../src/data/spare-keycaps.ts';
-import { computeKeycapScatter, KEYCAP_SIZE, SCATTER_VIEWBOX } from '../src/lib/keycap-scatter.ts';
+import { skillInventory } from '../src/data/spare-keycaps.ts';
+import { SPARE_FILTERS, spareKeycaps } from '../src/data/skill-inventory.ts';
+import {
+  computeSkillKeycapLayout,
+  KEYCAP_SIZE,
+  MACBOOK_AIR_M4_KEY_MM,
+  SCATTER_VIEWBOX,
+} from '../src/lib/keycap-scatter.ts';
 
 function rotatedExtents(width, height, angleDeg) {
   const rad = Math.abs(angleDeg) * (Math.PI / 180);
@@ -16,13 +22,13 @@ function rotatedExtents(width, height, angleDeg) {
   };
 }
 
-test('spareKeycaps yields all 33 unique A–Z + 1–7 skills matching Headless MacBook core letters and 4 filter buckets', () => {
+test('spareKeycaps yields all 35 unique A–Z + 1–9 skills matching Headless MacBook core letters and 4 filter buckets', () => {
   const mounted = deckKeys(technicalSkills);
   const mountedByName = new Map(mounted.map((k) => [k.name, k.letter]));
-  const allCaps = spareKeycaps(technicalSkills);
+  const allCaps = spareKeycaps(skillInventory(technicalSkills));
 
-  assert.equal(mounted.length, 10);
-  assert.equal(allCaps.length, 33);
+  assert.equal(mounted.length, 16);
+  assert.equal(allCaps.length, 35);
   assert.deepEqual(
     SPARE_FILTERS.map((f) => f.label),
     ['Frontend', 'Backend & Data', 'Gen AI', 'Tooling'],
@@ -36,9 +42,9 @@ test('spareKeycaps yields all 33 unique A–Z + 1–7 skills matching Headless M
       assert.equal(cap.keyLabel, mountedByName.get(cap.name), `${cap.name} letter must match Headless MacBook`);
     }
     assert.ok(cap.icon, `${cap.name} must have a keycap logo icon`);
-    assert.ok(cap.usedIn.length > 0, `${cap.name} must have verified usage context`);
+    assert.ok(cap.usage?.example || cap.name === 'React Testing Library', `${cap.name} must retain reviewed usage context`);
   }
-  assert.equal(allKeys.size, 33);
+  assert.equal(allKeys.size, 35);
 
   const genAiCaps = allCaps.filter((cap) => cap.bucket === 'genai');
   assert.deepEqual(
@@ -49,19 +55,39 @@ test('spareKeycaps yields all 33 unique A–Z + 1–7 skills matching Headless M
       '3:RAG',
       '4:Tool Calling',
       '5:Prompt Engineering',
-      '6:Context Mgmt',
+      '6:Context Management',
       '7:MCP',
     ],
   );
 });
 
-test('computeKeycapScatter is deterministic, bounded, centered, gently tilted, and collision-free', () => {
-  const allCaps = spareKeycaps(technicalSkills);
-  const runA = computeKeycapScatter(allCaps);
-  const runB = computeKeycapScatter(allCaps);
+test('computeKeycapScatter is deterministic, bounded, centered, gently tilted, and collision-free with real M4 dimensions and ANSI Tidy stagger', () => {
+  const allCaps = spareKeycaps(skillInventory(technicalSkills));
+  const runA = computeSkillKeycapLayout(allCaps);
+  const runB = computeSkillKeycapLayout(allCaps);
 
   assert.deepEqual(runA, runB);
   assert.equal(runA.length, allCaps.length);
+
+  // Verify 1u keycap aspect matches real 13-inch MacBook Air M4 (16.20 × 15.84 mm).
+  const expectedRatio = MACBOOK_AIR_M4_KEY_MM.width / MACBOOK_AIR_M4_KEY_MM.height;
+  const actualRatio = KEYCAP_SIZE.width / KEYCAP_SIZE.height;
+  assert.ok(Math.abs(actualRatio - expectedRatio) < 0.005, `expected M4 ratio ~${expectedRatio.toFixed(4)}, got ${actualRatio.toFixed(4)}`);
+
+  // Verify Tidy layout matches the real 4-row US ANSI MacBook Air M4 stagger & key pitch.
+  const byKey = new Map(allCaps.map((cap, idx) => [cap.keyLabel, runA[idx]]));
+  const tidyX = (key) => (byKey.get(key).tidyXPct / 100) * SCATTER_VIEWBOX.width;
+  const tidyY = (key) => (byKey.get(key).tidyYPct / 100) * SCATTER_VIEWBOX.height;
+  const expectedPitchX = KEYCAP_SIZE.width * (MACBOOK_AIR_M4_KEY_MM.pitchX / MACBOOK_AIR_M4_KEY_MM.width);
+  const expectedPitchY = KEYCAP_SIZE.height * (MACBOOK_AIR_M4_KEY_MM.pitchY / MACBOOK_AIR_M4_KEY_MM.height);
+
+  assert.ok(Math.abs((tidyX('W') - tidyX('Q')) - expectedPitchX) < 0.15, 'Tidy horizontal pitch matches M4 18.60 mm ratio');
+  assert.ok(Math.abs((tidyY('Q') - tidyY('1')) - expectedPitchY) < 0.15, 'Tidy vertical pitch matches M4 18.20 mm ratio');
+  assert.ok(Math.abs((tidyX('Q') - tidyX('1')) / expectedPitchX - 0.5) < 0.01, 'QWERTY row staggers +0.50u from number row');
+  assert.ok(Math.abs((tidyX('A') - tidyX('1')) / expectedPitchX - 0.75) < 0.01, 'Home row staggers +0.75u from number row');
+  assert.ok(Math.abs((tidyX('Z') - tidyX('1')) / expectedPitchX - 1.25) < 0.01, 'Bottom alpha row staggers +1.25u from number row');
+  assert.ok(Math.abs((tidyX('1') + tidyX('P')) * 0.5 - SCATTER_VIEWBOX.width * 0.5) < 1, 'Tidy ANSI block is horizontally centered');
+  assert.ok(Math.abs((tidyY('1') + tidyY('Z')) * 0.5 - SCATTER_VIEWBOX.height * 0.5) < 1, 'Tidy ANSI block is vertically centered');
 
   let minX = Infinity;
   let maxX = -Infinity;
@@ -100,4 +126,19 @@ test('computeKeycapScatter is deterministic, bounded, centered, gently tilted, a
       );
     }
   }
+});
+
+test('all 35 named skills retain four groups, real key mappings and usage details without proficiency qualifiers', () => {
+  const entries = skillInventory(technicalSkills);
+  assert.equal(entries.length, 35);
+  assert.ok(entries.every(entry => !['S3-compatible storage','Background jobs','Vercel AI SDK','SSE','Webhooks'].includes(entry.name)));
+  assert.ok(spareKeycaps(entries).every(cap => entries.includes(cap)), 'cap metadata must reuse directory entries');
+  assert.equal(new Set(entries.map(entry => entry.id)).size, 35);
+  assert.deepEqual(SPARE_FILTERS.map(({id}) => entries.filter(entry => entry.bucket === id).length), [10,12,7,6]);
+  assert.ok(entries.every(entry => entry.keyLabel));
+  assert.equal(entries.find(entry => entry.name === 'REST APIs').keyLabel, '8');
+  assert.equal(entries.find(entry => entry.name === 'WebSockets').keyLabel, '9');
+  assert.ok(entries.every(entry => !('qualifier' in entry)));
+  assert.equal(entries.find(entry => entry.name === 'React Testing Library').usage, undefined);
+  assert.ok(entries.every(entry => entry.name === 'React Testing Library' || entry.usage?.example));
 });

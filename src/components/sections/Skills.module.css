@@ -1,108 +1,81 @@
 .skills-bg {
-  --skills-stage-h: clamp(26rem, calc(100svh - 15rem), 34rem);
+  --skills-control-bg: var(--color-surface-2);
+  --skills-active-bg: color-mix(in srgb, var(--color-accent) 13%, var(--color-surface-2));
+  --skills-focus-bg: color-mix(in srgb, var(--color-accent) 24%, var(--color-surface-2));
+  --skills-divider: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  --skills-card-height: clamp(26rem, 58svh, 31rem);
   justify-content: flex-start;
   padding-block: clamp(1.75rem, 3.2svh, 2.5rem);
-  background: linear-gradient(
-    to bottom,
-    var(--color-canvas) 0%,
-    var(--section-band) 100%
-  );
+  background: linear-gradient(to bottom,var(--color-canvas),var(--section-band));
 }
-
-.views,
-.feedback,
-.legend button {
-  font: 0.75rem/1.5 var(--font-mono);
-  color: var(--color-ink-muted);
-}
-
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  gap: .65rem;
+  margin-bottom: 1rem;
 }
-
+.views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--skills-control-bg);
+  border-radius: var(--radius-control);
+  padding: .2rem;
+  font: .8rem/1.5 var(--font-mono);
+  color: var(--color-ink-muted);
+}
+.views button {
+  position: relative;
+  cursor: pointer;
+  border-radius: var(--radius-control);
+  padding: .4rem .7rem;
+  font-weight: 500;
+}
+.views button:hover { color: var(--color-ink); }
+.views button[aria-pressed='true'] {
+  color: var(--color-accent-text);
+  background: var(--skills-active-bg);
+}
+.views button:focus-visible, .artControls button:focus-visible, .unavailable button:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  background: var(--skills-focus-bg);
+  color: var(--color-accent-text);
+}
+/* A tiny solid indicator is visible for keyboard navigation without drawing a frame. */
+.skills-bg button:not([data-cap-id]):focus-visible::after {
+  content: '';
+  position: absolute;
+  inset-block-start: .22rem;
+  inset-inline-end: .22rem;
+  width: .25rem;
+  height: .25rem;
+  border-radius: 50%;
+  background: var(--color-accent-text);
+  pointer-events: none;
+}
 .viewTitle {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-ink);
-}
-
-.viewSlash {
+  gap: .5rem;
+  font: 500 .7rem/1.4 var(--font-mono);
   color: var(--color-ink-muted);
-  opacity: 0.45;
-  font-weight: 400;
 }
-
-.views {
-  display: flex;
-  align-self: flex-start;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  padding: 0.2rem;
-}
-
-.views button,
-.legend button {
-  cursor: pointer;
-  border-radius: var(--radius-control);
-}
-
-.views button {
-  padding: 0.36rem 0.68rem;
-  outline: none;
-}
-
-.views button:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-accent-text) 72%, transparent);
-}
-
-.views [aria-pressed='true'] {
-  color: var(--color-accent-text);
-  background: var(--color-accent-soft);
-}
-
-.deck {
-  width: 100%;
-  margin-inline: auto;
-}
-
-.deck[hidden] {
-  display: none;
-}
-
-.deck:focus,
-.deck:focus-visible,
-.canvasBox canvas:focus,
-.canvasBox canvas:focus-visible {
-  outline: none;
-}
-
+.viewSlash { opacity: .65; }
+.deck { width: 100%; }
+.deck[hidden] { display: none; }
 .stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: grid;
+  gap: 1rem;
+  align-items: start;
 }
-
+.artwork { min-width: 0; }
 .canvasBox {
   position: relative;
-  aspect-ratio: 4 / 3;
-  min-height: 20rem;
   width: 100%;
+  height: clamp(13rem, 58vw, 24rem);
   text-align: center;
 }
-
 .canvasBox canvas {
   position: absolute;
   inset: 0;
@@ -110,41 +83,81 @@
   height: 100%;
   cursor: grab;
   touch-action: pan-y pinch-zoom;
-  /* The already-floating live scene eases in once its first lit frame is committed. */
   opacity: 0;
   transition: opacity 260ms ease-out;
 }
-
-.canvasBox[data-ready='true'] canvas {
-  opacity: 1;
-}
-
-/* Quiet hint that only appears if loading is genuinely slow (no flash on fast loads). */
-.loading {
+.canvasBox[data-ready='true'] canvas { opacity: 1; }
+.canvasBox canvas:focus-visible { outline: none; }
+.loading, .unavailable {
   position: absolute;
-  inset: 45% 0 auto;
-  font: 0.8125rem var(--font-mono);
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 1rem;
+  gap: .6rem;
+  font: .85rem/1.5 var(--font-sans);
   color: var(--color-ink-muted);
-  opacity: 0;
-  animation: loadingHint 300ms ease-out 1100ms forwards;
 }
-
-@keyframes loadingHint {
-  to { opacity: 1; }
+.loading { opacity: 0; animation: loadingHint 300ms ease-out 1100ms forwards; pointer-events: none; }
+@keyframes loadingHint { to { opacity: 1; } }
+.artControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem .75rem;
+  min-height: 2rem;
+  font: .75rem/1.4 var(--font-mono);
+  color: var(--color-ink-muted);
 }
-
-.feedback {
-  margin-bottom: 1rem;
+.artControls button, .unavailable button {
+  position: relative;
+  background: var(--skills-control-bg);
+  border-radius: var(--radius-control);
+  padding: .35rem .65rem;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
 }
-
+.artControls > span { position: relative; }
+.artwork:has(canvas:focus-visible) .artControls > span { color: var(--color-accent-text); }
+.artwork:has(canvas:focus-visible) .artControls > span::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -.6rem;
+  inset-block-start: calc(50% - .175rem);
+  width: .35rem;
+  height: .35rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.artControls button:hover, .unavailable button:hover,
+.artControls button[aria-pressed='true'] {
+  background: var(--skills-active-bg);
+  color: var(--color-accent-text);
+}
+@media (min-width: 1024px) {
+  .skills-bg { --skills-card-height: calc(clamp(22rem, 60svh, 33rem) + 2rem); }
+  .stage { grid-template-columns: minmax(0,1fr) minmax(20rem,22rem); gap: clamp(1.75rem,3vw,3rem); }
+  .stage > aside { grid-column: 2; grid-row: 1; }
+  .artwork { grid-column: 1; grid-row: 1; }
+  .canvasBox { height: clamp(22rem, 60svh, 33rem); }
+}
+@media (pointer: coarse) {
+  .views button, .artControls button, .unavailable button { min-height: 44px; }
+}
+@media (max-width: 1023px) and (pointer: coarse) {
+  .skills-bg { --skills-card-height: clamp(28rem, 58svh, 31rem); }
+}
 /* OpenAI Sky–inspired translucent floating typing pill placed in the open MacBook screen area */
 .sky {
   position: absolute;
   top: 0;
   height: var(--macbook-screen-h, 36%);
-  left: var(--macbook-center-x, 50%);
+  left: 50%;
   transform: translateX(-50%);
-  width: min(var(--macbook-span-w, 92%), 28rem);
+  width: min(calc(100% - 28px), 28rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -155,134 +168,104 @@
   pointer-events: none;
 }
 
+/* Reserve the previous-message slot so the typing pill never jumps. */
+.skyMessages {
+  display: grid;
+  grid-template-areas: "message";
+  place-items: center;
+  width: 100%;
+  block-size: 1.85rem;
+  flex-shrink: 0;
+}
 .skyRow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
+  gap: .45rem;
   max-width: 100%;
-  pointer-events: none;
+  min-width: 0;
 }
-
-.skySent,
-.skyBubble,
-.skyClose {
+.skySent, .skyBubble, .skyClose {
   backdrop-filter: blur(22px) saturate(1.45);
-  -webkit-backdrop-filter: blur(22px) saturate(1.45);
-  transition:
-    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    color var(--duration-fast) ease,
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
-}
-
-.skySent,
-.skyBubble {
-  max-width: 100%;
-}
-
-@starting-style {
-  .skySent,
-  .skyBubble,
-  .skyClose {
-    opacity: 0;
-    transform: translateY(10px) scale(0.95);
-  }
-}
-
-.skySent {
-  padding: 0.32rem 0.9rem;
+  border: 1px solid light-dark(color-mix(in srgb, var(--color-ink) 9%, transparent), rgba(255,255,255,.11));
+  background: light-dark(rgba(255,255,255,.62), color-mix(in srgb,#fff 6%,rgba(18,22,34,.34)));
+  box-shadow: 0 11px 28px light-dark(rgba(15,23,42,.08), rgba(0,0,0,.24));
   border-radius: var(--radius-pill);
-  font: 450 0.8125rem/1.3 var(--font-sans);
-  letter-spacing: 0.015em;
-  color: color-mix(in srgb, var(--color-ink) 66%, transparent);
-  background: light-dark(rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.05));
-  border: 1px solid light-dark(color-mix(in srgb, var(--color-ink) 8%, transparent), rgba(255, 255, 255, 0.09));
+}
+.skySent {
+  grid-area: message;
+  max-width: 100%;
+  padding: .3rem .85rem;
+  font: 450 .8125rem/1.3 var(--font-sans);
+  color: var(--color-ink);
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.72;
+  animation: skyArrive 260ms cubic-bezier(.22,1,.36,1) both;
 }
-
+.skySent[data-sky-departing] {
+  animation: skyDepart 260ms ease-out both;
+  z-index: 0;
+}
+.skySent[data-sky-sent] { z-index: 1; }
+@keyframes skyArrive {
+  from { opacity: 0; transform: translateY(1.7rem) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes skyDepart {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-.8rem) scale(.97); }
+}
 .skyBubble {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: .4rem;
   min-width: 0;
   min-height: 2.35rem;
-  padding: 0.48rem 1.25rem;
-  border-radius: var(--radius-pill);
+  padding: .48rem 1.25rem;
   font: 450 1rem/1.3 var(--font-sans);
-  letter-spacing: 0.025em;
-  color: light-dark(var(--color-ink), rgba(246, 248, 255, 0.95));
-  background: light-dark(rgba(255, 255, 255, 0.62), color-mix(in srgb, #ffffff 6%, rgba(18, 22, 34, 0.34)));
-  border: 1px solid light-dark(color-mix(in srgb, var(--color-ink) 9%, transparent), rgba(255, 255, 255, 0.11));
-  box-shadow: 0 11px 28px light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.24));
-  --active-chip: light-dark(var(--chip-brand, var(--color-accent)), var(--chip-brand-on-dark, var(--chip-brand, var(--color-accent))));
+  letter-spacing: .025em;
+  color: light-dark(var(--color-ink), rgba(246,248,255,.95));
 }
-
 .skyClose {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 2.35rem;
   width: 2.35rem;
   height: 2.35rem;
-  padding: 0;
-  border-radius: 50%;
+  place-items: center;
+  color: var(--color-ink);
   cursor: pointer;
-  outline: none;
-  color: light-dark(color-mix(in srgb, var(--color-ink) 56%, transparent), rgba(246, 248, 255, 0.62));
-  background: light-dark(rgba(255, 255, 255, 0.62), color-mix(in srgb, #ffffff 6%, rgba(18, 22, 34, 0.34)));
-  border: 1px solid light-dark(color-mix(in srgb, var(--color-ink) 9%, transparent), rgba(255, 255, 255, 0.11));
-  box-shadow: 0 11px 28px light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.24));
+  pointer-events: auto;
+  transition: background 180ms ease, transform 180ms ease;
 }
-
-.skyClose:hover {
-  color: light-dark(var(--color-ink), rgba(246, 248, 255, 0.96));
-  background: light-dark(rgba(255, 255, 255, 0.82), color-mix(in srgb, #ffffff 12%, rgba(18, 22, 34, 0.42)));
-  border-color: light-dark(color-mix(in srgb, var(--color-ink) 16%, transparent), rgba(255, 255, 255, 0.2));
-  transform: scale(1.05);
+.skyClose:hover, .skyClose:focus-visible {
+  background: var(--skills-focus-bg);
+  color: var(--color-accent-text);
 }
-
-.skyClose:active {
-  transform: scale(0.95);
-}
-
-.skyClose:focus-visible {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--color-accent-text) 72%, transparent),
-    0 11px 28px light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.24));
-}
-
-.skyDotBrand {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--active-chip);
-  box-shadow: 0 0 9px color-mix(in srgb, var(--active-chip) 65%, transparent);
-}
-
-.skyEllipsis {
-  color: color-mix(in srgb, var(--color-ink) 45%, transparent);
-  margin-right: -0.25rem;
-  user-select: none;
-  flex-shrink: 0;
-}
-
+.skyClose:focus-visible { outline: 2px solid transparent; outline-offset: -2px; }
+.skyClose:hover { transform: scale(1.05); }
+.skyClose:active { transform: scale(.95); }
 .skyText {
   white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
-
+@media (max-width: 480px) {
+  .sky { gap: .25rem; padding-bottom: 0; }
+  .skyMessages { block-size: 1.6rem; }
+  .skyBubble { padding: .3rem .7rem; min-height: 2rem; font-size: .875rem; }
+  .skyClose { flex-basis: 2rem; width: 2rem; height: 2rem; }
+}
+@media (pointer: coarse) {
+  .skyClose::before { content: ""; position: absolute; inset: -6px; border-radius: inherit; }
+}
 .skySkillChar {
   --active-char: light-dark(
-    color-mix(in srgb, var(--char-brand) 82%, #111111),
-    var(--char-brand-on-dark, var(--char-brand))
+    color-mix(in srgb, var(--char-brand) 48%, #111111),
+    color-mix(in srgb, var(--char-brand-on-dark, var(--char-brand)) 75%, #ffffff)
   );
   color: var(--active-char);
   font-weight: 550;
@@ -319,190 +302,17 @@
     animation-duration: 0ms;
   }
 
-  .skySent,
-  .skyBubble,
-  .skyClose {
-    transition-duration: 80ms;
-  }
-
-  @starting-style {
-    .skySent,
-    .skyBubble,
-    .skyClose {
-      transform: none;
-    }
-  }
-}
-
-/* Stack rail: docked inside the canvas stage on the right on desktop, compact glass panel on mobile */
-.legend {
-  background: var(--glass-surface-bg);
-  border: 1px solid var(--glass-surface-border);
-  border-radius: var(--radius-card);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: inset 0 1px 0 var(--glass-highlight-color);
-  padding: 0.8rem 0.75rem;
-}
-
-.legendTitle {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--color-accent-text);
-  font-weight: 600;
-  padding: 0.05rem 0.35rem 0.55rem;
-  border-bottom: 1px solid var(--glass-surface-border);
-  margin-bottom: 0.55rem;
-}
-
-.legendList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.legend button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.36rem 0.5rem;
-  border: 1px solid transparent;
-  text-align: left;
-  --active-brand: light-dark(
-    var(--brand, var(--color-accent)),
-    var(--brand-on-dark, var(--brand, var(--color-accent)))
-  );
-  transition:
-    color var(--duration-fast) ease,
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease,
-    box-shadow var(--duration-fast) ease,
-    transform var(--duration-fast) ease;
-}
-
-.legend kbd {
-  font: inherit;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: var(--color-accent-text);
-  min-width: 1.45rem;
-  height: 1.45rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: 0.3rem;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
-}
-
-.legend [data-active='true'],
-.legend button:focus-visible {
-  outline: none;
-  color: var(--color-ink);
-  background: color-mix(in oklab, var(--active-brand) 11%, var(--glass-bg));
-  border-color: color-mix(in oklab, var(--active-brand) 36%, var(--glass-border));
-  box-shadow: 0 0 10px color-mix(in oklab, var(--active-brand) 18%, transparent);
-}
-
-.legend [data-active='true'] kbd,
-.legend button:focus-visible kbd {
-  color: var(--active-brand);
-  border-color: color-mix(in oklab, var(--active-brand) 48%, var(--glass-border));
-}
-
-.legend [data-pressed='true'] {
-  color: var(--color-ink);
-  background: color-mix(in oklab, var(--active-brand) 18%, var(--glass-bg));
-  border-color: color-mix(in oklab, var(--active-brand) 52%, var(--glass-border));
-  box-shadow: 0 0 12px color-mix(in oklab, var(--active-brand) 26%, transparent);
-}
-
-.legend [data-pressed='true'] kbd {
-  color: var(--active-brand);
-  border-color: color-mix(in oklab, var(--active-brand) 65%, var(--glass-border));
-}
-
-.legend button:not(:disabled):active {
-  transform: translateY(1px);
-}
-
-@media (min-width: 880px) {
-  .stage {
-    display: block;
-    height: var(--skills-stage-h);
-  }
-
-  .canvasBox {
-    position: absolute;
-    inset: 0;
-    aspect-ratio: auto;
-    min-height: 0;
-    height: 100%;
-  }
-
-  .sky {
-    gap: 0.45rem;
-  }
-
-  .skyBubble {
-    min-height: 2.5rem;
-    padding: 0.48rem 1.3rem;
-    font-size: 1.0625rem;
-  }
-
-  .skyClose {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-
-  .legend {
-    position: absolute;
-    top: 50%;
-    right: 0.5rem;
-    transform: translateY(-50%);
-    width: 12rem;
-    max-height: calc(100% - 0.5rem);
-    overflow-y: auto;
-    z-index: 2;
-    padding: 0.65rem 0.6rem;
-  }
-
-  .legendTitle {
-    padding: 0.05rem 0.35rem 0.45rem;
-    margin-bottom: 0.4rem;
-  }
-
-  .legendList {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: 0.24rem;
-  }
-
-  .legend button {
-    width: 100%;
-    padding: 0.26rem 0.45rem;
-  }
-
-  .legend kbd {
-    min-width: 1.35rem;
-    height: 1.35rem;
-  }
+  .skySent { animation: none; }
+  .skySent[data-sky-departing] { display: none; }
+  .skyClose { transition: none; transform: none; }
 }
 
 @media (forced-colors: active) {
-  .legend [data-pressed='true'] {
-    border-color: Highlight;
-    outline: 1px solid Highlight;
+  .views button[aria-pressed='true'], .artControls button[aria-pressed='true'] {
+    color: HighlightText; background: Highlight; forced-color-adjust: none;
   }
-}
-
-@media (pointer: coarse) {
-  .legend button {
-    min-height: 44px;
+  .views button:focus-visible, .artControls button:focus-visible, .unavailable button:focus-visible, .skyClose:focus-visible {
+    outline-color: Highlight;
   }
+  .canvasBox canvas:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
 }

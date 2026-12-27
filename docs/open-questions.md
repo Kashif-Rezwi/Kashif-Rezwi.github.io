@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-27 (OQ-25, Skills implementation specification).
+- **Last updated** — 2026-12-27 (OQ-26, Skills release verification).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -78,14 +78,20 @@
 ## OQ-24 — Approve Skills implementation specification
 
 - **Owner** — Kashif.
-- **OPEN QUESTION** — Does the [implementation specification](rebuild-02/36-skills-ux-audit.md#implementation-specification--2026-12-27-dl-154) correctly capture the approved direction and proposed details for interaction, responsive layout, accessibility, fallback, content attribution and verification?
-- **Resolution** — Explicit owner implementation approval. No code changes until granted. Commit, push and deployment remain separate later decisions.
+- **VERIFIED — Resolved 2026-12-27 (DL-155).** The owner explicitly approved implementation of the [specification](rebuild-02/36-skills-ux-audit.md#implementation-specification--2026-12-27-dl-154) and requested that all work remain local without adding to the Git index, committing or pushing.
+- **Resolution** — Implement locally and present for review. Release remains a separate decision.
 
 ## OQ-25 — Specific React Testing Library usage example
 
 - **Owner** — Content review (implementation agent, with Kashif if needed).
 - **OPEN QUESTION** — The owner-approved testing inventory includes React Testing Library. The current spare-cap data says “Frontend component and UI verification”, but the reviewed public project records do not identify the exact project or feature.
 - **Resolution** — Verify against approved evidence during the content rebaseline or accept an owner-confirmed example. Keep the approved skill name and category even if a specific example cannot yet be established. Omit unsupported usage claims. This does not block layout and interaction work after OQ-24 is resolved.
+
+## OQ-26 — Skills release verification
+
+- **Owner** — Engineering / Kashif.
+- **OPEN QUESTION** — Final automated Playwright runs could not launch Chromium, Firefox or WebKit in the restricted execution environment. The available interactive browser was used for WebGL, responsive and interaction checks instead. DL-159 independently ran scoped axe on the production export in both themes and both views with zero violations; its color-contrast rule remained incomplete and needs manual review. DL-160 added a passing 40-icon palette check and live viewport key previews; its focused Chromium launch still failed before assertions. DL-161 verified the revised 37-entry directory and alignment across 20 responsive combinations; its focused Chromium launch also failed before assertions. Full automated regression/axe qualification, actual 200% browser zoom, physical touch, fallback/reduced-motion browser assertions, Lighthouse and CLS/LCP comparison remain unverified; the optional human three-second recall exercise was not conducted.
+- **Resolution** — Run the focused Skills browser suite and full regression suite on an unrestricted browser environment, review scoped axe and performance results, and validate physical touch and zoom before release. See the [implementation verification](rebuild-02/36-skills-ux-audit.md#implementation-and-verification--2026-12-27-dl-155). No staging, commit, push or deployment without a subsequent owner decision.
 
 ## Source safety record
 

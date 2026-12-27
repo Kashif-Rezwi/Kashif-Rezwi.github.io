@@ -1,0 +1,110 @@
+'use client';
+
+import { useEffect, useState, type RefObject } from 'react';
+import { canRunSkillRenderer, runAfterLoadIdle, shouldSkipPrewarm, warmSkillAssets } from '@/lib/skill-renderer';
+import type { DeckKey, KeyId } from '@/data/skill-keys';
+import type { KeyPressEvent, SceneControls } from '@/lib/skills-scene/scene';
+
+interface Options {
+  hydrated: boolean;
+  core: boolean;
+  keys: DeckKey[];
+  modelUrl: string;
+  canvas: RefObject<HTMLCanvasElement | null>;
+  controls: RefObject<SceneControls | null>;
+  onAttach: (scene: SceneControls | null) => void;
+  selected: RefObject<KeyId | null>;
+  onPress: RefObject<(event: KeyPressEvent) => void>;
+  onChange: (hover: KeyId | null, held: KeyId | null) => void;
+  onTransform: (rotated: boolean) => void;
+  onFailure: () => void;
+}
+
+/** Owns speculative loading, lazy mount, pause, retry and render-resource lifetime. */
+export function useMacBookRenderer({
+  hydrated, core, keys, modelUrl, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure,
+}: Options) {
+  const [engine, setEngine] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [shouldBoot, setShouldBoot] = useState(false);
+  // Once ready, keep the canvas mounted across views to reuse its GPU resources.
+  const mountScene = hydrated && engine !== 'error' && (core || engine === 'ready');
+
+  useEffect(() => { controls.current?.setPaused(!core); }, [core, controls]);
+
+  useEffect(() => {
+    if (!hydrated || shouldBoot || !canRunSkillRenderer() || shouldSkipPrewarm()) return;
+    return runAfterLoadIdle(() => { warmSkillAssets(modelUrl); });
+  }, [hydrated, shouldBoot, modelUrl]);
+
+  useEffect(() => {
+    const element = canvas.current;
+    if (!mountScene || shouldBoot || !element) return;
+    if (!('IntersectionObserver' in window)) {
+      return runAfterLoadIdle(() => setShouldBoot(true));
+    }
+    let cancelIdle = () => {};
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      if (entry.boundingClientRect.top < window.innerHeight + 300) setShouldBoot(true);
+      else cancelIdle = runAfterLoadIdle(() => setShouldBoot(true));
+    }, { rootMargin: '1400px 0px' });
+    observer.observe(element);
+    return () => { observer.disconnect(); cancelIdle(); };
+  }, [mountScene, shouldBoot, canvas]);
+
+  useEffect(() => {
+    const element = canvas.current;
+    if (!mountScene || !shouldBoot || !element) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let mounted: SceneControls | null = null;
+    const dispose = () => {
+      controller.abort();
+      mounted?.dispose();
+      if (controls.current === mounted) onAttach(null);
+      mounted = null;
+    };
+    const fail = () => {
+      if (signal.aborted) return;
+      clearTimeout(timer);
+      onFailure();
+      dispose();
+      setEngine('error');
+    };
+    const timer = window.setTimeout(fail, 20000);
+    element.addEventListener('webglcontextlost', fail, { signal });
+
+    async function start(surface: HTMLCanvasElement) {
+      if (!canRunSkillRenderer()) return fail();
+      const assets = warmSkillAssets(modelUrl);
+      const { mount } = await assets.module;
+      if (signal.aborted) return;
+      const scene = await mount(surface, keys, {
+        signal,
+        fail,
+        modelBytes: assets.model,
+        ready() {
+          if (!signal.aborted) { clearTimeout(timer); setEngine('ready'); }
+        },
+        change(hover, held) { if (!signal.aborted) onChange(hover, held); },
+        transform(value) { if (!signal.aborted) onTransform(value); },
+        keyPress(event) { if (!signal.aborted) onPress.current(event); },
+      });
+      if (signal.aborted) scene.dispose();
+      else {
+        mounted = scene;
+        onAttach(scene);
+        scene.select(selected.current);
+      }
+    }
+    start(element).catch(fail);
+    return () => {
+      clearTimeout(timer);
+      dispose();
+    };
+  }, [mountScene, shouldBoot, modelUrl, keys, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure]);
+
+  const retry = () => { setEngine('loading'); setShouldBoot(true); };
+  return { engine, mountScene, retry };
+}

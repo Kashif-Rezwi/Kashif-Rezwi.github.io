@@ -1,9 +1,9 @@
 'use client';
 
-import { memo, useEffect, useRef, useState, type RefObject } from 'react';
+import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import TechIcon from '@/components/icons/TechIcon';
-import type { SpareKeycapData } from '@/data/spare-keycaps';
-import { SCATTER_VIEWBOX, type PlacedKeycap } from '@/lib/keycap-scatter';
+import type { SpareKeycapData } from '@/data/skill-inventory';
+import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import styles from './KeycapReplacementKit.module.css';
 
 interface SpareKeycapProps {
@@ -22,7 +22,17 @@ interface SpareKeycapProps {
   onSelect: (id: string) => void;
 }
 
-const EDGE_MARGIN_PX = 4;
+// Reserve room for the illuminated skirt and the cap's lifted state at a drag edge.
+const EDGE_MARGIN_PX = 7;
+
+// Preserve vibrant translucent brand pigments on matte obsidian (#111216) keycaps
+// (matching the 3D Headless MacBook Air) where directory `colorLight` tokens are pastel.
+const OBSIDIAN_CAP_PIGMENTS: Partial<Record<SpareKeycapData['icon'], string>> = {
+  html5: '#E34F26',
+  css: '#9B6BFF',
+  testinglibrary: '#E33332',
+  'react-flow': '#FF0072',
+};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -83,24 +93,39 @@ function SpareKeycap({
     }, 180);
   };
 
+  const finishPointer = (event: ReactPointerEvent<HTMLButtonElement>, cancelled = false) => {
+    const state = dragState.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+    dragState.current = null;
+    // A drag or cancelled gesture must never subsequently inspect the cap.
+    suppressClick.current = cancelled || state.moved;
+    setLocalPressed(false);
+    setDragging(false);
+    event.currentTarget.style.removeProperty('--drag-spin');
+    if (cancelled || event.pointerType !== 'mouse') {
+      resetPointerTilt(event.currentTarget);
+      onInspect(null);
+    }
+    // Pointerup/pointercancel implicitly release capture; lost capture uses the same cleanup.
+  };
+
   const pressed = localPressed || externalPressed;
   const xPct = tidy ? layout.tidyXPct : layout.xPct;
   const yPct = tidy ? layout.tidyYPct : layout.yPct;
   const restAngle = tidy ? 0 : layout.angle;
+  const capPigment = OBSIDIAN_CAP_PIGMENTS[cap.icon] ?? cap.brand;
+  const hasHomingBar = cap.keyLabel === 'F' || cap.keyLabel === 'J';
 
   const style = {
     '--cap-x': `${xPct}%`,
     '--cap-y': `${yPct}%`,
-    '--cap-w-cqi': `${((layout.width / SCATTER_VIEWBOX.width) * 100).toFixed(3)}cqi`,
-    '--cap-h-cqi': `${((layout.height / SCATTER_VIEWBOX.width) * 100).toFixed(3)}cqi`,
     '--cap-rot': `${restAngle}deg`,
     '--cap-mobile-rot': `${tidy ? 0 : layout.mobileAngle}deg`,
     '--drag-x': `${tidy ? 0 : dragOffset.x}px`,
     '--drag-y': `${tidy ? 0 : dragOffset.y}px`,
     '--float-delay': `${layout.floatDelay}s`,
     '--float-dur': `${layout.floatDuration}s`,
-    '--cap-brand': cap.brandLight,
-    '--cap-brand-on-dark': cap.brand,
+    '--cap-brand': capPigment,
   } as React.CSSProperties;
 
   return (
@@ -121,8 +146,11 @@ function SpareKeycap({
           type="button"
           className={styles.cap}
           data-pressed={pressed}
+          tabIndex={-1}
+          aria-hidden="true"
+          data-cap-id={cap.id}
           aria-pressed={selected}
-          aria-label={`${cap.name} — ${cap.category}. ${cap.usedIn}`}
+          aria-label={cap.name}
           onPointerEnter={(event) => {
             if (event.pointerType === 'mouse') onInspect(cap.id);
           }}
@@ -137,11 +165,12 @@ function SpareKeycap({
           }}
           onPointerDown={(event) => {
             if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+            event.preventDefault();
+            suppressClick.current = false;
             setLocalPressed(true);
             triggerPulse();
             onInspect(cap.id);
-            if (tidy) return;
-            const surfaceRect = surfaceRef.current?.getBoundingClientRect();
+            const surfaceRect = tidy ? undefined : surfaceRef.current?.getBoundingClientRect();
             const capRect = event.currentTarget.getBoundingClientRect();
             let minX = -Infinity;
             let maxX = Infinity;
@@ -179,11 +208,13 @@ function SpareKeycap({
               const dx = event.clientX - state.startX;
               const dy = event.clientY - state.startY;
               if (!state.moved) {
-                if (Math.hypot(dx, dy) < 6) return;
+                if (Math.hypot(dx, dy) < (event.pointerType === 'touch' ? 12 : 8)) return;
+                if (!tidy && event.pointerType === 'touch' && Math.abs(dy) >= Math.abs(dx)) return;
                 state.moved = true;
                 setLocalPressed(false);
-                setDragging(true);
+                if (!tidy) setDragging(true);
               }
+              if (tidy) return;
               const stepX = event.clientX - state.lastX;
               state.lastX = event.clientX;
               btn.style.setProperty('--drag-spin', `${clamp(stepX * 0.7, -9, 9).toFixed(1)}deg`);
@@ -199,46 +230,32 @@ function SpareKeycap({
             if (!rect.width || !rect.height) return;
             const nx = (event.clientX - rect.left) / rect.width;
             const ny = (event.clientY - rect.top) / rect.height;
-            btn.style.setProperty('--tilt-x', `${((0.5 - ny) * 16).toFixed(1)}deg`);
-            btn.style.setProperty('--tilt-y', `${((nx - 0.5) * 16).toFixed(1)}deg`);
+            btn.style.setProperty('--tilt-x', `${((0.5 - ny) * 14).toFixed(1)}deg`);
+            btn.style.setProperty('--tilt-y', `${((nx - 0.5) * 14).toFixed(1)}deg`);
             btn.style.setProperty('--glare-x', `${(nx * 100).toFixed(0)}%`);
             btn.style.setProperty('--glare-y', `${(ny * 100).toFixed(0)}%`);
           }}
-          onPointerUp={(event) => {
-            setLocalPressed(false);
-            event.currentTarget.style.removeProperty('--drag-spin');
-            const state = dragState.current;
-            if (state && state.pointerId === event.pointerId) {
-              if (state.moved) suppressClick.current = true;
-              try { event.currentTarget.releasePointerCapture(event.pointerId); } catch {}
-              dragState.current = null;
-              setDragging(false);
-            }
-          }}
-          onPointerCancel={(event) => {
-            setLocalPressed(false);
-            event.currentTarget.style.removeProperty('--drag-spin');
-            const state = dragState.current;
-            if (state && state.pointerId === event.pointerId) {
-              try { event.currentTarget.releasePointerCapture(event.pointerId); } catch {}
-            }
-            dragState.current = null;
-            setDragging(false);
-          }}
+          onPointerUp={(event) => finishPointer(event)}
+          onPointerCancel={(event) => finishPointer(event, true)}
+          onLostPointerCapture={(event) => finishPointer(event, true)}
           onClick={(event) => {
             if (suppressClick.current) {
               suppressClick.current = false;
               return;
             }
-            if (event.detail > 0) event.currentTarget.blur();
-            else triggerPulse();
+            surfaceRef.current?.focus({ preventScroll: true });
+            if (event.detail === 0) triggerPulse();
             onSelect(cap.id);
           }}
         >
-          <span className={styles.capTop}>
-            <span className={styles.capGlare} aria-hidden="true" />
-            <span className={styles.capIcon} aria-hidden="true">
-              <TechIcon name={cap.icon} size={22} />
+          <span className={styles.capUnderlight} aria-hidden="true" data-cap-underlight="" />
+          <span className={styles.capShell} aria-hidden="true" data-cap-shell="">
+            <span className={styles.capTop} data-cap-face="">
+              <span className={styles.capGlare} aria-hidden="true" />
+              <span className={styles.capIcon} data-cap-icon={cap.icon} aria-hidden="true">
+                <TechIcon name={cap.icon} size={26} />
+              </span>
+              {hasHomingBar && <span className={styles.capHoming} aria-hidden="true" />}
             </span>
           </span>
         </button>
