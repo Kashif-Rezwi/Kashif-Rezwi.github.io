@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-27 (OQ-25, Skills implementation specification).
+- **Last updated** — 2026-12-27 (OQ-26, Skills release verification).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -90,7 +90,7 @@
 ## OQ-26 — Skills release verification
 
 - **Owner** — Engineering / Kashif.
-- **OPEN QUESTION** — Final automated Playwright runs could not launch Chromium, Firefox or WebKit in the restricted execution environment. The available interactive browser was used for WebGL, responsive and interaction checks instead. DL-159 independently ran scoped axe on the production export in both themes and both views with zero violations; its color-contrast rule remained incomplete and needs manual review. Full automated regression/axe qualification, actual 200% browser zoom, physical touch, fallback/reduced-motion browser assertions, Lighthouse and CLS/LCP comparison remain unverified; the optional human three-second recall exercise was not conducted.
+- **OPEN QUESTION** — Final automated Playwright runs could not launch Chromium, Firefox or WebKit in the restricted execution environment. The available interactive browser was used for WebGL, responsive and interaction checks instead. DL-159 independently ran scoped axe on the production export in both themes and both views with zero violations; its color-contrast rule remained incomplete and needs manual review. DL-160 added a passing 40-icon palette check and live viewport key previews; its focused Chromium launch still failed before assertions. DL-161 verified the revised 37-entry directory and alignment across 20 responsive combinations; its focused Chromium launch also failed before assertions. Full automated regression/axe qualification, actual 200% browser zoom, physical touch, fallback/reduced-motion browser assertions, Lighthouse and CLS/LCP comparison remain unverified; the optional human three-second recall exercise was not conducted.
 - **Resolution** — Run the focused Skills browser suite and full regression suite on an unrestricted browser environment, review scoped axe and performance results, and validate physical touch and zoom before release. See the [implementation verification](rebuild-02/36-skills-ux-audit.md#implementation-and-verification--2026-12-27-dl-155). No staging, commit, push or deployment without a subsequent owner decision.
 
 ## Source safety record

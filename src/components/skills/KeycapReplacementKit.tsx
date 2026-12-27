@@ -5,7 +5,7 @@ import SpareKeycap from './SpareKeycap';
 import StackDirectory, { SkillDetail } from './StackDirectory';
 import { SPARE_FILTERS, spareKeycaps, type SkillEntry, type SpareBucket } from '@/data/skill-inventory';
 import type { PlacedKeycap } from '@/lib/keycap-scatter';
-import { keyLabelFromCode } from '@/lib/skill-keyboard';
+import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode } from '@/lib/skill-keyboard';
 import styles from './KeycapReplacementKit.module.css';
 
 interface Props {
@@ -43,22 +43,31 @@ export default function KeycapReplacementKit({
   useEffect(() => {
     const surface = surfaceRef.current;
     if (!surface) return;
-    let inView = false;
-    const sync = () => setVisible(inView && !document.hidden);
-    const visibility = new IntersectionObserver(([entry]) => { inView = Boolean(entry?.isIntersecting); sync(); });
-    visibility.observe(surface);
     const size = new ResizeObserver(() => setDragOffsets((previous) => Object.keys(previous).length ? {} : previous));
     size.observe(surface);
-    const onVisibility = () => { sync(); if (document.hidden) releaseAll(); };
-    window.addEventListener('blur',releaseAll);
-    document.addEventListener('visibilitychange',onVisibility);
+    const unbind = bindViewportKeyboard(surface, {
+      down(event) {
+        const cap = capByLetter.get(keyLabelFromCode(event.code) ?? '');
+        if (cap) setKeyboardPressedIds((previous) => previous.has(cap.id) ? previous : new Set(previous).add(cap.id));
+      },
+      up(event) {
+        const cap = capByLetter.get(keyLabelFromCode(event.code) ?? '');
+        if (!cap) return;
+        setKeyboardPressedIds((previous) => {
+          if (!previous.has(cap.id)) return previous;
+          const next = new Set(previous);
+          next.delete(cap.id);
+          return next;
+        });
+      },
+      release: releaseAll,
+      visibilityChange: setVisible,
+    });
     return () => {
       size.disconnect();
-      visibility.disconnect();
-      window.removeEventListener('blur',releaseAll);
-      document.removeEventListener('visibilitychange',onVisibility);
+      unbind();
     };
-  },[releaseAll]);
+  },[releaseAll,capByLetter]);
 
   const handleDragOffset = useCallback((id: string, offset: { x: number; y: number }) => {
     setDragOffsets((previous) => {
@@ -115,7 +124,7 @@ export default function KeycapReplacementKit({
           </div>}/>
         <div className={styles.artwork}>
           <div ref={surfaceRef} className={styles.surface} data-kit-surface="" data-tidy={tidy} data-visible={visible}
-            role="group" aria-label="Keycap Kit keyboard. Focus to press A to Z or 1 to 7." tabIndex={0}
+            role="group" aria-label="Keycap Kit keyboard. Press A to Z or 1 to 9 while the artwork is visible." tabIndex={0}
             onPointerDown={() => surfaceRef.current?.focus({preventScroll:true})}
             onClick={(event) => {
               if (event.target === event.currentTarget || (event.target as HTMLElement).hasAttribute('data-caps-layer')) {
@@ -126,27 +135,12 @@ export default function KeycapReplacementKit({
             }}
             onBlur={releaseAll}
             onKeyDown={(event) => {
-              if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
+              if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing || !isArtworkInViewport(event.currentTarget)) return;
               if (event.key === 'Escape') {
                 if (selectedId || keyboardPressedIds.size) {
                   event.preventDefault(); setSelectedId(null); setInspectedId(null); setDetailOutside(false); releaseAll();
                 }
-                return;
               }
-              const cap = capByLetter.get(keyLabelFromCode(event.code) ?? '');
-              if (!cap) return;
-              event.preventDefault();
-              if (!event.repeat) setKeyboardPressedIds((previous) => new Set(previous).add(cap.id));
-            }}
-            onKeyUp={(event) => {
-              const cap = capByLetter.get(keyLabelFromCode(event.code) ?? '');
-              if (!cap) return;
-              setKeyboardPressedIds((previous) => {
-                if (!previous.has(cap.id)) return previous;
-                const next = new Set(previous);
-                next.delete(cap.id);
-                return next;
-              });
             }}>
             <div className={styles.capsLayer} data-caps-layer="">
               {caps.map((cap) => {

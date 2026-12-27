@@ -1,8 +1,8 @@
 import type { TechGroup } from '@/types/skills';
 import type { SkillEntry, SkillUsage, SpareBucket } from '@/data/skill-inventory';
 
-// Complete 33-key mapping: all 26 A–Z QWERTY letters (10 Core Stack matching the 3D Headless MacBook
-// + 16 remaining tech skills) plus number-row keys 1–7 for verified Gen AI capabilities.
+// Complete 35-key mapping: all 26 A–Z QWERTY letters (10 Core Stack matching the 3D Headless MacBook
+// + 16 remaining tech skills), number-row keys 1–7 for Gen AI and 8–9 for networking.
 const SKILL_KEY_LABELS: Record<string, string> = {
   // Core Stack (10)
   React: 'R',
@@ -40,6 +40,9 @@ const SKILL_KEY_LABELS: Record<string, string> = {
   'Prompt Engineering': '5',
   'Context Management': '6',
   MCP: '7',
+  // Networking (additional number-row keys; preserve all existing shortcuts)
+  'REST APIs': '8',
+  WebSockets: '9',
 };
 
 const CATEGORY_TO_BUCKET: Record<string, SpareBucket> = {
@@ -77,18 +80,13 @@ const usage: Partial<Record<string, SkillUsage>> = {
   NestJS: lingo('API for translation jobs'),
   'REST APIs': team('Shared template library integration', 'Swipe Pages'),
   WebSockets: team('Collaborative real-time chat', 'UBMe'),
-  SSE: review('Stream and replay review progress'),
-  Webhooks: review('Verify and deduplicate payment events'),
   MongoDB: team('Workflow-template schema', 'Swipe One'),
   PostgreSQL: review('Persist review state and payment records'),
   Prisma: perplexity('Database persistence for the cited-answer engine'),
   Redis: review('Replay review events with Redis Streams'),
   ClickHouse: team('Workflow analytics database layer', 'Swipe One'),
-  'S3-compatible storage': team('Load HTML and template-builder data', 'Swipe Pages'),
-  'Background jobs': review('Run AI reviews outside the request lifecycle'),
   BullMQ: review('Queue background AI reviews'),
   RabbitMQ: team('Backend messaging stack', 'Brand Exponents'),
-  'Vercel AI SDK': better('Multimodal AI chat integration'),
   'LLM Inference': perplexity('Integrate model APIs for cited answers'),
   'AI Agents': lingo('Seven-step repository translation pipeline'),
   RAG: review('Retrieve coding standards for AI reviews'),

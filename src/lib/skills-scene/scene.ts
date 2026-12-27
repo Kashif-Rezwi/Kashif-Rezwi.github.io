@@ -546,7 +546,7 @@ export async function mount(
 
   const lookTarget = new THREE.Vector3(0, idleLookY, lookZ);
   const camDir = new THREE.Vector3(0, 0.625, 0.545).normalize();
-  const baseDist = 0.80;
+  const baseDist = 0.73;
   const camera = new THREE.PerspectiveCamera(19.2, 1, 0.08, 4.0);
   const camRight = new THREE.Vector3(1, 0, 0);
   const camUp = new THREE.Vector3().crossVectors(camDir, camRight).normalize();
@@ -554,7 +554,7 @@ export async function mount(
   const fitEuler = new THREE.Euler(0, 0, 0, 'XYZ');
   const fitVec = new THREE.Vector3();
   const hingeProj = new THREE.Vector3();
-  const fitMargin = 0.90;
+  const fitMargin = 0.93;
 
   let camDist = baseDist;
   let lastCamDist = -1;

@@ -8,7 +8,7 @@ import type { SkillEntry, SpareBucket } from '@/data/skill-inventory';
 import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import { useMacBookRenderer } from '@/components/skills/useMacBookRenderer';
 import { useSkyNotes } from '@/components/skills/useSkyNotes';
-import { keyLabelFromCode } from '@/lib/skill-keyboard';
+import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode } from '@/lib/skill-keyboard';
 import type { KeyPressEvent, SceneControls } from '@/lib/skills-scene/scene';
 import styles from './Skills.module.css';
 
@@ -183,40 +183,43 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
     if (introTimer.current !== null) clearTimeout(introTimer.current);
   }, []);
 
-  // Global listeners only synchronize the hardware Caps Lock LED and release keys.
-  // Typing and camera manipulation never capture keys outside the focused canvas.
+  // Mirror physical key presses while the artwork is visible. Only the focused
+  // canvas handles typing and camera controls; page-level presses are visual previews.
   useEffect(() => {
-    if (!core || engine !== 'ready') return;
-    const release = () => controls.current?.releaseAllHeld();
-    const leave = () => { release(); exitTyping(); };
-    const visibility = () => { if (document.hidden) leave(); };
-    const syncCaps = (event: KeyboardEvent) => {
-      if (typeof event.getModifierState === 'function') controls.current?.setCapsLock(event.getModifierState('CapsLock'));
-    };
-    const up = (event: KeyboardEvent) => {
-      syncCaps(event);
-      if (event.code === 'CapsLock' && document.activeElement === canvas.current) controls.current?.tap('CapsLock',110);
+    const element = canvas.current;
+    if (!core || engine !== 'ready' || !element) return;
+    const hold = (event: KeyboardEvent, down: boolean) => {
       const skill = keyByLetter.get(keyLabelFromCode(event.code) ?? '');
-      if (skill) controls.current?.hold(skill.id,false);
-      else controls.current?.holdPassive(event.code,false);
+      if (skill) controls.current?.hold(skill.id, down);
+      else controls.current?.holdPassive(event.code, down);
     };
+    const unbind = bindViewportKeyboard(element, {
+      down(event) {
+        if (event.target === element && event.code === 'CapsLock') return;
+        cancelIntro();
+        hold(event, true);
+      },
+      up(event) {
+        if (event.code === 'CapsLock' && document.activeElement === element && isArtworkInViewport(element)) controls.current?.tap('CapsLock',110);
+        hold(event, false);
+      },
+      release() {
+        controls.current?.releaseAllHeld();
+        exitTyping();
+      },
+      syncModifiers(event) {
+        controls.current?.setCapsLock(event.getModifierState('CapsLock'));
+      },
+    });
     const initialPointer = (event: PointerEvent) => {
       if (event.getModifierState('CapsLock')) controls.current?.setCapsLock(true);
     };
-    window.addEventListener('keydown',syncCaps);
-    window.addEventListener('keyup',up);
-    window.addEventListener('blur',leave);
     window.addEventListener('pointermove', initialPointer, { once: true });
-    document.addEventListener('visibilitychange',visibility);
     return () => {
-      release();
-      window.removeEventListener('keydown',syncCaps);
-      window.removeEventListener('keyup',up);
-      window.removeEventListener('blur',leave);
+      unbind();
       window.removeEventListener('pointermove',initialPointer);
-      document.removeEventListener('visibilitychange',visibility);
     };
-  }, [core, engine, keyByLetter, exitTyping]);
+  }, [core, engine, keyByLetter, exitTyping, cancelIntro]);
 
   // The introduction requires BOTH an initialized renderer and a visible keyboard.
   useEffect(() => {
@@ -289,7 +292,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
               onPointerDown={(event) => event.currentTarget.focus({ preventScroll: true })}
               onBlur={() => controls.current?.releaseAllHeld()}
               onKeyDown={(event) => {
-                if (event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing) return;
+                if (event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing || !isArtworkInViewport(event.currentTarget)) return;
                 const scene = controls.current;
                 if (event.key === 'Escape') {
                   event.preventDefault();

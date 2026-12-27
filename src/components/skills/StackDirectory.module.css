@@ -33,6 +33,7 @@
   margin: 0 0 .25rem;
 }
 .list {
+  --skill-row-tracks: 18px minmax(0,1fr) .9rem;
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
   gap: .125rem .375rem;
@@ -44,8 +45,10 @@
 .list button {
   --active-brand: light-dark(var(--brand),var(--brand-dark));
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--skill-row-tracks);
   width: 100%;
+  height: 100%;
   min-height: 2rem;
   align-items: center;
   gap: .45rem;
@@ -62,7 +65,6 @@
 }
 .list button[aria-pressed='true'] {
   background: color-mix(in srgb,var(--active-brand) 13%,var(--color-surface));
-  font-weight: 600;
 }
 /* Keep small labels readable against the composited brand tint. */
 .list button:is([data-active='true'],[data-pressed='true'],[aria-pressed='true']) kbd {
@@ -81,23 +83,19 @@
 }
 .icon {
   display: inline-grid;
-  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
   place-items: center;
-  color: var(--active-brand);
+  color: light-dark(var(--icon-light),var(--icon-dark));
 }
-.icon[data-bright='true'] {
-  background: light-dark(#303742, transparent);
-  border-radius: 3px;
-}
-.icon[data-bright='true'] svg { width: 15px; height: 15px; }
 .icon :global(.react-flow-neutral) { visibility: hidden; }
 .icon :global(.react-flow-brand) { visibility: visible; }
 .name { overflow-wrap: break-word; min-width: 0; }
 .list kbd {
-  margin-left: auto;
+  grid-column: 3;
+  text-align: end;
   font: 500 .65rem var(--font-mono);
   color: var(--color-ink-muted);
-  flex-shrink: 0;
 }
 .detail {
   display: flex;
@@ -117,14 +115,17 @@
 .detail a { align-self: flex-start; max-width: 100%; text-decoration: underline; text-underline-offset: 3px; }
 .detail strong { font-weight: 600; }
 .card > .detail { flex: 0 0 5.25rem; min-block-size: 0; overflow-y: auto; scrollbar-width: thin; }
-@container (min-width: 410px) {
+/* Add a column only when every cell still has room for the longest skill name.
+   Never give individual items wider slots, or change the grid on selection. */
+@container (min-width: 610px) {
   .card[data-core='false'] .list { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .card[data-core='false'] .list li[data-long='true'] { grid-column: span 2; }
 }
-@container (max-width: 310px) {
+@container (max-width: 280px) {
+  .list { --skill-row-tracks: 18px minmax(0,1fr); }
   .list kbd { display: none; }
 }
 @media(max-width: 450px), (pointer: coarse) {
+  .list { --skill-row-tracks: 18px minmax(0,1fr); }
   .list kbd { display: none; }
 }
 @media(pointer: coarse) {

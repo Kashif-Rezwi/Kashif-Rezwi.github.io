@@ -6,7 +6,6 @@ export interface TechItem {
   colorLight?: string;
   icon?: TechIconName;
   identified?: boolean;
-  iconPlate?: 'dark';
 }
 
 export interface TechGroup {

@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import TechIcon from '@/components/icons/TechIcon';
 import type { SkillEntry, SpareBucket } from '@/data/skill-inventory';
 import { withBase } from '@/lib/paths';
+import { skillIconColor } from '@/lib/skill-icon-color';
 import styles from './StackDirectory.module.css';
 
 export function SkillDetail({ entry }: { entry?: SkillEntry }) {
@@ -40,6 +41,13 @@ export default function StackDirectory({
   previewBucket?: SpareBucket | null;
 }) {
   const entry = groups.flatMap((group) => group.entries).find((item) => item.id === selected);
+  const iconStyles = useMemo(() => new Map(groups.flatMap(({ entries }) => entries.map((item) => [
+    item.id, {
+      '--brand': item.brandLight, '--brand-dark': item.brand,
+      '--icon-light': skillIconColor(item.brandLight, false),
+      '--icon-dark': skillIconColor(item.brand, true),
+    } as CSSProperties,
+  ] as const))), [groups]);
   const listRef = useRef<HTMLDivElement>(null);
   const groupKey = groups.map(({ label }) => label).join('|');
   useEffect(() => {
@@ -71,17 +79,17 @@ export default function StackDirectory({
           <h4>{label}</h4>
           <ul className={styles.list}>
             {entries.map((item) => (
-              <li key={item.id} data-long={item.name.length > 15 || undefined}>
+              <li key={item.id}>
                 <button type="button" disabled={!interactive} data-skill-id={item.id} data-active={preview === item.id || previewBucket === item.bucket}
                   data-pressed={pressed?.has(item.id) ?? false}
                   aria-pressed={selected === item.id}
-                  style={{ '--brand': item.brandLight, '--brand-dark': item.brand } as CSSProperties}
+                  style={iconStyles.get(item.id)}
                   onPointerEnter={(event) => { if (event.pointerType === 'mouse') onPreview(item.id); }}
                   onPointerLeave={() => onPreview(null)}
                   onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) onPreview(item.id); }}
                   onBlur={() => onPreview(null)}
                   onClick={() => onSelect(item.id)}>
-                  <span className={styles.icon} data-bright={['react','javascript','clickhouse','vitest'].includes(item.icon) || undefined} aria-hidden="true"><TechIcon name={item.icon} size={18}/></span>
+                  <span className={styles.icon} aria-hidden="true"><TechIcon name={item.icon} size={18}/></span>
                   <span className={styles.name}>{item.name}</span>
                   {item.keyLabel && <kbd aria-hidden="true">{item.keyLabel}</kbd>}
                 </button>

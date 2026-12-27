@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-27 (DL-154).
+- **Last updated** — 2026-12-27 (DL-161).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -1389,3 +1389,24 @@
 - **Decision** — Prefer targeted consolidation over a redesign or speculative architecture. Isolate renderer lifecycle and typing-note timers; derive keyed entries from one inventory; use consistent physical keyboard codes and one pointer cleanup path; remove obsolete projection plumbing, event fields, and redundant state/DOM work. Preserve the exact keycap coordinates, approved UI, 40 entries, hardware, 3D cache and dependency set.
 - **VERIFIED** — Strict unused-declaration typecheck, lint, 10 unit tests, 48 contrast checks, both static builds, 704 local references, 20 interactive responsive/theme/view combinations, and four production scoped axe runs (zero violations, color-contrast incomplete/manual-review) completed. Automated browser launch remains blocked before assertions; remaining release checks in OQ-26. [Final audit](rebuild-02/36-skills-ux-audit.md#final-pre-production-code-audit--2026-12-27-dl-159).
 - **Git boundary** — `skills-update-2`, HEAD `40d1b6b`; all 17 existing staged entries preserved. New and edited files remain local/unstaged; no staging, committing, pushing, merging or deployment.
+
+## DL-160 — Increase MacBook framing, mirror visible hardware presses and remove logo plates
+
+- **Date and authority** — 2026-12-27. Owner requested a moderately larger 3D model, physical-key interaction while Skills is visible, and a complete directory-logo review against the deployed portfolio. No staging, committing or pushing authorized.
+- **Decision** — Move the existing camera closer while preserving hull and typing clearance. Mirror real key presses in the visible artwork in both views with shared cancellation, without global key interception or implicit typing. Keep the original detached-cap layout, brand lighting, grouped inventory and card dimensions. Remove artificial logo backplates and obsolete metadata; keep the shared SVG marks and use contrast-aware brand shades only for the directory.
+- **VERIFIED** — Live deployed icon reference, 40 transparent directory icon surfaces in both themes, desktop and 390px model review, real-key press/release outside canvas focus and offscreen release, explicit typing, TypeScript, lint, 11 unit tests, 48 contrast checks and 14-route production build. Focused Chromium browser launch remains blocked by host permissions. [Review evidence](rebuild-02/36-skills-ux-audit.md#camera-viewport-keyboard-and-icon-polish--2026-12-27-dl-160).
+- **Git boundary** — `skills-update-2`, HEAD and local upstream `0d52692`, clean initial index; all changes remain unstaged. No staging, committing, pushing, merging or deploying.
+
+## DL-161 — Trim Skills inventory and align every directory cell
+
+- **Date and authority** — 2026-12-27. Owner requested removal of S3-compatible storage, Background jobs and Vercel AI SDK from Skills and consistent item, icon and key-label spacing.
+- **Decision** — Keep 37 named entries across the four buckets (10/14/7/6), remove obsolete usage/unique concept-icon metadata, preserve all 33 physical key assignments and original scatter, and reserve a consistent key track even for unkeyed directory entries. Use equal-width cells and aligned icon/name/key tracks, with three columns only when the card has sufficient space; no per-entry spanning or font changes on selection. Keep existing card dimensions and factual project/experience mentions.
+- **VERIFIED** — 20 live responsive/theme/view geometry checks, category/card stability, linked physical key and skill selection, TypeScript, lint, 11 unit tests, 48 contrast checks and 14-route production export passed. Focused automated Chromium launch remains blocked by the host sandbox. [Review evidence](rebuild-02/36-skills-ux-audit.md#inventory-trimming-and-stack-card-alignment--2026-12-27-dl-161).
+- **Git boundary** — `skills-update-2`, HEAD `0d52692`; all 15 pre-existing staged entries are unchanged. This follow-up has not been staged, committed, pushed, merged or deployed by the agent.
+
+## DL-162 — Complete the physical Skills key assignments
+
+- **Date and authority** — 2026-12-27. Owner requested removal of SSE and Webhooks and mapping all remaining skills to new keys.
+- **Decision** — Keep 35 skills and uniquely map all of them to A–Z and 1–9. Use 8 for REST APIs and 9 for WebSockets, preserving the original 33 key assignments and scatter positions. Extend the tidy layout to three centered rows; retain the visual treatments and existing interaction logic. Remove unused Skills-only examples and icon definitions.
+- **VERIFIED** — TypeScript, lint, 11 unit tests, contrast checks, production export, live linked physical presses, category inventory and narrow viewport overflow checks passed. Automated cross-browser tests updated but not rerun. [Review evidence](rebuild-02/36-skills-ux-audit.md#complete-physical-key-assignments--2026-12-27-dl-162).
+- **Git boundary** — `skills-update-2`, HEAD `0d52692`, original index unchanged. No staging, committing, pushing, merging or deployment by the agent.

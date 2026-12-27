@@ -2,7 +2,7 @@
 
 - **Purpose** — Help a visitor identify the full stack within three seconds and discover the keyboard without a tutorial.
 - **Authority** — Owner request for audit, approval of the design direction and subsequent explicit implementation approval. Work must remain local without staging, committing or pushing.
-- **Last updated** — 2026-12-27 (DL-156)
+- **Last updated** — 2026-12-27 (DL-161)
 - **Related** — [Status](../project-status.md) · [Audit decision](../decision-log.md#dl-153--review-skills-before-implementation) · [Approved direction](../decision-log.md#dl-154--confirm-skills-design-direction-for-planning) · [Implementation gate](../open-questions.md#oq-24--approve-skills-implementation-specification) · [Workflow](../engineering/engineering-workflow.md)
 
 **INFERRED** — Keep both views. The first thing I can describe is the computer. The first thing a hiring manager needs is the combination of interface, server and data skills. The cleanest fix is to make the existing names easier to read and give a key press a useful payoff. Adding more motion alone would draw even more attention to the hardware.
@@ -314,3 +314,37 @@ The responsive matrix preceded the final small detail-placement and contrast ref
 | Git | HEAD and index unchanged; no staging, commit, push, merge or deployment. |
 
 **Remaining release gate:** The blocked automated Chromium/Firefox/WebKit suite, manual color-contrast review for axe-incomplete elements, physical touch/zoom, forced-colors visual review, browser failure/recovery and cache-request assertions, and a controlled Lighthouse/CLS/LCP comparison are still outstanding (OQ-26). No changes to delivery/CI or dependency versions were authorized. The current implementation is locally reviewed and buildable, not a claim of complete release certification.
+
+## Camera, viewport keyboard and icon polish — 2026-12-27 (DL-160)
+
+**Owner scope:** Enlarge the Headless MacBook moderately, let real keys animate the visible Skills artwork without requiring a click, and align the directory logos with the deployed site's transparent SVG treatment. Preserve the 33-cap scatter, physical lighting, selected-skill details, fixed card/filter layout and explicit typing composer. No staging, commit, push or deployment.
+
+**VERIFIED — implementation:** The camera's minimum distance is 0.73 rather than 0.80 (roughly 10% more scale when the minimum distance controls framing); fit margin is 0.93 rather than 0.90. The projected hull, tether and composer clearance still determine the actual responsive distance. The shared viewport keyboard handler mirrors hardware presses in both views without intercepting page shortcuts, changing focus or selecting skills. It ignores editable targets, composition and shortcut modifiers and releases held keys on scroll-out, key-up, visibility loss, window blur and view teardown. Focused controls retain their intended keyboard actions; typing continues to require Try typing. The original loose cap layout and branded lighting are unchanged.
+
+The live deployed `#skills` uses the same family of transparent SVG marks, neutral at rest with brand color on hover (Vitest formerly had a special hover plate). The new directory's four artificial backplates and obsolete plate metadata are removed, not the intrinsic logo shapes. Its memoized theme-aware colors retain the existing brand hue and adjust brightness only when needed for the white/dark card and active row tint. The existing keycap logos, artwork materials, and brand highlight colors are untouched.
+
+**VERIFIED — checks:** TypeScript, zero-warning ESLint, 11 unit tests (including all 40 directory colors, both themes and four row states), 48 contrast checks, 14-route production export and whitespace checks passed. Live interactive browser inspection verified 40 transparent directory icon wrappers in both themes, desktop MacBook/Kit artwork, 390px light-mode model without horizontal overflow, Core R preview with focus on the view control (no selected skill or composer), key release, explicit typing of “hi”, Kit 7 preview and linked row while held, and release when the Kit scrolled offscreen. The focused Playwright run again failed before assertions due to Chromium host Mach-port permission denial; authored regression tests cover viewport presses, shortcut/editable isolation, focused-offscreen presses, release, and icon transparency. Full automated cross-browser/physical-touch/performance qualification remains OQ-26.
+
+**Git:** Started clean on `skills-update-2` at `0d52692`, matching its local upstream ref; local `origin/main` at `0d57db8` supplies the deployed design reference alongside the live site. Changes are working-tree-only; the initially empty staged diff is unchanged.
+
+## Inventory trimming and stack-card alignment — 2026-12-27 (DL-161)
+
+**Owner scope:** Remove S3-compatible storage, Background jobs and Vercel AI SDK from the Skills inventory and make directory spacing, icons, labels and key assignments consistent. Preserve factual references in project/experience descriptions, card dimensions, existing shortcuts and hardware visuals.
+
+**VERIFIED — implementation:** The canonical inventory and static fallback now contain 37 named skills: 10 Frontend, 14 Backend & Data, 7 Gen AI and 6 Tooling. The three removed entries were unkeyed; the 33 cap positions, key labels and 10 core keys are unchanged. REST APIs, WebSockets, SSE and Webhooks remain inspectable without fabricated shortcuts. Removed the unused per-skill examples and the two now-unused concept icons. Shared logo assets remain available elsewhere.
+
+Both directory views use fixed icon, flexible name and reserved key tracks inside equal-width cells. The previous length-dependent two-column spans and selection-dependent font weight are removed, so long names and selected states no longer reshape their neighboring cells. Two columns are the default; the wider All directory uses three only when at least 610px of card content is available. Wrapped names retain equal height with their row peer; narrow and coarse-pointer layouts hide the key track and maintain touch-target sizing. Card height, filters, tint feedback and internal scrolling are unchanged. This prioritizes legibility over squeezing extra skills into a desktop row.
+
+**VERIFIED — checks:** TypeScript, zero-warning lint, 11 unit tests (37-entry inventory and palette, exact original 33-cap scatter hash and QWERTY mappings), 48 contrast checks, 14-route production export and whitespace checks passed. Live interactive measurements across 320/390/768/1024/1440px × both themes × both views (20 combinations) produced equal button and name track widths within 0.01px and equal heights for row peers, with no row or document horizontal overflow. All five desktop categories measured 560px card height; Tooling selection preserved relative row geometry, and held physical key 7 activated both the MCP cap and directory row. Full automated geometry tests were updated; the focused Chromium run was again blocked before assertions by the host Mach-port permission error (OQ-26).
+
+**Git:** Started on `skills-update-2` at `0d52692`, with 15 files already staged by the owner. The pre-existing index digest remains unchanged; this follow-up is working-tree-only. No staging, commit, push or deployment by the agent.
+
+## Complete physical key assignments — 2026-12-27 (DL-162)
+
+**Owner scope:** Remove SSE and Webhooks from Skills, map all remaining skills to physical keys, and preserve the approved layout and existing key assignments. Factual references outside Skills are unchanged.
+
+**VERIFIED — implementation:** The inventory, static fallback and Keycap Kit now share 35 entries (10 Frontend, 12 Backend & Data, 7 Gen AI, 6 Tooling). REST APIs uses 8 and WebSockets uses 9; all A–Z and 1–9 assignments are unique. The original 33 scatter positions and shortcuts are unchanged, with the two additional caps occupying vacant positions. Tidy uses three centered rows of 12/12/11. Removed the obsolete usage and concept-icon definitions. The existing physical-key handling covers the two new mappings without additional listeners.
+
+**VERIFIED — checks:** TypeScript, lint, 11 unit tests, both contrast scripts and the 14-route production export passed. Unit regressions preserve the original scatter fingerprint and check 35 unique mapped skills and collision-free placement. Live desktop browser verification confirmed 12 Backend & Data rows, 35 caps, no SSE/Webhooks rows, synchronized keycap/directory presses on held 8 and 9, and 35 key labels in All; Tidy was activated and a 390px viewport had no document overflow. Automated cross-browser regression tests were updated but not rerun in this follow-up; OQ-26 remains open.
+
+**Git:** Started on `skills-update-2` at `0d52692`; pre-existing staged entries remain unchanged (raw index diff SHA-256 `99d6039b36f62eed9e890297c96785c5f5417d9fab14ee516ba6c3276c1a3911`). No staging, commit, push, merge or deployment by the agent.

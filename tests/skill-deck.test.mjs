@@ -19,7 +19,7 @@ test('the 10 core logos sit on their QWERTY keys, with N for Next.js and O for N
     D: 'Docker', G: 'Git', J: 'JavaScript',
     C: 'ClickHouse', N: 'Next.js', M: 'MongoDB',
   });
-  assert.equal(technicalSkills.flatMap((group) => group.items).length, 40);
+  assert.equal(technicalSkills.flatMap((group) => group.items).length, 35);
   assert.equal(keys.length, 10);
   assert.equal(nodes.size, gltf.nodes.length);
   for (const prefix of ['Key_', 'Well_']) {

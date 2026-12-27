@@ -20,38 +20,6 @@ export default function SkillConceptIcon(props: Props) {
       aria-hidden="true"
       focusable="false"
     >
-      {name === 'sse' && (
-        <>
-          <path d="M16.247 7.761a6 6 0 0 1 0 8.478" />
-          <path d="M19.075 4.933a10 10 0 0 1 0 14.134" />
-          <path d="M4.925 19.067a10 10 0 0 1 0-14.134" />
-          <path d="M7.753 16.239a6 6 0 0 1 0-8.478" />
-          <circle cx="12" cy="12" r="2" />
-        </>
-      )}
-      {name === 'webhooks' && (
-        <>
-          <path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2" />
-          <path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06" />
-          <path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8" />
-        </>
-      )}
-      {name === 'storage' && (
-        <>
-          <ellipse cx="12" cy="5" rx="9" ry="3" />
-          <path d="M3 5V19A9 3 0 0 0 21 19V5" />
-          <path d="M3 12A9 3 0 0 0 21 12" />
-        </>
-      )}
-      {name === 'background-jobs' && (
-        <>
-          <path d="M13 5h8" />
-          <path d="M13 12h8" />
-          <path d="M13 19h8" />
-          <path d="m3 17 2 2 4-4" />
-          <rect x="3" y="4" width="6" height="6" rx="1" />
-        </>
-      )}
       {name === 'llm' && (
         <>
           {/* Bold filled neural inference 4-point star + twin satellite sparks */}

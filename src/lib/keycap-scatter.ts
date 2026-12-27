@@ -62,7 +62,7 @@ function clamp(value: number, min: number, max: number): number {
 
 function computeTidyPositions(count: number): { xPct: number; yPct: number }[] {
   const { width, height } = SCATTER_VIEWBOX;
-  const cols = count > 27 ? 11 : 9;
+  const cols = count > 27 ? Math.min(12, Math.ceil(count / 3)) : 9;
   const gapX = count > 27 ? 14 : 16;
   const gapY = 22;
   const rows = Math.ceil(count / cols);
@@ -196,5 +196,40 @@ export function computeKeycapScatter(
     floatDelay: node.floatDelay,
     floatDuration: node.floatDuration,
     mobileAngle: node.mobileAngle,
+  }));
+}
+
+// Preserve the reviewed scatter when adding the two networking caps in vacant slots.
+const NETWORK_SLOTS = [
+  { id: 'rest-apis', x: 148, y: 82, angle: -6, floatDelay: -2.1, floatDuration: 7.2, mobileAngle: -2 },
+  { id: 'websockets', x: 592, y: 368, angle: 6, floatDelay: -4.3, floatDuration: 6.8, mobileAngle: 2 },
+] as const;
+
+export function computeSkillKeycapLayout(items: readonly SpareKeycapData[]): PlacedKeycap[] {
+  const existing = items.filter(item => !NETWORK_SLOTS.some(slot => slot.id === item.id));
+  if (existing.length !== 33 || items.length !== 35 || !NETWORK_SLOTS.every(slot => items.some(item => item.id === slot.id))) {
+    return computeKeycapScatter(items);
+  }
+  const base = computeKeycapScatter(existing);
+  const additions = NETWORK_SLOTS.map(slot => ({
+    ...slot,
+    xPct: Number((slot.x / SCATTER_VIEWBOX.width * 100).toFixed(2)),
+    yPct: Number((slot.y / SCATTER_VIEWBOX.height * 100).toFixed(2)),
+    tidyXPct: 0, tidyYPct: 0,
+    ...KEYCAP_SIZE,
+  }));
+  // Fall back to normal placement if a future inventory change fills either slot.
+  if (additions.some(slot => base.some(cap => {
+    const a = rotatedExtents(slot.width, slot.height, slot.angle);
+    const b = rotatedExtents(cap.width, cap.height, cap.angle);
+    return Math.abs(slot.x - cap.x) < a.rx + b.rx + 15 &&
+      Math.abs(slot.y - cap.y) < a.ry + b.ry + 15;
+  }))) return computeKeycapScatter(items);
+  const byId = new Map([...base, ...additions].map(cap => [cap.id, cap]));
+  const tidy = computeTidyPositions(items.length);
+  return items.map((item, i) => ({
+    ...byId.get(item.id)!,
+    tidyXPct: tidy[i].xPct,
+    tidyYPct: tidy[i].yPct,
   }));
 }

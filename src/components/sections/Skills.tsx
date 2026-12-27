@@ -5,7 +5,7 @@ import SkillDeck from './SkillDeck';
 import { deckKeys } from '@/data/skill-keys';
 import { skillInventory } from '@/data/spare-keycaps';
 import { spareKeycaps } from '@/data/skill-inventory';
-import { computeKeycapScatter } from '@/lib/keycap-scatter';
+import { computeSkillKeycapLayout } from '@/lib/keycap-scatter';
 import { withBase } from '@/lib/paths';
 import styles from './Skills.module.css';
 import SectionHeader from '@/components/ui/SectionHeader';
@@ -22,7 +22,7 @@ export default function Skills({ technicalSkills }: {
 }) {
   const coreKeys = deckKeys(technicalSkills);
   const inventory = skillInventory(technicalSkills);
-  const allLayout = computeKeycapScatter(spareKeycaps(inventory));
+  const allLayout = computeSkillKeycapLayout(spareKeycaps(inventory));
 
   return (
     <section id="skills" className={`section-block ${styles['skills-bg']}`}>

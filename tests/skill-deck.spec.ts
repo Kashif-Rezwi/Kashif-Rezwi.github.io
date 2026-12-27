@@ -1,10 +1,47 @@
 import { createRequire } from 'node:module';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import type { AxeResults, RunOptions } from 'axe-core';
 import sharp from 'sharp';
 
 const axeScript = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const sizes = [[320,568],[375,667],[390,844],[768,1024],[912,700],[1024,768],[1280,720],[1440,900]] as const;
+
+async function expectDirectoryAlignment(rail: Locator, keyed: number) {
+  const geometry = await rail.locator('[data-skill-id]').evaluateAll(rows => {
+    const spread = (values: number[]) => values.length ? Math.max(...values) - Math.min(...values) : 0;
+    const items = rows.map(row => {
+      const box = row.getBoundingClientRect();
+      const icon = row.children[0].getBoundingClientRect();
+      const name = row.children[1].getBoundingClientRect();
+      const key = row.querySelector('kbd')?.getBoundingClientRect();
+      return {
+        width: box.width, height: box.height, y: box.top,
+        iconOffset: icon.left - box.left, nameOffset: name.left - box.left,
+        nameWidth: name.width, keyOffset: key?.width ? box.right - key.right : null,
+        overflow: row.scrollWidth > row.clientWidth + 1,
+      };
+    });
+    return {
+      itemWidthDelta: spread(items.map(item => item.width)),
+      iconOffsetDelta: spread(items.map(item => item.iconOffset)),
+      nameOffsetDelta: spread(items.map(item => item.nameOffset)),
+      nameWidthDelta: spread(items.map(item => item.nameWidth)),
+      keyOffsetDelta: spread(items.flatMap(item => item.keyOffset === null ? [] : [item.keyOffset])),
+      rowsEven: items.every(item => items.every(other =>
+        Math.abs(item.y - other.y) > 1 || Math.abs(item.height - other.height) <= 1)),
+      overflow: items.some(item => item.overflow),
+    };
+  });
+  expect(geometry.itemWidthDelta).toBeLessThanOrEqual(1);
+  expect(geometry.iconOffsetDelta).toBeLessThanOrEqual(1);
+  expect(geometry.nameOffsetDelta).toBeLessThanOrEqual(1);
+  expect(geometry.nameWidthDelta).toBeLessThanOrEqual(1);
+  expect(geometry.keyOffsetDelta).toBeLessThanOrEqual(1);
+  expect(geometry.rowsEven).toBe(true);
+  expect(geometry.overflow).toBe(false);
+  await expect(rail.locator('[data-skill-id] kbd')).toHaveCount(keyed);
+}
+
 
 test('Core names and inspection work during loading and after WebGL failure; All is still available', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -30,10 +67,10 @@ test('Core names and inspection work during loading and after WebGL failure; All
   await expect(react).toHaveAttribute('aria-pressed','false');
   expect(externalRequests).toBe(0);
   await skills.getByRole('button',{name:'All skills',exact:true}).click();
-  await expect(skills.locator('[data-kit-rail] [data-skill-id]')).toHaveCount(40);
+  await expect(skills.locator('[data-kit-rail] [data-skill-id]')).toHaveCount(35);
 });
 
-test('All skills has 40 named entries and 33 supplementary caps, with persistent filtering and shared inspection', async ({ page }) => {
+test('All skills has 35 named entries and 35 supplementary caps, with persistent filtering and shared inspection', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.setViewportSize({ width:1440,height:900 });
   await page.route('**/skills/headless-13.glb*', route => route.abort());
@@ -43,9 +80,9 @@ test('All skills has 40 named entries and 33 supplementary caps, with persistent
   const rail = section.locator('[data-kit-rail]');
   const surface = section.locator('[data-kit-surface]');
   const caps = surface.locator('[data-cap-id]');
-  await expect(caps).toHaveCount(33);
-  await expect(rail.locator('[data-skill-id]')).toHaveCount(40);
-  await expect(surface.locator('[data-cap-id][tabindex="-1"]')).toHaveCount(33);
+  await expect(caps).toHaveCount(35);
+  await expect(rail.locator('[data-skill-id]')).toHaveCount(35);
+  await expect(surface.locator('[data-cap-id][tabindex="-1"]')).toHaveCount(35);
   const capBounds = await caps.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()));
   for (let i=0;i<capBounds.length;i++) {
     for (let j=i+1;j<capBounds.length;j++) {
@@ -57,17 +94,20 @@ test('All skills has 40 named entries and 33 supplementary caps, with persistent
   const genAI = rail.getByRole('button',{name:'Gen AI',exact:true});
   await genAI.hover();
   await expect(surface.locator('[data-highlighted=true]')).toHaveCount(7);
-  await expect(rail.locator('[data-skill-id]')).toHaveCount(40);
+  await expect(rail.locator('[data-skill-id]')).toHaveCount(35);
   await genAI.click();
   await page.mouse.move(10,10);
   await expect(genAI).toHaveAttribute('aria-pressed','true');
-  await expect(rail.locator('[data-skill-id]')).toHaveCount(8);
-  await expect(surface.locator('[data-dimmed=true]')).toHaveCount(26);
-  const sdk = rail.getByRole('button',{name:'Vercel AI SDK',exact:true});
-  await sdk.click();
-  await expect(sdk).toHaveAttribute('aria-pressed','true');
-  await expect(rail.locator('[data-skill-detail]')).toContainText('Better DEV');
-  await expect(surface.locator('[data-selected=true]')).toHaveCount(0);
+  await expect(rail.locator('[data-skill-id]')).toHaveCount(7);
+  await expect(surface.locator('[data-dimmed=true]')).toHaveCount(28);
+  await rail.getByRole('button',{name:'Backend & Data',exact:true}).click();
+  await expect(rail.locator('[data-skill-id]')).toHaveCount(12);
+  const rest = rail.getByRole('button',{name:'REST APIs',exact:true});
+  await expect(rest.locator('kbd')).toHaveText('8');
+  await rest.click();
+  await expect(rest).toHaveAttribute('aria-pressed','true');
+  await expect(rail.locator('[data-skill-detail]')).toContainText('Swipe Pages');
+  await expect(surface.locator('[data-cap-id=rest-apis]')).toHaveAttribute('aria-pressed','true');
 
   // Selecting a currently unmatched cap reveals its real group without editing typed text.
   await surface.locator('[data-cap-id=react]').click();
@@ -79,10 +119,50 @@ test('All skills has 40 named entries and 33 supplementary caps, with persistent
   await expect(react).toHaveAttribute('aria-pressed','false');
 
   await rail.getByRole('button',{name:'All',exact:true}).click();
-  // No global key capture; only the dedicated focusable keycap surface presses keycaps.
+  await rail.getByRole('button',{name:'All',exact:true}).focus();
+  await page.keyboard.down('8'); await page.keyboard.down('9');
+  await expect(surface.locator('[data-cap-id=rest-apis]')).toHaveAttribute('data-pressed','true');
+  await expect(surface.locator('[data-cap-id=websockets]')).toHaveAttribute('data-pressed','true');
+  await expect(rail.locator('[data-skill-id=rest-apis]')).toHaveAttribute('data-pressed','true');
+  await expect(rail.locator('[data-skill-id=websockets]')).toHaveAttribute('data-pressed','true');
+  await page.keyboard.up('8'); await page.keyboard.up('9');
+  // A visible kit mirrors keyboard presses even when the directory has focus.
   await rail.getByRole('button',{name:'React',exact:true}).focus();
-  await page.keyboard.press('w');
+  await page.keyboard.down('w');
+  await expect(surface.locator('[data-cap-id=tailwind-css]')).toHaveAttribute('data-pressed','true');
+  await expect(rail.getByRole('button',{name:'React',exact:true})).toBeFocused();
+  await page.keyboard.up('w');
   await expect(surface.locator('[data-pressed=true]')).toHaveCount(0);
+  // Editable targets and shortcut modifiers never activate a cap.
+  await page.evaluate(() => {
+    const input = document.createElement('input');
+    input.id = 'keyboard-preview-test';
+    input.style.position = 'fixed';
+    input.style.top = '80px';
+    document.body.append(input);
+    input.focus();
+  });
+  await page.keyboard.down('w');
+  await expect(surface.locator('[data-pressed=true]')).toHaveCount(0);
+  await expect(page.locator('#keyboard-preview-test')).toHaveValue('w');
+  await page.keyboard.up('w');
+  await page.locator('#keyboard-preview-test').evaluate(el => el.remove());
+  await rail.getByRole('button',{name:'All',exact:true}).focus();
+  await page.keyboard.down('Control');
+  await page.keyboard.down('7');
+  await expect(surface.locator('[data-pressed=true]')).toHaveCount(0);
+  await page.keyboard.up('7');
+  await page.keyboard.up('Control');
+  // Scrolling the artwork away releases held keys and disables new previews.
+  await page.keyboard.down('w');
+  await expect(surface.locator('[data-cap-id=tailwind-css]')).toHaveAttribute('data-pressed','true');
+  await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
+  await expect(surface.locator('[data-pressed=true]')).toHaveCount(0);
+  await page.keyboard.up('w');
+  await page.keyboard.down('7');
+  await expect(surface.locator('[data-pressed=true]')).toHaveCount(0);
+  await page.keyboard.up('7');
+  await surface.scrollIntoViewIfNeeded();
   await surface.focus();
   await page.keyboard.down('w');
   await page.keyboard.down('7');
@@ -162,7 +242,23 @@ test('Tech Stack height, category tabs and skill usage stay stable across catego
       }
       const list=rail.locator('[data-stack-list]');
       expect(await list.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+      const iconSurfaces=await rail.locator('[data-skill-id]').evaluateAll(rows=>rows.map(row=>{
+        const icon=row.querySelector('svg');
+        return Boolean(icon && icon.parentElement &&
+          getComputedStyle(icon.parentElement).backgroundColor==='rgba(0, 0, 0, 0)' &&
+          getComputedStyle(icon).backgroundColor==='rgba(0, 0, 0, 0)');
+      }));
+      expect(iconSurfaces).toHaveLength(35);
+      expect(iconSurfaces.every(Boolean)).toBe(true);
+      for (const name of ['S3-compatible storage','Background jobs','Vercel AI SDK','SSE','Webhooks']) {
+        await expect(rail.getByRole('button',{name,exact:true})).toHaveCount(0);
+      }
+      await expectDirectoryAlignment(rail,35);
+      const rows = rail.locator('[data-skill-id]');
+      const rowSizes = () => rows.evaluateAll(items => items.map(el => [el.clientWidth, el.clientHeight]));
+      const beforeSelection = await rowSizes();
       await rail.getByRole('button',{name:'Python',exact:true}).click();
+      expect(await rowSizes()).toEqual(beforeSelection);
       await expect(rail.locator('[data-skill-detail]')).toContainText('Python');
       expect((await rail.boundingBox())!.height).toBeCloseTo(initial.height,0);
     }
@@ -207,6 +303,7 @@ for (const theme of ['dark','light']) {
       await page.evaluate(() => document.querySelector('#skills')?.scrollIntoView({behavior:'instant',block:'start'}));
       const core=section.locator('[data-skill-rail]');
       await expect(core.locator('[data-skill-id]')).toHaveCount(10);
+      await expectDirectoryAlignment(core,10);
       const card=(await core.boundingBox())!;
       const artwork=(await section.locator('[data-skill-art]').boundingBox())!;
       if (width<1024) expect(card.y+card.height).toBeLessThanOrEqual(artwork.y+1);
@@ -220,7 +317,8 @@ for (const theme of ['dark','light']) {
       await section.getByRole('button',{name:'All skills',exact:true}).click();
       const rail=section.locator('[data-kit-rail]');
       const surface=section.locator('[data-kit-surface]');
-      await expect(rail.locator('[data-skill-id]')).toHaveCount(40);
+      await expect(rail.locator('[data-skill-id]')).toHaveCount(35);
+      await expectDirectoryAlignment(rail,35);
       await expect(surface).toHaveAttribute('data-tidy','false');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
       expect(await rail.locator('[data-skill-id]').evaluateAll(elements=>elements.every(el=>el.scrollWidth<=el.clientWidth+1))).toBe(true);
@@ -235,7 +333,7 @@ test.describe('without JavaScript',()=>{
     const section=page.locator('#skills');
     await expect(section.locator('[data-skill-rail] [data-skill-id]')).toHaveCount(10);
     await section.locator('summary').click();
-    await expect(section.locator('noscript details li')).toHaveCount(40);
+    await expect(section.locator('noscript details li')).toHaveCount(35);
     await expect(section.locator('noscript details')).toHaveAttribute('open','');
   });
 });
@@ -371,6 +469,27 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
   await expect(stage).toHaveAttribute('data-caps-lock','false');
 
   const react=rail.getByRole('button',{name:'React',exact:true});
+  await react.focus();
+  await page.keyboard.down('r');
+  await expect(react).toHaveAttribute('data-pressed','true');
+  await expect(react).toBeFocused();
+  await expect(react).toHaveAttribute('aria-pressed','false');
+  await expect(skills.locator('[data-sky-typed]')).toHaveCount(0);
+  await page.keyboard.up('r');
+  await expect(react).toHaveAttribute('data-pressed','false');
+  await page.keyboard.down('r');
+  await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
+  await expect(react).toHaveAttribute('data-pressed','false');
+  await page.keyboard.up('r');
+  await page.keyboard.down('r');
+  await expect(react).toHaveAttribute('data-pressed','false');
+  await page.keyboard.up('r');
+  await canvas.focus();
+  await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
+  await page.keyboard.down('r');
+  await expect(react).toHaveAttribute('data-pressed','false');
+  await page.keyboard.up('r');
+  await react.scrollIntoViewIfNeeded();
   await react.click();
   await expect(react).toHaveAttribute('aria-pressed','true');
   await expect(skills.locator('[data-sky-typed]')).toHaveCount(0);
