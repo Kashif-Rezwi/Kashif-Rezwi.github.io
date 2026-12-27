@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-27 (DL-153).
+- **Last updated** — 2026-12-27 (DL-154).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -1347,3 +1347,9 @@
 - **Date and authority** — 2026-12-27. The owner requested benchmarking and an audit of the MacBook and Keycap Kit, with implementation deferred until alignment.
 - **VERIFIED** — The [Skills review](rebuild-02/36-skills-ux-audit.md) records the local preview, responsive measurements, source review and focused checks at `15fcc3c`. Only documentation changed.
 - **INFERRED** — Prefer one grouped Core card, shared selection behavior and an explicit typing action. The recommendation awaits [owner review](open-questions.md#oq-23--skills-interaction-and-scope).
+
+## DL-154 — Confirm Skills design direction for planning
+
+- **Date and authority** — 2026-12-27. The owner explicitly approved grouped layout, inspect-first behavior, one usage example on selection, complete technical inventory and one introductory linked illumination. The owner requested the implementation specification before changing application code.
+- **VERIFIED** — The [implementation specification](rebuild-02/36-skills-ux-audit.md#implementation-specification--2026-12-27-dl-154) is based on clean `update-skills-section` at `45855fd`, with the recent MagSafe and Caps Lock changes retained. Both contrast scripts and five focused tests passed. The previous decision [DL-117](#dl-117--regroup-technical-skills-around-engineering-work) supplies existing working-knowledge qualifiers.
+- **OPEN QUESTION** — [OQ-24](open-questions.md#oq-24--approve-skills-implementation-specification) is the remaining implementation approval gate. No application code or test changes, commit, push or deployment were authorized in this planning step.

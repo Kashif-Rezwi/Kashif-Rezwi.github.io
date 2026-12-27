@@ -2,14 +2,14 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-27 (DL-153, Skills UX review).
+- **Last updated** — 2026-12-27 (DL-154, Skills implementation specification).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
-**VERIFIED** — [Skills UX review](rebuild-02/36-skills-ux-audit.md) completed on `update-skills-section` at `15fcc3c`, matching the local `origin/update-skills-section` ref. The review covers the running local version and both visual themes. Application code and tests are unchanged.
+**VERIFIED** — Skills UX audit completed at `15fcc3c` and recorded in `3aa19d4`. Current `update-skills-section` HEAD `45855fd` matches the local `origin/update-skills-section` ref and includes subsequent MagSafe LED, Caps Lock and battery handling changes. The owner approved the five design preferences for planning. The [implementation specification](rebuild-02/36-skills-ux-audit.md#implementation-specification--2026-12-27-dl-154) is ready for review. Application code and tests remain unchanged in this planning pass.
 
-**Next action** — [Owner review of the recommendations](open-questions.md#oq-23--skills-interaction-and-scope) before implementation.
+**Next action** — [Owner confirmation of the specification](open-questions.md#oq-24--approve-skills-implementation-specification) before application implementation.
 
 ## CI and deployment review — 2026-12-14 (DL-152)
 

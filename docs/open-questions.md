@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-27 (OQ-23, Skills UX review).
+- **Last updated** — 2026-12-27 (OQ-25, Skills implementation specification).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -72,8 +72,20 @@
 ## OQ-23 — Skills interaction and scope
 
 - **Owner** — Kashif.
-- **OPEN QUESTION** — Should the [Skills review](rebuild-02/36-skills-ux-audit.md) proceed with a grouped Core card, logo selection by default and a separate typing action? Should the second view keep the 33 mapped technologies under a precise label or include all 40 technical entries with seven text-only additions?
-- **Resolution** — Owner alignment before implementation. The preview and application code remain unchanged.
+- **VERIFIED — Resolved 2026-12-27 (DL-154).** The owner approved grouped layout, inspect-first behavior with separate typing, examples, full inventory (40 names, 33 spare caps) and one introductory illumination for the planning phase.
+- **Resolution** — Prepare the specification and require confirmation before changing application code. See OQ-24.
+
+## OQ-24 — Approve Skills implementation specification
+
+- **Owner** — Kashif.
+- **OPEN QUESTION** — Does the [implementation specification](rebuild-02/36-skills-ux-audit.md#implementation-specification--2026-12-27-dl-154) correctly capture the approved direction and proposed details for interaction, responsive layout, accessibility, fallback, content attribution and verification?
+- **Resolution** — Explicit owner implementation approval. No code changes until granted. Commit, push and deployment remain separate later decisions.
+
+## OQ-25 — Specific React Testing Library usage example
+
+- **Owner** — Content review (implementation agent, with Kashif if needed).
+- **OPEN QUESTION** — The owner-approved testing inventory includes React Testing Library. The current spare-cap data says “Frontend component and UI verification”, but the reviewed public project records do not identify the exact project or feature.
+- **Resolution** — Verify against approved evidence during the content rebaseline or accept an owner-confirmed example. Keep the approved skill name and category even if a specific example cannot yet be established. Omit unsupported usage claims. This does not block layout and interaction work after OQ-24 is resolved.
 
 ## Source safety record
 
