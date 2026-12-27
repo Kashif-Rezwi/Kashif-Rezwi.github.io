@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import TechIcon from '@/components/icons/TechIcon';
 import type { SpareKeycapData } from '@/data/skill-inventory';
-import { SCATTER_VIEWBOX, type PlacedKeycap } from '@/lib/keycap-scatter';
+import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import styles from './KeycapReplacementKit.module.css';
 
 interface SpareKeycapProps {
@@ -24,6 +24,15 @@ interface SpareKeycapProps {
 
 // Reserve room for the illuminated skirt and the cap's lifted state at a drag edge.
 const EDGE_MARGIN_PX = 7;
+
+// Preserve vibrant translucent brand pigments on matte obsidian (#111216) keycaps
+// (matching the 3D Headless MacBook Air) where directory `colorLight` tokens are pastel.
+const OBSIDIAN_CAP_PIGMENTS: Partial<Record<SpareKeycapData['icon'], string>> = {
+  html5: '#E34F26',
+  css: '#9B6BFF',
+  testinglibrary: '#E33332',
+  'react-flow': '#FF0072',
+};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -104,20 +113,19 @@ function SpareKeycap({
   const xPct = tidy ? layout.tidyXPct : layout.xPct;
   const yPct = tidy ? layout.tidyYPct : layout.yPct;
   const restAngle = tidy ? 0 : layout.angle;
+  const capPigment = OBSIDIAN_CAP_PIGMENTS[cap.icon] ?? cap.brand;
+  const hasHomingBar = cap.keyLabel === 'F' || cap.keyLabel === 'J';
 
   const style = {
     '--cap-x': `${xPct}%`,
     '--cap-y': `${yPct}%`,
-    '--cap-w-cqi': `${((layout.width / SCATTER_VIEWBOX.width) * 100).toFixed(3)}cqi`,
-    '--cap-h-cqi': `${((layout.height / SCATTER_VIEWBOX.width) * 100).toFixed(3)}cqi`,
     '--cap-rot': `${restAngle}deg`,
     '--cap-mobile-rot': `${tidy ? 0 : layout.mobileAngle}deg`,
     '--drag-x': `${tidy ? 0 : dragOffset.x}px`,
     '--drag-y': `${tidy ? 0 : dragOffset.y}px`,
     '--float-delay': `${layout.floatDelay}s`,
     '--float-dur': `${layout.floatDuration}s`,
-    '--cap-brand': cap.brandLight,
-    '--cap-brand-on-dark': cap.brand,
+    '--cap-brand': capPigment,
   } as React.CSSProperties;
 
   return (
@@ -222,8 +230,8 @@ function SpareKeycap({
             if (!rect.width || !rect.height) return;
             const nx = (event.clientX - rect.left) / rect.width;
             const ny = (event.clientY - rect.top) / rect.height;
-            btn.style.setProperty('--tilt-x', `${((0.5 - ny) * 16).toFixed(1)}deg`);
-            btn.style.setProperty('--tilt-y', `${((nx - 0.5) * 16).toFixed(1)}deg`);
+            btn.style.setProperty('--tilt-x', `${((0.5 - ny) * 14).toFixed(1)}deg`);
+            btn.style.setProperty('--tilt-y', `${((nx - 0.5) * 14).toFixed(1)}deg`);
             btn.style.setProperty('--glare-x', `${(nx * 100).toFixed(0)}%`);
             btn.style.setProperty('--glare-y', `${(ny * 100).toFixed(0)}%`);
           }}
@@ -244,9 +252,10 @@ function SpareKeycap({
           <span className={styles.capShell} aria-hidden="true" data-cap-shell="">
             <span className={styles.capTop} data-cap-face="">
               <span className={styles.capGlare} aria-hidden="true" />
-              <span className={styles.capIcon} aria-hidden="true">
-                <TechIcon name={cap.icon} size={22} />
+              <span className={styles.capIcon} data-cap-icon={cap.icon} aria-hidden="true">
+                <TechIcon name={cap.icon} size={26} />
               </span>
+              {hasHomingBar && <span className={styles.capHoming} aria-hidden="true" />}
             </span>
           </span>
         </button>

@@ -1,10 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import SpareKeycap from './SpareKeycap';
 import StackDirectory, { SkillDetail } from './StackDirectory';
 import { SPARE_FILTERS, spareKeycaps, type SkillEntry, type SpareBucket } from '@/data/skill-inventory';
-import type { PlacedKeycap } from '@/lib/keycap-scatter';
+import {
+  KEYCAP_SIZE,
+  MACBOOK_AIR_M4_KEY_MM,
+  SCATTER_VIEWBOX,
+  type PlacedKeycap,
+} from '@/lib/keycap-scatter';
 import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode } from '@/lib/skill-keyboard';
 import styles from './KeycapReplacementKit.module.css';
 
@@ -18,6 +23,18 @@ interface Props {
 }
 
 const ZERO_OFFSET = { x: 0, y: 0 } as const;
+const EMPTY_PRESSED: ReadonlySet<string> = new Set();
+const EMPTY_DRAG_OFFSETS: Record<string, { x: number; y: number }> = {};
+const FILTER_OPTIONS: readonly { id: SpareBucket | null; label: string }[] = [
+  { id: null, label: 'All' },
+  ...SPARE_FILTERS,
+];
+const M4_CORNER_RATIO = MACBOOK_AIR_M4_KEY_MM.cornerRadius / MACBOOK_AIR_M4_KEY_MM.width;
+const SURFACE_CAP_STYLE = {
+  '--cap-w-cqi': `${((KEYCAP_SIZE.width / SCATTER_VIEWBOX.width) * 100).toFixed(3)}cqi`,
+  '--cap-h-cqi': `${((KEYCAP_SIZE.height / SCATTER_VIEWBOX.width) * 100).toFixed(3)}cqi`,
+  '--cap-r-cqi': `${(((KEYCAP_SIZE.width * M4_CORNER_RATIO) / SCATTER_VIEWBOX.width) * 100).toFixed(3)}cqi`,
+} as CSSProperties;
 export default function KeycapReplacementKit({
   inventory, placements, category, onCategory, arrangement: tidy, onArrangement,
 }: Props) {
@@ -27,23 +44,23 @@ export default function KeycapReplacementKit({
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailOutside, setDetailOutside] = useState(false);
-  const [keyboardPressedIds, setKeyboardPressedIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [dragOffsets, setDragOffsets] = useState<Record<string, { x: number; y: number }>>({});
+  const [keyboardPressedIds, setKeyboardPressedIds] = useState<ReadonlySet<string>>(EMPTY_PRESSED);
+  const [dragOffsets, setDragOffsets] = useState<Record<string, { x: number; y: number }>>(EMPTY_DRAG_OFFSETS);
   const [visible, setVisible] = useState(false);
 
   const kitRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const layoutById = useMemo(() => new Map(placements.map((item) => [item.id, item])),[placements]);
-  const capByLetter = useMemo(() => new Map(caps.map((cap) => [cap.keyLabel.toUpperCase(),cap])),[caps]);
-  const entriesById = useMemo(() => new Map(inventory.map((entry) => [entry.id, entry])),[inventory]);
+  const layoutById = useMemo(() => new Map(placements.map((item) => [item.id, item])), [placements]);
+  const capByLetter = useMemo(() => new Map(caps.map((cap) => [cap.keyLabel.toUpperCase(), cap])), [caps]);
+  const entriesById = useMemo(() => new Map(inventory.map((entry) => [entry.id, entry])), [inventory]);
   const groups = useMemo(() => SPARE_FILTERS.filter((filter) => !category || category === filter.id)
-    .map(({ id,label }) => ({ label, entries: inventory.filter((entry) => entry.bucket === id) })),[inventory,category]);
+    .map(({ id, label }) => ({ label, entries: inventory.filter((entry) => entry.bucket === id) })), [inventory, category]);
 
-  const releaseAll = useCallback(() => setKeyboardPressedIds((previous) => previous.size ? new Set() : previous),[]);
+  const releaseAll = useCallback(() => setKeyboardPressedIds((previous) => (previous.size ? EMPTY_PRESSED : previous)), []);
   useEffect(() => {
     const surface = surfaceRef.current;
     if (!surface) return;
-    const size = new ResizeObserver(() => setDragOffsets((previous) => Object.keys(previous).length ? {} : previous));
+    const size = new ResizeObserver(() => setDragOffsets((previous) => (Object.keys(previous).length ? EMPTY_DRAG_OFFSETS : previous)));
     size.observe(surface);
     const unbind = bindViewportKeyboard(surface, {
       down(event) {
@@ -110,9 +127,9 @@ export default function KeycapReplacementKit({
         <StackDirectory groups={groups}
           selected={selectedId} preview={inspectedId} pressed={keyboardPressedIds}
           previewBucket={hoveredFilter ?? null}
-          onPreview={setInspectedId} onSelect={(id) => select(id)}
+          onPreview={setInspectedId} onSelect={select}
           header={<div className={styles.filters} role="group" aria-label="Filter technical skills">
-            {[{id: null,label:'All'}, ...SPARE_FILTERS].map((filter) => (
+            {FILTER_OPTIONS.map((filter) => (
               <button key={filter.id ?? 'all'} type="button" className={styles.filterChip}
                 aria-pressed={category === filter.id}
                 onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHoveredFilter(filter.id); }}
@@ -123,7 +140,7 @@ export default function KeycapReplacementKit({
             ))}
           </div>}/>
         <div className={styles.artwork}>
-          <div ref={surfaceRef} className={styles.surface} data-kit-surface="" data-tidy={tidy} data-visible={visible}
+          <div ref={surfaceRef} className={styles.surface} style={SURFACE_CAP_STYLE} data-kit-surface="" data-tidy={tidy} data-visible={visible}
             role="group" aria-label="Keycap Kit keyboard. Press A to Z or 1 to 9 while the artwork is visible." tabIndex={0}
             onPointerDown={() => surfaceRef.current?.focus({preventScroll:true})}
             onClick={(event) => {
@@ -160,8 +177,8 @@ export default function KeycapReplacementKit({
           <div className={styles.artControls}>
             <span>{tidy ? 'Tap a key to inspect' : 'Drag to rearrange · Tap to inspect'}</span>
             <button type="button" className={styles.modeBtn} aria-pressed={tidy}
-              onClick={() => { setDragOffsets({}); onArrangement(!tidy); }}>{tidy ? 'Scatter' : 'Tidy'}</button>
-            {!tidy && Object.keys(dragOffsets).length > 0 && <button type="button" className={styles.modeBtn} onClick={() => setDragOffsets({})}>Reset layout</button>}
+              onClick={() => { setDragOffsets(EMPTY_DRAG_OFFSETS); onArrangement(!tidy); }}>{tidy ? 'Scatter' : 'Tidy'}</button>
+            {!tidy && Object.keys(dragOffsets).length > 0 && <button type="button" className={styles.modeBtn} onClick={() => setDragOffsets(EMPTY_DRAG_OFFSETS)}>Reset layout</button>}
           </div>
           {detailOutside && selectedId && <SkillDetail entry={entriesById.get(selectedId)}/>}
         </div>

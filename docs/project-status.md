@@ -2,7 +2,7 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-28 (DL-167, final pre-production code audit and modularization).
+- **Last updated** — 2026-12-28 (DL-168, MacBook Air M4 keycap dimensions, ANSI Tidy layout, and realistic chiclet finish in All skills).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
@@ -29,7 +29,9 @@
 
 **VERIFIED — DL-167 follow-up:** Completed final pre-production code audit across the current Skills & 3D MacBook changes: unified `CORE_KEYS` in `src/data/skill-keys.ts`; eliminated per-render allocations and repeated key-lookup/hold branches in `SkillDeck.tsx`; modularized `src/lib/skills-scene/` into `setup.ts`, `camera.ts`, and `scene.ts` while eliminating per-frame closure allocations, redundant quaternion/camera updates, and stale comments; and modularized `scripts/build-macbook-air.mjs` into `scripts/macbook-air/` (`constants.mjs`, `mesh-utils.mjs`, `hardware.mjs`, `keyboard.mjs`, `textures.mjs`, `glb.mjs`) while removing dead geometry/layout code and duplicated contour helpers. Rebuilt `public/skills/headless-13.glb` matched the baseline SHA-256 hash (`0eaea7c7...`) byte-for-byte (`1,102,036` bytes, `29,308` triangles). TypeScript, zero-warning ESLint, 11/11 unit tests, 48 contrast checks, 14-route production build, payload report, and 10/10 Chromium WebGL Playwright specs passed. [DL-167 evidence](rebuild-02/36-skills-ux-audit.md#final-pre-production-code-audit--2026-12-28-dl-167).
 
-**Next action** — Owner review of the local polish and [remaining verification](open-questions.md#oq-26--skills-release-verification). Current branch `skills-update-2`, HEAD `0585926`. Pre-existing owner-staged index was left untouched; latest DL-167 audit refactorings remain local and unstaged. No staging, committing, pushing or deployment by the agent.
+**VERIFIED — DL-168 follow-up:** Upgraded the All skills Keycap Kit to match real 13-inch MacBook Air M4 keycap dimensions (`16.20 × 15.84 mm` → `50 × 49`), `18.60 × 18.20 mm` key pitch, real 4-row US ANSI staggered Tidy layout (`1–9`, `Q–P`, `A–L`, `Z–M` with `+0.50u / +0.75u / +1.25u` stagger), concentric `8.77%` (`1.42 mm`) chiclet corners, wafer-thin `1.48 mm` low-profile shell, dry-matte micro-pebbled polymer surface, tactile `F`/`J` homing bars, `in oklab` under-skirt backlight, and 3D-matched brand marks (vibrant obsidian pigments, white cutout backings for TypeScript & Git, optically centered/scaled REST APIs & WebSockets). TypeScript, zero-warning ESLint, 11/11 unit tests, 48 contrast checks, 14-route build, payload report, 10/10 Chromium WebGL Playwright specs, and 2× dark/light macro renders passed. [DL-168 evidence](rebuild-02/36-skills-ux-audit.md#macbook-air-m4-all-skills-keycap-kit-upgrade--2026-12-28-dl-168).
+
+**Next action** — Owner review of the local DL-168 All skills keycap upgrade and [remaining verification](open-questions.md#oq-26--skills-release-verification). Current branch `skills-update-2`, HEAD `9dee22d`. All DL-168 edits remain local and unstaged. No staging, committing, pushing or deployment by the agent.
 
 ## CI and deployment review — 2026-12-14 (DL-152)
 
