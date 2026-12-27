@@ -97,3 +97,32 @@ Plan: reset the fixed-header offset at its single source in no-script CSS; simpl
 No dependency, asset/model, copy or approved settled visual changes. The reserved control-row markup adds 72 gzip Home HTML bytes and 7 gzip initial-script bytes to the root webpack export versus DL-173; avoiding offscreen bitmap work and eliminating the observed 53px layout shift is the intended trade-off, not a measured Lighthouse improvement. Live verification is on the existing development server; no claim of a passing production Playwright or no-script browser run. The no-script layout follows the shared offset and is covered by the registered regression. OQ-28 remains open.
 
 **VERIFIED — Git boundary:** HEAD/local `origin/develop` remain `4942cd3`; local `origin/main` remains `0d57db8`. External staging refreshed the index during this follow-up, including the implementation and tests; final evidence edits were made afterward. The agent did not stage, commit, push, merge or deploy. Review the complete tree and latest evidence before committing; do not treat the blocked release checks as a pass.
+
+## GitHub Actions regression diagnosis — 2026-12-28 (DL-175)
+
+**VERIFIED — Orientation:** owner requested a correction of the failing main-branch CI/production validation after merging `develop`. Clean `main` at `a7a48fa` matches local `origin/main`; `9e08127` (audit) is the merged `develop` tip. The [CI job](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52175223642/job/161339509953) passed lint, unit, both contrast checks, the normal Turbopack companion export (14 generated pages), and payload reporting. Its Chromium suite registered 53 cases: 49 passed, two skipped, two failed; subsequent root build and browser checks were skipped. The [deployment validation job](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52175223635/job/161339510347) also reports `Verify companion preview export` as its failing step (exit 1); the detailed trace findings below are from the CI job. The separate Node 20 action-deprecation annotation is a warning, not this failure.
+
+**VERIFIED — Trace evidence:** At the 1440×900 → 1440×1200 viewport change, the Hero geometry evaluation returned the unchanged 835px height (900 − 65), failing the 1134px threshold. The Skills native-hash case reached `#skills` at 390×844 and its captured screen shows the section aligned beneath the header. The first locator evaluation was still waiting for `#skills` when the poll's five-second deadline expired; it did not produce a failing geometry value. This establishes a synchronization failure rather than a demonstrated section-overlap defect. **INFERRED:** concurrent browser and 3D rendering work may contribute to the slow renderer/locator response.
+
+### Corrective plan
+
+- Prefer condition-based retry of the existing complete responsive geometry assertions over changing CSS or using a fixed sleep. Check all sizes, themes, section padding, viewport coverage, adjacency and horizontal overflow with the original tolerances.
+- Use a single document-side read for the anchor geometry instead of a locator attachment wait, retain the one-pixel threshold and explicit URL/current navigation assertions, and give the multi-step browser tests a bounded larger budget. Reduce CI-only browser workers from four to two to limit suspected contention; retain every test and browser project. Do not mock or disable the renderer, change the build system, or alter the approved site design.
+- Verify lint/typecheck/unit/contrast, test registration and both static exports as possible. Retry focused Chromium and document any environment restriction. Owner retains commit/push/deployment approval.
+
+### Corrective implementation and verification
+
+**VERIFIED — Implementation:** `tests/site.spec.ts` retries the complete responsive geometry assertions as one coherent document snapshot after each viewport resize. The anchor check reads the static section directly from the document (missing elements fail), retains the 1px geometry tolerance, URL check and desktop `aria-current` check, and has a bounded 15s polling window. Both multi-step tests use Playwright's slow-test budget. `playwright.config.ts` sets two workers on CI while retaining four locally; no suite, assertion, browser project or existing WebGL coverage is disabled. No production source, dependency, build command or workflow changes.
+
+| Check | Outcome |
+|---|---|
+| GitHub Actions trace and annotation | Verified exact failures described above; CI Turbopack preview build passed before the browser suite |
+| Typecheck, zero-warning ESLint, diff whitespace | Pass |
+| Unit/contrast | 11/11 unit, 48/48 contrast pass |
+| Browser registration | All 53 Chromium cases and 159 cases across three project configurations remain registered |
+| Live development geometry | Pass: 14 viewport/theme combinations, including 1440×900 → 1440×1200 (835px → 1135px); all measured padding, section heights, boundaries and overflow satisfy the existing thresholds |
+| Live native hashes | Pass: nine destinations at 390×844 and nine at 1440×1200, all aligned within 1px after settling (mobile About rechecked after the browser navigation finished); desktop primary ARIA state correct |
+| Focused post-patch production Chromium execution | Blocked before assertions by preview-server binding `listen EPERM` on 127.0.0.1:4321. Direct Chromium launch also failed with the macOS Mach port permission error. Do not claim post-fix CI success |
+| New local production builds | Not rerun: this is a test/config-only correction and GitHub already verified the unchanged companion application with the actual Turbopack build. The root CI export and full release gate still need a fresh run |
+
+**VERIFIED — Git boundary:** `main` and local `origin/main` remain `a7a48fa`. The test/config changes and evidence are unstaged; no commit, push, merge, rerun or deployment performed by the agent. Owner review and a fresh CI/deploy validation run are required. OQ-28 remains open.

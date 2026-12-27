@@ -63,56 +63,62 @@ for (const path of pages) {
 }
 
 test('home sections share responsive padding and fill the unobstructed viewport', async ({ page }) => {
+  test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const theme of ['dark', 'light']) {
     await page.goto(`./?theme=${theme}`);
     for (const [width, height] of [[320, 568], [390, 844], [568, 320], [768, 1024], [1024, 768], [1440, 900], [1440, 1200]]) {
       await page.setViewportSize({ width, height });
       const expected = Math.min(80, Math.max(40, width * 0.0625));
-      const geometry = await page.evaluate(() => ({
-        headerOffset: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
-        heroHeight: document.querySelector('#home')!.getBoundingClientRect().height,
-        sections: [...document.querySelectorAll('main > .section-block')].map(section => {
-          const style = getComputedStyle(section);
-          const outer = section.getBoundingClientRect();
-          const inner = section.querySelector(':scope > .container-site')!.getBoundingClientRect();
-          return {
-            id: section.id,
-            topPadding: parseFloat(style.paddingTop),
-            bottomPadding: parseFloat(style.paddingBottom),
-            outerTop: outer.top,
-            outerBottom: outer.bottom,
-            innerTop: inner.top,
-            innerBottom: inner.bottom,
-          };
-        }),
-      }));
-      const { sections, headerOffset, heroHeight } = geometry;
-      expect(heroHeight).toBeGreaterThanOrEqual(height - headerOffset - 1);
-      expect(sections.map(section => section.id)).toEqual([
-        'about', 'skills', 'work', 'experience', 'education', 'testimonials', 'now', 'contact',
-      ]);
-      for (const [index, section] of sections.entries()) {
-        const label = `${section.id} at ${width}×${height} (${theme})`;
-        expect(section.topPadding, label).toBeCloseTo(expected, 1);
-        expect(section.bottomPadding, label).toBeCloseTo(expected, 1);
-        expect(section.outerBottom - section.outerTop, label).toBeCloseTo(
-          Math.max(height - headerOffset, section.innerBottom - section.innerTop + 2 * expected), 0,
-        );
-        expect(section.innerTop - section.outerTop, label).toBeGreaterThanOrEqual(expected - 1);
-        expect(section.outerBottom - section.innerBottom, label).toBeGreaterThanOrEqual(expected - 1);
-        if (index > 0) {
-          const previous = sections[index - 1];
-          expect(section.outerTop - previous.outerBottom, label).toBeCloseTo(0, 0);
-          expect(section.innerTop - previous.innerBottom, label).toBeGreaterThanOrEqual(2 * expected - 1);
+      // Viewport emulation can acknowledge a resize before dynamic viewport units have settled.
+      await expect(async () => {
+        const geometry = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          headerOffset: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+          heroHeight: document.querySelector('#home')!.getBoundingClientRect().height,
+          sections: [...document.querySelectorAll('main > .section-block')].map(section => {
+            const style = getComputedStyle(section);
+            const outer = section.getBoundingClientRect();
+            const inner = section.querySelector(':scope > .container-site')!.getBoundingClientRect();
+            return {
+              id: section.id,
+              topPadding: parseFloat(style.paddingTop),
+              bottomPadding: parseFloat(style.paddingBottom),
+              outerTop: outer.top,
+              outerBottom: outer.bottom,
+              innerTop: inner.top,
+              innerBottom: inner.bottom,
+            };
+          }),
+        }));
+        const { sections, headerOffset, heroHeight, overflow } = geometry;
+        expect(heroHeight, `Home at ${width}×${height} (${theme})`).toBeGreaterThanOrEqual(height - headerOffset - 1);
+        expect(sections.map(section => section.id)).toEqual([
+          'about', 'skills', 'work', 'experience', 'education', 'testimonials', 'now', 'contact',
+        ]);
+        for (const [index, section] of sections.entries()) {
+          const label = `${section.id} at ${width}×${height} (${theme})`;
+          expect(section.topPadding, label).toBeCloseTo(expected, 1);
+          expect(section.bottomPadding, label).toBeCloseTo(expected, 1);
+          expect(section.outerBottom - section.outerTop, label).toBeCloseTo(
+            Math.max(height - headerOffset, section.innerBottom - section.innerTop + 2 * expected), 0,
+          );
+          expect(section.innerTop - section.outerTop, label).toBeGreaterThanOrEqual(expected - 1);
+          expect(section.outerBottom - section.innerBottom, label).toBeGreaterThanOrEqual(expected - 1);
+          if (index > 0) {
+            const previous = sections[index - 1];
+            expect(section.outerTop - previous.outerBottom, label).toBeCloseTo(0, 0);
+            expect(section.innerTop - previous.innerBottom, label).toBeGreaterThanOrEqual(2 * expected - 1);
+          }
         }
-      }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+        expect(overflow).toBeLessThanOrEqual(0);
+      }).toPass({ timeout: 15_000 });
     }
   }
 });
 
 test('anchored home sections never expose neighbouring sections', async ({ page }) => {
+  test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [width, height] of [[390, 844], [1440, 1200]]) {
     await page.setViewportSize({ width, height });
@@ -121,11 +127,13 @@ test('anchored home sections never expose neighbouring sections', async ({ page 
       // Native hash navigation, including sections not present in the primary navigation.
       await page.evaluate(hash => { window.location.hash = hash; }, id);
       await expect(page).toHaveURL(new RegExp(`#${id}$`));
-      await expect.poll(() => page.locator(`#${id}`).evaluate(section => {
-        const rect = section.getBoundingClientRect();
+      // Read the document directly; no separate locator attachment is needed for static sections.
+      await expect.poll(() => page.evaluate(sectionId => {
+        const rect = document.getElementById(sectionId)?.getBoundingClientRect();
+        if (!rect) return Infinity;
         const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
         return Math.max(Math.abs(rect.top - headerOffset), window.innerHeight - rect.bottom);
-      }), `${id} at ${width}×${height}`).toBeLessThanOrEqual(1);
+      }, id), { message: `${id} at ${width}×${height}`, timeout: 15_000 }).toBeLessThanOrEqual(1);
       if (width > 640 && ['home', 'about', 'skills', 'work', 'contact'].includes(id)) {
         await expect(page.locator(`#site-header nav[aria-label="Primary"] [data-nav-section="${id}"]`)).toHaveAttribute('aria-current', 'location');
       }

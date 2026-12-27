@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-28 (OQ-28, DL-174 follow-up verification).
+- **Last updated** — 2026-12-28 (OQ-28, DL-175 CI follow-up verification).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -106,6 +106,8 @@
 - **Resolution** — Run the default root/preview builds, full Playwright (including WebGL and axe), Lighthouse and `npm audit` in an unrestricted environment. Review the results before approving deployment. See [DL-173 evidence](rebuild-02/38-repository-pre-production-audit.md#implementation-and-verification--2026-12-28-dl-173).
 
 **DL-174 update (2026-12-28):** Both final webpack builds and the expanded live desktop/mobile review passed. The default Turbopack build, Chromium preview-server and npm advisory attempts were retried: Turbopack still stalled, local preview binding still failed with EPERM, and registry DNS still failed. The 159 registered browser cases and current production axe/Lighthouse remain unqualified. Release gate remains open. [Follow-up evidence](rebuild-02/38-repository-pre-production-audit.md#follow-up-implementation-and-verification).
+
+**DL-175 update (2026-12-28):** Main `a7a48fa` CI verified the normal Turbopack companion build, lint, unit and contrast; the Chromium run had 49 passed, two skipped and two synchronization failures, preventing root validation and deployment. Trace-led test/config corrections preserve the exact layout assertions; local static checks plus live responsive and native-hash checks passed. The focused Playwright rerun was blocked by `listen EPERM`. New CI results, production WebGL/axe/Lighthouse, and advisory audit still need review. [DL-175 evidence](rebuild-02/38-repository-pre-production-audit.md#corrective-implementation-and-verification).
 
 ## Source safety record
 
