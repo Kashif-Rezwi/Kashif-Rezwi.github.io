@@ -7,31 +7,61 @@
 .artwork { min-width: 0; position: relative; padding-top: .75rem; }
 .filters {
   display: grid;
-  grid-template-columns: minmax(0,.68fr) minmax(0,1.15fr) minmax(0,1.7fr) minmax(0,.9fr) minmax(0,1fr);
+  grid-template-columns: minmax(0,.58fr) minmax(0,1.12fr) minmax(0,1.82fr) minmax(0,.92fr) minmax(0,1.02fr);
   flex-shrink: 0;
   align-items: stretch;
-  gap: .25rem;
-  padding: .1rem 0;
-  margin-bottom: .9rem;
+  gap: .2rem;
+  padding: .2rem;
+  margin-bottom: .8rem;
+  background: color-mix(in srgb, var(--color-ink) 3%, transparent);
+  border: 1px solid var(--skills-control-border);
+  border-radius: calc(var(--radius-control) + 2px);
 }
 .filterChip, .modeBtn {
   position: relative;
-  font: 500 .75rem/1.35 var(--font-sans);
-  color: var(--color-ink-muted);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  padding: .4rem .55rem;
   cursor: pointer;
+  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
-.filterChip { min-width: 0; padding-inline: .25rem; }
-.modeBtn { background: var(--skills-control-bg); color: var(--color-ink); }
-.filterChip:hover, .filterChip[aria-pressed='true'], .modeBtn:hover, .modeBtn[aria-pressed='true'] {
+.filterChip {
+  min-width: 0;
+  font: 500 .6875rem/1.35 var(--font-mono);
+  color: var(--color-ink-muted);
+  padding: .35rem .25rem;
+}
+.modeBtn {
+  font: 500 .75rem/1.4 var(--font-mono);
+  padding: .3rem .725rem;
+  background: var(--skills-control-bg);
+  border-color: var(--skills-control-border);
+  color: var(--color-ink);
+}
+@media (hover: hover) {
+  .filterChip:hover {
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  }
+  .modeBtn:hover {
+    background: var(--skills-active-bg);
+    border-color: var(--skills-active-border);
+    color: var(--color-accent-text);
+    transform: translateY(-1px);
+  }
+}
+.modeBtn:active {
+  transform: translateY(0);
+}
+.filterChip[aria-pressed='true'], .modeBtn[aria-pressed='true'] {
   background: var(--skills-active-bg);
+  border-color: var(--skills-active-border);
   color: var(--color-accent-text);
 }
 .filterChip:focus-visible, .modeBtn:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: var(--skills-focus-bg);
+  border-color: var(--color-accent-text);
   color: var(--color-accent-text);
 }
 .surface:focus-visible { outline: none; }
@@ -40,7 +70,7 @@
 .artwork:has(.surface:focus-visible) .artControls > span::before {
   content: "";
   position: absolute;
-  inset-inline-start: -.6rem;
+  inset-inline-start: -.75rem;
   inset-block-start: calc(50% - .175rem);
   width: .35rem; height: .35rem;
   border-radius: 50%;
@@ -51,6 +81,7 @@
   width: 100%;
   container-type: inline-size;
   overflow: clip;
+  scroll-margin-top: 1rem;
   padding: .8rem .25rem;
   touch-action: pan-y pinch-zoom;
 }
@@ -70,7 +101,7 @@
   justify-content: center;
   gap: .5rem .75rem;
   min-height: 2rem;
-  color: var(--color-ink-muted);
+  color: var(--color-ink-dim-glass);
   font: .75rem/1.4 var(--font-mono);
 }
 .capSlot {
@@ -514,6 +545,9 @@
   .capSlot, .cap, .capHalo, .capIcon, .capGlare, .capShell, .capUnderlight { transition-duration: 0ms; }
   .capSlot[data-dimmed], .capSlot[data-highlighted] { --category-scale: 1; --category-lift: 0px; }
   .cap:hover, .cap:focus-visible, .capSlot[data-active='true'] .cap, .capSlot[data-selected='true'] .cap { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .modeBtn { background: var(--glass-bg-solid); }
 }
 @media (forced-colors: active) {
   .filterChip[aria-pressed='true'], .modeBtn[aria-pressed='true'] { color: HighlightText; background: Highlight; forced-color-adjust: none; }

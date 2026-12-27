@@ -15,7 +15,7 @@ export function SkillDetail({ entry }: { entry?: SkillEntry }) {
         {entry.usage && <>
           <span>{entry.usage.example}</span>
           {entry.usage.project
-            ? <a href={withBase(`work/${entry.usage.project}/`)}>{entry.usage.context} ↗</a>
+            ? <a href={withBase(`work/${entry.usage.project}/`)} className="link-accent">{entry.usage.context} ↗</a>
             : <small>{entry.usage.context}</small>}
         </>}
         {!entry.usage && <small>{entry.category}</small>}
@@ -27,7 +27,7 @@ export function SkillDetail({ entry }: { entry?: SkillEntry }) {
 type Group = { label: string; entries: readonly SkillEntry[] };
 
 export default function StackDirectory({
-  core, groups, selected, preview, pressed, onPreview, onSelect, header, previewBucket, interactive = true,
+  core, groups, selected, preview, pressed, onPreview, onSelect, header, previewBucket, interactive = true, totalCount,
 }: {
   core?: boolean;
   groups: readonly Group[];
@@ -39,7 +39,14 @@ export default function StackDirectory({
   header?: ReactNode;
   interactive?: boolean;
   previewBucket?: SpareBucket | null;
+  totalCount?: number;
 }) {
+  const visibleCount = groups.reduce((sum, group) => sum + group.entries.length, 0);
+  const countLabel = core
+    ? `${visibleCount} core`
+    : totalCount && visibleCount !== totalCount
+      ? `${visibleCount} / ${totalCount}`
+      : `${visibleCount} skills`;
   const entry = groups.flatMap((group) => group.entries).find((item) => item.id === selected);
   const iconStyles = useMemo(() => new Map(groups.flatMap(({ entries }) => entries.map((item) => [
     item.id, {
@@ -71,7 +78,28 @@ export default function StackDirectory({
           onSelect(selected);
         }
       }}>
-      <h3 className={styles.title}>{core ? 'Core stack' : 'Tech stack'}</h3>
+      <div className={styles.cardHeader}>
+        <div className={styles.cardTitleGroup}>
+          <svg
+            className={styles.headerIcon}
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m12 2 10 5-10 5L2 7z" />
+            <path d="m2 17 10 5 10-5" />
+            <path d="m2 12 10 5 10-5" />
+          </svg>
+          <h3 className={styles.title}>{core ? 'Core stack' : 'Tech stack'}</h3>
+        </div>
+        <span className={styles.count}>{countLabel}</span>
+      </div>
       {header}
       <div className={styles.inventory} ref={listRef} data-stack-list="">
       {groups.map(({ label, entries }) => (

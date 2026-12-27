@@ -1,42 +1,111 @@
 .card {
+  position: relative;
   container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
   block-size: var(--skills-card-height);
-  padding: 1rem;
+  padding: 1rem 1.25rem;
   border-radius: var(--radius-card);
-  background: var(--color-surface);
+  background: var(--glass-surface-bg);
+  border: 1px solid var(--glass-surface-border);
+  transition: border-color var(--duration-slow) ease, background var(--duration-slow) ease;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: var(--glass-highlight);
+  border-radius: inherit;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .card:hover {
+    background: var(--glass-primary-bg);
+    border-color: var(--glass-primary-border);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card {
+    background: var(--glass-bg-solid);
+  }
+  .card::before { display: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    background: var(--glass-bg-solid);
+  }
+  .card::before { display: none; }
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  flex-shrink: 0;
+  padding-bottom: .45rem;
+  margin-bottom: .5rem;
+  border-bottom: 1px solid var(--skills-divider);
+}
+.cardTitleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+.headerIcon {
+  color: var(--color-accent-text);
+  flex-shrink: 0;
 }
 .title {
-  font: 600 .75rem/1.4 var(--font-mono);
-  letter-spacing: .12em;
+  font: 600 .6875rem/1.4 var(--font-mono);
+  letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--color-accent-text);
-  margin: 0 0 .75rem;
+  margin: 0;
 }
+.count {
+  font: 500 .6875rem/1.4 var(--font-mono);
+  color: var(--color-ink-dim-glass);
+  white-space: nowrap;
+}
+
 .inventory {
+  --scrollbar-thumb: var(--color-ink-dim-glass);
+  --scrollbar-track: transparent;
+  position: relative;
   flex: 1 1 0;
   min-block-size: 0;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-gutter: stable;
-  scrollbar-color: color-mix(in srgb, var(--color-ink-muted) 38%, transparent) transparent;
-  padding-inline-end: .15rem;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  padding-inline-end: .2rem;
 }
-.group { margin-block: .6rem; }
-.group:first-child { margin-block-start: 0; }
-.group:last-child { margin-block-end: 0; }
+@supports not (scrollbar-color: auto) {
+  .inventory { scrollbar-width: auto; }
+  .inventory::-webkit-scrollbar { width: 6px; height: 6px; }
+  .inventory::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: var(--radius-pill); }
+  .inventory::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+}
+
+.group { margin-block: .75rem; }
+.group:first-of-type { margin-block-start: 0; }
+.group:last-of-type { margin-block-end: 0; }
 .group h4 {
-  font: 600 .75rem/1.4 var(--font-sans);
-  color: var(--color-ink-muted);
-  margin: 0 0 .25rem;
+  font: 500 .6875rem/1.4 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--color-ink-dim-glass);
+  margin: 0 0 .35rem;
 }
 .list {
-  --skill-row-tracks: 18px minmax(0,1fr) .9rem;
+  --skill-row-tracks: 18px minmax(0,1fr) 1.25rem;
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: .125rem .375rem;
+  gap: .15rem .4rem;
   list-style: none;
   padding: 0;
   margin: 0;
@@ -53,27 +122,30 @@
   align-items: center;
   gap: .45rem;
   border-radius: var(--radius-control);
-  padding: .25rem .35rem;
+  padding: .25rem .4rem;
   color: var(--color-ink);
   font: 500 .875rem/1.35 var(--font-sans);
   text-align: left;
   cursor: pointer;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 .list button:disabled { opacity: 1; cursor: default; }
 .list button[data-active='true'], .list button[data-pressed='true'] {
-  background: color-mix(in srgb,var(--active-brand) 9%,var(--color-surface));
+  background: color-mix(in srgb, var(--active-brand) 10%, transparent);
 }
 .list button[aria-pressed='true'] {
-  background: color-mix(in srgb,var(--active-brand) 13%,var(--color-surface));
+  background: color-mix(in srgb, var(--active-brand) 15%, transparent);
 }
 /* Keep small labels readable against the composited brand tint. */
 .list button:is([data-active='true'],[data-pressed='true'],[aria-pressed='true']) kbd {
   color: var(--color-ink);
+  border-color: color-mix(in srgb, var(--active-brand) 42%, transparent);
+  background: color-mix(in srgb, var(--active-brand) 14%, transparent);
 }
 .list button:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
-  background: color-mix(in srgb, var(--active-brand) 20%, var(--color-surface));
+  background: color-mix(in srgb, var(--active-brand) 20%, transparent);
 }
 .detail a:focus-visible {
   outline: 2px solid transparent;
@@ -93,28 +165,64 @@
 .name { overflow-wrap: break-word; min-width: 0; }
 .list kbd {
   grid-column: 3;
-  text-align: end;
-  font: 500 .65rem var(--font-mono);
-  color: var(--color-ink-muted);
+  display: inline-grid;
+  width: 1.25rem;
+  height: 1.2rem;
+  place-items: center;
+  border-radius: 4px;
+  border: 1px solid var(--glass-surface-border);
+  background: color-mix(in srgb, var(--color-ink) 3.5%, transparent);
+  font: 500 .65rem/1 var(--font-mono);
+  color: var(--color-ink-dim-glass);
+  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease;
 }
+
 .detail {
   display: flex;
   flex-direction: column;
-  gap: .2rem;
-  padding: .65rem .35rem .15rem;
-  margin-top: .5rem;
+  gap: .25rem;
+  padding: .7rem .25rem .1rem;
+  margin-top: .6rem;
   border-top: 1px solid var(--skills-divider);
   color: var(--color-ink);
-  font: .82rem/1.4 var(--font-sans);
+  font: .8125rem/1.45 var(--font-sans);
   overflow-wrap: anywhere;
 }
-.detail small, .detail a {
-  color: var(--color-ink-muted);
-  font-size: .75rem;
+.detail strong {
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--color-ink);
 }
-.detail a { align-self: flex-start; max-width: 100%; text-decoration: underline; text-underline-offset: 3px; }
-.detail strong { font-weight: 600; }
-.card > .detail { flex: 0 0 5.25rem; min-block-size: 0; overflow-y: auto; scrollbar-width: thin; }
+.detail span {
+  color: var(--color-ink-muted);
+}
+.detail small {
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  color: var(--color-ink-dim-glass);
+}
+.detail a {
+  align-self: flex-start;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  font-weight: 500;
+}
+.card > .detail {
+  flex: 0 0 5.25rem;
+  min-block-size: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* Mobile offscreen fallback callout matches the portfolio glass card recipe. */
+:not(.card) > .detail {
+  margin-top: .75rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--glass-surface-border);
+  border-radius: var(--radius-card);
+  background: var(--glass-surface-bg);
+}
+
 /* Add a column only when every cell still has room for the longest skill name.
    Never give individual items wider slots, or change the grid on selection. */
 @container (min-width: 610px) {
@@ -124,19 +232,23 @@
   .list { --skill-row-tracks: 18px minmax(0,1fr); }
   .list kbd { display: none; }
 }
-@media(max-width: 450px), (pointer: coarse) {
+@media (max-width: 640px) {
+  .card { padding: 1rem 1.05rem; }
+  .cardHeader { padding-bottom: .5rem; margin-bottom: .65rem; }
+}
+@media (max-width: 450px), (pointer: coarse) {
   .list { --skill-row-tracks: 18px minmax(0,1fr); }
   .list kbd { display: none; }
 }
-@media(pointer: coarse) {
+@media (pointer: coarse) {
   .list button { min-height: 44px; }
 }
-@media(max-width: 350px) {
-  .card { padding: .65rem; }
-  .list button { font-size: .8rem; gap: .3rem; padding-inline: .15rem; }
+@media (max-width: 350px) {
+  .card { padding: .8rem; }
+  .list button { font-size: .8rem; gap: .3rem; padding-inline: .2rem; }
 }
-@media(forced-colors: active) {
-  .card { outline: 1px solid CanvasText; outline-offset: -1px; }
+@media (forced-colors: active) {
+  .card { border-color: CanvasText; }
   .list button[aria-pressed='true'] { color: HighlightText; background: Highlight; forced-color-adjust: none; }
   .list button:focus-visible, .detail a:focus-visible { outline-color: Highlight; }
 }

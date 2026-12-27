@@ -124,7 +124,7 @@ export default function KeycapReplacementKit({
   return (
     <div ref={kitRef} className={styles.kit} data-keycap-kit="">
       <div className={styles.stage}>
-        <StackDirectory groups={groups}
+        <StackDirectory groups={groups} totalCount={inventory.length}
           selected={selectedId} preview={inspectedId} pressed={keyboardPressedIds}
           previewBucket={hoveredFilter ?? null}
           onPreview={setInspectedId} onSelect={select}

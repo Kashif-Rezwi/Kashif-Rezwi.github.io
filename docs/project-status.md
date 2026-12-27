@@ -2,7 +2,7 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-28 (DL-168, MacBook Air M4 keycap dimensions, ANSI Tidy layout, and realistic chiclet finish in All skills).
+- **Last updated** — 2026-12-28 (DL-169, Skills UI/UX consistency alignment with portfolio glass & mono-ledger system).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
@@ -31,7 +31,9 @@
 
 **VERIFIED — DL-168 follow-up:** Upgraded the All skills Keycap Kit to match real 13-inch MacBook Air M4 keycap dimensions (`16.20 × 15.84 mm` → `50 × 49`), `18.60 × 18.20 mm` key pitch, real 4-row US ANSI staggered Tidy layout (`1–9`, `Q–P`, `A–L`, `Z–M` with `+0.50u / +0.75u / +1.25u` stagger), concentric `8.77%` (`1.42 mm`) chiclet corners, wafer-thin `1.48 mm` low-profile shell, dry-matte micro-pebbled polymer surface, tactile `F`/`J` homing bars, `in oklab` under-skirt backlight, and 3D-matched brand marks (vibrant obsidian pigments, white cutout backings for TypeScript & Git, optically centered/scaled REST APIs & WebSockets). TypeScript, zero-warning ESLint, 11/11 unit tests, 48 contrast checks, 14-route build, payload report, 10/10 Chromium WebGL Playwright specs, and 2× dark/light macro renders passed. [DL-168 evidence](rebuild-02/36-skills-ux-audit.md#macbook-air-m4-all-skills-keycap-kit-upgrade--2026-12-28-dl-168).
 
-**Next action** — Owner review of the local DL-168 All skills keycap upgrade and [remaining verification](open-questions.md#oq-26--skills-release-verification). Current branch `skills-update-2`, HEAD `9dee22d`. All DL-168 edits remain local and unstaged. No staging, committing, pushing or deployment by the agent.
+**VERIFIED — DL-169 follow-up:** Aligned all Skills section controls, surfaces, and typography with the portfolio's existing glassmorphism and mono-ledger design system (`About`, `Work`, `Now`, `GitHubContributions`, `Header`): glass surface card (`1px solid var(--glass-surface-border)`, top `1px` specular highlight, reduced-transparency fallbacks, no full-card `:focus-within` hijack), canonical `About`-style card header bar with layers icon and dynamic skill count (`16 core`, `35 skills`, `n / 35`), mono ledger group subheadings, uniform mini-keycap `<kbd>` badges, unified glass segmented switcher and category filters, tokenized glass artwork buttons, `.link-accent` case-study links, Sky HUD `-webkit-backdrop-filter` + reduced-transparency fallbacks, `scroll-margin-top` on interactive surfaces, and contrast-safe custom scrollbar without top/bottom inner scroll shadows. TypeScript, zero-warning ESLint, 11/11 unit tests, 48 contrast checks, 14-route production build, payload report, 10/10 Chromium WebGL Playwright specs, and 2× dark/light desktop, typing HUD, and 390px mobile renders passed. [DL-169 evidence](rebuild-02/36-skills-ux-audit.md#skills-design-system-consistency-pass--2026-12-28-dl-169).
+
+**Next action** — Owner review of the local DL-169 Skills consistency alignment and [remaining verification](open-questions.md#oq-26--skills-release-verification). Current branch `update-skills-section`, HEAD `fe58952`. Pre-existing owner-staged entries remain untouched; latest refinements remain local and unstaged. No staging, committing, pushing or deployment by the agent.
 
 ## CI and deployment review — 2026-12-14 (DL-152)
 
