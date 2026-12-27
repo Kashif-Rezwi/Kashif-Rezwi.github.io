@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-14 (OQ-21, Next.js migration).
+- **Last updated** — 2026-12-28 (OQ-28, DL-174 follow-up verification).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -68,6 +68,44 @@
 - **Owner** — Kashif.
 - **Open** — Confirm the active Pages source before promotion and decide whether to replace the historical Astro JavaScript target with a Next.js budget.
 - **Evidence** — The hardening branch measures payload in CI and preserves the two static export targets. [Verification](engineering/nextjs-hardening.md).
+
+## OQ-23 — Skills interaction and scope
+
+- **Owner** — Kashif.
+- **VERIFIED — Resolved 2026-12-27 (DL-154).** The owner approved grouped layout, inspect-first behavior with separate typing, examples, full inventory (40 names, 33 spare caps) and one introductory illumination for the planning phase.
+- **Resolution** — Prepare the specification and require confirmation before changing application code. See OQ-24.
+
+## OQ-24 — Approve Skills implementation specification
+
+- **Owner** — Kashif.
+- **VERIFIED — Resolved 2026-12-27 (DL-155).** The owner explicitly approved implementation of the [specification](rebuild-02/36-skills-ux-audit.md#implementation-specification--2026-12-27-dl-154) and requested that all work remain local without adding to the Git index, committing or pushing.
+- **Resolution** — Implement locally and present for review. Release remains a separate decision.
+
+## OQ-25 — Specific React Testing Library usage example
+
+- **Owner** — Content review (implementation agent, with Kashif if needed).
+- **OPEN QUESTION** — The owner-approved testing inventory includes React Testing Library. The current spare-cap data says “Frontend component and UI verification”, but the reviewed public project records do not identify the exact project or feature.
+- **Resolution** — Verify against approved evidence during the content rebaseline or accept an owner-confirmed example. Keep the approved skill name and category even if a specific example cannot yet be established. Omit unsupported usage claims. This does not block layout and interaction work after OQ-24 is resolved.
+
+## OQ-26 — Skills release verification
+
+- **Owner** — Engineering / Kashif.
+- **OPEN QUESTION** — Final automated Playwright runs could not launch Chromium, Firefox or WebKit in the restricted execution environment. The available interactive browser was used for WebGL, responsive and interaction checks instead. DL-159 independently ran scoped axe on the production export in both themes and both views with zero violations; its color-contrast rule remained incomplete and needs manual review. DL-160 added a passing 40-icon palette check and live viewport key previews; its focused Chromium launch still failed before assertions. DL-161 verified the revised 37-entry directory and alignment across 20 responsive combinations; its focused Chromium launch also failed before assertions. Full automated regression/axe qualification, actual 200% browser zoom, physical touch, fallback/reduced-motion browser assertions, Lighthouse and CLS/LCP comparison remain unverified; the optional human three-second recall exercise was not conducted.
+- **Resolution** — Run the focused Skills browser suite and full regression suite on an unrestricted browser environment, review scoped axe and performance results, and validate physical touch and zoom before release. See the [implementation verification](rebuild-02/36-skills-ux-audit.md#implementation-and-verification--2026-12-27-dl-155). No staging, commit, push or deployment without a subsequent owner decision.
+
+## OQ-27 — Section spacing vs one section per viewport
+
+- **Owner** — Kashif.
+- **VERIFIED — Resolved 2026-12-28 (DL-172).** The owner initially approved content-driven natural heights, then reviewed screenshots of the resulting Contact navigation and explicitly required that no other section's elements peek into an anchored section.
+- **Resolution** — Retain a full unobstructed viewport as the minimum for all nine home sections, allow taller content to grow, and use shared larger responsive padding for the eight standard sections. The exact content-to-content spacing may exceed the common minimum when a short section needs extra free space. [Implementation and verification](rebuild-02/37-section-spacing-plan.md#implementation-and-corrective-verification--2026-12-28-dl-172).
+
+## OQ-28 — Repository-wide release qualification
+
+- **Owner** — Engineering / Kashif.
+- **OPEN QUESTION** — DL-173 fixed the Header CSS build error and passed both production-style webpack static exports, local reference validation, strict code checks and live responsive review. The default Turbopack production command stalled in this environment. Playwright's preview server failed to bind on localhost (`listen EPERM`) before assertions, and npm advisory verification failed due to DNS (`ENOTFOUND`). Full current export accessibility, Lighthouse/performance, cross-browser and dependency advisory checks remain unqualified.
+- **Resolution** — Run the default root/preview builds, full Playwright (including WebGL and axe), Lighthouse and `npm audit` in an unrestricted environment. Review the results before approving deployment. See [DL-173 evidence](rebuild-02/38-repository-pre-production-audit.md#implementation-and-verification--2026-12-28-dl-173).
+
+**DL-174 update (2026-12-28):** Both final webpack builds and the expanded live desktop/mobile review passed. The default Turbopack build, Chromium preview-server and npm advisory attempts were retried: Turbopack still stalled, local preview binding still failed with EPERM, and registry DNS still failed. The 159 registered browser cases and current production axe/Lighthouse remain unqualified. Release gate remains open. [Follow-up evidence](rebuild-02/38-repository-pre-production-audit.md#follow-up-implementation-and-verification).
 
 ## Source safety record
 

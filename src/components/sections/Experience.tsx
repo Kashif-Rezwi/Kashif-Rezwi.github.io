@@ -6,18 +6,18 @@ import timeline from './Timeline.module.css';
 
 export default function Experience() {
   return (
-    <section id="experience" className={`section-block ${styles['exp-bg']}`}>
+    <section id="experience" className={`section-block ${timeline.band}`}>
       <div className="container-site">
         <SectionHeader label="Experience" title="Where I’ve worked" />
-        <div className={styles['experience-list']}>
+        <div className={timeline.list}>
           {experience.map(({ company, title, badge, period, groups, tech }, index) => (
-            <article key={company} className={`${styles['exp-item']} reveal${index ? ' delay-100' : ''}`}>
+            <article key={company} className={`${timeline.item} reveal${index ? ' delay-100' : ''}`}>
               <div className={timeline.marker} aria-hidden="true" />
-              <div className={styles['exp-content']}>
-                <div className={styles['exp-header']}>
-                  <div>
-                    <h3 className={styles['exp-title']}>{title}</h3>
-                    <p className={styles['exp-company']}>
+              <div className={timeline.content}>
+                <div className={timeline.header}>
+                  <div className={timeline.heading}>
+                    <h3 className={timeline.title}>{title}</h3>
+                    <p className={`${timeline.subtitle} ${styles['exp-company']}`}>
                       {company}
                       <span className={styles['exp-badge']}>{badge}</span>
                     </p>

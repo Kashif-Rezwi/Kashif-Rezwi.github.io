@@ -4,6 +4,9 @@ import { useEffect, useRef } from 'react';
 import { buildDots, drawDots, type Dot } from './dot-matrix';
 import styles from './HeroDotMatrix.module.css';
 
+const LIGHT_PALETTE = ['#3862c0', '#6495ed', '#7c3aed'];
+const DARK_PALETTE = ['#6495ed', '#89b4ff', '#a78bfa'];
+
 export default function HeroDotMatrix() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fallbackRef = useRef<HTMLDivElement>(null);
@@ -27,20 +30,18 @@ export default function HeroDotMatrix() {
     const coarsePointer = window.matchMedia('(pointer: coarse)');
     const colorScheme = window.matchMedia('(prefers-color-scheme: light)');
 
-    const isLightTheme = () => {
+    const palette = () => {
       const preference = document.documentElement.dataset.theme;
-      return preference === 'light' || (preference !== 'dark' && colorScheme.matches);
+      return preference === 'light' || (preference !== 'dark' && colorScheme.matches)
+        ? LIGHT_PALETTE : DARK_PALETTE;
     };
-
-    const palette = () =>
-      isLightTheme() ? ['#3862c0', '#6495ed', '#7c3aed'] : ['#6495ed', '#89b4ff', '#a78bfa'];
 
     let dots: Dot[] = [];
     let width = 0;
     let height = 0;
-    let dpr = 1;
+    let dpr = 0;
     let frame = 0;
-    let isVisible = true;
+    let isVisible = false;
     const pointer = { x: 0, y: 0, active: false };
 
     const render = () => {
@@ -52,18 +53,21 @@ export default function HeroDotMatrix() {
     };
 
     const resize = () => {
+      if (!isVisible) return false;
       const rect = container.getBoundingClientRect();
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (rect.width === width && rect.height === height && nextDpr === dpr) return false;
       width = rect.width;
       height = rect.height;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = nextDpr;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       dots = buildDots(width, height);
       if (frame) cancelAnimationFrame(frame);
       render();
+      fallback.dataset.ready = 'true';
+      return true;
     };
 
     const requestRender = () => {
@@ -88,8 +92,10 @@ export default function HeroDotMatrix() {
     const resizeObserver = new ResizeObserver(resize);
     const visibilityObserver = new IntersectionObserver(([entry]) => {
       isVisible = entry.isIntersecting;
-      if (isVisible) requestRender();
-      else if (frame) {
+      if (isVisible) {
+        if (!resize()) requestRender();
+      } else {
+        pointer.active = false;
         cancelAnimationFrame(frame);
         frame = 0;
       }
@@ -100,9 +106,7 @@ export default function HeroDotMatrix() {
     container.addEventListener('pointermove', onPointerMove, { passive: true });
     container.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
-    resize();
-
-    fallback.dataset.ready = 'true';
+    window.addEventListener('resize', resize, { passive: true });
     colorScheme.addEventListener('change', requestRender);
     window.addEventListener('portfolio-theme-change', requestRender);
     reducedMotion.addEventListener('change', requestRender);
@@ -114,6 +118,7 @@ export default function HeroDotMatrix() {
       visibilityObserver.disconnect();
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('resize', resize);
       colorScheme.removeEventListener('change', requestRender);
       window.removeEventListener('portfolio-theme-change', requestRender);
       reducedMotion.removeEventListener('change', requestRender);

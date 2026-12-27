@@ -62,6 +62,89 @@ for (const path of pages) {
   });
 }
 
+test('home sections share responsive padding and fill the unobstructed viewport', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const theme of ['dark', 'light']) {
+    await page.goto(`./?theme=${theme}`);
+    for (const [width, height] of [[320, 568], [390, 844], [568, 320], [768, 1024], [1024, 768], [1440, 900], [1440, 1200]]) {
+      await page.setViewportSize({ width, height });
+      const expected = Math.min(80, Math.max(40, width * 0.0625));
+      const geometry = await page.evaluate(() => ({
+        headerOffset: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+        heroHeight: document.querySelector('#home')!.getBoundingClientRect().height,
+        sections: [...document.querySelectorAll('main > .section-block')].map(section => {
+          const style = getComputedStyle(section);
+          const outer = section.getBoundingClientRect();
+          const inner = section.querySelector(':scope > .container-site')!.getBoundingClientRect();
+          return {
+            id: section.id,
+            topPadding: parseFloat(style.paddingTop),
+            bottomPadding: parseFloat(style.paddingBottom),
+            outerTop: outer.top,
+            outerBottom: outer.bottom,
+            innerTop: inner.top,
+            innerBottom: inner.bottom,
+          };
+        }),
+      }));
+      const { sections, headerOffset, heroHeight } = geometry;
+      expect(heroHeight).toBeGreaterThanOrEqual(height - headerOffset - 1);
+      expect(sections.map(section => section.id)).toEqual([
+        'about', 'skills', 'work', 'experience', 'education', 'testimonials', 'now', 'contact',
+      ]);
+      for (const [index, section] of sections.entries()) {
+        const label = `${section.id} at ${width}×${height} (${theme})`;
+        expect(section.topPadding, label).toBeCloseTo(expected, 1);
+        expect(section.bottomPadding, label).toBeCloseTo(expected, 1);
+        expect(section.outerBottom - section.outerTop, label).toBeCloseTo(
+          Math.max(height - headerOffset, section.innerBottom - section.innerTop + 2 * expected), 0,
+        );
+        expect(section.innerTop - section.outerTop, label).toBeGreaterThanOrEqual(expected - 1);
+        expect(section.outerBottom - section.innerBottom, label).toBeGreaterThanOrEqual(expected - 1);
+        if (index > 0) {
+          const previous = sections[index - 1];
+          expect(section.outerTop - previous.outerBottom, label).toBeCloseTo(0, 0);
+          expect(section.innerTop - previous.innerBottom, label).toBeGreaterThanOrEqual(2 * expected - 1);
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('anchored home sections never expose neighbouring sections', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height] of [[390, 844], [1440, 1200]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    for (const id of ['home', 'about', 'skills', 'work', 'experience', 'education', 'testimonials', 'now', 'contact']) {
+      // Native hash navigation, including sections not present in the primary navigation.
+      await page.evaluate(hash => { window.location.hash = hash; }, id);
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      await expect.poll(() => page.locator(`#${id}`).evaluate(section => {
+        const rect = section.getBoundingClientRect();
+        const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+        return Math.max(Math.abs(rect.top - headerOffset), window.innerHeight - rect.bottom);
+      }), `${id} at ${width}×${height}`).toBeLessThanOrEqual(1);
+      if (width > 640 && ['home', 'about', 'skills', 'work', 'contact'].includes(id)) {
+        await expect(page.locator(`#site-header nav[aria-label="Primary"] [data-nav-section="${id}"]`)).toHaveAttribute('aria-current', 'location');
+      }
+    }
+  }
+});
+
+test('a fresh mobile Contact deep link stays isolated through hydration', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./#contact');
+  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
+  await expect.poll(() => page.locator('#contact').evaluate(section => {
+    const rect = section.getBoundingClientRect();
+    const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    return Math.max(Math.abs(rect.top - headerOffset), innerHeight - rect.bottom);
+  })).toBeLessThanOrEqual(1);
+});
+
 test('narrow project tags leave room for the more links', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
@@ -80,22 +163,21 @@ test('narrow project tags leave room for the more links', async ({ page }) => {
   }
 });
 
-test('skill badge icons reveal brand colors on hover across themes', async ({ page }) => {
+test('skill stack rail reveals brand highlights on hover across themes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 844 });
   for (const scheme of ['dark', 'light']) {
     await page.goto(`./?theme=${scheme}`);
-    for (const label of ['TypeScript', 'React', 'SSE', 'Vitest', 'Ownership']) {
-      const badge = page.locator('#skills li.tech-item').filter({ hasText: new RegExp(`^${label}$`) });
-      await badge.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      const svg = badge.locator('svg');
-      await expect(svg).toHaveCSS('opacity', '0.75');
-      const restColor = await svg.evaluate((el) => getComputedStyle(el).color);
-      await badge.hover();
-      await expect(svg).toHaveCSS('opacity', '1');
-      const hoverColor = await svg.evaluate((el) => getComputedStyle(el).color);
-      expect(hoverColor, `${label} in ${scheme}`).not.toBe(restColor);
-      if (label === 'Vitest') await expect(svg).toHaveCSS('background-color', 'rgb(23, 35, 30)');
+    const skills = page.locator('#skills');
+    await skills.scrollIntoViewIfNeeded();
+    await skills.getByRole('button', { name: 'All skills', exact: true }).click();
+    const rail = skills.locator('[data-kit-rail]');
+    for (const label of ['TypeScript', 'React', 'RAG', 'Vitest', 'MCP']) {
+      const item = rail.getByRole('button', { name: label, exact: true });
+      const restBg = await item.evaluate((el) => getComputedStyle(el).backgroundColor);
+      await item.hover();
+      const hoverBg = await item.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(hoverBg, `${label} in ${scheme}`).not.toBe(restBg);
       await page.mouse.move(0, 700);
     }
   }
@@ -114,6 +196,7 @@ test('short mobile drawer scrolls to the theme control and Escape restores focus
   await page.keyboard.press('Escape');
   await expect(button).toBeFocused();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#mobile-nav')).toHaveAttribute('inert', '');
   await button.click();
   await page.setViewportSize({ width: 1024, height: 700 });
   await expect(page.locator('#mobile-menu-btn')).toHaveAttribute('aria-expanded', 'false');
@@ -121,12 +204,36 @@ test('short mobile drawer scrolls to the theme control and Escape restores focus
   await expect(button).toBeVisible();
 });
 
+test('contribution calendar updates scroll and focus affordances on resize', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#work');
+  const calendar = page.getByRole('region', { name: 'Scrollable contribution calendar' });
+  await expect(calendar).toHaveAttribute('tabindex', '0');
+  await expect(calendar).toHaveAttribute('data-scrolled', '');
+  await calendar.evaluate(node => { node.scrollLeft = 0; });
+  await expect(calendar).not.toHaveAttribute('data-scrolled', '');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(calendar).not.toHaveAttribute('tabindex', /.+/);
+  await expect(calendar).not.toHaveAttribute('data-scrolled', '');
+});
+
 test('no-script mobile links and resume download have usable fallbacks', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(new URL('./', baseURL).href);
     await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Projects' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
+    await expect(page.locator('#site-header')).toHaveCSS('position', 'static');
+    await expect(page.locator('body')).toHaveCSS('padding-top', '0px');
+    await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Contact', exact: true }).click();
+    await expect(page).toHaveURL(/#contact$/);
+    await expect.poll(() => page.locator('#contact').evaluate(section => {
+      const rect = section.getBoundingClientRect();
+      return Math.max(Math.abs(rect.top), innerHeight - rect.bottom);
+    })).toBeLessThanOrEqual(1);
     await page.goto(new URL('./resume/', baseURL).href);
     await expect(page.getByRole('link', { name: /Download PDF/ })).toHaveAttribute('href', /export=download/);
   } finally {
@@ -145,6 +252,28 @@ test('theme overrides give way to a saved selection', async ({ page }) => {
   await page.locator('label[for=theme-system]').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 248, 248)');
+});
+
+test('dot matrices initialize only in view and resize their bitmap to match CSS geometry', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const home = page.locator('#home > canvas');
+  const contact = page.locator('#contact > canvas');
+  const ready = (canvas: HTMLCanvasElement) => canvas.previousElementSibling?.getAttribute('data-ready') === 'true';
+  await expect.poll(() => home.evaluate(ready)).toBe(true);
+  expect(await contact.evaluate(ready)).toBe(false);
+  expect(await contact.evaluate((canvas: HTMLCanvasElement) => [canvas.width, canvas.height])).toEqual([300, 150]);
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Contact', exact: true }).click();
+  await expect.poll(() => contact.evaluate(ready)).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await contact.scrollIntoViewIfNeeded();
+  await expect.poll(() => contact.evaluate((canvas: HTMLCanvasElement) => {
+    const bounds = canvas.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    return canvas.width === Math.round(bounds.width * dpr)
+      && canvas.height === Math.round(bounds.height * dpr);
+  })).toBe(true);
 });
 
 test('Contact mounts near view and responds to keyboard activation', async ({ page }) => {

@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import Footer from '@/components/layout/Footer';
 import Header from '@/components/layout/Header';
 import SiteEnhancements from '@/components/interactive/SiteEnhancements';
-import { isPreview, siteOrigin, withBase } from '@/lib/paths';
+import { isPreview } from '@/lib/metadata';
+import { siteOrigin, withBase } from '@/lib/paths';
 import '@/styles/global.css';
 
 export const metadata: Metadata = {

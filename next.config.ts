@@ -4,6 +4,8 @@ import { basePath } from './src/lib/paths';
 const config = {
   output: 'export',
   basePath,
+  // Expose only the normalized, public URL prefix to hydrated components.
+  env: { PREVIEW_BASE: basePath },
   // The companion Pages workflow uploads dist/.
   ...(basePath ? { distDir: 'dist' } : {}),
   trailingSlash: true,

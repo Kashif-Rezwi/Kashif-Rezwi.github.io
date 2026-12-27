@@ -56,7 +56,8 @@
 
 :root {
   --header-height: 65px;
-  --header-bar-height: var(--header-height);
+  --section-padding-block: clamp(2.5rem, 6.25vw, 5rem);
+  --section-min-height: calc(100dvh - var(--header-height));
   --nanodes-font-mono: var(--font-mono);
   --nanodes-accent-text: var(--color-accent-text);
   --nanodes-accent: var(--color-accent);
@@ -67,7 +68,12 @@
 }
 
 @media (max-width: 640px) {
-  :root { --header-bar-height: 59px; }
+  :root { --header-height: 59px; }
+}
+
+/* The no-script header is in normal flow, so no fixed-header clearance is needed. */
+@media (scripting: none) {
+  :root { --header-height: 0px; }
 }
 
 :root[data-theme='light'] {
@@ -75,22 +81,10 @@
   --glass-saturate: 1.05;
 }
 
-:root[data-theme='light'] .tech-item {
-  --active-brand: var(--brand);
-  --hover-bg-mix: 22%;
-  --hover-border-mix: 60%;
-}
-
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color-scheme: light;
     --glass-saturate: 1.05;
-  }
-
-  :root:not([data-theme]) .tech-item {
-    --active-brand: var(--brand);
-    --hover-bg-mix: 22%;
-    --hover-border-mix: 60%;
   }
 }
 
@@ -374,9 +368,9 @@
   }
 
   .section-block {
-    padding-block: clamp(2rem, 3.5vh, 2.75rem);
-    /* Short home sections fill the space below the fixed header. Taller sections grow with their content. */
-    min-height: calc(100svh - var(--header-height));
+    /* Shared minimum clearance; an anchored section fills the unobstructed viewport. */
+    padding-block: var(--section-padding-block);
+    min-height: var(--section-min-height);
     display: flex;
     flex-direction: column;
     justify-content: center;
