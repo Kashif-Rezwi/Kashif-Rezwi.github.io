@@ -1,0 +1,558 @@
+.kit { width: 100%; }
+.stage {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+.artwork { min-width: 0; position: relative; padding-top: .75rem; }
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0,.58fr) minmax(0,1.12fr) minmax(0,1.82fr) minmax(0,.92fr) minmax(0,1.02fr);
+  flex-shrink: 0;
+  align-items: stretch;
+  gap: .2rem;
+  padding: .2rem;
+  margin-bottom: .8rem;
+  background: color-mix(in srgb, var(--color-ink) 3%, transparent);
+  border: 1px solid var(--skills-control-border);
+  border-radius: calc(var(--radius-control) + 2px);
+}
+.filterChip, .modeBtn {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
+}
+.filterChip {
+  min-width: 0;
+  font: 500 .6875rem/1.35 var(--font-mono);
+  color: var(--color-ink-muted);
+  padding: .35rem .25rem;
+}
+.modeBtn {
+  font: 500 .75rem/1.4 var(--font-mono);
+  padding: .3rem .725rem;
+  background: var(--skills-control-bg);
+  border-color: var(--skills-control-border);
+  color: var(--color-ink);
+}
+@media (hover: hover) {
+  .filterChip:hover {
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  }
+  .modeBtn:hover {
+    background: var(--skills-active-bg);
+    border-color: var(--skills-active-border);
+    color: var(--color-accent-text);
+    transform: translateY(-1px);
+  }
+}
+.modeBtn:active {
+  transform: translateY(0);
+}
+.filterChip[aria-pressed='true'], .modeBtn[aria-pressed='true'] {
+  background: var(--skills-active-bg);
+  border-color: var(--skills-active-border);
+  color: var(--color-accent-text);
+}
+.filterChip:focus-visible, .modeBtn:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  background: var(--skills-focus-bg);
+  border-color: var(--color-accent-text);
+  color: var(--color-accent-text);
+}
+.surface:focus-visible { outline: none; }
+.artControls > span { position: relative; }
+.artwork:has(.surface:focus-visible) .artControls > span { color: var(--color-accent-text); }
+.artwork:has(.surface:focus-visible) .artControls > span::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -.75rem;
+  inset-block-start: calc(50% - .175rem);
+  width: .35rem; height: .35rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.surface {
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  overflow: clip;
+  scroll-margin-top: 1rem;
+  padding: .8rem .25rem;
+  touch-action: pan-y pinch-zoom;
+}
+.capsLayer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .55rem;
+}
+.surface[data-tidy='false'] .capsLayer { gap: .85rem .75rem; }
+.artControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem .75rem;
+  min-height: 2rem;
+  color: var(--color-ink-dim-glass);
+  font: .75rem/1.4 var(--font-mono);
+}
+.capSlot {
+  position: relative;
+  transform: translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) rotate(var(--cap-mobile-rot));
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    filter 220ms ease;
+}
+
+.capSlot[data-dimmed='true'] {
+  --category-scale: .93;
+  opacity: .56;
+  filter: saturate(.55);
+}
+
+.capSlot[data-highlighted='true'] {
+  --category-scale: 1.10;
+  --category-lift: -2px;
+  z-index: 5;
+}
+
+.capSlot[data-dragging='true'] {
+  z-index: 25;
+  transition: none;
+}
+
+.capSlot:hover,
+.capSlot:focus-within,
+.capSlot[data-active='true'],
+.capSlot[data-selected='true'],
+.capSlot[data-pulsing='true'] {
+  z-index: 15;
+}
+
+.capFloat {
+  position: relative;
+  perspective: 460px;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .surface[data-visible='true'] .capSlot[data-tidy='false'][data-dragging='false'] .capFloat {
+    animation: capDrift var(--float-dur, 7s) ease-in-out var(--float-delay, 0s) infinite;
+  }
+
+  .capSlot:hover .capFloat,
+  .capSlot:focus-within .capFloat,
+  .capSlot[data-active='true'] .capFloat,
+  .capSlot[data-selected='true'] .capFloat {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes capDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) rotate(0.6deg);
+  }
+}
+
+/* Under-skirt optical brand backlight diffusion pool (matches 3D MacBook Air diffuser) */
+.capHalo {
+  position: absolute;
+  inset: -6px;
+  border-radius: calc(var(--cap-r, 0.27rem) + 5px);
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 72% 70% at 50% 54%,
+    color-mix(in oklab, var(--cap-brand) 48%, transparent) 0%,
+    color-mix(in oklab, var(--cap-brand) 16%, transparent) 52%,
+    transparent 76%
+  );
+  filter: blur(7px);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.capSlot[data-highlighted='true'] .capHalo {
+  opacity: .34;
+}
+
+.capSlot:hover .capHalo,
+.capSlot:focus-within .capHalo,
+.capSlot[data-active='true'] .capHalo,
+.capSlot[data-selected='true'] .capHalo {
+  opacity: .52;
+  transform: scale(1.05);
+}
+
+.capSlot[data-pulsing='true'] .capHalo {
+  opacity: .70;
+  transform: scale(1.08);
+}
+
+/* Authentic 13-inch MacBook Air (M3/M4) ultra-low-profile 1u chiclet keycap:
+   16.20 × 15.84 mm aspect (1.023), 1.42 mm corner radius (8.77%), razor 0.35 mm top chamfer,
+   wafer-thin 1.48 mm skirt, dry-matte micro-textured obsidian polymer, and pure backlit logo. */
+.cap {
+  --cap-r: 0.27rem;
+  position: relative;
+  display: block;
+  width: 3.05rem;
+  height: 2.98rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cap-r);
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  transform-style: preserve-3d;
+  background: transparent;
+  box-shadow:
+    0 1.5px 2.5px light-dark(rgba(15, 23, 42, 0.20), rgba(0, 0, 0, 0.62)),
+    0 5px 10px -2px light-dark(rgba(15, 23, 42, 0.16), rgba(0, 0, 0, 0.56)),
+    0 11px 20px -5px light-dark(rgba(15, 23, 42, 0.14), rgba(0, 0, 0, 0.44));
+  transform: translateY(var(--category-lift, 0px)) scale(var(--category-scale, 1)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Separate optical LED diffuser BELOW the opaque keycap skirt (matching MacBook keywell slit).
+   The opaque skirt occludes the center and upper edge; light emerges cleanly along the sides
+   and under-skirt recess, never as an outline on the keycap face. */
+.capUnderlight {
+  --cap-emission: color-mix(in oklab, var(--cap-brand) 88%, #eef4ff);
+  position: absolute;
+  inset: 1.5px -1px -3.4px;
+  border-radius: calc(var(--cap-r) + 1px);
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in oklab, var(--cap-emission) 34%, transparent) 30%,
+    var(--cap-emission) 88%
+  );
+  box-shadow:
+    0 1.4px 2.4px color-mix(in oklab, var(--cap-emission) 46%, transparent),
+    0 2.8px 6px color-mix(in oklab, var(--cap-emission) 28%, transparent);
+  transition: opacity 200ms ease;
+}
+.cap:hover .capUnderlight,
+.cap:focus-visible .capUnderlight,
+.capSlot[data-active='true'] .capUnderlight {
+  opacity: .42;
+}
+.capSlot[data-selected='true'] .capUnderlight {
+  opacity: .84;
+}
+.cap[data-pressed='true'] .capUnderlight,
+.capSlot[data-pulsing='true'] .capUnderlight {
+  opacity: .94;
+}
+
+/* Wafer-thin 1.48 mm tapered chiclet body + razor 0.35 mm upper micro-chamfer */
+.capShell {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    #2c2e35 0%,
+    #1a1c21 12%,
+    #121317 58%,
+    #0a0b0e 100%
+  );
+  box-shadow:
+    inset 0 0.75px 0 rgba(226, 232, 245, 0.22),
+    inset 0.65px 0 0 rgba(220, 228, 244, 0.06),
+    inset -0.65px 0 0 rgba(0, 0, 0, 0.48),
+    inset 0 -0.75px 0 rgba(0, 0, 0, 0.85),
+    0 1.4px 0 #090a0d,
+    0 2.1px 0.8px rgba(0, 0, 0, 0.45);
+  transition: box-shadow 200ms ease;
+}
+
+/* Flat velvety dry-matte keycap top dish (0.028 mm micro-concavity + fine ABS/PBT grain) */
+.capTop {
+  position: absolute;
+  inset: 1.25px 1.25px 2px 1.25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: max(2px, calc(var(--cap-r) - 1.1px));
+  overflow: hidden;
+  background-color: #121317;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.65' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.042'/%3E%3C/svg%3E"),
+    linear-gradient(
+      180deg,
+      #17181d 0%,
+      #121317 34%,
+      #101115 68%,
+      #14151a 100%
+    );
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.06),
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.24),
+    inset 0 -0.75px 1.5px rgba(255, 255, 255, 0.025);
+}
+
+/* Dry-matte at rest; subtle satin sheen appears only when tilting under pointer */
+.capGlare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.06;
+  background: radial-gradient(
+    circle 40px at var(--glare-x, 50%) var(--glare-y, 20%),
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.025) 48%,
+    transparent 74%
+  );
+  transition: opacity 180ms ease;
+}
+
+.cap:hover .capGlare,
+.cap:focus-visible .capGlare,
+.capSlot[data-active='true'] .capGlare {
+  opacity: 0.68;
+}
+
+/* Authentic Apple tactile F & J homing bar (3.1 mm wide × 0.35 mm embossed ridge) */
+.capHoming {
+  position: absolute;
+  left: 50%;
+  bottom: 7.5%;
+  width: 22%;
+  height: 1.4px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: rgba(230, 236, 248, 0.17);
+  box-shadow: 0 0.75px 0 rgba(0, 0, 0, 0.78);
+}
+
+/* Translucent laser-etched brand mark sized to 54% of keycap width (matching 9.0 / 16.2 mm on 3D M4) */
+.capIcon {
+  position: relative;
+  z-index: 1;
+  width: 54%;
+  height: 54%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cap-brand);
+  opacity: 0.96;
+  filter: drop-shadow(0 0 2px color-mix(in oklab, var(--cap-brand) 24%, transparent));
+  transition:
+    opacity 180ms ease,
+    filter 180ms ease,
+    transform 180ms ease;
+}
+
+.capIcon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Wide horizontal brand silhouettes match 3D MacBook sWide (59% keycap width) */
+.capIcon[data-cap-icon='docker'],
+.capIcon[data-cap-icon='express'],
+.capIcon[data-cap-icon='tailwindcss'],
+.capIcon[data-cap-icon='bullmq'] {
+  width: 59%;
+  height: 59%;
+}
+
+/* White cutout backing behind TypeScript letters & Git diamond (matching 3D MacBook Air M4 keycaps) */
+.capIcon[data-cap-icon='typescript']::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 2px;
+  background: #ffffff;
+  z-index: -1;
+}
+
+.capIcon[data-cap-icon='git']::before {
+  content: "";
+  position: absolute;
+  inset: 26%;
+  transform: rotate(45deg);
+  border-radius: 1px;
+  background: #ffffff;
+  z-index: -1;
+}
+
+/* Optically center & scale REST APIs and WebSockets glyphs (both sit inside small sub-boxes of 0 0 24 24) */
+.capIcon[data-cap-icon='rest'] svg {
+  transform: translateY(8%) scale(1.38);
+}
+
+.capIcon[data-cap-icon='websocket'] svg {
+  transform: translateX(-4%) scale(1.48);
+}
+
+.capSlot[data-highlighted='true'] .capIcon {
+  opacity: 1;
+  filter: drop-shadow(0 0 4.5px color-mix(in oklab, var(--cap-brand) 52%, transparent));
+}
+
+/* Hover / focus / active-from-rail / selected lift + 3D tilt + pure backlit luminescence */
+.cap:hover,
+.cap:focus-visible,
+.capSlot[data-active='true'] .cap,
+.capSlot[data-selected='true'] .cap {
+  transform: translateY(-3px) scale(max(1.07, var(--category-scale, 1))) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  box-shadow:
+    0 2.5px 4px light-dark(rgba(15, 23, 42, 0.20), rgba(0, 0, 0, 0.66)),
+    0 9px 16px -3px light-dark(rgba(15, 23, 42, 0.22), rgba(0, 0, 0, 0.68)),
+    0 16px 26px -6px light-dark(rgba(15, 23, 42, 0.16), rgba(0, 0, 0, 0.50));
+}
+.cap:hover .capShell,
+.cap:focus-visible .capShell,
+.capSlot[data-active='true'] .capShell,
+.capSlot[data-selected='true'] .capShell {
+  box-shadow:
+    inset 0 0.75px 0 rgba(235, 240, 252, 0.28),
+    inset 0.65px 0 0 rgba(220, 228, 244, 0.09),
+    inset -0.65px 0 0 rgba(0, 0, 0, 0.48),
+    inset 0 -0.75px 0 rgba(0, 0, 0, 0.85),
+    0 1.6px 0 #090a0d;
+}
+
+.cap:hover .capIcon,
+.cap:focus-visible .capIcon,
+.capSlot[data-active='true'] .capIcon,
+.capSlot[data-selected='true'] .capIcon,
+.capSlot[data-pulsing='true'] .capIcon {
+  opacity: 1;
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--cap-brand) 68%, transparent));
+}
+
+/* Crisp low-profile 1.0 mm Apple scissor-switch press-down detent */
+.capSlot .cap:active,
+.capSlot .cap[data-pressed='true'] {
+  transform: translateY(2px) scale(0.975) rotateX(0deg) rotateY(0deg);
+  box-shadow:
+    0 1px 2px light-dark(rgba(15, 23, 42, 0.28), rgba(0, 0, 0, 0.72)),
+    0 2.5px 5px light-dark(rgba(15, 23, 42, 0.18), rgba(0, 0, 0, 0.55));
+}
+.capSlot .cap:active .capShell,
+.capSlot .cap[data-pressed='true'] .capShell {
+  box-shadow:
+    inset 0 0.75px 0 rgba(226, 232, 245, 0.14),
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.48),
+    0 0.75px 0 #090a0d;
+}
+
+.capSlot[data-dragging='true'] .cap {
+  cursor: grabbing;
+  transform: translateY(-6px) scale(1.11) rotate(var(--drag-spin, 0deg));
+  box-shadow:
+    0 6px 12px light-dark(rgba(15, 23, 42, 0.24), rgba(0, 0, 0, 0.65)),
+    0 20px 32px -4px light-dark(rgba(15, 23, 42, 0.26), rgba(0, 0, 0, 0.72));
+}
+.capSlot[data-dragging='true'] .capShell {
+  box-shadow:
+    inset 0 0.75px 0 rgba(235, 240, 252, 0.28),
+    0 1.8px 0 #090a0d;
+}
+
+.cap:focus-visible {
+  outline: none;
+}
+
+@media (min-width: 1024px) and (pointer: fine) {
+  .stage { grid-template-columns: minmax(0,1fr) 29rem; gap: 1rem; align-items: center; }
+  .stage > aside { grid-column: 2; grid-row: 1; }
+  .artwork { grid-column: 1; grid-row: 1; padding-top: 0; }
+  .surface {
+    aspect-ratio: 740 / 450;
+    margin-top: 0;
+    padding: 0;
+  }
+
+  .capsLayer {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .capSlot {
+    position: absolute;
+    left: var(--cap-x);
+    top: var(--cap-y);
+    transform: translate(-50%, -50%) translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) rotate(var(--cap-rot));
+    transition:
+      left 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      top 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease,
+      filter 220ms ease;
+  }
+
+  .capSlot:hover,
+  .capSlot:focus-within,
+  .capSlot[data-active='true'],
+  .capSlot[data-selected='true'],
+  .capSlot[data-dragging='true'] {
+    transform: translate(-50%, -50%) translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) rotate(0deg);
+  }
+
+  .cap {
+    --cap-r: var(--cap-r-cqi);
+    width: var(--cap-w-cqi);
+    height: var(--cap-h-cqi);
+  }
+
+  .capTop {
+    inset: 0.17cqi 0.17cqi 0.27cqi 0.17cqi;
+  }
+}
+@media (min-width: 1024px) and (pointer: coarse) {
+  .stage { grid-template-columns: minmax(0,1fr) minmax(0,29rem); align-items: center; }
+  .stage > aside { grid-column: 2; grid-row: 1; }
+  .artwork { grid-column: 1; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .capSlot, .cap, .capHalo, .capIcon, .capGlare, .capShell, .capUnderlight { transition-duration: 0ms; }
+  .capSlot[data-dimmed], .capSlot[data-highlighted] { --category-scale: 1; --category-lift: 0px; }
+  .modeBtn:hover, .cap:hover, .cap:focus-visible, .capSlot[data-active='true'] .cap, .capSlot[data-selected='true'] .cap { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .modeBtn { background: var(--glass-bg-solid); }
+}
+@media (forced-colors: active) {
+  .filterChip[aria-pressed='true'], .modeBtn[aria-pressed='true'] { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+  .surface:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+  .cap:focus-visible { outline: 2px solid Highlight; }
+  .filterChip:focus-visible, .modeBtn:focus-visible { outline-color: Highlight; }
+  .capSlot[data-selected='true'] .capUnderlight { background: Highlight; box-shadow: none; opacity: 1; forced-color-adjust: none; }
+}
+/* Never leave a single stretched category on a second row on a phone. */
+@media (max-width: 480px) {
+  .filters { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); }
+  .filterChip { grid-column: span 2; min-height: 2.25rem; }
+  .filterChip:nth-last-child(-n + 2) { grid-column: span 3; }
+}
+@media (pointer: coarse) {
+  .filterChip, .modeBtn { min-height: 44px; }
+}

@@ -9,7 +9,7 @@ import Education from '@/components/sections/Education';
 import Testimonials from '@/components/sections/Testimonials';
 import Now from '@/components/sections/Now';
 import Contact from '@/components/sections/Contact';
-import { technicalSkills, softSkills } from '@/data/skills';
+import { technicalSkills } from '@/data/skills';
 
 const description =
   'Full Stack Developer with 2+ years delivering SaaS interfaces, workflows, APIs, and production support. Personal projects in AI applications and developer tools.';
@@ -24,7 +24,7 @@ export default function HomePage() {
     <>
       <Hero />
       <About />
-      <Skills technicalSkills={technicalSkills} softSkills={softSkills} />
+      <Skills technicalSkills={technicalSkills} />
       <Work entries={published} />
       <Experience />
       <Education />
