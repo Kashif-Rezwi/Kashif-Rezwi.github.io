@@ -179,7 +179,7 @@ header.glass-role-utility::before {
 }
 .mobile-nav[data-open='true'] {
   /* Cap the open drawer to the viewport so the last controls stay reachable. */
-  max-height: min(26rem, calc(100dvh - var(--header-bar-height)));
+  max-height: min(26rem, calc(100dvh - var(--header-height)));
   overflow-y: auto;
   overscroll-behavior: contain;
   visibility: visible;
@@ -264,7 +264,6 @@ header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn {
 
 @media (scripting: none) {
   header.glass-role-utility { position: static; }
-  :global(body:has(#site-header)) { padding-top: 0; }
 
   @media (max-width: 640px) {
     header.glass-role-utility .nav-links {

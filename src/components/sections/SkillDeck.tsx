@@ -372,11 +372,11 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
               </div>}
             </div>}
           </div>
-          {engine === 'ready' && <div className={styles.artControls}>
+          <div className={styles.artControls} inert={engine !== 'ready'}>
             <span>{typing ? 'Esc to exit' : 'Drag to tilt · Tap a key to inspect'}</span>
             <button type="button" ref={typingButton} aria-pressed={typing} onPointerDown={(event) => { if (typing) event.preventDefault(); }} onClick={toggleTyping}>{typing ? 'Exit typing' : 'Try typing'}</button>
             {rotated && !typing && <button type="button" onClick={() => controls.current?.resetView()}>Reset view</button>}
-          </div>}
+          </div>
           {detailOutside && selectedEntry && <SkillDetail entry={selectedEntry}/>}
         </div>
       </div>

@@ -1,5 +1,8 @@
+import 'server-only';
 import type { Metadata } from 'next';
-import { isPreview, siteOrigin, withBase } from './paths';
+import { basePath, siteOrigin, withBase } from './paths';
+
+export const isPreview = process.env.PUBLIC_PREVIEW === '1' || Boolean(basePath);
 
 export function pageMetadata(path: string, title: string, description: string): Metadata {
   const canonical = new URL(withBase(path), siteOrigin);

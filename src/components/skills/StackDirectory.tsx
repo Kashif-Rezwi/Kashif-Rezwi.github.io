@@ -7,12 +7,12 @@ import { withBase } from '@/lib/paths';
 import { skillIconColor } from '@/lib/skill-icon-color';
 import styles from './StackDirectory.module.css';
 
-const FIXED_HEADER_PX = 65;
-
 /** True when the directory's pinned detail footer sits outside the visible viewport below the fixed header. */
 export function isSkillDetailHidden(container: HTMLElement | null): boolean {
   const detail = container?.querySelector('aside [data-skill-detail]')?.getBoundingClientRect();
-  return Boolean(detail && (detail.bottom <= FIXED_HEADER_PX || detail.top >= window.innerHeight));
+  if (!detail) return false;
+  const headerBottom = document.getElementById('site-header')?.getBoundingClientRect().bottom ?? 0;
+  return detail.bottom <= headerBottom || detail.top >= window.innerHeight;
 }
 
 export function SkillDetail({ entry }: { entry?: SkillEntry }) {

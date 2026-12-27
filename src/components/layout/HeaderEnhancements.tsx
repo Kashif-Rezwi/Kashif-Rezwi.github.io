@@ -3,34 +3,38 @@
 import { useEffect } from 'react';
 
 function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
-  const button = document.getElementById('mobile-menu-btn');
-  const drawer = document.getElementById('mobile-nav');
+  const button = header.querySelector<HTMLButtonElement>('#mobile-menu-btn');
+  const drawer = header.querySelector<HTMLElement>('#mobile-nav');
+  if (!button || !drawer) return;
   header.dataset.enhanced = '';
-  signal.addEventListener('abort', () => delete header.dataset.enhanced, { once: true });
 
-  function setDrawer(isOpen: boolean) {
-    if (!button || !drawer) return;
+  const setDrawer = (isOpen: boolean) => {
+    if (drawer.inert === !isOpen) return;
     drawer.dataset.open = String(isOpen);
     drawer.inert = !isOpen;
     button.setAttribute('aria-expanded', String(isOpen));
     button.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
-  }
+  };
 
-  button?.addEventListener('click', () => setDrawer(drawer?.dataset.open !== 'true'), { signal });
-  header?.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || drawer?.inert !== false) return;
+  signal.addEventListener('abort', () => {
+    setDrawer(false);
+    delete header.dataset.enhanced;
+  }, { once: true });
+  button.addEventListener('click', () => setDrawer(drawer.inert), { signal });
+  header.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || drawer.inert) return;
     event.preventDefault();
     setDrawer(false);
-    button?.focus();
+    button.focus();
   }, { signal });
-  header?.addEventListener('focusout', (event) => {
+  header.addEventListener('focusout', (event) => {
     if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) setDrawer(false);
   }, { signal });
   const desktop = matchMedia('(width > 640px)');
   desktop.addEventListener('change', () => {
     if (desktop.matches) setDrawer(false);
   }, { signal });
-  drawer?.addEventListener(
+  drawer.addEventListener(
     'click',
     (event) => {
       if (!(event.target instanceof Element)) return;
@@ -49,7 +53,10 @@ function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
 
 function enhanceSectionNavigation(header: HTMLElement, signal: AbortSignal) {
   const links = header.querySelectorAll<HTMLAnchorElement>('[data-nav-section]');
+  let activeSection: string | undefined;
   function setActiveSection(sectionId?: string) {
+    if (sectionId === activeSection) return;
+    activeSection = sectionId;
     for (const link of links) {
       if (sectionId && link.dataset.navSection === sectionId) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
@@ -58,6 +65,7 @@ function enhanceSectionNavigation(header: HTMLElement, signal: AbortSignal) {
 
   const sectionIds = new Set(Array.from(links, (link) => link.dataset.navSection));
   const sections = document.querySelectorAll<HTMLElement>('main > section[id]');
+  const nav = header.querySelector('nav');
   let scrollFrame = 0;
   if (sections.length) {
     const syncHash = () => {
@@ -65,7 +73,7 @@ function enhanceSectionNavigation(header: HTMLElement, signal: AbortSignal) {
       if (hash && sectionIds.has(hash)) setActiveSection(hash);
     };
     const syncScrollPosition = () => {
-      const readingLine = (header.querySelector('nav')?.getBoundingClientRect().height ?? 0) + window.innerHeight * 0.25;
+      const readingLine = (nav?.getBoundingClientRect().height ?? 0) + window.innerHeight * 0.25;
       let current = sections[0]?.id;
       for (const section of sections) {
         if (section.getBoundingClientRect().top > readingLine) break;
@@ -89,7 +97,10 @@ function enhanceSectionNavigation(header: HTMLElement, signal: AbortSignal) {
     setActiveSection('work');
   }
 
-  signal.addEventListener('abort', () => cancelAnimationFrame(scrollFrame), { once: true });
+  signal.addEventListener('abort', () => {
+    cancelAnimationFrame(scrollFrame);
+    setActiveSection(undefined);
+  }, { once: true });
 }
 
 function enhanceTheme(header: HTMLElement, signal: AbortSignal) {

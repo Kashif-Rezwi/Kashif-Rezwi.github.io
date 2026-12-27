@@ -133,6 +133,18 @@ test('anchored home sections never expose neighbouring sections', async ({ page 
   }
 });
 
+test('a fresh mobile Contact deep link stays isolated through hydration', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./#contact');
+  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
+  await expect.poll(() => page.locator('#contact').evaluate(section => {
+    const rect = section.getBoundingClientRect();
+    const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    return Math.max(Math.abs(rect.top - headerOffset), innerHeight - rect.bottom);
+  })).toBeLessThanOrEqual(1);
+});
+
 test('narrow project tags leave room for the more links', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
@@ -184,6 +196,7 @@ test('short mobile drawer scrolls to the theme control and Escape restores focus
   await page.keyboard.press('Escape');
   await expect(button).toBeFocused();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#mobile-nav')).toHaveAttribute('inert', '');
   await button.click();
   await page.setViewportSize({ width: 1024, height: 700 });
   await expect(page.locator('#mobile-menu-btn')).toHaveAttribute('aria-expanded', 'false');
@@ -191,12 +204,36 @@ test('short mobile drawer scrolls to the theme control and Escape restores focus
   await expect(button).toBeVisible();
 });
 
+test('contribution calendar updates scroll and focus affordances on resize', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#work');
+  const calendar = page.getByRole('region', { name: 'Scrollable contribution calendar' });
+  await expect(calendar).toHaveAttribute('tabindex', '0');
+  await expect(calendar).toHaveAttribute('data-scrolled', '');
+  await calendar.evaluate(node => { node.scrollLeft = 0; });
+  await expect(calendar).not.toHaveAttribute('data-scrolled', '');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(calendar).not.toHaveAttribute('tabindex', /.+/);
+  await expect(calendar).not.toHaveAttribute('data-scrolled', '');
+});
+
 test('no-script mobile links and resume download have usable fallbacks', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(new URL('./', baseURL).href);
     await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Projects' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
+    await expect(page.locator('#site-header')).toHaveCSS('position', 'static');
+    await expect(page.locator('body')).toHaveCSS('padding-top', '0px');
+    await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Contact', exact: true }).click();
+    await expect(page).toHaveURL(/#contact$/);
+    await expect.poll(() => page.locator('#contact').evaluate(section => {
+      const rect = section.getBoundingClientRect();
+      return Math.max(Math.abs(rect.top), innerHeight - rect.bottom);
+    })).toBeLessThanOrEqual(1);
     await page.goto(new URL('./resume/', baseURL).href);
     await expect(page.getByRole('link', { name: /Download PDF/ })).toHaveAttribute('href', /export=download/);
   } finally {
@@ -215,6 +252,28 @@ test('theme overrides give way to a saved selection', async ({ page }) => {
   await page.locator('label[for=theme-system]').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 248, 248)');
+});
+
+test('dot matrices initialize only in view and resize their bitmap to match CSS geometry', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const home = page.locator('#home > canvas');
+  const contact = page.locator('#contact > canvas');
+  const ready = (canvas: HTMLCanvasElement) => canvas.previousElementSibling?.getAttribute('data-ready') === 'true';
+  await expect.poll(() => home.evaluate(ready)).toBe(true);
+  expect(await contact.evaluate(ready)).toBe(false);
+  expect(await contact.evaluate((canvas: HTMLCanvasElement) => [canvas.width, canvas.height])).toEqual([300, 150]);
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Contact', exact: true }).click();
+  await expect.poll(() => contact.evaluate(ready)).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await contact.scrollIntoViewIfNeeded();
+  await expect.poll(() => contact.evaluate((canvas: HTMLCanvasElement) => {
+    const bounds = canvas.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    return canvas.width === Math.round(bounds.width * dpr)
+      && canvas.height === Math.round(bounds.height * dpr);
+  })).toBe(true);
 });
 
 test('Contact mounts near view and responds to keyboard activation', async ({ page }) => {

@@ -70,6 +70,22 @@ test('Core names and inspection work during loading and after WebGL failure; All
   await expect(skills.locator('[data-kit-rail] [data-skill-id]')).toHaveCount(35);
 });
 
+test('hydrated Skills assets and case-study links respect the export base', async ({ page, request, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
+  await page.goto('./#skills');
+  const section = page.locator('#skills');
+  await section.getByRole('button', { name: 'All skills', exact: true }).click();
+  const rail = section.locator('[data-kit-rail]');
+  const iconUrl = new URL('icons/react-flow.svg', baseURL);
+  await expect(rail.getByRole('button', { name: 'React Flow', exact: true }).locator('image')).toHaveAttribute('href', iconUrl.pathname);
+  expect((await request.get(iconUrl.href)).ok()).toBe(true);
+  await rail.getByRole('button', { name: 'Next.js', exact: true }).click();
+  const studyUrl = new URL('work/lingo-agent/', baseURL);
+  await expect(rail.locator('[data-skill-detail] a')).toHaveAttribute('href', studyUrl.pathname);
+  expect((await request.get(studyUrl.href)).ok()).toBe(true);
+});
+
 test('All skills has 35 named entries and 35 supplementary caps, with persistent filtering and shared inspection', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.setViewportSize({ width:1440,height:900 });
@@ -429,6 +445,24 @@ test('Skills uses local focus cues instead of nested or full-surface outlines', 
   }
 });
 
+test('mobile core artwork reserves its control row through renderer loading and readiness', async ({ page }) => {
+  test.skip(process.env.TEST_SKILLS_WEBGL !== '1', 'Requires WebGL2 support');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/skills/headless-13.glb*', async route => { await gate; await route.continue(); });
+  await page.goto('./#skills');
+  const section = page.locator('#skills');
+  const controls = section.locator('[data-skill-art] [inert]');
+  await expect(controls).toHaveCount(1);
+  const before = await section.evaluate(node => node.getBoundingClientRect().height);
+  release();
+  await expect(section.getByRole('button', { name: 'Try typing', exact: true })).toBeVisible({ timeout: 25000 });
+  const after = await section.evaluate(node => node.getBoundingClientRect().height);
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+});
+
 test('live MacBook preserves hardware, cache, direct inspection, typing, tilt and failure recovery', async ({page})=>{
   test.skip(process.env.TEST_SKILLS_WEBGL!=='1','Requires WebGL2 support');
   await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
@@ -444,12 +478,30 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
     };
     Object.defineProperty(navigator,'getBattery',{configurable:true,value:()=>Promise.resolve(battery)});
   });
+  // Seed this isolated test context before the app can prewarm the model.
+  await page.goto('./robots.txt');
+  const cacheSeeds = await page.evaluate(async () => {
+    const stale = new URL('skills/headless-13.glb?v=dl174-stale', location.href).href;
+    const unversioned = new URL('skills/headless-13.glb?probe=dl174', location.href).href;
+    const other = new URL('/other-preview/skills/headless-13.glb?v=dl174-stale', location.href).href;
+    const cache = await caches.open('skills-3d-v1');
+    await Promise.all([stale, unversioned, other].map(url => cache.put(url, new Response('test seed'))));
+    return { stale, unversioned, other };
+  });
   await page.goto('./#skills');
   const skills=page.locator('#skills');
   const rail=skills.locator('[data-skill-rail]');
   const canvas=skills.locator('canvas');
   const stage=skills.locator('[data-skill-stage]');
   await expect(skills.locator('[data-ready=true] canvas')).toBeVisible({timeout:25000});
+  await expect.poll(() => page.evaluate(async ({ stale, unversioned, other }) => {
+    const cache = await caches.open('skills-3d-v1');
+    return [
+      Boolean(await cache.match(stale)),
+      Boolean(await cache.match(unversioned)),
+      Boolean(await cache.match(other)),
+    ];
+  }, cacheSeeds)).toEqual([false, true, true]);
   const beforeSwitch=fetches;
   await skills.getByRole('button',{name:'All skills',exact:true}).click();
   await skills.getByRole('button',{name:'Core skills',exact:true}).click();

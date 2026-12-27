@@ -63,18 +63,18 @@ export function runAfterLoadIdle(task: () => void): () => void {
  * storing fresh copies and pruning older `?v=` revisions cleanly.
  */
 async function fetchCachedModel(modelUrl: string): Promise<ArrayBuffer> {
-  const resolvedUrl = new URL(modelUrl, location.href).href;
-  const cacheStorage = typeof window !== 'undefined' && 'caches' in window ? window.caches : null;
+  const asset = new URL(modelUrl, location.href);
+  const resolvedUrl = asset.href;
   let store: Cache | null = null;
-
-  if (cacheStorage) {
-    try {
-      store = await cacheStorage.open(CACHE_NAME);
+  try {
+    if ('caches' in window) {
+      store = await window.caches.open(CACHE_NAME);
       const cached = await store.match(resolvedUrl);
-      if (cached && cached.ok) return await cached.arrayBuffer();
-    } catch {
-      store = null;
+      if (cached?.ok) return await cached.arrayBuffer();
     }
+  } catch {
+    // Storage may be denied even when the API exists; network loading still works.
+    store = null;
   }
 
   const response = await fetch(resolvedUrl);
@@ -84,10 +84,15 @@ async function fetchCachedModel(modelUrl: string): Promise<ArrayBuffer> {
     // Persist in background and prune stale `?v=` GLB revisions without blocking mount.
     const copy = response.clone();
     void store.put(resolvedUrl, copy).then(async () => {
+      if (!asset.searchParams.has('v')) return;
       const keys = await store.keys();
       await Promise.all(
         keys
-          .filter((req) => req.url !== resolvedUrl && req.url.includes('headless-13.glb'))
+          .filter((req) => {
+            const cached = new URL(req.url);
+            return cached.href !== resolvedUrl && cached.origin === asset.origin
+              && cached.pathname === asset.pathname && cached.searchParams.has('v');
+          })
           .map((req) => store.delete(req)),
       );
     }).catch(() => {});

@@ -124,6 +124,8 @@
   font: .75rem/1.4 var(--font-mono);
   color: var(--color-ink-dim-glass);
 }
+/* Reserve the same wrapping controls before the 3D renderer is ready. */
+.artControls[inert] { visibility: hidden; }
 .artControls button, .unavailable button {
   position: relative;
   background: var(--skills-control-bg);

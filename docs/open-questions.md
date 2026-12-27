@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-27 (OQ-26, Skills release verification).
+- **Last updated** — 2026-12-28 (OQ-28, DL-174 follow-up verification).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -98,6 +98,14 @@
 - **Owner** — Kashif.
 - **VERIFIED — Resolved 2026-12-28 (DL-172).** The owner initially approved content-driven natural heights, then reviewed screenshots of the resulting Contact navigation and explicitly required that no other section's elements peek into an anchored section.
 - **Resolution** — Retain a full unobstructed viewport as the minimum for all nine home sections, allow taller content to grow, and use shared larger responsive padding for the eight standard sections. The exact content-to-content spacing may exceed the common minimum when a short section needs extra free space. [Implementation and verification](rebuild-02/37-section-spacing-plan.md#implementation-and-corrective-verification--2026-12-28-dl-172).
+
+## OQ-28 — Repository-wide release qualification
+
+- **Owner** — Engineering / Kashif.
+- **OPEN QUESTION** — DL-173 fixed the Header CSS build error and passed both production-style webpack static exports, local reference validation, strict code checks and live responsive review. The default Turbopack production command stalled in this environment. Playwright's preview server failed to bind on localhost (`listen EPERM`) before assertions, and npm advisory verification failed due to DNS (`ENOTFOUND`). Full current export accessibility, Lighthouse/performance, cross-browser and dependency advisory checks remain unqualified.
+- **Resolution** — Run the default root/preview builds, full Playwright (including WebGL and axe), Lighthouse and `npm audit` in an unrestricted environment. Review the results before approving deployment. See [DL-173 evidence](rebuild-02/38-repository-pre-production-audit.md#implementation-and-verification--2026-12-28-dl-173).
+
+**DL-174 update (2026-12-28):** Both final webpack builds and the expanded live desktop/mobile review passed. The default Turbopack build, Chromium preview-server and npm advisory attempts were retried: Turbopack still stalled, local preview binding still failed with EPERM, and registry DNS still failed. The 159 registered browser cases and current production axe/Lighthouse remain unqualified. Release gate remains open. [Follow-up evidence](rebuild-02/38-repository-pre-production-audit.md#follow-up-implementation-and-verification).
 
 ## Source safety record
 

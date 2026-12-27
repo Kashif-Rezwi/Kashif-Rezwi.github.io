@@ -14,20 +14,22 @@ export default function ContributionScroll({
     const scroll = ref.current;
     if (!scroll) return;
 
-    const sync = () => {
-      const overflow = scroll.scrollWidth > scroll.clientWidth;
-      if (overflow) scroll.tabIndex = 0;
+    const syncPosition = () => scroll.toggleAttribute('data-scrolled', scroll.scrollLeft > 0);
+    const syncOverflow = () => {
+      if (scroll.scrollWidth > scroll.clientWidth) scroll.tabIndex = 0;
       else scroll.removeAttribute('tabindex');
-      scroll.toggleAttribute('data-scrolled', overflow && scroll.scrollLeft > 0);
+      syncPosition();
     };
     if (scroll.scrollWidth > scroll.clientWidth) scroll.scrollLeft = scroll.scrollWidth;
-    sync();
-    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(sync);
-    resize?.observe(scroll);
-    scroll.addEventListener('scroll', sync, { passive: true });
+    syncOverflow();
+    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(syncOverflow);
+    if (resize) resize.observe(scroll);
+    else window.addEventListener('resize', syncOverflow);
+    scroll.addEventListener('scroll', syncPosition, { passive: true });
     return () => {
-      resize?.disconnect();
-      scroll.removeEventListener('scroll', sync);
+      if (resize) resize.disconnect();
+      else window.removeEventListener('resize', syncOverflow);
+      scroll.removeEventListener('scroll', syncPosition);
     };
   }, []);
 
