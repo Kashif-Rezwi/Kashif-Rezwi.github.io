@@ -235,6 +235,7 @@ export function createKeyDiffuserMaterial(color: THREE.ColorRepresentation = '#e
     uniforms: {
       uColor: { value: new THREE.Color(color) },
       uOpacity: { value: 0 },
+      uSelected: { value: 0 },
       uCapHalf: { value: new THREE.Vector2(0.0081, 0.00792) },
       uQuadHalf: { value: new THREE.Vector2(0.00985, 0.00967) },
     },
@@ -242,6 +243,7 @@ export function createKeyDiffuserMaterial(color: THREE.ColorRepresentation = '#e
     fragmentShader: `
 uniform vec3 uColor;
 uniform float uOpacity;
+uniform float uSelected;
 uniform vec2 uCapHalf;
 uniform vec2 uQuadHalf;
 varying vec2 vUv;
@@ -259,7 +261,9 @@ void main() {
   float spill = 0.38 * exp(-pow(d / 0.00122, 2.0));
   float win = 1.0 - smoothstep(0.00060, 0.00164, sdf);
   float angleFade = smoothstep(0.04, 0.28, vViewDot);
-  float a = inner * (slit + spill) * win * angleFade * uOpacity;
+  // A narrow persistent rim identifies pinned inspection independently of the soft backlight.
+  float rim = 1.0 - smoothstep(0.00012, 0.00034, abs(sdf - 0.00048));
+  float a = max(inner * (slit + spill) * win * uOpacity, rim * uSelected * 0.92) * angleFade;
   if (a < 0.002) discard;
   gl_FragColor = vec4(uColor, a);
 }`,

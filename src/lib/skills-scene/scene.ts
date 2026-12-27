@@ -27,14 +27,15 @@ export type MagSafeState = 'off' | 'charging' | 'charged';
 export type KeyPressEvent =
   | { kind: 'skill'; id: KeyId; capsLock: boolean }
   | { kind: 'passive'; code: string; capsLock: boolean }
-  | { kind: 'magsafe'; state: MagSafeState; level?: number };
+  | { kind: 'magsafe'; state: MagSafeState };
 
 export interface SceneControls {
   preview: (id: KeyId | null) => void;
+  select: (id: KeyId | null) => void;
   press: (id: KeyId, duration?: number) => void;
   hold: (id: KeyId, down: boolean) => void;
   tap: (code: string, duration?: number) => void;
-  holdPassive: (code: string, down: boolean) => boolean;
+  holdPassive: (code: string, down: boolean) => void;
   setCapsLock: (on: boolean) => void;
   releaseAllHeld: () => void;
   nudge: (dYaw: number, dPitch: number) => void;
@@ -85,16 +86,18 @@ function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.WebGLRend
     envScene.add(mesh);
   }
 
-  const envRT = pmrem.fromScene(envScene, 0, 0.1, 100);
-  panelGeom.dispose();
-  for (const mat of materials) mat.dispose();
-  pmrem.dispose();
-  return envRT;
+  try {
+    return pmrem.fromScene(envScene, 0, 0.1, 100);
+  } finally {
+    panelGeom.dispose();
+    for (const mat of materials) mat.dispose();
+    pmrem.dispose();
+  }
 }
 
 // Official Apple MacBook Air (M3/M4) anodized aluminum finishes:
 // - Dark theme: Midnight (deep stealthy blue-black anodized aluminum + matching well & MagSafe 3)
-// - Light theme: Starlight (luminous warm champagne-silver + matching well & MagSafe 3)
+// - Light theme: Silver (neutral silver anodized aluminum + matching well & MagSafe 3)
 const finishes = {
   midnight: {
     body: '#212d40',
@@ -105,13 +108,13 @@ const finishes = {
     cable: '#1d2635',
     shadowOpacity: 0.45,
   },
-  starlight: {
-    body: '#ebe3d5',
-    well: '#e3dbcd',
-    rim: '#f7f2e8',
-    glass: '#dfd7c8',
-    plug: '#eee7da',
-    cable: '#e5ddd0',
+  silver: {
+    body: '#d6d8da',
+    well: '#c7c9cb',
+    rim: '#eef0f2',
+    glass: '#c6c8ca',
+    plug: '#d6d8da',
+    cable: '#c4c6c9',
     shadowOpacity: 0.26,
   },
 };
@@ -119,9 +122,9 @@ const finishes = {
 // Physically calibrated Apple hardware LED spectra:
 // - Zero-blue fiery amber-orange (~602 nm) avoids ACES Filmic salmon/pink desaturation
 // - Low-blue pure emerald (~526 nm) avoids cyan/mint clipping on dark & light themes
-// - Theme-matched unlit micro-lenses disappear cleanly into Midnight, Starlight, and matte PBT
+// - Theme-matched unlit micro-lenses disappear cleanly into Midnight, Silver, and matte PBT
 const ledPalette = {
-  magsafeOff: { dark: new THREE.Color('#18202c'), light: new THREE.Color('#c2bab0') },
+  magsafeOff: { dark: new THREE.Color('#18202c'), light: new THREE.Color('#b9bcc0') },
   capsOff: new THREE.Color('#0d0d10'),
   amber: {
     lens: new THREE.Color('#421200'),
@@ -439,7 +442,7 @@ function prepare(model: THREE.Group, keys: DeckKey[]) {
 
   function finish(dark: boolean) {
     isDarkTheme = dark;
-    const palette = dark ? finishes.midnight : finishes.starlight;
+    const palette = dark ? finishes.midnight : finishes.silver;
     metal.color.set(palette.body);
     well.color.set(palette.well);
     edge.color.set(palette.rim);
@@ -468,7 +471,7 @@ function prepare(model: THREE.Group, keys: DeckKey[]) {
     for (const key of passiveKeys.values()) {
       if (!key.glow) key.uniforms.uLegendGlow.value = idleLegend;
     }
-    // MagSafe halo adapts blending to anodized finish (additive on dark Midnight, rich normal on Starlight);
+    // MagSafe halo adapts blending to anodized finish (additive on dark Midnight, rich normal on Silver);
     // Caps Lock sits on a matte-black keycap in both themes, so it always uses additive optical bloom.
     magsafeHalo.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
     magsafeHalo.material.uniforms.uDarkMode.value = dark ? 1 : 0;
@@ -511,19 +514,32 @@ export async function mount(
     signal.throwIfAborted();
   }
 
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-    powerPreference: 'high-performance',
-  });
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+  } catch (error) {
+    releaseObject(model);
+    throw error;
+  }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
-  const envRT = createStudioEnvironment(renderer);
+  let envRT: THREE.WebGLRenderTarget;
+  try {
+    envRT = createStudioEnvironment(renderer);
+  } catch (error) {
+    releaseObject(model);
+    renderer.dispose();
+    throw error;
+  }
   scene.environment = envRT.texture;
   const hemi = new THREE.HemisphereLight('#ffffff', '#aeb2b8', 0.68);
   scene.add(hemi);
@@ -544,7 +560,6 @@ export async function mount(
   let lastCamDist = -1;
   let lastLookY = Number.NaN;
   let lastScreenH = -1;
-  let availXFraction = 1;
   let typingMode = false;
   let lookY = idleLookY;
 
@@ -562,7 +577,7 @@ export async function mount(
 
   function requiredDistance(curPitch: number, curYaw: number, curLookY = lookY): number {
     const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-    const tanX = tanY * Math.max(camera.aspect, 0.5) * availXFraction;
+    const tanX = tanY * Math.max(camera.aspect, 0.5);
     fitEuler.set(curPitch, curYaw, 0, 'XYZ');
     fitQuat.setFromEuler(fitEuler);
     let needed = baseDist;
@@ -634,6 +649,7 @@ export async function mount(
 
     let pointerSkill: KeyId | null = null;
     let externalSkill: KeyId | null = null;
+    let selectedSkill: KeyId | null = null;
     let hoveredPassive: string | null = null;
     let heldTarget: HitTarget | null = null;
     const heldSkills = new Map<KeyId, number>();
@@ -648,8 +664,6 @@ export async function mount(
     let magsafeLevel = 0;
     let magsafeMix = 0; // 0 = charging amber, 1 = charged emerald
     let ledsDirty = true;
-    let batteryCharging = false;
-    let batteryLevel: number | undefined;
     const ledColorScratch = new THREE.Color();
     let lastActive: KeyId | null = null;
     let lastPressed: KeyId | null = null;
@@ -686,7 +700,7 @@ export async function mount(
 
     const frame = canvas.parentElement!;
     const stage = (frame.closest('[data-skill-stage]') ?? frame) as HTMLElement;
-    const rail = stage.querySelector('[data-skill-rail]') as HTMLElement | null;
+    let frameHeight = 0;
 
     function wake() {
       if (disposed || paused || rafId) return;
@@ -833,6 +847,16 @@ export async function mount(
       }
     }
 
+    function select(id: KeyId | null) {
+      if (selectedSkill === id) return;
+      selectedSkill = id;
+      // Selection is independent of switch travel and camera orientation.
+      for (const [keyId, key] of switches) {
+        key.guide.material.uniforms.uSelected.value = keyId === id ? 1 : 0;
+      }
+      wake();
+    }
+
     function setPointerTarget(target: HitTarget | null) {
       const nextSkill = target?.kind === 'skill' ? target.id : null;
       const nextPassive = target?.kind === 'passive' ? target.code : null;
@@ -862,16 +886,16 @@ export async function mount(
           clearTimeout(existing);
           pulseSkills.delete(id);
         }
-        if (!heldSkills.has(id)) heldSkills.set(id, performance.now());
+        if (heldSkills.has(id)) return;
+        heldSkills.set(id, performance.now());
       } else {
         const downAt = heldSkills.get(id);
+        if (downAt === undefined) return;
         heldSkills.delete(id);
-        if (downAt !== undefined) {
-          const remaining = minTapPulseMs - (performance.now() - downAt);
-          if (remaining > 20) {
-            press(id, remaining);
-            return;
-          }
+        const remaining = minTapPulseMs - (performance.now() - downAt);
+        if (remaining > 20) {
+          press(id, remaining);
+          return;
         }
       }
       notify();
@@ -889,15 +913,12 @@ export async function mount(
       wake();
     }
 
-    function holdPassive(code: string, down: boolean): boolean {
-      if (!passiveKeys.has(code)) return false;
-      if (down) {
-        heldPassives.add(code);
-      } else {
-        heldPassives.delete(code);
-      }
+    function holdPassive(code: string, down: boolean) {
+      if (!passiveKeys.has(code)) return;
+      if (heldPassives.has(code) === down) return;
+      if (down) heldPassives.add(code);
+      else heldPassives.delete(code);
       wake();
-      return true;
     }
 
     function releaseAllHeld() {
@@ -952,11 +973,7 @@ export async function mount(
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
-        if (drag?.captured) {
-          try { canvas.releasePointerCapture(drag.pointerId); } catch {}
-        }
-        drag = null;
-        heldTarget = null;
+        releaseDrag();
         releaseAllHeld();
         setPointerTarget(null);
       } else {
@@ -1011,12 +1028,12 @@ export async function mount(
       }
       placeCamera(nextDist, lookY);
 
-      if (frame.clientHeight > 0) {
+      if (frameHeight > 0) {
         fitEuler.set(pitch, yaw, 0, 'XYZ');
         fitQuat.setFromEuler(fitEuler);
         hingeProj.set(0, 0.013, -0.110).applyQuaternion(fitQuat).project(camera);
-        const hingeY = (1 - (hingeProj.y * 0.5 + 0.5)) * frame.clientHeight;
-        const screenH = Math.round(Math.max(52, Math.min(hingeY - 14, frame.clientHeight * 0.52)));
+        const hingeY = (1 - (hingeProj.y * 0.5 + 0.5)) * frameHeight;
+        const screenH = Math.round(Math.max(52, Math.min(hingeY - 14, frameHeight * 0.52)));
         if (Math.abs(screenH - lastScreenH) >= 1) {
           lastScreenH = screenH;
           stage.style.setProperty('--macbook-screen-h', `${screenH}px`);
@@ -1042,7 +1059,7 @@ export async function mount(
 
       let activePressedKey: SkillEntry | null = null;
       for (const [id, key] of switches) {
-        const hoverTarget = id === active ? 1 : 0;
+        const hoverTarget = id === active ? 1 : id === selectedSkill ? 0.45 : 0;
         const pressed = (heldTarget?.kind === 'skill' && heldTarget.id === id)
           || heldSkills.has(id)
           || pulseSkills.has(id);
@@ -1071,9 +1088,9 @@ export async function mount(
         key.cap.position.y = key.base - key.lift * travel;
         key.uniforms.uPress.value = key.lift;
 
-        const wellBase = Math.max(key.hover * 0.38, key.pressGlow * 0.70);
+        const wellBase = Math.max(key.hover * 0.48, key.pressGlow * 0.70);
         const wellOpacity = THREE.MathUtils.clamp(wellBase * (dark ? 1.0 : 0.96), 0, 0.72);
-        key.guide.visible = wellOpacity > 0.003;
+        key.guide.visible = id === selectedSkill || wellOpacity > 0.003;
         key.guide.material.uniforms.uOpacity.value = wellOpacity;
 
         const cappedGain = Math.min(key.gain, 1.05);
@@ -1176,10 +1193,11 @@ export async function mount(
     }
 
     function releaseDrag() {
-      if (drag?.captured) {
-        try { canvas.releasePointerCapture(drag.pointerId); } catch {}
-      }
+      const captured = drag?.captured ? drag.pointerId : null;
       drag = null;
+      if (captured !== null) {
+        try { canvas.releasePointerCapture(captured); } catch {}
+      }
       heldTarget = null;
       canvas.style.cursor = 'grab';
       notify();
@@ -1271,15 +1289,10 @@ export async function mount(
       if (!moved && target && sameTarget(target, hit(event))) {
         if (target.kind === 'magsafe') {
           const nextState = cycleMagSafe();
-          const showLevel = batteryCharging && nextState === 'charging' ? batteryLevel : undefined;
-          keyPress({ kind: 'magsafe', state: nextState, level: showLevel });
+          keyPress({ kind: 'magsafe', state: nextState });
         } else {
           if (target.kind === 'passive' && target.code === 'CapsLock') {
             toggleCapsLock();
-          } else if (target.kind === 'passive' && target.code === 'Escape') {
-            resetView();
-          } else {
-            setTypingView();
           }
           keyPress(
             target.kind === 'skill'
@@ -1302,6 +1315,8 @@ export async function mount(
         const next = hit(event);
         canvas.style.cursor = next ? 'pointer' : 'grab';
         setPointerTarget(next);
+      } else {
+        setPointerTarget(null);
       }
       notify();
     }, { signal });
@@ -1312,10 +1327,13 @@ export async function mount(
     }, { signal });
 
     canvas.addEventListener('pointerleave', resetPointer, { signal });
-    canvas.addEventListener('pointercancel', () => {
+    const cancelPointer = (event: PointerEvent) => {
+      if (drag?.pointerId !== event.pointerId) return;
       releaseDrag();
       setPointerTarget(null);
-    }, { signal });
+    };
+    canvas.addEventListener('pointercancel', cancelPointer, { signal });
+    canvas.addEventListener('lostpointercapture', cancelPointer, { signal });
 
     const onVisibility = () => { if (!document.hidden) wake(); };
     window.addEventListener('blur', () => { releaseDrag(); releaseAllHeld(); setPointerTarget(null); }, { signal });
@@ -1337,39 +1355,15 @@ export async function mount(
     visibility.observe(frame);
     cleanups.push(() => visibility.disconnect());
 
-    function syncProjection(width: number, height: number) {
-      if (!width || !height) return;
-      let rightInset = 0;
-      if (rail) {
-        const frameRect = frame.getBoundingClientRect();
-        const railRect = rail.getBoundingClientRect();
-        const overlapsY = railRect.bottom > frameRect.top + 8 && railRect.top < frameRect.bottom - 8;
-        const onRight = railRect.left > frameRect.left + frameRect.width * 0.5;
-        if (overlapsY && onRight && railRect.width > 0) {
-          rightInset = Math.max(0, Math.min(frameRect.right - railRect.left + 16, frameRect.width * 0.42));
-        }
-      }
-      availXFraction = Math.max((width - rightInset) / width, 0.52);
-      camera.aspect = width / height;
-      if (rightInset > 1) {
-        camera.setViewOffset(width, height, rightInset * 0.5, 0, width, height);
-      } else {
-        camera.clearViewOffset();
-      }
-      camera.updateProjectionMatrix();
-      const centerX = (width - rightInset) * 0.5;
-      const spanW = Math.max(width - rightInset - 28, 220);
-      stage.style.setProperty('--macbook-center-x', `${centerX.toFixed(1)}px`);
-      stage.style.setProperty('--macbook-span-w', `${spanW.toFixed(1)}px`);
-    }
-
     function syncSize() {
       const width = frame.clientWidth;
       const height = frame.clientHeight;
       if (!width || !height) return;
+      frameHeight = height;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
       renderer.setSize(width, height, false);
-      syncProjection(width, height);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
       placeCamera(Math.max(camDist, requiredDistance(pitch, yaw, lookY)), lookY);
     }
 
@@ -1387,9 +1381,7 @@ export async function mount(
         if (signal.aborted || disposed) return;
         const syncBattery = () => {
           if (signal.aborted || disposed) return;
-          batteryCharging = Boolean(battery.charging);
-          batteryLevel = typeof battery.level === 'number' ? battery.level : undefined;
-          if (!batteryCharging) {
+          if (!battery.charging) {
             setMagSafe('off');
           } else if (battery.level < 0.995) {
             setMagSafe('charging');
@@ -1405,17 +1397,13 @@ export async function mount(
 
     const resize = new ResizeObserver(() => {
       if (signal.aborted || paused) return;
-      if (!frame.clientWidth || !frame.clientHeight) return;
       syncSize();
       wake();
     });
     resize.observe(frame);
-    if (rail) resize.observe(rail);
     cleanups.push(
       () => resize.disconnect(),
       () => {
-        stage.style.removeProperty('--macbook-center-x');
-        stage.style.removeProperty('--macbook-span-w');
         stage.style.removeProperty('--macbook-screen-h');
         delete stage.dataset.capsLock;
         delete stage.dataset.magsafe;
@@ -1441,6 +1429,7 @@ export async function mount(
 
     return {
       preview,
+      select,
       press,
       hold,
       tap,
