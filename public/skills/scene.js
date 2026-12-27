@@ -76,9 +76,14 @@ const finishes = {
   },
 };
 
+const restPitch = 0.65;
+const typingPitch = 0;
 const minPitch = -1.15;
-const maxPitch = 0.6;
+const maxPitch = 0.85;
 const minTapPulseMs = 150;
+const idleLookY = 0;
+const typingLookY = 0.025;
+const lookZ = -0.004;
 
 // Extreme hull points (metres, in rig-local space with generous float/tilt padding)
 // covering all 8 unibody corners + MagSafe 3 plug and visible faded cable envelope.
@@ -356,7 +361,7 @@ function prepare(model, keys) {
   };
 }
 
-export async function mount(canvas, keys, { signal, change, transform, ready, fail }) {
+export async function mount(canvas, keys, { signal, change, transform, keyPress, ready, fail }) {
   const url = new URL('./headless-13.glb', import.meta.url);
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error('Skills asset unavailable');
@@ -366,9 +371,11 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
     signal.throwIfAborted();
   }
 
-  // Front-facing default view direction; distance dynamically adapts to guarantee
-  // the entire chassis and fading MagSafe 3 cable never clip any canvas edge at any angle.
-  const lookTarget = new THREE.Vector3(0, -0.002, 0.002);
+  // Camera direction matches the tilted typing perspective (pitch = 0); initial load
+  // presents the MacBook flat top-down (restPitch) and smoothly tilts into typing view
+  // when keys are typed. Distance and horizontal view offset adapt dynamically so the
+  // chassis and fading MagSafe 3 cable never clip any canvas edge or the side stack rail.
+  const lookTarget = new THREE.Vector3(0, idleLookY, lookZ);
   const camDir = new THREE.Vector3(0, 0.625, 0.545).normalize();
   const baseDist = 0.80;
   const camera = new THREE.PerspectiveCamera(19.2, 1, 0.08, 4.0);
@@ -377,34 +384,46 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
   const fitQuat = new THREE.Quaternion();
   const fitEuler = new THREE.Euler(0, 0, 0, 'XYZ');
   const fitVec = new THREE.Vector3();
+  const hingeProj = new THREE.Vector3();
   const fitMargin = 0.90;
 
   let camDist = baseDist;
   let lastCamDist = -1;
+  let lastLookY = Number.NaN;
+  let lastScreenH = -1;
+  let availXFraction = 1;
+  let typingMode = false;
+  let lookY = idleLookY;
 
-  function placeCamera(dist) {
+  function placeCamera(dist, curLookY = lookY) {
     camDist = dist;
-    if (dist === lastCamDist) return;
+    if (dist === lastCamDist && curLookY === lastLookY) return;
     lastCamDist = dist;
+    lastLookY = curLookY;
+    lookTarget.set(0, curLookY, lookZ);
     camera.position.copy(camDir).multiplyScalar(dist).add(lookTarget);
     camera.lookAt(lookTarget);
     camera.updateMatrixWorld();
   }
-  placeCamera(baseDist);
+  placeCamera(baseDist, idleLookY);
 
-  function requiredDistance(curPitch, curYaw) {
+  function requiredDistance(curPitch, curYaw, curLookY = lookY) {
     const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-    const tanX = tanY * Math.max(camera.aspect, 0.5);
+    const tanX = tanY * Math.max(camera.aspect, 0.5) * availXFraction;
     fitEuler.set(curPitch, curYaw, 0, 'XYZ');
     fitQuat.setFromEuler(fitEuler);
     let needed = baseDist;
+    const topMargin = typingMode ? 0.62 : fitMargin;
     for (const pt of hullPoints) {
-      fitVec.copy(pt).applyQuaternion(fitQuat).sub(lookTarget);
+      fitVec.copy(pt).applyQuaternion(fitQuat);
+      fitVec.y -= curLookY;
+      fitVec.z -= lookZ;
       const rx = Math.abs(fitVec.dot(camRight));
-      const ry = Math.abs(fitVec.dot(camUp));
+      const ry = fitVec.dot(camUp);
       const rz = fitVec.dot(camDir);
       const distX = rz + rx / (fitMargin * tanX);
-      const distY = rz + ry / (fitMargin * tanY);
+      const marginY = ry > 0 ? topMargin : fitMargin;
+      const distY = rz + Math.abs(ry) / (marginY * tanY);
       if (distX > needed) needed = distX;
       if (distY > needed) needed = distY;
     }
@@ -459,9 +478,10 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
     let hoverLightStrength = 0;
     let pressLightStrength = 0;
 
-    // 3D orbit/tilt state (defaults to 0, 0 front-facing view) and zero-G float state.
-    let yaw = 0, pitch = 0;
-    let targetYaw = 0, targetPitch = 0;
+    // 3D orbit/tilt state: starts flat top-down (restPitch), glides to angled
+    // perspective (typingPitch) when typing, and returns to restPitch on reset.
+    let yaw = 0, pitch = restPitch;
+    let targetYaw = 0, targetPitch = restPitch;
     let velYaw = 0, velPitch = 0;
     let floatTime = 0, floatMix = 1;
     let inView = true;
@@ -497,7 +517,9 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
     }
 
     function reportTransform() {
-      const rotated = Math.abs(targetYaw) > 0.02 || Math.abs(targetPitch) > 0.02;
+      const rotated = typingMode
+        || Math.abs(targetYaw) > 0.02
+        || Math.abs(targetPitch - restPitch) > 0.02;
       if (rotated !== lastRotated) {
         lastRotated = rotated;
         transform?.(rotated);
@@ -585,9 +607,16 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
     }
 
     function releaseAllHeld() {
-      const changed = heldSkills.size > 0 || heldPassives.size > 0;
+      const changed = heldSkills.size > 0
+        || heldPassives.size > 0
+        || pulseSkills.size > 0
+        || passivePulses.size > 0;
       heldSkills.clear();
       heldPassives.clear();
+      for (const id of pulseSkills.values()) clearTimeout(id);
+      pulseSkills.clear();
+      for (const id of passivePulses.values()) clearTimeout(id);
+      passivePulses.clear();
       if (changed) notify();
     }
 
@@ -602,12 +631,23 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
       setTarget(targetYaw + dYaw, targetPitch + dPitch);
     }
 
-    function resetView() {
+    function normalizeYaw() {
       const turn = Math.PI * 2;
       yaw = ((yaw + Math.PI) % turn + turn) % turn - Math.PI;
       velYaw = 0;
       velPitch = 0;
-      setTarget(0, 0);
+    }
+
+    function setTypingView() {
+      normalizeYaw();
+      typingMode = true;
+      setTarget(0, typingPitch);
+    }
+
+    function resetView() {
+      normalizeYaw();
+      typingMode = false;
+      setTarget(0, restPitch);
     }
 
     function tick(dt) {
@@ -616,12 +656,17 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
       const active = pointerSkill ?? externalSkill;
       let moving = false;
 
-      // Update 3D orientation (crisp, responsive damping or instant under reduced motion).
-      const nextYaw = reduced ? targetYaw : THREE.MathUtils.damp(yaw, targetYaw, 16, dt);
-      const nextPitch = reduced ? targetPitch : THREE.MathUtils.damp(pitch, targetPitch, 16, dt);
+      // Update 3D orientation and vertical framing (crisp, responsive damping or instant under reduced motion).
+      const nextYaw = reduced ? targetYaw : THREE.MathUtils.damp(yaw, targetYaw, 14, dt);
+      const nextPitch = reduced ? targetPitch : THREE.MathUtils.damp(pitch, targetPitch, 14, dt);
       yaw = Math.abs(nextYaw - targetYaw) < 0.0005 ? targetYaw : nextYaw;
       pitch = Math.abs(nextPitch - targetPitch) < 0.0005 ? targetPitch : nextPitch;
       if (yaw !== targetYaw || pitch !== targetPitch) moving = true;
+
+      const targetLookY = typingMode ? typingLookY : idleLookY;
+      const nextLookY = reduced ? targetLookY : THREE.MathUtils.damp(lookY, targetLookY, 12, dt);
+      lookY = Math.abs(nextLookY - targetLookY) < 0.0002 ? targetLookY : nextLookY;
+      if (lookY !== targetLookY) moving = true;
 
       // Subtle zero-gravity floating animation when visible and motion is allowed.
       const shouldFloat = !reduced && inView && !document.hidden;
@@ -642,14 +687,28 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
 
       // Dynamically fit camera distance to current 3D orientation & viewport aspect:
       // pull out immediately when needed (zero single-frame clipping), glide back smoothly.
-      const neededDist = requiredDistance(pitch, yaw);
+      const neededDist = requiredDistance(pitch, yaw, lookY);
       let nextDist = neededDist;
       if (!reduced && neededDist < camDist) {
         const damped = THREE.MathUtils.damp(camDist, neededDist, 11, dt);
         nextDist = Math.abs(damped - neededDist) < 0.0005 ? neededDist : damped;
         if (nextDist !== neededDist) moving = true;
       }
-      placeCamera(nextDist);
+      placeCamera(nextDist, lookY);
+
+      // Keep the Sky typing bubble centered in the open "screen" area directly above
+      // the projected 3D MacBook hinge so it never overlaps the chassis on any viewport.
+      if (frame.clientHeight > 0) {
+        fitEuler.set(pitch, yaw, 0, 'XYZ');
+        fitQuat.setFromEuler(fitEuler);
+        hingeProj.set(0, 0.013, -0.110).applyQuaternion(fitQuat).project(camera);
+        const hingeY = (1 - (hingeProj.y * 0.5 + 0.5)) * frame.clientHeight;
+        const screenH = Math.round(Math.max(52, Math.min(hingeY - 14, frame.clientHeight * 0.52)));
+        if (Math.abs(screenH - lastScreenH) >= 1) {
+          lastScreenH = screenH;
+          stage.style.setProperty('--macbook-screen-h', `${screenH}px`);
+        }
+      }
 
       // Ground the floating illusion with a breathing shadow strictly below the lowest
       // rotated 3D corner so it can never slice through the trackpad or palm rest.
@@ -904,8 +963,17 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
       const heldMs = performance.now() - downTime;
       releaseDrag();
       if (!moved && target && sameTarget(target, hit(event))) {
-        // Clicking any key smoothly resets the 3D view back to front-facing.
-        resetView();
+        // Clicking any key transitions to typing view (Escape returns to top-down).
+        if (target.kind === 'passive' && target.code === 'Escape') {
+          resetView();
+        } else {
+          setTypingView();
+        }
+        keyPress?.(
+          target.kind === 'skill'
+            ? { kind: 'skill', id: target.id, capsLock: capsLockOn }
+            : { kind: 'passive', code: target.code, capsLock: capsLockOn },
+        );
         // Long hold releases immediately on pointerup; quick tap completes a crisp brief pulse then turns off.
         const remaining = minTapPulseMs - heldMs;
         if (remaining > 20) {
@@ -951,14 +1019,42 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
     );
     theme();
 
-    // Observe the fixed-ratio frame, independent of the canvas drawing buffer.
+    // Observe the fixed-ratio frame and any side-docked stack rail inside the stage.
     const frame = canvas.parentElement;
+    const stage = frame.closest('[data-skill-stage]') ?? frame;
+    const rail = stage.querySelector('[data-skill-rail]');
     const visibility = new IntersectionObserver(([entry]) => {
       inView = entry?.isIntersecting ?? true;
       if (inView) wake();
     });
     visibility.observe(frame);
     cleanups.push(() => visibility.disconnect());
+
+    function syncProjection(width, height) {
+      if (!width || !height) return;
+      let rightInset = 0;
+      if (rail) {
+        const frameRect = frame.getBoundingClientRect();
+        const railRect = rail.getBoundingClientRect();
+        const overlapsY = railRect.bottom > frameRect.top + 8 && railRect.top < frameRect.bottom - 8;
+        const onRight = railRect.left > frameRect.left + frameRect.width * 0.5;
+        if (overlapsY && onRight && railRect.width > 0) {
+          rightInset = Math.max(0, Math.min(frameRect.right - railRect.left + 16, frameRect.width * 0.42));
+        }
+      }
+      availXFraction = Math.max((width - rightInset) / width, 0.52);
+      camera.aspect = width / height;
+      if (rightInset > 1) {
+        camera.setViewOffset(width, height, rightInset * 0.5, 0, width, height);
+      } else {
+        camera.clearViewOffset();
+      }
+      camera.updateProjectionMatrix();
+      const centerX = (width - rightInset) * 0.5;
+      const spanW = Math.max(width - rightInset - 28, 220);
+      stage.style.setProperty('--macbook-center-x', `${centerX.toFixed(1)}px`);
+      stage.style.setProperty('--macbook-span-w', `${spanW.toFixed(1)}px`);
+    }
 
     const size = () => ({ width: frame.clientWidth, height: frame.clientHeight, top: 0, left: 0 });
     const config = {
@@ -967,9 +1063,8 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
     };
     const initial = size();
     if (initial.width && initial.height) {
-      camera.aspect = initial.width / initial.height;
-      camera.updateProjectionMatrix();
-      placeCamera(requiredDistance(pitch, yaw));
+      syncProjection(initial.width, initial.height);
+      placeCamera(requiredDistance(pitch, yaw, lookY), lookY);
     }
     await root.configure({ ...config, size: initial });
     signal.throwIfAborted();
@@ -977,16 +1072,23 @@ export async function mount(canvas, keys, { signal, change, transform, ready, fa
       if (signal.aborted) return;
       const next = size();
       if (next.width && next.height) {
-        camera.aspect = next.width / next.height;
-        camera.updateProjectionMatrix();
-        placeCamera(Math.max(camDist, requiredDistance(pitch, yaw)));
+        syncProjection(next.width, next.height);
+        placeCamera(Math.max(camDist, requiredDistance(pitch, yaw, lookY)), lookY);
       }
       root.configure({ ...config, size: next }).then(() => wake(), fail);
     });
     resize.observe(frame);
-    cleanups.push(() => resize.disconnect());
+    if (rail) resize.observe(rail);
+    cleanups.push(
+      () => resize.disconnect(),
+      () => {
+        stage.style.removeProperty('--macbook-center-x');
+        stage.style.removeProperty('--macbook-span-w');
+        stage.style.removeProperty('--macbook-screen-h');
+      },
+    );
     root.render(h(SceneBoundary, { fail }, h(Studio, { rig, shadow, tick, connect })));
-    return { preview, press, hold, tap, holdPassive, releaseAllHeld, nudge, resetView, dispose };
+    return { preview, press, hold, tap, holdPassive, releaseAllHeld, nudge, setTypingView, resetView, dispose };
   } catch (error) {
     dispose();
     throw error;
