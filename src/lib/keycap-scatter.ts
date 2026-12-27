@@ -62,9 +62,9 @@ function clamp(value: number, min: number, max: number): number {
 
 function computeTidyPositions(count: number): { xPct: number; yPct: number }[] {
   const { width, height } = SCATTER_VIEWBOX;
-  const cols = 9;
-  const gapX = 16;
-  const gapY = 20;
+  const cols = count > 27 ? 11 : 9;
+  const gapX = count > 27 ? 14 : 16;
+  const gapY = 22;
   const rows = Math.ceil(count / cols);
   const totalH = rows * KEYCAP_SIZE.height + Math.max(0, rows - 1) * gapY;
   const startY = (height - totalH) * 0.5 + KEYCAP_SIZE.height * 0.5;
@@ -96,9 +96,9 @@ export function computeKeycapScatter(
 ): PlacedKeycap[] {
   const rand = mulberry32(seed);
   const { width, height } = SCATTER_VIEWBOX;
-  const edgePadX = 26;
-  const edgePadY = 22;
-  const minGap = 19;
+  const edgePadX = 24;
+  const edgePadY = 20;
+  const minGap = items.length > 27 ? 15 : 19;
 
   const nodes = items.map((item, idx) => {
     const rawAngle = (rand() * 2 - 1) * 12.5;

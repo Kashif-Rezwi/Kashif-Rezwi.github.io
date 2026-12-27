@@ -51,16 +51,20 @@ export const technicalSkills: TechGroup[] = [
     category: 'AI Applications',
     items: [
       { name: 'Vercel AI SDK', color: '#000000', colorLight: '#ffffff', icon: 'vercel' },
-      { name: 'LLM Inference integration', icon: 'llm', identified: true },
-      { name: 'Context Management', icon: 'context', identified: true },
-      { name: 'Tool calling', icon: 'tool-calling', identified: true },
-      { name: 'RAG', icon: 'rag', identified: true },
+      { name: 'LLM Inference', color: '#7C3AED', colorLight: '#C084FC', icon: 'llm', identified: true },
+      { name: 'AI Agents', color: '#059669', colorLight: '#34D399', icon: 'ai-agents', identified: true },
+      { name: 'RAG', color: '#D97706', colorLight: '#FBBF24', icon: 'rag', identified: true },
+      { name: 'Tool Calling', color: '#0284C7', colorLight: '#38BDF8', icon: 'tool-calling', identified: true },
+      { name: 'Prompt Engineering', color: '#4F46E5', colorLight: '#818CF8', icon: 'prompt-eng', identified: true },
+      { name: 'Context Management', color: '#E11D48', colorLight: '#FB7185', icon: 'context', identified: true },
+      { name: 'MCP', color: '#4338CA', colorLight: '#C4B5FD', icon: 'mcp', identified: true },
     ],
   },
   {
     category: 'Testing & Delivery',
     items: [
       { name: 'Vitest', color: '#00FF74', icon: 'vitest', iconPlate: 'dark', identified: true },
+      { name: 'Git', color: '#F03C2E', icon: 'git' },
       {
         name: 'React Testing Library',
         color: '#E33332',
@@ -68,7 +72,6 @@ export const technicalSkills: TechGroup[] = [
         icon: 'testinglibrary',
         identified: true,
       },
-      { name: 'Git', color: '#F03C2E', icon: 'git' },
       { name: 'GitHub Actions', color: '#2088FF', icon: 'githubactions' },
       { name: 'Docker', color: '#2496ED', icon: 'docker' },
       { name: 'Python', color: '#3776AB', icon: 'python' },

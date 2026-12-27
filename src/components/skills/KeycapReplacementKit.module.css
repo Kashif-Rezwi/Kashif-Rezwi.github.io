@@ -473,11 +473,11 @@
   transform: translateY(1px);
 }
 
-/* Desktop unified stage (>= 880px): open scattered keycaps left + 2-column glass stack card right */
+/* Desktop unified stage (>= 880px): open scattered keycaps left + glass stack card right */
 @media (min-width: 880px) {
   .stage {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 25.75rem;
+    grid-template-columns: minmax(0, 1fr) 25rem;
     align-items: center;
     gap: 1rem;
     min-height: var(--skills-stage-h, 26rem);
@@ -526,21 +526,44 @@
 
   .rail {
     margin-right: 0.5rem;
-    padding: 0.65rem 0.65rem;
+    padding: 0.62rem 0.6rem;
   }
 
   .railList {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.2rem 0.38rem;
+    gap: 0.18rem 0.34rem;
   }
 
   .railItem {
     width: 100%;
-    gap: 0.42rem;
-    padding: 0.2rem 0.36rem;
+    gap: 0.38rem;
+    padding: 0.2rem 0.3rem;
     font-size: 0.6875rem;
     line-height: 1.32;
+  }
+
+  .railKey {
+    min-width: 1.18rem;
+    width: 1.18rem;
+    height: 1.18rem;
+    font-size: 0.625rem;
+  }
+}
+
+/* Wide desktop (>= 1024px): compact 3-column Tech Stack grid */
+@media (min-width: 1024px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) 29rem;
+  }
+
+  .railList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.18rem 0.24rem;
+  }
+
+  .railItem[data-wide='true'] {
+    grid-column: span 2;
   }
 }
 

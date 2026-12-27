@@ -9,9 +9,11 @@ const conceptNames = [
   'storage',
   'background-jobs',
   'llm',
+  'ai-agents',
   'context',
   'tool-calling',
   'rag',
+  'prompt-eng',
 ] as const;
 
 type ConceptIcon = (typeof conceptNames)[number];

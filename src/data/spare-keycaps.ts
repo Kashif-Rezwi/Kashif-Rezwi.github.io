@@ -1,11 +1,12 @@
 import type { TechIconName } from '@/components/icons/TechIcon';
 import type { TechGroup } from '@/types/skills';
 
-export type SpareBucket = 'frontend' | 'backend-data' | 'tooling';
+export type SpareBucket = 'frontend' | 'backend-data' | 'genai' | 'tooling';
 
 export const SPARE_FILTERS: readonly { id: SpareBucket; label: string }[] = [
   { id: 'frontend', label: 'Frontend' },
   { id: 'backend-data', label: 'Backend & Data' },
+  { id: 'genai', label: 'Gen AI' },
   { id: 'tooling', label: 'Tooling' },
 ];
 
@@ -21,8 +22,8 @@ export interface SpareKeycapData {
   usedIn: string;
 }
 
-// Complete 26-letter A–Z QWERTY mapping across all tech-logo skills
-// (10 Core Stack keys match the 3D Headless MacBook; 16 remaining keys occupy the other letters).
+// Complete 33-key mapping: all 26 A–Z QWERTY letters (10 Core Stack matching the 3D Headless MacBook
+// + 16 remaining tech skills) plus number-row keys 1–7 for verified Gen AI capabilities.
 const SKILL_KEY_LABELS: Record<string, string> = {
   // Core Stack (10)
   React: 'R',
@@ -35,7 +36,7 @@ const SKILL_KEY_LABELS: Record<string, string> = {
   ClickHouse: 'C',
   Git: 'G',
   Docker: 'D',
-  // Additional Stack (16)
+  // Additional Tech Stack (16)
   Python: 'P',
   HTML: 'H',
   CSS: 'S',
@@ -52,10 +53,22 @@ const SKILL_KEY_LABELS: Record<string, string> = {
   Vitest: 'V',
   'React Testing Library': 'Y',
   'GitHub Actions': 'A',
+  // Gen AI Stack (7 — number row 1–7)
+  'LLM Inference': '1',
+  'AI Agents': '2',
+  RAG: '3',
+  'Tool Calling': '4',
+  'Prompt Engineering': '5',
+  'Context Management': '6',
+  MCP: '7',
 };
 
-// Recognizable technology brand logos (excludes generic concept icons and Vercel AI SDK).
-const TECH_LOGO_ICONS = new Set<TechIconName>([
+const SKILL_DISPLAY_NAMES: Record<string, string> = {
+  'Context Management': 'Context Mgmt',
+};
+
+// Recognizable technology brand logos + custom backlit Gen AI marks (excludes generic backend/Vercel icons).
+const KEYCAP_ICONS = new Set<TechIconName>([
   'typescript',
   'javascript',
   'html5',
@@ -76,6 +89,13 @@ const TECH_LOGO_ICONS = new Set<TechIconName>([
   'clickhouse',
   'bullmq',
   'rabbitmq',
+  'llm',
+  'ai-agents',
+  'rag',
+  'tool-calling',
+  'prompt-eng',
+  'context',
+  'mcp',
   'vitest',
   'testinglibrary',
   'git',
@@ -89,6 +109,7 @@ const CATEGORY_TO_BUCKET: Record<string, SpareBucket> = {
   'Backend & APIs': 'backend-data',
   'Data & Storage': 'backend-data',
   'Async & Messaging': 'backend-data',
+  'AI Applications': 'genai',
   'Testing & Delivery': 'tooling',
 };
 
@@ -114,6 +135,13 @@ const USAGE_CONTEXT: Record<string, string> = {
   ClickHouse: 'Brand Exponents (Swipe One workflow analytics database layer)',
   BullMQ: 'Code Review Agent parallel review queues (personal)',
   RabbitMQ: 'Brand Exponents (Swipe One / Swipe Pages)',
+  'LLM Inference': 'Brand Exponents (Swipe One / Swipe Genie), Code Review Agent, Perplexity Clone, Better DEV & LingoAgent (personal)',
+  'AI Agents': 'Code Review Agent (multi-agent PR pipeline), LingoAgent (7-step sandboxed agent) & Swipe One AI assistant',
+  RAG: 'Code Review Agent (pgvector embeddings over coding standards) & Perplexity Clone (personal)',
+  'Tool Calling': 'Brand Exponents, Better DEV (Zod tools & web search), Code Review Agent (ESLint tool) & LingoAgent (personal)',
+  'Prompt Engineering': 'Code Review Agent, Perplexity Clone, Better DEV, Swipe One & Interactive Lessons versioned prompt cards',
+  'Context Management': 'Better DEV (token budgets & image caps), Perplexity Clone (3-turn window) & Swipe Genie',
+  MCP: 'LingoAgent runtime Lingo.dev MCP server integration (personal)',
   Vitest: 'Server Active Indicator unit tests (personal)',
   'React Testing Library': 'Frontend component and UI verification',
   Git: 'Version control across professional and personal repositories',
@@ -131,13 +159,14 @@ export function spareKeycaps(groups: readonly TechGroup[]): SpareKeycapData[] {
   for (const group of groups) {
     const bucket = CATEGORY_TO_BUCKET[group.category] ?? 'tooling';
     for (const item of group.items) {
-      if (!item.icon || !TECH_LOGO_ICONS.has(item.icon)) continue;
+      if (!item.icon || !KEYCAP_ICONS.has(item.icon)) continue;
       const brandLight = item.color ?? '#58a6ff';
       const brand = item.colorLight ?? item.color ?? '#89b4ff';
+      const displayName = SKILL_DISPLAY_NAMES[item.name] ?? item.name;
       result.push({
         id: slugify(item.name),
         keyLabel: SKILL_KEY_LABELS[item.name] ?? item.name[0].toUpperCase(),
-        name: item.name,
+        name: displayName,
         category: group.category,
         bucket,
         icon: item.icon,

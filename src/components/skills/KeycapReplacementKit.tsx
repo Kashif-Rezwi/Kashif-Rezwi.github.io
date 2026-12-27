@@ -13,6 +13,7 @@ interface KeycapReplacementKitProps {
 }
 
 const ZERO_OFFSET = { x: 0, y: 0 } as const;
+const WIDE_LABEL_MIN_CHARS = 16;
 
 export default function KeycapReplacementKit({
   caps,
@@ -39,7 +40,7 @@ export default function KeycapReplacementKit({
     [caps],
   );
 
-  // Live physical keyboard presses (A–Z) depress and backlight the matching keycap & rail item
+  // Live physical keyboard presses (A–Z & 1–7) depress and backlight the matching keycap & rail item
   // automatically whenever the Keycap Kit is scrolled into view — mirroring the 3D Headless MacBook.
   useEffect(() => {
     const kitEl = kitRef.current;
@@ -58,6 +59,9 @@ export default function KeycapReplacementKit({
       }
       if (event.code.startsWith('Key') && event.code.length === 4) {
         return capByLetter.get(event.code[3].toUpperCase());
+      }
+      if (event.code.startsWith('Digit') && event.code.length === 6) {
+        return capByLetter.get(event.code[5]);
       }
       return undefined;
     };
@@ -241,6 +245,7 @@ export default function KeycapReplacementKit({
                   data-active={isActive}
                   data-pressed={isPressed}
                   data-dimmed={dimmed}
+                  data-wide={cap.name.length >= WIDE_LABEL_MIN_CHARS || undefined}
                   aria-keyshortcuts={cap.keyLabel}
                   aria-pressed={selectedId === cap.id}
                   style={{ '--brand': cap.brandLight, '--brand-on-dark': cap.brand } as React.CSSProperties}
