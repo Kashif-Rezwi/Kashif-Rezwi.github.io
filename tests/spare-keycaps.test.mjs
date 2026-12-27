@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { technicalSkills } from '../src/data/skills.ts';
 import { deckKeys } from '../src/data/skill-keys.ts';
-import { spareKeycaps } from '../src/data/spare-keycaps.ts';
+import { SPARE_FILTERS, spareKeycaps } from '../src/data/spare-keycaps.ts';
 import { computeKeycapScatter, KEYCAP_SIZE, SCATTER_VIEWBOX } from '../src/lib/keycap-scatter.ts';
 
 function rotatedExtents(width, height, angleDeg) {
@@ -16,25 +16,43 @@ function rotatedExtents(width, height, angleDeg) {
   };
 }
 
-test('spareKeycaps yields all 26 unique A–Z tech-logo skills matching Headless MacBook core letters', () => {
+test('spareKeycaps yields all 33 unique A–Z + 1–7 skills matching Headless MacBook core letters and 4 filter buckets', () => {
   const mounted = deckKeys(technicalSkills);
   const mountedByName = new Map(mounted.map((k) => [k.name, k.letter]));
   const allCaps = spareKeycaps(technicalSkills);
 
   assert.equal(mounted.length, 10);
-  assert.equal(allCaps.length, 26);
+  assert.equal(allCaps.length, 33);
+  assert.deepEqual(
+    SPARE_FILTERS.map((f) => f.label),
+    ['Frontend', 'Backend & Data', 'Gen AI', 'Tooling'],
+  );
 
-  const allLetters = new Set();
+  const allKeys = new Set();
   for (const cap of allCaps) {
-    assert.equal(allLetters.has(cap.keyLabel), false, `duplicate key ${cap.keyLabel}`);
-    allLetters.add(cap.keyLabel);
+    assert.equal(allKeys.has(cap.keyLabel), false, `duplicate key ${cap.keyLabel}`);
+    allKeys.add(cap.keyLabel);
     if (mountedByName.has(cap.name)) {
       assert.equal(cap.keyLabel, mountedByName.get(cap.name), `${cap.name} letter must match Headless MacBook`);
     }
-    assert.ok(cap.icon, `${cap.name} must have a tech brand logo icon`);
+    assert.ok(cap.icon, `${cap.name} must have a keycap logo icon`);
     assert.ok(cap.usedIn.length > 0, `${cap.name} must have verified usage context`);
   }
-  assert.equal(allLetters.size, 26);
+  assert.equal(allKeys.size, 33);
+
+  const genAiCaps = allCaps.filter((cap) => cap.bucket === 'genai');
+  assert.deepEqual(
+    genAiCaps.map((cap) => `${cap.keyLabel}:${cap.name}`),
+    [
+      '1:LLM Inference',
+      '2:AI Agents',
+      '3:RAG',
+      '4:Tool Calling',
+      '5:Prompt Engineering',
+      '6:Context Mgmt',
+      '7:MCP',
+    ],
+  );
 });
 
 test('computeKeycapScatter is deterministic, bounded, centered, gently tilted, and collision-free', () => {

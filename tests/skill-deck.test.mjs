@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { advanceSwitch, travel } from '../public/skills/switch.js';
+import { advanceSwitch, travel } from '../src/lib/skills-scene/switch.ts';
 
 import { technicalSkills } from '../src/data/skills.ts';
 import { deckKeys } from '../src/data/skill-keys.ts';
@@ -19,7 +19,7 @@ test('the 10 core logos sit on their QWERTY keys, with N for Next.js and O for N
     D: 'Docker', G: 'Git', J: 'JavaScript',
     C: 'ClickHouse', N: 'Next.js', M: 'MongoDB',
   });
-  assert.equal(technicalSkills.flatMap((group) => group.items).length, 37);
+  assert.equal(technicalSkills.flatMap((group) => group.items).length, 40);
   assert.equal(keys.length, 10);
   assert.equal(nodes.size, gltf.nodes.length);
   for (const prefix of ['Key_', 'Well_']) {

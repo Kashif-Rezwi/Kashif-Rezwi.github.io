@@ -80,22 +80,21 @@ test('narrow project tags leave room for the more links', async ({ page }) => {
   }
 });
 
-test('skill badge icons reveal brand colors on hover across themes', async ({ page }) => {
+test('skill stack rail reveals brand highlights on hover across themes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 844 });
   for (const scheme of ['dark', 'light']) {
     await page.goto(`./?theme=${scheme}`);
-    for (const label of ['TypeScript', 'React', 'SSE', 'Vitest', 'Ownership']) {
-      const badge = page.locator('#skills li.tech-item').filter({ hasText: new RegExp(`^${label}$`) });
-      await badge.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      const svg = badge.locator('svg');
-      await expect(svg).toHaveCSS('opacity', '0.75');
-      const restColor = await svg.evaluate((el) => getComputedStyle(el).color);
-      await badge.hover();
-      await expect(svg).toHaveCSS('opacity', '1');
-      const hoverColor = await svg.evaluate((el) => getComputedStyle(el).color);
-      expect(hoverColor, `${label} in ${scheme}`).not.toBe(restColor);
-      if (label === 'Vitest') await expect(svg).toHaveCSS('background-color', 'rgb(23, 35, 30)');
+    const skills = page.locator('#skills');
+    await skills.scrollIntoViewIfNeeded();
+    await skills.getByRole('button', { name: 'All skills', exact: true }).click();
+    const rail = skills.locator('[data-kit-rail]');
+    for (const label of ['TypeScript', 'React', 'RAG', 'Vitest', 'MCP']) {
+      const item = rail.getByRole('button', { name: label, exact: true });
+      const restBg = await item.evaluate((el) => getComputedStyle(el).backgroundColor);
+      await item.hover();
+      const hoverBg = await item.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(hoverBg, `${label} in ${scheme}`).not.toBe(restBg);
       await page.mouse.move(0, 700);
     }
   }

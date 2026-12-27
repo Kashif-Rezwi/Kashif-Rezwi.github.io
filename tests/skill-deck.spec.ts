@@ -1,19 +1,31 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 
-test('Core skills is active by default, defers 3D boot until scrolled near, and falls back to All skills on renderer failure', async ({ page }) => {
-  const requested: string[] = [];
-  await page.route('**/skills/scene.js', (route) => {
-    requested.push(route.request().url());
-    return route.abort();
+test('Core skills is the default view, prewarms cached 3D assets after load, and falls back to All skills on model failure', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  const externalRequests: string[] = [];
+  page.on('request', (req) => {
+    if (/esm\.sh|jsdelivr\.net/.test(req.url())) externalRequests.push(req.url());
   });
+  let failModel!: () => void;
+  const gate = new Promise<void>((resolve) => { failModel = resolve; });
+  await page.route('**/skills/headless-13.glb*', async (route) => {
+    await gate;
+    await route.abort();
+  });
+  const glbRequested = page.waitForRequest(/skills\/headless-13\.glb\?v=[0-9a-f]{8}$/, { timeout: 15000 });
   await page.goto('./');
   const skills = page.locator('#skills');
   const coreBtn = skills.getByRole('button', { name: 'Core skills' });
   await expect(coreBtn).toHaveAttribute('aria-pressed', 'true');
   await expect(skills.locator('[data-view-title]')).toContainText('Headless MacBook');
-  expect(requested).toHaveLength(0);
 
+  // The versioned GLB is prewarmed in parallel with the self-hosted Three.js chunk during idle time.
+  await glbRequested;
+  expect(externalRequests, 'Self-hosted 3D renderer must never hit external CDNs').toEqual([]);
+  await expect(skills.locator('[data-ready="true"]')).toHaveCount(0);
+
+  failModel();
   await skills.scrollIntoViewIfNeeded();
   await expect(skills.getByRole('status').first()).toContainText('All skills are available');
   await expect(skills.getByText('Python', { exact: true })).toBeVisible();
@@ -22,7 +34,7 @@ test('Core skills is active by default, defers 3D boot until scrolled near, and 
   await expect(skills.getByText(/Mounted on Headless MacBook/i)).toHaveCount(0);
 });
 
-test('All skills Keycap Kit centers all 26 A–Z keycaps beside the Tech Stack card with embedded filters and mobile cluster', async ({ page }) => {
+test('All skills Keycap Kit centers all 33 A–Z + 1–7 keycaps beside the 3-column Tech Stack card with Gen AI and mobile cluster', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('./');
@@ -45,11 +57,20 @@ test('All skills Keycap Kit centers all 26 A–Z keycaps beside the Tech Stack c
   const surface = kit.locator('[data-kit-surface]');
   const kitRail = kit.locator('[data-kit-rail]');
   const caps = surface.getByRole('button');
-  await expect(caps).toHaveCount(26);
-  await expect(kitRail.locator('button[aria-keyshortcuts]')).toHaveCount(26);
+  await expect(caps).toHaveCount(33);
+  await expect(kitRail.locator('button[aria-keyshortcuts]')).toHaveCount(33);
   await expect(kitRail.getByRole('button', { name: 'React', exact: true })).toBeVisible();
   await expect(kitRail.getByRole('button', { name: 'Python', exact: true })).toBeVisible();
+  await expect(kitRail.getByRole('button', { name: 'LLM Inference', exact: true })).toBeVisible();
+  await expect(kitRail.getByRole('button', { name: 'MCP', exact: true })).toBeVisible();
+  await expect(kitRail.getByRole('button', { name: 'Prompt Engineering', exact: true })).toBeVisible();
   await expect(kit.getByText('AI & LLM', { exact: true })).toHaveCount(0);
+
+  // Verify zero label truncation across all 33 items in the unified 3-column Tech Stack card.
+  const truncatedLabels = await kitRail.locator('button[aria-keyshortcuts] span').evaluateAll((els) =>
+    els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent?.trim()),
+  );
+  expect(truncatedLabels, 'No skill label inside the 3-column Tech Stack card may truncate').toEqual([]);
 
   // Right-hand Tech Stack card sits to the right of the scattered keycaps and hosts the category filters & Tidy toggle.
   const surfBox = (await surface.boundingBox())!;
@@ -89,33 +110,45 @@ test('All skills Keycap Kit centers all 26 A–Z keycaps beside the Tech Stack c
   await expect(surface.locator('[data-active="true"]')).toHaveCount(1);
   await page.mouse.move(10, 10);
 
-  // Hovering a category chip embedded inside the Tech Stack card highlights matching caps without click-locking.
+  // Hovering category chips embedded inside the Tech Stack card highlights matching caps without click-locking.
   const frontendChip = kitRail.getByText('Frontend', { exact: true });
   await frontendChip.hover();
   await expect(surface.locator('[data-highlighted="true"]')).toHaveCount(10);
-  await expect(surface.locator('[data-dimmed="true"]')).toHaveCount(16);
+  await expect(surface.locator('[data-dimmed="true"]')).toHaveCount(23);
+  const genAiChip = kitRail.getByText('Gen AI', { exact: true });
+  await genAiChip.hover();
+  await expect(surface.locator('[data-highlighted="true"]')).toHaveCount(7);
+  await expect(surface.locator('[data-dimmed="true"]')).toHaveCount(26);
   await page.mouse.move(10, 10);
   await expect(surface.locator('[data-dimmed="true"]')).toHaveCount(0);
 
-  // Live physical keyboard presses (A–Z) depress & glow matching keycaps and highlight the Tech Stack card without clicking first.
+  // Live physical keyboard presses (A–Z & 1–7) depress & glow matching keycaps and highlight the Tech Stack card without clicking first.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const tailwind = surface.getByRole('button', { name: /Tailwind CSS/ });
   const railTailwind = kitRail.getByRole('button', { name: 'Tailwind CSS', exact: true });
   const reactCap = surface.getByRole('button', { name: /React —/ });
   const railReact = kitRail.getByRole('button', { name: 'React', exact: true });
+  const mcpCap = surface.getByRole('button', { name: /MCP —/ });
+  const railMcp = kitRail.getByRole('button', { name: 'MCP', exact: true });
   await page.keyboard.down('w');
   await page.keyboard.down('r');
+  await page.keyboard.down('7');
   await expect(tailwind).toHaveAttribute('data-pressed', 'true');
   await expect(railTailwind).toHaveAttribute('data-pressed', 'true');
   await expect(reactCap).toHaveAttribute('data-pressed', 'true');
   await expect(railReact).toHaveAttribute('data-pressed', 'true');
-  await expect(kit.locator('[aria-live]')).toHaveText('React');
+  await expect(mcpCap).toHaveAttribute('data-pressed', 'true');
+  await expect(railMcp).toHaveAttribute('data-pressed', 'true');
+  await expect(kit.locator('[aria-live]')).toHaveText('MCP');
   await page.keyboard.up('w');
   await page.keyboard.up('r');
+  await page.keyboard.up('7');
   await expect(tailwind).toHaveAttribute('data-pressed', 'false');
   await expect(railTailwind).toHaveAttribute('data-pressed', 'false');
   await expect(reactCap).toHaveAttribute('data-pressed', 'false');
   await expect(railReact).toHaveAttribute('data-pressed', 'false');
+  await expect(mcpCap).toHaveAttribute('data-pressed', 'false');
+  await expect(railMcp).toHaveAttribute('data-pressed', 'false');
 
   // Clicking a spare keycap toggles selection and Escape clears it cleanly.
   await tailwind.click();
@@ -124,15 +157,15 @@ test('All skills Keycap Kit centers all 26 A–Z keycaps beside the Tech Stack c
   await expect(tailwind).toHaveAttribute('aria-pressed', 'false');
 
   // Dragging a loose keycap moves freely across the full canvas (past the old 140px limit) with no Reset button.
-  const pythonCap = surface.getByRole('button', { name: /Python —/ });
-  const beforeDragBox = (await pythonCap.boundingBox())!;
+  const githubActionsCap = surface.getByRole('button', { name: /GitHub Actions —/ });
+  const beforeDragBox = (await githubActionsCap.boundingBox())!;
   const targetX = surfBox.x + surfBox.width - 36;
   const targetY = surfBox.y + 36;
   await page.mouse.move(beforeDragBox.x + beforeDragBox.width / 2, beforeDragBox.y + beforeDragBox.height / 2);
   await page.mouse.down();
   await page.mouse.move(targetX, targetY, { steps: 10 });
   await page.mouse.up();
-  const afterDragBox = (await pythonCap.boundingBox())!;
+  const afterDragBox = (await githubActionsCap.boundingBox())!;
   expect(afterDragBox.x - beforeDragBox.x).toBeGreaterThan(220);
   await expect(kitRail.getByRole('button', { name: /Reset/i })).toHaveCount(0);
 
@@ -149,9 +182,15 @@ test('All skills Keycap Kit centers all 26 A–Z keycaps beside the Tech Stack c
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
-// Run explicitly on a connected WebGL2 browser. Offline CI never has to reach a CDN.
-test('live deck handles top-down rest, Sky typing view, side stack rail, theme changes and context loss', async ({ page }) => {
-  test.skip(process.env.TEST_SKILLS_WEBGL !== '1', 'Requires CDN access and WebGL2');
+// Self-hosted WebGL2 deck test (zero CDN dependency; opt-in via TEST_SKILLS_WEBGL=1 for headless CI without GPU).
+test('live deck runs offline self-hosted, caches GLB, keeps alive across tabs, and handles Sky HUD + context loss', async ({ page }) => {
+  test.skip(process.env.TEST_SKILLS_WEBGL !== '1', 'Requires WebGL2 support');
+  const externalRequests: string[] = [];
+  let glbFetchCount = 0;
+  page.on('request', (req) => {
+    if (/esm\.sh|jsdelivr\.net/.test(req.url())) externalRequests.push(req.url());
+    if (/skills\/headless-13\.glb/.test(req.url())) glbFetchCount += 1;
+  });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('./');
@@ -161,6 +200,17 @@ test('live deck handles top-down rest, Sky typing view, side stack rail, theme c
   await expect(skills.locator('[data-view-title]')).toContainText('Headless MacBook');
   const react = skills.getByRole('button', { name: 'React', exact: true });
   await expect(react).toBeEnabled({ timeout: 22000 });
+  await expect(skills.locator('[data-skill-stage] > [data-ready="true"] canvas')).toHaveCSS('opacity', '1');
+  expect(externalRequests, 'Must load 100% self-hosted without external CDNs').toEqual([]);
+
+  // Switching to All skills and back to Core skills keeps WebGL alive (0 ms instant, zero GLB refetch).
+  const fetchesBeforeSwitch = glbFetchCount;
+  await skills.getByRole('button', { name: 'All skills' }).click();
+  await expect(skills.locator('[data-keycap-kit]')).toBeVisible();
+  await skills.getByRole('button', { name: 'Core skills' }).click();
+  await expect(skills.locator('[data-skill-stage] > [data-ready="true"] canvas')).toBeVisible();
+  await expect(react).toBeEnabled();
+  expect(glbFetchCount).toBe(fetchesBeforeSwitch);
   const deck = skills.getByRole('group', { name: 'Core skills keyboard' });
   const stage = deck.locator('[data-skill-stage]');
   const rail = deck.locator('[data-skill-rail]');
