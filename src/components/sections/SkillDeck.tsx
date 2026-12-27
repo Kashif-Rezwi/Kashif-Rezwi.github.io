@@ -5,36 +5,10 @@ import KeycapReplacementKit from '@/components/skills/KeycapReplacementKit';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
 import type { SpareKeycapData } from '@/data/spare-keycaps';
 import type { PlacedKeycap } from '@/lib/keycap-scatter';
+import { canRunSkillRenderer, runAfterLoadIdle, shouldSkipPrewarm, warmSkillAssets } from '@/lib/skill-renderer';
+import type { KeyPressEvent, SceneControls } from '@/lib/skills-scene/scene';
 import { isEditableTarget, observeViewportVisibility } from '@/lib/viewport-visibility';
 import styles from './Skills.module.css';
-
-type KeyPressEvent =
-  | { kind: 'skill'; id: KeyId; capsLock: boolean }
-  | { kind: 'passive'; code: string; capsLock: boolean };
-
-type Controls = {
-  preview: (id: KeyId | null) => void;
-  press: (id: KeyId, duration?: number) => void;
-  hold: (id: KeyId, down: boolean) => void;
-  tap: (code: string, duration?: number) => void;
-  holdPassive: (code: string, down: boolean) => boolean;
-  releaseAllHeld: () => void;
-  nudge: (dYaw: number, dPitch: number) => void;
-  setTypingView: () => void;
-  resetView: () => void;
-  dispose: () => void;
-};
-
-type Renderer = {
-  mount: (canvas: HTMLCanvasElement, keys: DeckKey[], options: {
-    signal: AbortSignal;
-    ready: () => void;
-    change: (active: KeyId | null, pressed: KeyId | null) => void;
-    transform: (rotated: boolean) => void;
-    keyPress: (event: KeyPressEvent) => void;
-    fail: () => void;
-  }) => Promise<Controls>;
-};
 
 const MAX_TYPED_LENGTH = 64;
 const MAX_VISIBLE_TYPED = 24;
@@ -71,45 +45,19 @@ function passiveChar(code: string, capsLock: boolean): string | null {
   return PASSIVE_CHARS[code] ?? null;
 }
 
-// Only the standalone WebGL root resolves these bare specifiers. Keep the heavy
-// module graph out of the initial export and share one React and Three instance.
-const externals = '?bundle&external=react,react-dom,three,@react-three/fiber';
-const drei = 'https://esm.sh/@react-three/drei@10.7.6/core/';
-const imports = {
-  react: 'https://esm.sh/react@19.2.4',
-  'react/jsx-runtime': 'https://esm.sh/react@19.2.4/jsx-runtime?external=react',
-  'react-dom': 'https://esm.sh/react-dom@19.2.4?external=react',
-  'react-dom/client': 'https://esm.sh/react-dom@19.2.4/client?external=react',
-  three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js',
-  'three/': 'https://cdn.jsdelivr.net/npm/three@0.180.0/',
-  '@react-three/fiber': 'https://esm.sh/@react-three/fiber@9.4.0?bundle&external=react,react-dom,three',
-  '@react-three/drei/core/Environment.js': drei + 'Environment.js' + externals,
-  '@react-three/drei/core/Lightformer.js': drei + 'Lightformer.js' + externals,
-};
-
-function loadRenderer(url: string): Promise<Renderer> {
-  if (!document.getElementById('skill-modules')) {
-    const map = document.createElement('script');
-    map.id = 'skill-modules';
-    map.type = 'importmap';
-    map.textContent = JSON.stringify({ imports });
-    document.head.appendChild(map);
-  }
-  return import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url);
-}
-
 const subscribe = () => () => {};
 const inBrowser = () => true;
 const onServer = () => false;
 
-export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
+export default function SkillDeck({ keys, allCaps, allLayout, modelUrl }: {
   keys: DeckKey[];
   allCaps: readonly SpareKeycapData[];
   allLayout: readonly PlacedKeycap[];
-  renderer: string;
+  modelUrl: string;
 }) {
   const hydrated = useSyncExternalStore(subscribe, inBrowser, onServer);
-  const [mode, setMode] = useState<'classic' | 'loading' | 'ready' | 'error'>('loading');
+  const [view, setView] = useState<'core' | 'all'>('core');
+  const [engine, setEngine] = useState<'loading' | 'ready' | 'error'>('loading');
   const [shouldBoot, setShouldBoot] = useState(false);
   const [active, setActive] = useState<KeyId | null>(null);
   const [pressed, setPressed] = useState<KeyId | null>(null);
@@ -120,13 +68,17 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
 
   const deckRef = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const controls = useRef<Controls | null>(null);
+  const controls = useRef<SceneControls | null>(null);
   const sentTimer = useRef<number | null>(null);
   const sentSeq = useRef(0);
   const typedRef = useRef('');
   const rotatedRef = useRef(false);
 
-  const open = hydrated && (mode === 'loading' || mode === 'ready');
+  const showCore = hydrated && view === 'core' && engine !== 'error';
+  // Once WebGL is ready, keep the deck mounted (hidden & paused while browsing All skills)
+  // so switching back to Core skills is 0 ms instant with zero re-parse or shader recompile.
+  const mountDeck = hydrated && engine !== 'error' && (view === 'core' || engine === 'ready');
+
   const keyById = useMemo(() => new Map(keys.map((key) => [key.id, key])), [keys]);
   const keyByLetter = useMemo(() => new Map(keys.map((key) => [key.letter, key])), [keys]);
   const announcedName = announced ? keyById.get(announced)?.name : undefined;
@@ -181,17 +133,20 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
     controls.current?.resetView();
   }, [clearSky]);
 
-  const switchView = useCallback((next: 'classic' | 'loading') => {
+  const switchView = useCallback((next: 'core' | 'all') => {
     clearSky();
     setActive(null);
     setPressed(null);
-    rotatedRef.current = false;
-    if (next === 'loading') {
+    if (next === 'core') {
       setAnnounced(null);
+      if (engine === 'error') {
+        rotatedRef.current = false;
+        setEngine('loading');
+      }
       setShouldBoot(true);
     }
-    setMode(next);
-  }, [clearSky]);
+    setView(next);
+  }, [clearSky, engine]);
 
   const selectSkill = useCallback((id: KeyId) => {
     setAnnounced(id);
@@ -231,9 +186,14 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
     if (sentTimer.current !== null) window.clearTimeout(sentTimer.current);
   }, []);
 
+  // Pause the WebGL loop while browsing All skills (0% CPU/GPU) and resume immediately on return.
+  useEffect(() => {
+    controls.current?.setPaused(!showCore);
+  }, [showCore]);
+
   useEffect(() => {
     const deckEl = deckRef.current;
-    if (mode !== 'ready' || !deckEl) return;
+    if (!showCore || engine !== 'ready' || !deckEl) return;
 
     const releaseHeld = () => controls.current?.releaseAllHeld();
     const viewport = observeViewportVisibility(deckEl, releaseHeld);
@@ -340,50 +300,71 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
       window.removeEventListener('blur', releaseHeld);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [mode, appendChar, backspace, commitTyped, handleReset, keyByLetter, showFloatingNote]);
+  }, [showCore, engine, appendChar, backspace, commitTyped, handleReset, keyByLetter, showFloatingNote]);
 
-  // Defer 3D WebGL boot on initial page load until #skills approaches the viewport
-  // so above-the-fold LCP never fetches 3D assets until needed.
+  // Prewarm the self-hosted Three.js chunk + cached GLB in parallel during post-load idle time
+  // so Hero LCP is untouched and the 3D scene is typically ready before scrolling to #skills.
+  useEffect(() => {
+    if (!hydrated || shouldBoot || !canRunSkillRenderer() || shouldSkipPrewarm()) return;
+    return runAfterLoadIdle(() => {
+      const { module, model } = warmSkillAssets(modelUrl);
+      module.catch(() => {});
+      model.catch(() => {});
+    });
+  }, [hydrated, shouldBoot, modelUrl]);
+
+  // Boot the WebGL scene well before #skills enters the viewport so the live model is ready on arrival.
+  // If the visitor jumped directly into #skills (e.g. navbar anchor), boot immediately without waiting for idle.
   useEffect(() => {
     const deckEl = deckRef.current;
-    if (!open || shouldBoot || !deckEl) return;
+    if (!mountDeck || shouldBoot || !deckEl) return;
 
+    let cancelIdle = () => {};
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting) {
-          setShouldBoot(true);
-          observer.disconnect();
-        }
+        if (!entry?.isIntersecting) return;
+        observer.disconnect();
+        const rect = entry.boundingClientRect;
+        const nearOrVisible = rect.top < window.innerHeight + 300 && rect.bottom > -300;
+        if (nearOrVisible) setShouldBoot(true);
+        else cancelIdle = runAfterLoadIdle(() => setShouldBoot(true));
       },
-      { rootMargin: '400px 0px' },
+      { rootMargin: '1400px 0px' },
     );
     observer.observe(deckEl);
-    return () => observer.disconnect();
-  }, [open, shouldBoot]);
+    return () => {
+      observer.disconnect();
+      cancelIdle();
+    };
+  }, [mountDeck, shouldBoot]);
 
   useEffect(() => {
     const element = canvas.current;
-    if (!open || !shouldBoot || !element) return;
+    if (!mountDeck || !shouldBoot || !element) return;
     const controller = new AbortController();
     const { signal } = controller;
     const fail = () => {
-      if (!signal.aborted) setMode('error');
+      if (!signal.aborted) {
+        setEngine('error');
+        setView('all');
+      }
     };
     const timer = window.setTimeout(fail, 20000);
     element.addEventListener('webglcontextlost', fail, { signal });
 
     async function start(surface: HTMLCanvasElement) {
-      if (!window.WebGL2RenderingContext || !HTMLScriptElement.supports?.('importmap')) {
-        return fail();
-      }
-      const { mount } = await loadRenderer(renderer);
+      if (!canRunSkillRenderer()) return fail();
+      const assets = warmSkillAssets(modelUrl);
+      const { mount } = await assets.module;
       if (signal.aborted) return;
       const scene = await mount(surface, keys, {
-        signal, fail,
+        signal,
+        fail,
+        modelBytes: assets.model,
         ready() {
           if (signal.aborted) return;
           clearTimeout(timer);
-          setMode('ready');
+          setEngine('ready');
         },
         change(hover, held) {
           if (signal.aborted) return;
@@ -401,8 +382,11 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
           keyPressRef.current(event);
         },
       });
-      if (signal.aborted) scene.dispose();
-      else controls.current = scene;
+      if (signal.aborted) {
+        scene.dispose();
+      } else {
+        controls.current = scene;
+      }
     }
 
     start(element).catch(fail);
@@ -412,11 +396,11 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
       controls.current?.dispose();
       controls.current = null;
     };
-  }, [open, shouldBoot, renderer, keys, clearSky]);
+  }, [mountDeck, shouldBoot, modelUrl, keys, clearSky]);
 
   const showTypingBubble = typed.length > 0;
   const showSkillBubble = !showTypingBubble && Boolean(inspectedEntry);
-  const showSky = mode === 'ready' && (showTypingBubble || showSkillBubble || Boolean(sent));
+  const showSky = showCore && engine === 'ready' && (showTypingBubble || showSkillBubble || Boolean(sent));
   const visibleStart = Math.max(0, typed.length - MAX_VISIBLE_TYPED);
 
   return (
@@ -426,21 +410,21 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
           <div className={styles.views} role="group" aria-label="Technical skills view">
             <button
               type="button"
-              aria-pressed={open}
+              aria-pressed={showCore}
               title="Interactive 3D Headless MacBook — type, press F1/F2, or drag in 3D"
               onClick={(event) => {
                 if (event.detail > 0) event.currentTarget.blur();
-                if (!open) switchView('loading');
+                if (!showCore) switchView('core');
               }}
             >
               Core skills
             </button>
             <button
               type="button"
-              aria-pressed={!open}
+              aria-pressed={!showCore}
               onClick={(event) => {
                 if (event.detail > 0) event.currentTarget.blur();
-                switchView('classic');
+                switchView('all');
               }}
             >
               All skills
@@ -448,21 +432,22 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
           </div>
           <h3 className={styles.viewTitle} data-view-title="">
             <span className={styles.viewSlash} aria-hidden="true">/</span>
-            {open ? 'Headless MacBook' : 'Keycap Kit'}
+            {showCore ? 'Headless MacBook' : 'Keycap Kit'}
           </h3>
         </div>
       )}
-      {mode === 'error' && (
+      {engine === 'error' && (
         <p role="status" className={styles.feedback}>3D couldn’t load. All skills are available below.</p>
       )}
-      {open && (
+      {mountDeck && (
         <div
           ref={deckRef}
           className={styles.deck}
+          hidden={!showCore}
           role="group"
           aria-label="Core skills keyboard"
-          tabIndex={mode === 'ready' ? 0 : -1}
-          aria-busy={mode === 'loading'}
+          tabIndex={showCore && engine === 'ready' ? 0 : -1}
+          aria-busy={engine === 'loading'}
           onPointerDown={(event) => {
             if (event.target === canvas.current && document.activeElement !== event.currentTarget) {
               event.currentTarget.focus({ preventScroll: true });
@@ -475,9 +460,11 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
           }}
         >
           <div className={styles.stage} data-skill-stage="">
-            <div className={styles.canvasBox}>
+            <div className={styles.canvasBox} data-ready={engine === 'ready'}>
               <canvas ref={canvas} aria-hidden="true" />
-              {mode === 'loading' && <span className={styles.loading} role="status">Booting headless MacBook…</span>}
+              {engine === 'loading' && (
+                <span className={styles.loading} role="status">Loading interactive 3D Headless MacBook…</span>
+              )}
               {showSky && (
                 <div className={styles.sky} data-sky-hud="">
                   {sent && (
@@ -564,7 +551,7 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
                   <button
                     type="button"
                     key={id}
-                    disabled={mode !== 'ready'}
+                    disabled={engine !== 'ready'}
                     data-active={id === active}
                     data-pressed={id === pressed}
                     aria-keyshortcuts={letter}
@@ -606,10 +593,12 @@ export default function SkillDeck({ keys, allCaps, allLayout, renderer }: {
               </div>
             </aside>
           </div>
-          <span className="sr-only" aria-live="polite" aria-atomic="true">{announcedName}</span>
+          {showCore && (
+            <span className="sr-only" aria-live="polite" aria-atomic="true">{announcedName}</span>
+          )}
         </div>
       )}
-      {!open && allCaps.length > 0 && (
+      {!showCore && allCaps.length > 0 && (
         <KeycapReplacementKit
           caps={allCaps}
           placements={allLayout}

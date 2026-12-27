@@ -1,15 +1,35 @@
 // Shader, material, geometry-splitting, and disposal helpers for the 3D Skills keyboard.
 import * as THREE from 'three';
 
+export interface SplitPart {
+  geometry: THREE.BufferGeometry;
+  cx: number;
+  cz: number;
+  w: number;
+  d: number;
+}
+
+export interface SkillBacklightUniforms {
+  uLogoGlow: { value: number };
+  uSubsurface: { value: number };
+  uPress: { value: number };
+  uBrandTint: { value: THREE.Color };
+}
+
+export interface PassiveBacklightUniforms {
+  uLegendGlow: { value: number };
+  uPress: { value: number };
+}
+
 // Split a merged indexed BufferGeometry into individual connected sub-geometries.
-export function splitComponents(geometry) {
+export function splitComponents(geometry: THREE.BufferGeometry): SplitPart[] {
   const pos = geometry.attributes.position;
   const index = geometry.index;
   if (!pos || !index) return [];
   const count = pos.count;
   const parent = new Int32Array(count);
   for (let i = 0; i < count; i++) parent[i] = i;
-  const find = (a) => {
+  const find = (a: number) => {
     while (parent[a] !== a) {
       parent[a] = parent[parent[a]];
       a = parent[a];
@@ -18,12 +38,14 @@ export function splitComponents(geometry) {
   };
   const idxArr = index.array;
   for (let t = 0; t < idxArr.length; t += 3) {
-    const a = find(idxArr[t]), b = find(idxArr[t + 1]), c = find(idxArr[t + 2]);
+    const a = find(idxArr[t]);
+    const b = find(idxArr[t + 1]);
+    const c = find(idxArr[t + 2]);
     if (b !== a) parent[b] = a;
     if (c !== a) parent[c] = a;
   }
 
-  const groups = new Map();
+  const groups = new Map<number, { verts: number[]; tris: number[] }>();
   for (let v = 0; v < count; v++) {
     const root = find(v);
     let group = groups.get(root);
@@ -34,13 +56,13 @@ export function splitComponents(geometry) {
     group.verts.push(v);
   }
   for (let t = 0; t < idxArr.length; t += 3) {
-    groups.get(find(idxArr[t])).tris.push(idxArr[t], idxArr[t + 1], idxArr[t + 2]);
+    groups.get(find(idxArr[t]))!.tris.push(idxArr[t], idxArr[t + 1], idxArr[t + 2]);
   }
 
   const attrNames = Object.keys(geometry.attributes);
-  const parts = [];
+  const parts: SplitPart[] = [];
   for (const { verts, tris } of groups.values()) {
-    const map = new Map();
+    const map = new Map<number, number>();
     for (let i = 0; i < verts.length; i++) map.set(verts[i], i);
     const sub = new THREE.BufferGeometry();
     for (const name of attrNames) {
@@ -54,14 +76,14 @@ export function splitComponents(geometry) {
       sub.setAttribute(name, new THREE.BufferAttribute(out, itemSize));
     }
     const outIdx = new Uint16Array(tris.length);
-    for (let i = 0; i < tris.length; i++) outIdx[i] = map.get(tris[i]);
+    for (let i = 0; i < tris.length; i++) outIdx[i] = map.get(tris[i])!;
     sub.setIndex(new THREE.BufferAttribute(outIdx, 1));
     sub.computeBoundingBox();
     sub.computeBoundingSphere();
     const center = new THREE.Vector3();
     const size = new THREE.Vector3();
-    sub.boundingBox.getCenter(center);
-    sub.boundingBox.getSize(size);
+    sub.boundingBox!.getCenter(center);
+    sub.boundingBox!.getSize(size);
     parts.push({ geometry: sub, cx: center.x, cz: center.z, w: size.x, d: size.z });
   }
   return parts;
@@ -69,26 +91,26 @@ export function splitComponents(geometry) {
 
 // Normalize emissive gain by linear luminance so bright brands (white, yellow, cyan)
 // keep their true hue under ACES Filmic while deeper blues/greens glow cleanly.
-export function brandGain(color) {
+export function brandGain(color: THREE.Color): number {
   const lum = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
   return THREE.MathUtils.clamp(0.45 / Math.pow(Math.max(lum, 0.08), 0.65), 0.52, 1.8);
 }
 
 // Perceptually equalize under-key diffuser brightness across bright (white/yellow/cyan)
 // and deeper (blue/green/red) brands so every tech key matches the refined passive key glow.
-export function diffuserScale(color) {
+export function diffuserScale(color: THREE.Color): number {
   const lum = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
   return THREE.MathUtils.clamp(0.76 / Math.pow(Math.max(lum, 0.14), 0.32), 0.78, 1.25);
 }
 
 // Check whether a brand color is effectively achromatic white (Express, Next.js).
-export function isWhiteBrand(color) {
+export function isWhiteBrand(color: THREE.Color): boolean {
   const maxC = Math.max(color.r, color.g, color.b);
   const minC = Math.min(color.r, color.g, color.b);
   return maxC > 0.85 && (maxC - minC) < 0.08;
 }
 
-function injectCapTopMask(vertexShader) {
+function injectCapTopMask(vertexShader: string): string {
   return vertexShader
     .replace(
       '#include <common>',
@@ -104,11 +126,13 @@ vCapTopMask = smoothstep(0.55, 0.88, objectNormal.y);`,
 
 // Pure backlit shader for skill keycaps (ZERO visible border):
 // - Keeps original full brand colors crisp at rest on velvety #0d0d0f matte caps.
-// - Backlights the translucent brand mark in its own exact pixel colors (so blue+white
-//   TS, red+white Git, and yellow+black JS all stay color-true).
+// - Backlights the translucent brand mark in its own exact pixel colors.
 // - Applies subtle subsurface warmth while pressed and recess depth darkening on depression.
-export function attachSkillBacklight(material, brandColor) {
-  const uniforms = {
+export function attachSkillBacklight(
+  material: THREE.MeshStandardMaterial,
+  brandColor: THREE.Color,
+): SkillBacklightUniforms {
+  const uniforms: SkillBacklightUniforms = {
     uLogoGlow: { value: 0 },
     uSubsurface: { value: 0 },
     uPress: { value: 0 },
@@ -153,8 +177,8 @@ totalEmissiveRadiance += uBrandTint * (vSkillBgMask * vCapTopMask * uSubsurface)
 
 // Pure backlit shader for all 68 passive MacBook Air keycaps:
 // illuminates ONLY translucent laser-etched white legends on the top face and darkens during press.
-export function attachPassiveBacklight(material) {
-  const uniforms = {
+export function attachPassiveBacklight(material: THREE.MeshStandardMaterial): PassiveBacklightUniforms {
+  const uniforms: PassiveBacklightUniforms = {
     uLegendGlow: { value: 0 },
     uPress: { value: 0 },
   };
@@ -188,13 +212,7 @@ totalEmissiveRadiance += vec3(0.93, 0.96, 1.0) * (vLegendMask * uLegendGlow);`,
 
 // Unified hollow-center perimeter Gaussian backlight diffuser shader for ALL 78 keys
 // (10 skill keys + 68 passive keys of any aspect ratio).
-// - Strictly hollow inside the keycap footprint (sdf <= -0.10 mm discarded) so light
-//   can NEVER poke through or flood a pressed keycap at any grazing angle.
-// - No polygonOffset: uses exact hardware depth occlusion so front keycaps and the
-//   pressed keycap itself cleanly block recessed gaps behind them.
-// - Feathers to alpha = 0 by 1.60 mm (strictly inside neighboring keys and keywell walls).
-// - Physical grazing-angle attenuation hides deep recessed slit glow at edge-on angles.
-export function createKeyDiffuserMaterial(color = '#eef4ff') {
+export function createKeyDiffuserMaterial(color: THREE.ColorRepresentation = '#eef4ff'): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -247,7 +265,7 @@ void main() {
 
 // Dissolve the braided MagSafe 3 cable smoothly along its 3D arc length (uv.y)
 // well before reaching the canvas bounds or the tube tip from any viewing angle.
-export function attachCableFade(material) {
+export function attachCableFade(material: THREE.MeshStandardMaterial): void {
   material.transparent = true;
   material.depthWrite = false;
   material.customProgramCacheKey = () => 'magsafe-cable-fade-v1';
@@ -281,7 +299,7 @@ if (diffuseColor.a < 0.002) discard;`,
 
 // Soft floating shadow below the suspended deck that breathes gently with zero-G height
 // and dynamically clears the lowest rotated 3D corner.
-export function createFloatingShadow() {
+export function createFloatingShadow(): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
   const size = 256;
   const surface = document.createElement('canvas');
   surface.width = size;
@@ -312,18 +330,23 @@ export function createFloatingShadow() {
 }
 
 // Dispose all geometries, materials, and textures owned by an Object3D subtree.
-export function releaseObject(object) {
-  const resources = new Set();
-  object.traverse((mesh) => {
-    if (!mesh.isMesh) return;
-    resources.add(mesh.geometry);
-    resources.add(mesh.material);
-    for (const value of Object.values(mesh.material)) {
-      if (value?.isTexture) resources.add(value);
+export function releaseObject(object: THREE.Object3D): void {
+  const resources = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
+  object.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    resources.add(node.geometry);
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    for (const mat of mats) {
+      resources.add(mat);
+      for (const value of Object.values(mat)) {
+        if (value instanceof THREE.Texture) resources.add(value);
+      }
     }
   });
   for (const resource of resources) {
-    if (resource.isTexture) resource.image?.close?.();
+    if (resource instanceof THREE.Texture && resource.image && typeof resource.image.close === 'function') {
+      resource.image.close();
+    }
     resource.dispose();
   }
 }

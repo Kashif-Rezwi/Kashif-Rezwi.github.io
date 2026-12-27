@@ -77,6 +77,10 @@
   margin-inline: auto;
 }
 
+.deck[hidden] {
+  display: none;
+}
+
 .deck:focus,
 .deck:focus-visible,
 .canvasBox canvas:focus,
@@ -106,13 +110,27 @@
   height: 100%;
   cursor: grab;
   touch-action: pan-y pinch-zoom;
+  /* The already-floating live scene eases in once its first lit frame is committed. */
+  opacity: 0;
+  transition: opacity 260ms ease-out;
 }
 
+.canvasBox[data-ready='true'] canvas {
+  opacity: 1;
+}
+
+/* Quiet hint that only appears if loading is genuinely slow (no flash on fast loads). */
 .loading {
   position: absolute;
   inset: 45% 0 auto;
   font: 0.8125rem var(--font-mono);
   color: var(--color-ink-muted);
+  opacity: 0;
+  animation: loadingHint 300ms ease-out 1100ms forwards;
+}
+
+@keyframes loadingHint {
+  to { opacity: 1; }
 }
 
 .feedback {
@@ -293,6 +311,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .canvasBox canvas {
+    transition-duration: 0ms;
+  }
+
+  .loading {
+    animation-duration: 0ms;
+  }
+
   .skySent,
   .skyBubble,
   .skyClose {

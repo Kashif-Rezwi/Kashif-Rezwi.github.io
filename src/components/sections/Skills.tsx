@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import SkillDeck from './SkillDeck';
 import { deckKeys } from '@/data/skill-keys';
 import { spareKeycaps } from '@/data/spare-keycaps';
@@ -7,6 +10,11 @@ import styles from './Skills.module.css';
 import SectionHeader from '@/components/ui/SectionHeader';
 
 import type { TechGroup } from '@/types/skills';
+
+const modelVersion = createHash('sha256')
+  .update(readFileSync(join(process.cwd(), 'public/skills/headless-13.glb')))
+  .digest('hex')
+  .slice(0, 8);
 
 export default function Skills({ technicalSkills }: {
   technicalSkills: TechGroup[];
@@ -23,7 +31,7 @@ export default function Skills({ technicalSkills }: {
           keys={coreKeys}
           allCaps={allCaps}
           allLayout={allLayout}
-          renderer={withBase('skills/scene.js')}
+          modelUrl={withBase(`skills/headless-13.glb?v=${modelVersion}`)}
         />
       </div>
     </section>
