@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 
 import { technicalSkills } from '../src/data/skills.ts';
 import { deckKeys } from '../src/data/skill-keys.ts';
-import { SPARE_FILTERS, spareKeycaps } from '../src/data/spare-keycaps.ts';
+import { skillInventory } from '../src/data/spare-keycaps.ts';
+import { SPARE_FILTERS, spareKeycaps } from '../src/data/skill-inventory.ts';
 import { computeKeycapScatter, KEYCAP_SIZE, SCATTER_VIEWBOX } from '../src/lib/keycap-scatter.ts';
 
 function rotatedExtents(width, height, angleDeg) {
@@ -19,7 +21,7 @@ function rotatedExtents(width, height, angleDeg) {
 test('spareKeycaps yields all 33 unique A–Z + 1–7 skills matching Headless MacBook core letters and 4 filter buckets', () => {
   const mounted = deckKeys(technicalSkills);
   const mountedByName = new Map(mounted.map((k) => [k.name, k.letter]));
-  const allCaps = spareKeycaps(technicalSkills);
+  const allCaps = spareKeycaps(skillInventory(technicalSkills));
 
   assert.equal(mounted.length, 10);
   assert.equal(allCaps.length, 33);
@@ -36,7 +38,7 @@ test('spareKeycaps yields all 33 unique A–Z + 1–7 skills matching Headless M
       assert.equal(cap.keyLabel, mountedByName.get(cap.name), `${cap.name} letter must match Headless MacBook`);
     }
     assert.ok(cap.icon, `${cap.name} must have a keycap logo icon`);
-    assert.ok(cap.usedIn.length > 0, `${cap.name} must have verified usage context`);
+    assert.ok(cap.usage?.example || cap.name === 'React Testing Library', `${cap.name} must retain reviewed usage context`);
   }
   assert.equal(allKeys.size, 33);
 
@@ -49,18 +51,21 @@ test('spareKeycaps yields all 33 unique A–Z + 1–7 skills matching Headless M
       '3:RAG',
       '4:Tool Calling',
       '5:Prompt Engineering',
-      '6:Context Mgmt',
+      '6:Context Management',
       '7:MCP',
     ],
   );
 });
 
 test('computeKeycapScatter is deterministic, bounded, centered, gently tilted, and collision-free', () => {
-  const allCaps = spareKeycaps(technicalSkills);
+  const allCaps = spareKeycaps(skillInventory(technicalSkills));
   const runA = computeKeycapScatter(allCaps);
   const runB = computeKeycapScatter(allCaps);
 
   assert.deepEqual(runA, runB);
+  // The owner's preferred original 33-key artwork (pre-directory redesign).
+  assert.equal(createHash('sha256').update(JSON.stringify(runA)).digest('hex'),
+    '6f150673c2be71742e7111c5b2cc7ec68abac24ea9fa620a2d7a6ca4ac462b8c');
   assert.equal(runA.length, allCaps.length);
 
   let minX = Infinity;
@@ -100,4 +105,17 @@ test('computeKeycapScatter is deterministic, bounded, centered, gently tilted, a
       );
     }
   }
+});
+
+test('all 40 named skills retain four groups, real key mappings and usage details without proficiency qualifiers', () => {
+  const entries = skillInventory(technicalSkills);
+  assert.equal(entries.length, 40);
+  assert.ok(spareKeycaps(entries).every(cap => entries.includes(cap)), 'cap metadata must reuse directory entries');
+  assert.equal(new Set(entries.map(entry => entry.id)).size, 40);
+  assert.deepEqual(SPARE_FILTERS.map(({id}) => entries.filter(entry => entry.bucket === id).length), [10,16,8,6]);
+  assert.deepEqual(entries.filter(entry => !entry.keyLabel).map(entry => entry.name),
+    ['REST APIs','WebSockets','SSE','Webhooks','S3-compatible storage','Background jobs','Vercel AI SDK']);
+  assert.ok(entries.every(entry => !('qualifier' in entry)));
+  assert.equal(entries.find(entry => entry.name === 'React Testing Library').usage, undefined);
+  assert.ok(entries.every(entry => entry.name === 'React Testing Library' || entry.usage?.example));
 });
