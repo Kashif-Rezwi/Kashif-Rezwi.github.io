@@ -104,8 +104,8 @@ vCapTopMask = smoothstep(0.55, 0.88, objectNormal.y);`,
 
 // Pure backlit shader for skill keycaps (ZERO visible border):
 // - Keeps original full brand colors crisp at rest on velvety #0d0d0f matte caps.
-// - Backlights the translucent brand mark in its own exact pixel colors (so two-tone
-//   Python, blue+white TS, red+white Git, and yellow+black JS all stay color-true).
+// - Backlights the translucent brand mark in its own exact pixel colors (so blue+white
+//   TS, red+white Git, and yellow+black JS all stay color-true).
 // - Applies subtle subsurface warmth while pressed and recess depth darkening on depression.
 export function attachSkillBacklight(material, brandColor) {
   const uniforms = {
@@ -151,7 +151,7 @@ totalEmissiveRadiance += uBrandTint * (vSkillBgMask * vCapTopMask * uSubsurface)
   return uniforms;
 }
 
-// Pure backlit shader for all 67 passive MacBook Air keycaps:
+// Pure backlit shader for all 68 passive MacBook Air keycaps:
 // illuminates ONLY translucent laser-etched white legends on the top face and darkens during press.
 export function attachPassiveBacklight(material) {
   const uniforms = {
@@ -187,7 +187,7 @@ totalEmissiveRadiance += vec3(0.93, 0.96, 1.0) * (vLegendMask * uLegendGlow);`,
 }
 
 // Unified hollow-center perimeter Gaussian backlight diffuser shader for ALL 78 keys
-// (11 skill keys + 67 passive keys of any aspect ratio).
+// (10 skill keys + 68 passive keys of any aspect ratio).
 // - Strictly hollow inside the keycap footprint (sdf <= -0.10 mm discarded) so light
 //   can NEVER poke through or flood a pressed keycap at any grazing angle.
 // - No polygonOffset: uses exact hardware depth occlusion so front keycaps and the

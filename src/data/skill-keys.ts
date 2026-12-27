@@ -2,7 +2,7 @@ import type { TechGroup } from '@/types/skills';
 
 const core = [
   'react', 'nextdotjs', 'javascript', 'typescript', 'nodedotjs', 'express',
-  'mongodb', 'clickhouse', 'python', 'git', 'docker',
+  'mongodb', 'clickhouse', 'git', 'docker',
 ] as const;
 
 export type KeyId = (typeof core)[number];

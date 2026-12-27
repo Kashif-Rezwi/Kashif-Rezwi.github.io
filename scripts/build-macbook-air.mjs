@@ -1443,7 +1443,7 @@ function buildKeyboardLayout() {
     { id: 'KeyU', u: 1, kind: 'letter', label: 'U' },
     { id: 'KeyI', u: 1, kind: 'letter', label: 'I' },
     { id: 'KeyO', u: 1, kind: 'skill', letter: 'O', skillId: 'nodedotjs' },
-    { id: 'KeyP', u: 1, kind: 'skill', letter: 'P', skillId: 'python' },
+    { id: 'KeyP', u: 1, kind: 'letter', label: 'P' },
     { id: 'BracketLeft', u: 1, kind: 'dual', top: '{', bot: '[' },
     { id: 'BracketRight', u: 1, kind: 'dual', top: '}', bot: ']' },
     { id: 'Backslash', u: 1, kind: 'dual', top: '|', bot: '\\' },
@@ -1611,16 +1611,6 @@ function skillLogoSvg(skillId) {
       return `<g transform="${T}" fill="#47A248"><path d="${brandPaths.mongodb}"/></g>`;
     case 'clickhouse':
       return `<g transform="${T}" fill="#FFCC01"><path d="${brandPaths.clickhouse}"/></g>`;
-    case 'python': {
-      // Split official Simple Icons Python path into top blue snake + bottom yellow snake.
-      const parts = brandPaths.python.split('m13.09 3.95');
-      const bluePath = parts[0];
-      const yellowPath = 'M21.04 6.11' + parts[1];
-      return `<g transform="${T}">
-        <path d="${bluePath}" fill="#3776AB"/>
-        <path d="${yellowPath}" fill="#FFD43B"/>
-      </g>`;
-    }
     case 'git':
       return `<polygon points="98,54 142,98 98,142 54,98" fill="#FFFFFF"/>
         <g transform="${T}" fill="#F03C2E"><path d="${brandPaths.git}"/></g>`;
@@ -2101,7 +2091,7 @@ const materials = [
   },
 ];
 
-// Build merged Passive_keys (67 individual connected 113-vert blocks for scene.js click splitting).
+// Build merged Passive_keys (68 individual connected 113-vert blocks for scene.js click splitting).
 const passiveBuilder = createMeshBuilder(false);
 for (const key of passiveKeyList) {
   const [u0, v0, u1, v1] = tileMap.get(key.id);
@@ -2140,7 +2130,7 @@ const nodes = [
   { name: 'Touch_ID', mesh: 12, translation: [0, 0, 0] },
 ];
 
-// Add the 11 individual skill keys & feathered Gaussian light diffusers.
+// Add the 10 individual skill keys & feathered Gaussian light diffusers.
 for (const key of skillKeys) {
   const [u0, v0, u1, v1] = tileMap.get(key.id);
   const capBuilder = createMeshBuilder(false);

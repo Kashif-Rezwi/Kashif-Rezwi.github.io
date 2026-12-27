@@ -451,7 +451,7 @@ export async function mount(canvas, keys, { signal, change, transform, keyPress,
     const cursor = new THREE.Vector2();
     const ray = new THREE.Raycaster();
 
-    // Index all 78 clickable keycaps (11 skill keys + 67 passive keys) alongside
+    // Index all 78 clickable keycaps (10 skill keys + 68 passive keys) alongside
     // chassis occluders so clicks on the underside or sidewalls never hit hidden keys.
     const rayTargets = [...occluders];
     const hitTargets = new Map();
@@ -729,7 +729,7 @@ export async function mount(canvas, keys, { signal, change, transform, keyPress,
       shadow.material.opacity = shadowOpacity;
       shadow.visible = shadowOpacity > 0.002;
 
-      // Animate the 11 brand skill keys with pure borderless backlighting:
+      // Animate the 10 brand skill keys with pure borderless backlighting:
       // gentle glow on hover, consistent click/hold backlight ONLY while clicked or held.
       let activePressedKey = null;
       for (const [id, key] of switches) {
