@@ -31,14 +31,15 @@ for (const slug of studies) {
 }
 
 for (const path of pages) {
-  test(`exported layout fits and links resolve on ${path}`, async ({ page, browserName, request, baseURL }) => {
+  test(`exported layout fits and links resolve on ${path}`, { tag: '@preview' }, async ({ page, browserName, request, baseURL }) => {
     test.skip(browserName !== 'chromium', 'Chromium runs the full export crawl');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const response = await page.goto(path);
     expect(response?.status()).toBe(path.includes('unknown') ? 404 : 200);
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    for (const width of widths) {
+    const exportWidths = new URL(baseURL!).pathname === '/' ? widths : [390];
+    for (const width of exportWidths) {
       await page.setViewportSize({ width, height: 844 });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
@@ -311,7 +312,7 @@ test('Contact mounts near view and responds to keyboard activation', async ({ pa
   await expect(glyph).toHaveAccessibleName(/TYPESCRIPT/);
 });
 
-test('indexing metadata and both sitemap files match the export base', async ({ page, request, baseURL }) => {
+test('indexing metadata and both sitemap files match the export base', { tag: '@preview' }, async ({ page, request, baseURL }) => {
   const preview = new URL(baseURL!).pathname !== '/';
   await page.goto('./');
   if (preview) await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');

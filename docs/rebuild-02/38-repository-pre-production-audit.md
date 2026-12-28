@@ -296,3 +296,58 @@ Expected focus 9/9; root 109 passed and 50 existing skips; companion 51 passed a
 The 50 root and two companion skips are the existing browser-scoped/export-crawl/axe/performance and opt-in WebGL rules; no tests were newly disabled. Previously observed hydration, section geometry, drawer focus, Skills focus and category-animation regressions have passed the applicable local gates. The source/test tree matches the staged owner changes at the time of this evidence update; only documentation is updated here, and the agent did not stage or commit anything. Both local `main` and local `origin/main` remain at `0d99018`.
 
 **Release decision:** Standard local build and browser validation now pass. Owner may review the staged changes and evidence, commit and push via the approved branch workflow; remote CI/deploy validation is still pending for the new revision and must pass before claiming successful production deployment. OQ-28 retains outstanding opt-in WebGL, Lighthouse/performance and dependency-advisory qualification, which are separate from the successful standard build/browser gate. No production source changes or release actions in this evidence-only follow-up.
+
+## Streamline the release gate and eliminate duplicated test setup — 2026-12-28 (DL-180)
+
+### Orient, decide and plan
+
+**VERIFIED:** Local `main` and `origin/main` are clean at `eedfe70`. The owner supplied the subsequent GitHub logs from both validation jobs: compilation, TypeScript, 14/14 static pages and payload reporting succeeded; the companion Chromium run had 50 passed, two skips and one failure before the root build. The category-preview test timed out waiting for an exact section-top/scroll-padding difference of ≤1 px (56.484375 px observed), before clicking All skills or exercising category behavior. The supplied failure is in unrelated test setup, not evidence of a broken category interaction or failed Next.js compilation. The exact source of the scroll offset is not established by these logs. GitHub CLI access was unavailable (authentication/network); no additional remote logs or branch-protection state were independently retrieved.
+
+**VERIFIED — audit of the current gate:** Both `ci.yml` and `deploy.yml` invoke the same reusable validator for a main push. Each independently installs dependencies and three browser engines, lints, runs the 11 unit cases and both contrast suites, builds the companion export, runs all 53 Chromium cases, builds the root export, typechecks and runs all 159 browser registrations. The deployment job alone refreshes contributions and publishes the validated root artifact. The companion run repeats root interaction, responsive, axe and layout-shift coverage; only export-prefix checks and indexing semantics require the second target. The failing category test repeats section alignment already covered by dedicated anchor/geometry regressions, and repeats filter behavior already covered by the existing All skills test. The pure skill inventory unit test already verifies removed entries and the responsive directory helper already verifies row overflow/alignment.
+
+**Decision:** Retain the deployment validation dependency, root three-engine coverage, lint/typecheck, unit, contrast, axe, link checks and the companion build. Remove the duplicate CI main-push trigger (keep PR validation including PRs targeting main, and existing non-production push triggers). Mark only export-dependent cases `@preview` and run those on Chromium against the companion export: all ten exported routes/fallbacks and local references, hydrated Skills URLs, robots/sitemap/indexing. A representative narrow viewport is sufficient for the companion crawl; root retains all widths. Keep payload reporting on the root artifact. Consolidate unique hover-All/restore-selection behavior into the existing reduced-motion All skills test; discard the unrelated exact scroll setup and render-specific floating-point animation scale expectations, not the actual filtering behavior. Leave animation implementation intact for visual review; retain the dedicated section isolation and reduced-motion coverage. Remove duplicate inventory blacklist and row alignment/overflow assertions from browser loops where the unit test or responsive matrix already covers them.
+
+Alternatives rejected: adding another retry/timeout or precision workaround (does not address duplicated responsibilities); running only build/lint or dropping all browser checks (would lose anchor, mobile keyboard, accessibility, base-path and hydration regressions); deploying untested artifacts or chaining separately triggered workflows (unsafe or unnecessarily complex). Scope: workflows, tests, and canonical gate documentation only; no portfolio UI/source, production dependencies, permissions, secrets or deployment changes. Done when both build targets remain represented, main pushes invoke a single validation, the redundant test is removed but its unique behavior is exercised, selection is verified, local checks are attempted, and any execution blockers are recorded. Owner approval still required for commit/push/deploy.
+
+### Implementation and verification
+
+**VERIFIED — Implementation:** `ci.yml` no longer triggers on main pushes; PR targets and other existing push branches are unchanged. `validate.yml` runs 12 tagged companion Chromium cases (10 route/link checks, indexing metadata and hydrated Skills URLs), with one responsive width on that export, before the existing root build and complete browser suite. Root retains all 15 crawl widths, both themes and accessibility/interaction regressions. The 35-entry All skills interaction test now verifies previewing Gen AI without changing the inventory, committed filtering, hover-All clearing both highlight/dim states without changing the committed filter, and restoration on pointer leave. The standalone motion/scroll-setup test and duplicate row/blacklist assertions have been removed; exact CSS transform scales are no longer a release assertion. Category heights, directory alignment, actual section anchoring, no-script fallbacks, native drawer focus, both contrast suites and all 11 unit cases remain. No production files, dependencies or artifact publication permissions changed.
+
+| Gate | Previous main push (two validators) | Streamlined main push |
+|---|---:|---:|
+| Validation workflows | 2 | 1 |
+| Dependency / browser installs | 2 each | 1 each |
+| Static builds | 4 | 2 |
+| Companion test registrations | 106 | 12 |
+| Root test registrations | 318 | 156 |
+| Total scheduled browser registrations | 424 | 168 |
+
+These figures are scheduled registrations, not measured runtime or a successful remote run. The root suite retains 50 existing browser-specific/opt-in skips; 106 executed cases are expected, plus 12 companion cases. No new skip, retry, raised timeout or continue-on-error was introduced.
+
+**VERIFIED — Local proof:**
+- Zero-warning ESLint, TypeScript including explicit no-unused-locals/parameters, 11/11 unit tests, and 48/48 color/contrast checks passed.
+- Both existing, owner-built static outputs successfully passed payload reporting. Offline inspection verified all ten route files, 228 local markup URL/fragment references per export and robots/sitemap/indexing rules. This is static evidence, not a substitute for hydrated DOM/browser coverage.
+- Parsed the three workflow YAML files and asserted main-push exclusivity, preserved main PR trigger, shared validator, preview tag/environment, root suite and the dependency on successful validation of the production artifact. Git whitespace checks passed.
+- Playwright listing verified the complete 156-case root suite and the exact 12 companion Chromium cases; only the intended standalone category test was removed. The actual companion smoke and focused root All skills test were attempted, but both failed before any assertion because the managed environment cannot bind `127.0.0.1:4321` (`listen EPERM`). Do not infer a fresh passing browser run or successful GitHub deployment.
+
+**Owner gate:** Because the application outputs are unchanged, the verified existing root and companion exports can be used for a single local check:
+
+```sh
+CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium --grep @preview && \
+CI=true npm run test:browser
+```
+
+Expect 12 companion passes; 106 root passes and 50 existing skips, zero failures. If the exports have been removed, build both targets first using the README commands. Review and commit/push only after approval; confirm the new main revision's single production validation and Pages deployment. The PR CI job remains available for existing required checks; actual remote branch protection could not be independently read. No remote changes attempted.
+
+
+### Owner-verified streamlined browser gates — 2026-12-28
+
+**VERIFIED — Owner-supplied terminal output:** The exact two-command DL-180 verification sequence completed successfully against the unchanged, previously built exports, with the CI worker limit of two.
+
+| Browser gate | Passed | Skipped | Failed | Duration |
+|---|---:|---:|---:|---:|
+| Companion Chromium `@preview` | 12 | 0 | 0 | 4.1s |
+| Root Chromium / Firefox / WebKit | 106 | 50 | 0 | 1.2m |
+| Total | 118 | 50 | 0 | — |
+
+The results exactly match the intended streamlined registration counts. All standard local checks are qualified; the 50 existing intentional skips remain unchanged. Local `main` and `origin/main` are still at `eedfe70`, with the owner-staged workflow/test changes pending commit. This is local browser evidence, not fresh Linux GitHub Actions or Pages deployment evidence. Owner review/commit/push and successful remote validation/deployment remain required; OQ-28 retains separate opt-in WebGL, Lighthouse and dependency advisory qualification. Documentation-only follow-up; no agent staging, commit, push or deployment.

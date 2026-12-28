@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-28 (OQ-28, DL-179 CI follow-up verification).
+- **Last updated** — 2026-12-28 (OQ-28, DL-180 owner-verified streamlined local validation).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -120,6 +120,11 @@
 **DL-179 update (2026-12-28):** Owner's repeated cross-browser run qualified the DL-178 drawer/category tests (18/18) and Chromium focus (3/3), leaving only Firefox/Safari-engine Skills local-focus test failures (six total). Firefox border observations equal hovered and resting CSS tokens; WebKit does not reach assumed Next.js Tab destination. Corrected test setup compares non-hovered styles and verifies actual target focus, Space selection, `:focus-visible` and dot. Static checks passed; post-correction Playwright remains blocked by local `EPERM`. Owner repeats only focus across engines, then both complete suites and outstanding release checks. [DL-179 verification](rebuild-02/38-repository-pre-production-audit.md#skills-focus-baseline-correction-verification).
 
 **DL-179 owner verification (2026-12-28):** Both default Turbopack exports and all standard local browser gates now pass: 9/9 repeated Skills focus, full root 109 passed with 50 existing skips and no failures, companion 51 passed with two existing skips and no failures. Root typecheck/payload and strict checks passed. Standard local Chromium/Firefox/WebKit qualification is resolved. Keep OQ-28 open for fresh GitHub validation/deployment and separate opt-in WebGL, Lighthouse/performance and dependency-advisory verification. [Final owner evidence](rebuild-02/38-repository-pre-production-audit.md#owner-verified-complete-local-release-validation--2026-12-28).
+
+
+**DL-180 update (2026-12-28):** Owner-reported GitHub validation on `eedfe70` failed on duplicated scroll-position setup in the category preview case, not the build. Both main-push workflows unnecessarily repeated the full gate. Local changes preserve the root cross-browser and accessibility gates; run 12 companion path/indexing cases; consolidate category behavior and remove redundant layout/state assertions. Test registration (156 root + 12 preview), static checks and existing export checks pass. Browser execution is blocked by local EPERM; remote CLI authentication/network and branch-protection verification are unavailable. Owner must confirm the streamlined gates and GitHub deployment before release; opt-in WebGL/performance/advisory evidence remains outstanding. [DL-180 audit](rebuild-02/38-repository-pre-production-audit.md#streamline-the-release-gate-and-eliminate-duplicated-test-setup--2026-12-28-dl-180).
+
+**DL-180 owner verification (2026-12-28):** Both streamlined local gates passed against the unchanged exports: 12 companion Chromium passes (4.1s), root 106 passes with 50 existing intentional skips (1.2m), zero failures. Standard local release qualification is complete. OQ-28 remains open for fresh GitHub Actions/Pages deployment evidence and separate opt-in WebGL, Lighthouse/performance and dependency-advisory qualification. [Owner evidence](rebuild-02/38-repository-pre-production-audit.md#owner-verified-streamlined-browser-gates--2026-12-28).
 
 ## Source safety record
 

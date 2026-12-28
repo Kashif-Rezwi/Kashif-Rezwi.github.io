@@ -2,7 +2,7 @@
 
 - **Purpose** — Implement and verify the 38 findings from the December 14 audit.
 - **Authority** — Owner approval for Phase 2 on the migration branch, with a review gate before commit, push, or deployment.
-- **Last updated** — 2026-12-14.
+- **Last updated** — 2026-12-28 (current CI reference; historical hardening evidence recorded 2026-12-14).
 - **Related** — [Migration and baseline](nextjs-migration.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md).
 
 The baseline is `ff024e1` on `migrate-nextjs`, matching the local origin ref and based on `develop` at `b02436b`. Capture both export bases before implementation.
@@ -56,6 +56,8 @@ All IDs refer to the Phase 1 audit. The table records the implementation and dec
 | P3-08 | Compare case cover loading under Lighthouse. Retain lazy loading for case covers and eager loading for the small hero portrait. |
 
 ## Verification
+
+The results below record the original December 14 hardening baseline; see the [current shared gate](branching-and-deploys.md#ci-in-this-repository) and [release audit](../rebuild-02/38-repository-pre-production-audit.md) for subsequent changes.
 
 - **VERIFIED** — `npx tsc --noEmit`, `npm run lint`, and `npm run build` all returned zero. No type errors, lint warnings or errors, or production build warnings appeared. The `/portfolio-preview` build and post-build typecheck passed too.
 - **VERIFIED** — The production export passed 63 checks across Chromium, Firefox and WebKit. The preview export passed 35 Chromium checks. The equivalent Firefox and WebKit export crawls, axe scans and layout-shift assertion are intentionally covered by Chromium, so Playwright reports 42 skips for those duplicated checks.
