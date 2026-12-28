@@ -1599,3 +1599,9 @@
 
 - **VERIFIED — Proof:** Shared typed note layout now has one render path; removed unused serialized category (1,007 raw JSON bytes / 11.7% of inventory), obsolete prototype checks, and repeated per-selection browser assertion calls. 35/35 live 320px selections and mobile fallback/reset; desktop direct React 3D key and live announcement; typecheck, lint, 11 unit, 48 contrast, both 14-page webpack exports, 718 static local references and all-note serialization passed. 159 root/12 companion test cases register. Default root Turbopack stalled; both actual production browser attempts blocked at localhost listen EPERM. [Proof](rebuild-02/36-skills-ux-audit.md#implementation-and-pre-production-evidence).
 - **Git boundary:** develop and local origin/develop remain d952348; original owner-staged delta preserved, audit edits unstaged. No dependency/model/design, staging, commit, push or deployment changes. Owner review and OQ-28 qualification required.
+
+## DL-187 — Allow for subpixel rounding in the Skills viewport regression
+
+- **Date and authority** — 2026-12-28; fix requested for GitHub Actions run 52243907406, job 161559465937.
+- **Decision** — Set the Python keycap `toBeInViewport` ratio to `0.999` rather than exactly `1`. Chromium reported `0.9999950528144836` after `scrollIntoView`, so the strict assertion failed despite the keycap being effectively fully visible; this permits only a negligible subpixel difference and does not change application behavior.
+- **VERIFIED — Proof:** Production build, lint, all 11 unit tests, and the formerly failing Chromium test pass locally. The complete browser matrix was not rerun locally.

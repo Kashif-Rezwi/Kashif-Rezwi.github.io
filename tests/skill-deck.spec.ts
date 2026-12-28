@@ -353,7 +353,7 @@ test('Tech Stack height, category tabs and skill notes stay stable across catego
         // Center the cap in the viewport, then verify the pinned footer is actually offscreen.
         const pythonCap = section.locator('[data-cap-id=python]');
         await pythonCap.evaluate(el => el.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'}));
-        await expect(pythonCap).toBeInViewport({ratio:1});
+        await expect(pythonCap).toBeInViewport({ratio:0.999});
         await expect.poll(() => footer.evaluate(el =>
           el.getBoundingClientRect().bottom <= (document.getElementById('site-header')?.getBoundingClientRect().bottom ?? 0)
         )).toBe(true);

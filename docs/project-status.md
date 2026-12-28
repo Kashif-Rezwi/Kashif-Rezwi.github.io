@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-28 (DL-186, final local Skills change audit; release qualification pending).
+- **Last updated** — 2026-12-28 (DL-187, CI browser assertion precision fix; release qualification pending).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — CI browser assertion precision (DL-187):** GitHub Actions job 161559465937 failed because Playwright's exact full-viewport ratio check saw `0.9999950528144836` after scrolling the Python keycap into view. Relaxed only the test threshold to `0.999`; no application behavior changed. Production build, lint, 11 unit tests and the focused Chromium regression pass. The full browser matrix was not rerun locally. [Decision](decision-log.md#dl-187--allow-for-subpixel-rounding-in-the-skills-viewport-regression).
 
 **VERIFIED — Final Skills change audit (DL-186):** Removed dead per-entry category metadata (1,007 raw JSON bytes), unified idle/selected markup and typography into a single keyed renderer and note type, and consolidated all-note browser assertions while making mobile fallback geometry explicit. No visual/content, skill mappings, GLB, dependencies, CI or release changes. Live 35/35 dark 320px selections, mobile offscreen callout/reset and light desktop direct 3D selection passed; TypeScript, lint, 11 unit, 48 contrast, both 14-page webpack exports, payload, 718 static local references, and 35/35 note serialization passed. 159 root and 12 preview cases register. Default root Turbopack stalled; both production browser attempts blocked on localhost binding. [Final evidence](rebuild-02/36-skills-ux-audit.md#final-pre-production-audit-of-the-skill-note-delta--2026-12-28-dl-186).
 
