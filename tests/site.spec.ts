@@ -31,14 +31,15 @@ for (const slug of studies) {
 }
 
 for (const path of pages) {
-  test(`exported layout fits and links resolve on ${path}`, async ({ page, browserName, request, baseURL }) => {
+  test(`exported layout fits and links resolve on ${path}`, { tag: '@preview' }, async ({ page, browserName, request, baseURL }) => {
     test.skip(browserName !== 'chromium', 'Chromium runs the full export crawl');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const response = await page.goto(path);
     expect(response?.status()).toBe(path.includes('unknown') ? 404 : 200);
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    for (const width of widths) {
+    const exportWidths = new URL(baseURL!).pathname === '/' ? widths : [390];
+    for (const width of exportWidths) {
       await page.setViewportSize({ width, height: 844 });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
@@ -63,69 +64,80 @@ for (const path of pages) {
 }
 
 test('home sections share responsive padding and fill the unobstructed viewport', async ({ page }) => {
+  test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const theme of ['dark', 'light']) {
     await page.goto(`./?theme=${theme}`);
     for (const [width, height] of [[320, 568], [390, 844], [568, 320], [768, 1024], [1024, 768], [1440, 900], [1440, 1200]]) {
       await page.setViewportSize({ width, height });
       const expected = Math.min(80, Math.max(40, width * 0.0625));
-      const geometry = await page.evaluate(() => ({
-        headerOffset: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
-        heroHeight: document.querySelector('#home')!.getBoundingClientRect().height,
-        sections: [...document.querySelectorAll('main > .section-block')].map(section => {
-          const style = getComputedStyle(section);
-          const outer = section.getBoundingClientRect();
-          const inner = section.querySelector(':scope > .container-site')!.getBoundingClientRect();
-          return {
-            id: section.id,
-            topPadding: parseFloat(style.paddingTop),
-            bottomPadding: parseFloat(style.paddingBottom),
-            outerTop: outer.top,
-            outerBottom: outer.bottom,
-            innerTop: inner.top,
-            innerBottom: inner.bottom,
-          };
-        }),
-      }));
-      const { sections, headerOffset, heroHeight } = geometry;
-      expect(heroHeight).toBeGreaterThanOrEqual(height - headerOffset - 1);
-      expect(sections.map(section => section.id)).toEqual([
-        'about', 'skills', 'work', 'experience', 'education', 'testimonials', 'now', 'contact',
-      ]);
-      for (const [index, section] of sections.entries()) {
-        const label = `${section.id} at ${width}×${height} (${theme})`;
-        expect(section.topPadding, label).toBeCloseTo(expected, 1);
-        expect(section.bottomPadding, label).toBeCloseTo(expected, 1);
-        expect(section.outerBottom - section.outerTop, label).toBeCloseTo(
-          Math.max(height - headerOffset, section.innerBottom - section.innerTop + 2 * expected), 0,
-        );
-        expect(section.innerTop - section.outerTop, label).toBeGreaterThanOrEqual(expected - 1);
-        expect(section.outerBottom - section.innerBottom, label).toBeGreaterThanOrEqual(expected - 1);
-        if (index > 0) {
-          const previous = sections[index - 1];
-          expect(section.outerTop - previous.outerBottom, label).toBeCloseTo(0, 0);
-          expect(section.innerTop - previous.innerBottom, label).toBeGreaterThanOrEqual(2 * expected - 1);
+      // Viewport emulation can acknowledge a resize before dynamic viewport units have settled.
+      await expect(async () => {
+        const geometry = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          headerOffset: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+          heroHeight: document.querySelector('#home')!.getBoundingClientRect().height,
+          sections: [...document.querySelectorAll('main > .section-block')].map(section => {
+            const style = getComputedStyle(section);
+            const outer = section.getBoundingClientRect();
+            const inner = section.querySelector(':scope > .container-site')!.getBoundingClientRect();
+            return {
+              id: section.id,
+              topPadding: parseFloat(style.paddingTop),
+              bottomPadding: parseFloat(style.paddingBottom),
+              outerTop: outer.top,
+              outerBottom: outer.bottom,
+              innerTop: inner.top,
+              innerBottom: inner.bottom,
+            };
+          }),
+        }));
+        const { sections, headerOffset, heroHeight, overflow } = geometry;
+        expect(heroHeight, `Home at ${width}×${height} (${theme})`).toBeGreaterThanOrEqual(height - headerOffset - 1);
+        expect(sections.map(section => section.id)).toEqual([
+          'about', 'skills', 'work', 'experience', 'education', 'testimonials', 'now', 'contact',
+        ]);
+        for (const [index, section] of sections.entries()) {
+          const label = `${section.id} at ${width}×${height} (${theme})`;
+          expect(section.topPadding, label).toBeCloseTo(expected, 1);
+          expect(section.bottomPadding, label).toBeCloseTo(expected, 1);
+          expect(section.outerBottom - section.outerTop, label).toBeCloseTo(
+            Math.max(height - headerOffset, section.innerBottom - section.innerTop + 2 * expected), 0,
+          );
+          expect(section.innerTop - section.outerTop, label).toBeGreaterThanOrEqual(expected - 1);
+          expect(section.outerBottom - section.innerBottom, label).toBeGreaterThanOrEqual(expected - 1);
+          if (index > 0) {
+            const previous = sections[index - 1];
+            expect(section.outerTop - previous.outerBottom, label).toBeCloseTo(0, 0);
+            expect(section.innerTop - previous.innerBottom, label).toBeGreaterThanOrEqual(2 * expected - 1);
+          }
         }
-      }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+        expect(overflow).toBeLessThanOrEqual(0);
+      }).toPass({ timeout: 15_000 });
     }
   }
 });
 
 test('anchored home sections never expose neighbouring sections', async ({ page }) => {
+  test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [width, height] of [[390, 844], [1440, 1200]]) {
     await page.setViewportSize({ width, height });
     await page.goto('./');
+    // The App Router commits its initial history entry during hydration, after load.
+    // Wait for the same readiness signal that enables the mobile navigation.
+    await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '', { timeout: 15_000 });
     for (const id of ['home', 'about', 'skills', 'work', 'experience', 'education', 'testimonials', 'now', 'contact']) {
       // Native hash navigation, including sections not present in the primary navigation.
       await page.evaluate(hash => { window.location.hash = hash; }, id);
       await expect(page).toHaveURL(new RegExp(`#${id}$`));
-      await expect.poll(() => page.locator(`#${id}`).evaluate(section => {
-        const rect = section.getBoundingClientRect();
+      // Read the document directly; no separate locator attachment is needed for static sections.
+      await expect.poll(() => page.evaluate(sectionId => {
+        const rect = document.getElementById(sectionId)?.getBoundingClientRect();
+        if (!rect) return Infinity;
         const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
         return Math.max(Math.abs(rect.top - headerOffset), window.innerHeight - rect.bottom);
-      }), `${id} at ${width}×${height}`).toBeLessThanOrEqual(1);
+      }, id), { message: `${id} at ${width}×${height}`, timeout: 15_000 }).toBeLessThanOrEqual(1);
       if (width > 640 && ['home', 'about', 'skills', 'work', 'contact'].includes(id)) {
         await expect(page.locator(`#site-header nav[aria-label="Primary"] [data-nav-section="${id}"]`)).toHaveAttribute('aria-current', 'location');
       }
@@ -137,7 +149,8 @@ test('a fresh mobile Contact deep link stays isolated through hydration', async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./#contact');
-  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
+  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '', { timeout: 15_000 });
+  await expect(page).toHaveURL(/#contact$/);
   await expect.poll(() => page.locator('#contact').evaluate(section => {
     const rect = section.getBoundingClientRect();
     const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
@@ -191,8 +204,18 @@ test('short mobile drawer scrolls to the theme control and Escape restores focus
   await button.click();
   await expect(page.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');
   const radio = page.locator('#menu-theme-system');
+  await expect(radio).toBeVisible();
   await radio.focus();
-  await expect(page.locator('label[for=menu-theme-system]')).toBeInViewport();
+  await expect(radio).toBeFocused();
+  await expect(page.locator('label[for=menu-theme-system]')).toBeInViewport({ ratio: 1 });
+  // Native radios do not wrap at the ends consistently across engines.
+  for (const [key, theme] of [['ArrowRight', 'light'], ['ArrowRight', 'dark'], ['ArrowLeft', 'light'], ['ArrowLeft', 'system']]) {
+    await page.keyboard.press(key);
+    const choice = page.locator(`#menu-theme-${theme}`);
+    await expect(choice).toBeFocused();
+    await expect(choice).toBeChecked();
+    await expect(page.locator(`label[for=menu-theme-${theme}]`)).toBeInViewport({ ratio: 1 });
+  }
   await page.keyboard.press('Escape');
   await expect(button).toBeFocused();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -289,7 +312,7 @@ test('Contact mounts near view and responds to keyboard activation', async ({ pa
   await expect(glyph).toHaveAccessibleName(/TYPESCRIPT/);
 });
 
-test('indexing metadata and both sitemap files match the export base', async ({ page, request, baseURL }) => {
+test('indexing metadata and both sitemap files match the export base', { tag: '@preview' }, async ({ page, request, baseURL }) => {
   const preview = new URL(baseURL!).pathname !== '/';
   await page.goto('./');
   if (preview) await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');

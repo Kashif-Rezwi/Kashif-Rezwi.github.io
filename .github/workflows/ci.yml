@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [develop, main, migrate-nextjs]
+    # Main pushes are validated by the deployment workflow.
+    branches: [develop, migrate-nextjs]
     paths:
       - 'src/**'
       - 'public/**'
