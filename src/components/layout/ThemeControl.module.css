@@ -24,6 +24,7 @@
 }
 
 .theme-choice {
+  grid-row: 1;
   position: relative;
   z-index: 1;
   display: grid;
@@ -37,11 +38,17 @@
 }
 
 .theme-input {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
+  grid-row: 1;
+  inline-size: 2rem;
+  block-size: 1.75rem;
+  margin: 0;
   opacity: 0;
 }
+
+/* Each native radio shares its visible label's grid cell and focus rectangle. */
+.theme-input[value='system'], .choice-system { grid-column: 1; }
+.theme-input[value='light'], .choice-light { grid-column: 2; }
+.theme-input[value='dark'], .choice-dark { grid-column: 3; }
 
 .theme-input:focus-visible + .theme-choice {
   outline: 2px solid var(--color-accent-text);

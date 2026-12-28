@@ -34,6 +34,12 @@ function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
   desktop.addEventListener('change', () => {
     if (desktop.matches) setDrawer(false);
   }, { signal });
+  drawer.addEventListener('focusin', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.matches('[data-theme-control]')) return;
+    // Reveal the visible choice, even when the browser skips scrolling its transparent input.
+    input.labels?.[0]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  }, { signal });
   drawer.addEventListener(
     'click',
     (event) => {

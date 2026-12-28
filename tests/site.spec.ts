@@ -123,6 +123,9 @@ test('anchored home sections never expose neighbouring sections', async ({ page 
   for (const [width, height] of [[390, 844], [1440, 1200]]) {
     await page.setViewportSize({ width, height });
     await page.goto('./');
+    // The App Router commits its initial history entry during hydration, after load.
+    // Wait for the same readiness signal that enables the mobile navigation.
+    await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '', { timeout: 15_000 });
     for (const id of ['home', 'about', 'skills', 'work', 'experience', 'education', 'testimonials', 'now', 'contact']) {
       // Native hash navigation, including sections not present in the primary navigation.
       await page.evaluate(hash => { window.location.hash = hash; }, id);
@@ -145,7 +148,8 @@ test('a fresh mobile Contact deep link stays isolated through hydration', async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./#contact');
-  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
+  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '', { timeout: 15_000 });
+  await expect(page).toHaveURL(/#contact$/);
   await expect.poll(() => page.locator('#contact').evaluate(section => {
     const rect = section.getBoundingClientRect();
     const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
@@ -199,8 +203,18 @@ test('short mobile drawer scrolls to the theme control and Escape restores focus
   await button.click();
   await expect(page.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');
   const radio = page.locator('#menu-theme-system');
+  await expect(radio).toBeVisible();
   await radio.focus();
-  await expect(page.locator('label[for=menu-theme-system]')).toBeInViewport();
+  await expect(radio).toBeFocused();
+  await expect(page.locator('label[for=menu-theme-system]')).toBeInViewport({ ratio: 1 });
+  // Native radios do not wrap at the ends consistently across engines.
+  for (const [key, theme] of [['ArrowRight', 'light'], ['ArrowRight', 'dark'], ['ArrowLeft', 'light'], ['ArrowLeft', 'system']]) {
+    await page.keyboard.press(key);
+    const choice = page.locator(`#menu-theme-${theme}`);
+    await expect(choice).toBeFocused();
+    await expect(choice).toBeChecked();
+    await expect(page.locator(`label[for=menu-theme-${theme}]`)).toBeInViewport({ ratio: 1 });
+  }
   await page.keyboard.press('Escape');
   await expect(button).toBeFocused();
   await expect(button).toHaveAttribute('aria-expanded', 'false');

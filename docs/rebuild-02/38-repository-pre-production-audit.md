@@ -126,3 +126,173 @@ No dependency, asset/model, copy or approved settled visual changes. The reserve
 | New local production builds | Not rerun: this is a test/config-only correction and GitHub already verified the unchanged companion application with the actual Turbopack build. The root CI export and full release gate still need a fresh run |
 
 **VERIFIED — Git boundary:** `main` and local `origin/main` remain `a7a48fa`. The test/config changes and evidence are unstaged; no commit, push, merge, rerun or deployment performed by the agent. Owner review and a fresh CI/deploy validation run are required. OQ-28 remains open.
+
+## Repeat CI failure — hydration boundary — 2026-12-28 (DL-176)
+
+**VERIFIED — Orientation:** Owner committed/pushed DL-175 (`0d99018`); local clean `main` and `origin/main` both point there. The [CI #108 job](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52177865285/job/161348117132) and [Deploy production #38 validation](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52177865294/job/161348117427) each compiled/exported the companion build and recorded 50 passed, two skipped, one failed in the 53-case Chromium suite. The previously failing responsive geometry test passed both times. The only failure was the first mobile `#home` URL expectation at `tests/site.spec.ts:129`; the browser reported `http://127.0.0.1:4321/portfolio-preview/` instead. No geometry predicate was reached. The root validation and deployment remained skipped.
+
+**VERIFIED — Both traces:** The deploy trace snapshot after `page.evaluate` shows `…/portfolio-preview/#home` (17426ms), followed by the base URL (17443ms) before the header's `data-enhanced` and document's `data-resume-ready` markers appeared. The CI trace likewise has `#home` after the evaluation (~22079ms), followed by the hashless base URL in the hydrated failure snapshot (~27111ms). Both initial `goto` calls returned before the readiness markers were present. The current installed Next.js router's `createInitialRouterState` reads `location` into `canonicalUrl` and `HistoryUpdater` writes that URL in an insertion effect; the portfolio has no initial hash-stripping operation. Its only own history write (theme selection) preserves the hash and is user-triggered. **INFERRED — Root mechanism:** The injected hash navigations raced Next's initial history commit, which could restore the earlier URL. This is not a timeout that a larger URL expectation could fix. The mobile menu is intentionally not offered until header enhancement, whereas the test programmatically changed the hash immediately after `load`. An unusually early desktop native click may encounter the framework race but is not established by these mobile synthetic-action traces.
+
+### Decision and corrective plan
+
+| Approach | Trade-off |
+|---|---|
+| Wait for the existing header hydration marker before the interactive hash sequence; independently assert fresh Contact deep-link URL *after* hydration | Matches real interactive readiness, deterministic dependency rather than delay, preserves all 18 geometry/URL/ARIA cases and cold-load coverage. Selected. |
+| Retry the hash assignment or raise the URL timeout | Could conceal URL loss, not a corrective boundary. Rejected. |
+| Patch Next's history implementation, inject a custom fragment router or intercept native links | Alters production navigation and browser history to address an unproven real-user failure; introduces broad regression risk. Rejected for this local CI correction; keep pre-hydration desktop click risk as a follow-up if reproduced. |
+
+Plan: `tests/site.spec.ts` only: wait for `#site-header[data-enhanced]` after each viewport's initial `goto` before entering the sequential hash loop, using explicit bounded readiness; keep all URL and 1px isolation assertions and the existing responsive retry. Strengthen the separate fresh mobile Contact test so it explicitly checks the fragment survived hydration (not merely scroll position), retain existing no-script check. Verify both actual runner traces against this sequence, then run focused Playwright, lint, TypeScript, unit, contrast and registration; if local process permissions still block browser automation, verify the real post-hydration native navigation interactively and require a focused pre-push run on the owner's unrestricted terminal. No production source or CI workflow edits; no commit/push/deploy.
+
+### Hydration correction verification
+
+**VERIFIED — Implementation:** The sequential test waits on the header's existing hydration marker with a bounded 15s readiness assertion before the first hash assignment on each viewport. The fresh mobile Contact test waits on the same marker and explicitly verifies `#contact` before measuring the existing 1px isolation criterion. No tests removed, thresholds relaxed, forced sleeps added, or production code/build/workflow modified.
+
+| Check | Outcome |
+|---|---|
+| Both GitHub validation job logs and downloaded traces | Verified identical hash-loss failure; companion build and responsive geometry case passed on both runners |
+| TypeScript, zero-warning ESLint, git diff whitespace | Pass (local Node 26; CI uses Node 22) |
+| Unit and contrast | 11/11 unit; 24/24 standard and 24/24 glass contrast pass |
+| Browser registration | 159 cases across all three browser configurations (53 per project) |
+| Live development native hash navigation after readiness | 18/18 pass at 390×844 and 1440×1200; requested hash retained, header-relative error ≤1px, correct desktop primary navigation ARIA state |
+| Live fresh mobile Contact deep link | Fresh query+fragment document navigation at 390×844 retained `#contact` after header enhancement, with 0.524px maximum geometry error |
+| Focused Chromium static-export execution | Blocked before assertions by `listen EPERM` on `127.0.0.1:4321`; not a test assertion failure and not a successful post-patch run |
+| New production exports | Not rerun; application source and build config unchanged, and both remote companion exports succeeded. Root export and full CI gate remain pending |
+
+**Pre-push verification:** In an unrestricted terminal using the repository's `.nvmrc` (Node 22), run the same companion build and Chromium gate as GitHub Actions:
+
+```sh
+export PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 CI=true
+npm run build && npm run test:browser -- --project=chromium
+```
+
+Require all applicable tests to pass before committing/pushing; review any failures rather than weakening assertions. Unset the three variables before root-build verification. **VERIFIED — Git boundary:** `main` and the local `origin/main` remain `0d99018`; changes are local and unstaged. No commit, push, merge, rerun or deployment by the agent. OQ-28 remains open until qualified by a fresh run.
+
+## Short mobile drawer focus regression — 2026-12-28 (DL-177)
+
+**VERIFIED — Orientation:** Owner ran the actual Turbopack companion build successfully (14/14 pages) and the complete two-worker Chromium suite after DL-176. All applicable section geometry/anchor/deep-link checks passed. Result: 50 passed, two skipped, one failed, `short mobile drawer scrolls to the theme control and Escape restores focus` at `tests/site.spec.ts:207`. Local `main`/`origin/main` remain `0d99018`, `origin/develop` is `9e08127`, and DL-176 corrections are unstaged. Read the owner's retained trace in `test-results/` locally; it is ignored and must not be committed.
+
+**VERIFIED — Evidence:** The drawer opened (`data-open=true`, `aria-expanded=true`, no `inert`); the radio focus operation returned, then the system-theme label had an intersection ratio of zero for five seconds. The final screenshot shows the six links but the theme control remains below the clipped drawer. The trace does not prove whether the DOM input actually received focus. Live development measurements at 568×320 show all three native inputs using the same 1×1px position, separate from their 32×28px labels; native Tab and direct focus could scroll the drawer in interactive testing, so the error is not a reproducible permanent inability to scroll. **INFERRED:** depending on the browser's implicit scroll-to-focus and layout timing for invisible tiny targets makes direct focus unreliable.
+
+### Decision and plan
+
+Objective: guarantee that a focused theme choice is visibly reachable in a short scrollable mobile drawer without changing the approved design or disabling any assertions. The test should confirm actual focused state, full visible label coverage and keyboard radio selection, Escape/focus restoration, and resize closure. Preserve DL-176, real native radio semantics, both themes, no-script fallback, and the entire test suite. No workflow changes or release actions.
+
+| Alternative | Evaluation |
+|---|---|
+| Align the native radio rectangles with their corresponding labels in the existing three-cell grid and reveal the focused label within the mobile scroll container | Selected: addresses the actual accessibility behavior rather than relying on an incidental tiny target; keeps visual labels, native grouping, focus rings and keyboard semantics. Use a scoped focus listener with the existing abort lifecycle. |
+| Merely scroll the test's locator into view, retry the focus mutation, or increase the timeout | Rejected: would bypass or conceal the very interaction the assertion verifies. |
+| Rewrite the drawer or use custom ARIA radio widgets | Rejected: broader production change with unneeded accessibility/interaction risk. |
+
+Plan: adjust `ThemeControl.module.css` grid placement so the invisible native radios occupy precisely the visible choice areas, add a minimal focus reveal in `HeaderEnhancements.tsx` scoped to mobile theme radios (with focus-ring clearance in `Header.module.css`), and strengthen the existing `tests/site.spec.ts` regression to wait for rendered controls, assert actual focus, full visibility, keyboard selection and Escape/resize behavior. Verify desktop/mobile geometry, light/dark/system interaction, Tab, Escape and page-scroll preservation through the live preview; rerun strict checks and attempt production build and focused browser gates. Owner's unrestricted environment may still be needed for exact production qualification. Retain changes locally for review.
+
+### Drawer focus correction verification
+
+**VERIFIED — Implementation:** Each native theme radio now occupies precisely the same 32×28px cell as its corresponding visible label (instead of a detached 1×1px absolute target); visually the switch remains 100×32px. The mobile drawer's lifecycle-scoped `focusin` handler reveals the associated label with nearest, instant scrolling. A 4px scroll inset leaves room for its focus outline. The regression waits for rendered input visibility, then asserts actual focus, complete label intersection, all three native arrow-key selections, Escape restoration and resize closure. No fake scroll in tests, sleeps, timeout increases, dependency or workflow changes.
+
+| Check | Outcome |
+|---|---|
+| Owner's unrestricted pre-DL-177 companion run | Turbopack 14/14 pages; 50 browser tests passed, two skipped, one new drawer failure; DL-176 anchor checks passed |
+| Post-DL-177 strict checks | TypeScript, zero-warning ESLint, 11/11 unit, 48/48 contrast, 159 browser registrations pass |
+| Live mobile 568×320 | Direct focus makes all three labels fully visible; 32×28px input/label rectangles coincide; ArrowRight cycles light, dark, system with checked/focused state; Escape closes, restores button focus and restores inert |
+| Live 390×320 and desktop | Tab sequence reaches all six links then the selected native radio, whose label is fully visible. Resize to 1024×700 closes drawer. Desktop 1440×900 control retains 100×32px size; pointer selection of all three themes and checked state pass |
+| Live drawer focus over Work anchor | Focus and drawer scroll did not materially move the underlying page (≤1px difference while anchor scrolling settled) |
+| Post-DL-177 companion webpack export | Pass (14/14 pages) |
+| Post-DL-177 default Turbopack and Playwright | Default build execution did not return a verified result; focused Chromium blocked before assertions by localhost binding `EPERM`. Owner must rerun exact production companion build and browser suite. |
+
+**Pre-push verification:** use Node 22 and first run the production build and targeted repeated regression; if green, run the complete companion suite using the same two-worker configuration as CI.
+
+```sh
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build && \
+CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium --grep 'short mobile drawer' --repeat-each=5 && \
+CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium
+```
+
+**VERIFIED — Git boundary:** `main` and local `origin/main` still at `0d99018`. The index transitioned from unstaged to staged during the task outside agent actions; final documentation updates remain in the working tree. Agent neither staged, committed, pushed nor deployed. Owner must review both working tree and index and qualify the full release gate. OQ-28 remains open.
+
+### Owner-verified companion release gate — 2026-12-28
+
+**VERIFIED — Owner-supplied terminal output after DL-177:** The default Next.js 16.5.1 Turbopack companion build compiled and exported all 14 static pages successfully. The targeted short mobile drawer regression passed five consecutive repetitions with two workers (4.7s). The complete companion Chromium suite completed with 51 passed, two skipped and zero failures (31.5s, 53 registered cases), including the previous section geometry/anchor and drawer failures. The two existing Chromium skips require `TEST_SKILLS_WEBGL=1` and WebGL2; no test was newly disabled. This closes the previously failing companion gate locally, not the entire release qualification.
+
+**Next gate:** The workflow's root export and full Chromium/Firefox/WebKit suite have not yet been verified against DL-177. Run the unrestricted root gate with the repository's Node 22 version and no preview environment variables:
+
+```sh
+npm run build && npm run typecheck && npm run report:payload && CI=true npm run test:browser
+```
+
+Review the actual results and any outstanding opt-in WebGL, performance and advisory checks (OQ-28). No new application changes are warranted by the successful companion evidence. `main` and `origin/main` remain `0d99018`; previously reviewed changes were staged by the owner before this evidence update. No agent index changes, commits, pushes or deployments.
+
+## Cross-browser root validation corrections — 2026-12-28 (DL-178)
+
+**VERIFIED — Orientation:** Owner's unrestricted default root Turbopack build exported 14/14 pages; typecheck and payload report passed (Home 61,909 gzip HTML bytes / 178,455 gzip script bytes; Code Review Agent 19,070 / 138,655). Root Playwright ran all 159 cases: 106 passed, 50 skipped and three failed. Local `main`/`origin/main` remain `0d99018`; DL-176/177 source, test and evidence changes had been staged externally. Read all three retained local traces; they are ignored and must not be committed.
+
+| Failure | Verified trace facts and conclusion |
+|---|---|
+| Firefox Skills local focus cues | The test clicks React, programmatically focuses Next.js, then presses Space. Next.js is focused but its `::after` content is `none`; the stylesheet only creates the dot under `:focus-visible`. **INFERRED:** programmatic focus inherited the pointer modality in Firefox; use actual Tab to establish keyboard modality, then verify the dot and activation, not an unconditional focus style. |
+| WebKit short mobile drawer | The initial System focus, full visibility, then Light and Dark keyboard focus/checked/visibility checks all passed. The third ArrowRight did not wrap from Dark to System; the failure screenshot shows Dark still visibly focused. Unlike Chromium's observed wrap, this engine/OS native radio path does not wrap on that key. Reverse direction to exercise every choice and return to System using native adjacent movement. |
+| WebKit keycap category animation | The click on the enabled All skills button completed at 72663ms; screencasts at 72607, 72659 and 72712ms show the viewport moving from About to Skills and the toolbar moving substantially during the click. The final snapshot still has Core skills pressed; no All-view filter was rendered, so hovering Gen AI timed out. **INFERRED:** the synthetic click raced smooth initial fragment scrolling; wait for a settled section before interacting and assert the selected view immediately. |
+
+### Decision and plan
+
+Scope: correct cross-browser test input sequences without changing production behavior, skipping engines, broad retries, or loosening the layout/accessibility assertions. Options: (1) use native Tab and adjacent arrow navigation; explicitly settle the scroll before the hover test (selected: tests equivalent user behavior without requiring browser-specific wrap or pointer-modality heuristics); (2) force `:focus-visible`, custom radio key handlers, or intercept the site scroll (rejected: production changes not justified by traces); (3) soften assertions or add fixed sleeps/retry failed clicks (rejected: conceals regressions). Change `tests/skill-deck.spec.ts` and `tests/site.spec.ts`; retain motion preference for the category preview, all highlight/scale/focus-ring/Escape/resize assertions, and all engines. Verify static checks, full registration and focused runs across all engines in unrestricted environment; repeat failed cases before rerunning entire root and companion gates. No release actions.
+
+### Cross-browser correction verification
+
+**VERIFIED — Implementation:** Only the two existing browser specs and audit evidence changed in DL-178. The Skills focus test enters true keyboard modality by Tab from React to Next.js, asserts `:focus-visible`, Space selection and the rendered local dot. The mobile drawer test verifies neighboring radio movement forward and backward, checked/focused state and full label intersection for every step; Escape and resize checks remain. The category preview test waits until the toolbar is enabled, stops the setup fragment scroll, verifies existing 1px header alignment, and asserts All skills is selected before checking native hover, scaling and highlighting. Motion stays enabled; no retries of a failed click, skips, weakened assertions or new application code.
+
+| Check | Result |
+|---|---|
+| Strict TypeScript, ESLint, diff whitespace | Pass |
+| 11 unit / 48 contrast checks | Pass |
+| Browser registration | 159 tests, three projects, unchanged |
+| Live Chromium-style development preview | Actual Tab from React to Next.js yields `:focus-visible`, dot content and Space selection; after stable section alignment (0.625px error), All view is selected and hover gives RAG scale 1.1, React scale 0.93 and seven pinned highlights. Mobile 568×320 adjacent arrows select Light/Dark/Light/System with each label visible; Escape restores button focus and inert. |
+| Focused production Playwright | Blocked before assertions by sandbox `listen EPERM` on 127.0.0.1:4321; post-correction Firefox/WebKit must be verified by owner. |
+
+**Next gate:** Existing root `out` and companion `dist` exports are valid for the unchanged application. Re-run the three changed tests across engines and both complete gates using the current working tree (Node 22):
+
+```sh
+CI=true npm run test:browser -- --grep 'short mobile drawer|Skills uses local focus cues|Keycap category preview' --repeat-each=3 && \
+CI=true npm run test:browser && \
+CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium
+```
+
+Expected root: 109 pass, 50 existing skips, zero fail. Expected companion: 51 pass, two existing WebGL-gated skips, zero fail. Do not push a failed gate. Source unchanged for this follow-up, no new build needed unless exports were removed or source changed. Review current index and working tree separately; no agent staging, commits, push or deploy.
+
+## Isolate Skills keyboard-focus regression — 2026-12-28 (DL-179)
+
+**VERIFIED — Orientation:** Owner-provided post-DL-178 repeated cross-browser run: 21 passed, six failed across 27 runs. Both the drawer and category-preview tests pass all nine repetitions each, and the Skills focus test passes all three Chromium repetitions. The six failures are the same Skills local-focus test in Firefox (light-theme border baseline) and WebKit (assumed exact Tab destination), each reproduced three times. The chained complete suites did not run because the focused gate failed. Local `main`/`origin/main` remain `0d99018`; prior DL-176–178 corrections were staged externally. All six retained ignored traces were inspected.
+
+- **VERIFIED Firefox:** Dark-theme iteration completes the full focus test in all three traces. On the light-theme iteration, Next.js receives keyboard focus and Space selection; the failing comparison expects `color(srgb 0.0666667 0.0666667 0.0666667 / 0.14)` and observes the same color with alpha `0.1`. These exactly match the light-theme `--glass-primary-border` (14% on `.card:hover`) and `--glass-surface-border` (10% at rest). The previous iteration ends on a Gen AI click leaving the pointer on the card; Firefox carries hover into the new document's baseline read. The screenshot shows the Next.js selection and local keyboard dot. **INFERRED:** the baseline was sampled while hovered and compared after the pointer moved away, rather than like-for-like focus states. No card focus border rule exists.
+- **VERIFIED WebKit:** All three traces complete the pointer React selection and attempt a genuine Tab from programmatically focused React, but Next.js never becomes active; screenshot retains the React selection. The previous pre-DL-178 WebKit full-root run passed this test with explicit programmatic Next.js focus and Space. **INFERRED:** platform-specific native tab order/settings make a particular next destination an unsuitable precondition in a visual focus-cue test; the goal is to verify actual focused-control styling and activation, not assume browser-specific Tab traversal. Do not weaken the `:focus-visible`, visual dot, selection, and no-perimeter assertions.
+
+### Decision and plan
+
+Select a like-for-like resting baseline by physically moving the pointer out of the directory before every theme's baseline and checking that neither baseline nor later comparison is hovered. Enter native keyboard modality through Tab, explicitly focus the target (independent of the actual native Tab destination), then use real Space and verify the focused selected control and focus-visible dot. Preserve all tests and full browser coverage, without changing native focus rules or card hover styles. Alternatives rejected: accepting either border color (weakens regression), changing application hover/focus CSS or keyboard navigation (not justified by trace evidence), WebKit-only Tab shortcut/platform branches (unnecessary and fragile in Ubuntu CI), forced focus-visible styles or skipping the test (would hide real defects). Scope: `tests/skill-deck.spec.ts` and audit evidence; no app source, workflow or release changes. Re-run only the remaining focus regression across all engines with repeat-each=3 before the complete root and companion suites.
+
+### Skills focus baseline correction verification
+
+**VERIFIED — Implementation:** `tests/skill-deck.spec.ts` now moves the pointer out before each theme navigation, waits for a non-hovered, non-animating card before recording its border, and verifies non-hovered state again before comparing the exact border. It establishes native keyboard modality using Tab, then explicitly focuses Next.js (no assumption about Tab destination), verifies focus before and after real Space activation, selected state, `:focus-visible`, exact dot content and no perimeter/box-shadow. Existing drawer and category fixes are untouched. No production code, workflow, thresholds, skips, or test count changes.
+
+- **VERIFIED:** Post-patch TypeScript, zero-warning lint, 11/11 unit, 48/48 contrast, 159 browser registrations and both Git diff whitespace checks passed. Root `out` and companion `dist` from owner's successful unchanged builds remain available. Attempted focused production Playwright was blocked before assertions by localhost `listen EPERM`. The workspace briefly disconnected during verification; it reconnected and the completed strict check output was recovered.
+- **Next action:** Only the still-failing focus regression needs repeating; the previous owner run already verified 18/18 drawer/category repetitions. Then run the entire root and companion suites in the unrestricted owner terminal using current exports and Node 22:
+
+```sh
+CI=true npm run test:browser -- --grep 'Skills uses local focus cues' --repeat-each=3 && \
+CI=true npm run test:browser && \
+CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium
+```
+
+Expected focus 9/9; root 109 passed and 50 existing skips; companion 51 passed and two existing skips. Require zero failures; do not claim release readiness before results. Git `main` and `origin/main` remain `0d99018`; earlier changes are owner-staged; DL-179 modifications are local working-tree changes. No agent staging, commit, push or deploy.
+
+### Owner-verified complete local release validation — 2026-12-28
+
+**VERIFIED — Owner-supplied terminal output after DL-179:** All three chained Playwright commands completed successfully using two workers, with zero failures. The previously failing Skills local-focus test passed three repetitions in each of Chromium, Firefox and WebKit. The existing application exports are unchanged from the owner's successful Next.js 16.5.1 Turbopack root and companion builds (14/14 pages each); root TypeScript and payload report passed.
+
+| Gate | Passed | Skipped | Failed | Time |
+|---|---:|---:|---:|---|
+| Repeated local focus regression (three engines × three) | 9 | 0 | 0 | 16.3s |
+| Root full Chromium / Firefox / WebKit suite | 109 | 50 | 0 | 1.2m |
+| Companion preview Chromium suite | 51 | 2 | 0 | 34.4s |
+
+The 50 root and two companion skips are the existing browser-scoped/export-crawl/axe/performance and opt-in WebGL rules; no tests were newly disabled. Previously observed hydration, section geometry, drawer focus, Skills focus and category-animation regressions have passed the applicable local gates. The source/test tree matches the staged owner changes at the time of this evidence update; only documentation is updated here, and the agent did not stage or commit anything. Both local `main` and local `origin/main` remain at `0d99018`.
+
+**Release decision:** Standard local build and browser validation now pass. Owner may review the staged changes and evidence, commit and push via the approved branch workflow; remote CI/deploy validation is still pending for the new revision and must pass before claiming successful production deployment. OQ-28 retains outstanding opt-in WebGL, Lighthouse/performance and dependency-advisory qualification, which are separate from the successful standard build/browser gate. No production source changes or release actions in this evidence-only follow-up.

@@ -181,6 +181,7 @@ header.glass-role-utility::before {
   /* Cap the open drawer to the viewport so the last controls stay reachable. */
   max-height: min(26rem, calc(100dvh - var(--header-height)));
   overflow-y: auto;
+  scroll-padding-block: 4px;
   overscroll-behavior: contain;
   visibility: visible;
 }

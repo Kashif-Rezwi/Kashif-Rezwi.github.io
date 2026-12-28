@@ -287,7 +287,15 @@ test('Keycap category preview lifts matching caps without reflow and clears on h
   await page.route('**/skills/headless-13.glb*',route=>route.abort());
   await page.goto('./#skills');
   const section=page.locator('#skills');
-  await section.getByRole('button',{name:'All skills',exact:true}).click();
+  const allSkills=section.getByRole('button',{name:'All skills',exact:true});
+  await expect(allSkills).toBeEnabled();
+  // Finish the initial fragment scroll before clicking moving content, while
+  // leaving motion enabled for the category-preview animation under test.
+  await section.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}));
+  await expect.poll(()=>section.evaluate(el=>Math.abs(el.getBoundingClientRect().top-
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)))).toBeLessThanOrEqual(1);
+  await allSkills.click();
+  await expect(allSkills).toHaveAttribute('aria-pressed','true');
   const rail=section.locator('[data-kit-rail]');
   const surface=section.locator('[data-kit-surface]');
   const rag=surface.locator('[data-cap-id=rag]');
@@ -381,10 +389,15 @@ test('Skills uses local focus cues instead of nested or full-surface outlines', 
   await page.route('**/skills/headless-13.glb*',route=>route.abort());
   for (const theme of ['dark','light'] as const) {
     await page.emulateMedia({colorScheme:theme});
+    // The previous theme ends with the pointer over the directory.
+    // Clear hover before sampling the next theme's resting card border.
+    await page.mouse.move(10,10);
     await page.goto(`./?theme=${theme}#skills`);
     const section=page.locator('#skills');
     const core=section.locator('[data-skill-rail]');
     await expect(core).toHaveCSS('border-top-width','1px');
+    await expect.poll(()=>core.evaluate(el=>el.matches(':hover') ||
+      el.getAnimations().some(animation=>animation.playState==='running'))).toBe(false);
     const coreRestBorder=await core.evaluate(el=>getComputedStyle(el).borderTopColor);
     const react=core.getByRole('button',{name:'React',exact:true});
     await react.click();
@@ -394,12 +407,20 @@ test('Skills uses local focus cues instead of nested or full-surface outlines', 
     // Keyboard focus uses a compact solid dot and fill, without a perimeter or underline.
     await page.mouse.move(10, 10);
     const next=core.getByRole('button',{name:'Next.js',exact:true});
+    // Enter keyboard modality with a genuine Tab, then focus the target.
+    // Native Tab order varies with browser/platform keyboard settings.
+    await react.focus();
+    await page.keyboard.press('Tab');
     await next.focus();
-    await next.press('Space');
     await expect(next).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(next).toBeFocused();
+    await expect(next).toHaveAttribute('aria-pressed','true');
+    await expect.poll(()=>next.evaluate(el=>el.matches(':focus-visible'))).toBe(true);
+    await expect.poll(()=>core.evaluate(el=>el.matches(':hover'))).toBe(false);
     await expect(core).toHaveCSS('border-top-color',coreRestBorder);
     await expect(next).toHaveCSS('box-shadow','none');
-    expect(await next.evaluate(el=>getComputedStyle(el,'::after').content)).toBe('""');
+    await expect.poll(()=>next.evaluate(el=>getComputedStyle(el,'::after').content)).toBe('""');
 
     await section.getByRole('button',{name:'All skills',exact:true}).click();
     const rail=section.locator('[data-kit-rail]');
