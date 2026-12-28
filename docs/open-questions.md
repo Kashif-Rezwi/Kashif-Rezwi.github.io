@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-28 (OQ-28, DL-180 owner-verified streamlined local validation).
+- **Last updated** — 2026-12-28 (DL-181, Skills notes verification).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -87,6 +87,8 @@
 - **OPEN QUESTION** — The owner-approved testing inventory includes React Testing Library. The current spare-cap data says “Frontend component and UI verification”, but the reviewed public project records do not identify the exact project or feature.
 - **Resolution** — Verify against approved evidence during the content rebaseline or accept an owner-confirmed example. Keep the approved skill name and category even if a specific example cannot yet be established. Omit unsupported usage claims. This does not block layout and interaction work after OQ-24 is resolved.
 
+**DL-181 resolution for the Skills UI:** The owner replaced all project/company usage references with original nerdy notes, including React Testing Library. No specific project usage is asserted or required for this UI; the underlying usage evidence remains unverified. The detail-copy question is closed unless the owner reintroduces evidence-based footers.
+
 ## OQ-26 — Skills release verification
 
 - **Owner** — Engineering / Kashif.
@@ -125,6 +127,14 @@
 **DL-180 update (2026-12-28):** Owner-reported GitHub validation on `eedfe70` failed on duplicated scroll-position setup in the category preview case, not the build. Both main-push workflows unnecessarily repeated the full gate. Local changes preserve the root cross-browser and accessibility gates; run 12 companion path/indexing cases; consolidate category behavior and remove redundant layout/state assertions. Test registration (156 root + 12 preview), static checks and existing export checks pass. Browser execution is blocked by local EPERM; remote CLI authentication/network and branch-protection verification are unavailable. Owner must confirm the streamlined gates and GitHub deployment before release; opt-in WebGL/performance/advisory evidence remains outstanding. [DL-180 audit](rebuild-02/38-repository-pre-production-audit.md#streamline-the-release-gate-and-eliminate-duplicated-test-setup--2026-12-28-dl-180).
 
 **DL-180 owner verification (2026-12-28):** Both streamlined local gates passed against the unchanged exports: 12 companion Chromium passes (4.1s), root 106 passes with 50 existing intentional skips (1.2m), zero failures. Standard local release qualification is complete. OQ-28 remains open for fresh GitHub Actions/Pages deployment evidence and separate opt-in WebGL, Lighthouse/performance and dependency-advisory qualification. [Owner evidence](rebuild-02/38-repository-pre-production-audit.md#owner-verified-streamlined-browser-gates--2026-12-28).
+
+**DL-181 follow-up (2026-12-28):** Both webpack exports, static checks and live Chromium Skills interaction (35/35 notes, both themes, narrow fallback and direct keys) passed. The newly updated automated production suite is not qualified because local preview binding failed with `EPERM`; owner to rerun fresh default exports and both registered browser gates before release. Prior DL-180 passes apply only to the previous revision. [DL-181 evidence](rebuild-02/36-skills-ux-audit.md#nerdy-skill-notes--2026-12-28-dl-181).
+
+**DL-183 follow-up (2026-12-28):** Owner-directed note presentation correction verified in the live dev preview and static/webpack checks; fresh production browser attempt remains blocked by localhost listen EPERM. Re-run both default exports and the root/preview browser gates before release. [Evidence](rebuild-02/36-skills-ux-audit.md#skill-note-styling-aligned-with-the-portfolio--2026-12-28-dl-183).
+
+**DL-184 follow-up (2026-12-28):** Headline-and-punchline polish passed static checks, root/preview webpack and live responsive inspection. Production Playwright remains blocked before assertions by localhost listen EPERM. Owner to rerun fresh default exports and standard root/preview browser gates. [Evidence](rebuild-02/36-skills-ux-audit.md#skill-note-headline-and-punchline-hierarchy--2026-12-28-dl-184).
+
+**DL-186 final Skills audit (2026-12-28):** Static checks, both webpack exports, 718 local references, 35/35 serialized notes, Live 320px all-note selections and direct 3D/mobile callouts passed. Default root Turbopack stalled in this environment and root/preview production browser web servers were denied localhost binding before assertions. Fresh default exports and standard root/companion browser gates under Node 22 remain pending owner verification; existing optional performance/WebGL/advisory and fresh GitHub deployment gates also remain open. [Audit](rebuild-02/36-skills-ux-audit.md#final-pre-production-audit-of-the-skill-note-delta--2026-12-28-dl-186).
 
 ## Source safety record
 

@@ -3,7 +3,6 @@
 import { memo, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import TechIcon from '@/components/icons/TechIcon';
 import type { SkillEntry, SpareBucket } from '@/data/skill-inventory';
-import { withBase } from '@/lib/paths';
 import { skillIconColor } from '@/lib/skill-icon-color';
 import styles from './StackDirectory.module.css';
 
@@ -16,18 +15,25 @@ export function isSkillDetailHidden(container: HTMLElement | null): boolean {
 }
 
 export function SkillDetail({ entry }: { entry?: SkillEntry }) {
+  let phrase: ReactNode = 'Select any skill to explore.';
+  if (entry) {
+    const { note, noteEmphasis } = entry;
+    const emphasisAt = note.indexOf(noteEmphasis);
+    phrase = emphasisAt < 0 ? note : (
+      <>
+        {note.slice(0, emphasisAt)}<span data-note-emphasis="">{noteEmphasis}</span>{note.slice(emphasisAt + noteEmphasis.length)}
+      </>
+    );
+  }
+
   return (
-    <div className={styles.detail} data-skill-detail="">
-      {entry ? <>
-        <strong>{entry.name}</strong>
-        {entry.usage && <>
-          <span>{entry.usage.example}</span>
-          {entry.usage.project
-            ? <a href={withBase(`work/${entry.usage.project}/`)} className="link-accent">{entry.usage.context} ↗</a>
-            : <small>{entry.usage.context}</small>}
-        </>}
-        {!entry.usage && <small>{entry.category}</small>}
-      </> : <small>Choose a skill to explore its use.</small>}
+    <div className={styles.detail} data-skill-detail="" data-note-state={entry ? 'selected' : 'idle'}>
+      <div key={entry?.id ?? 'idle'} className={styles.notePanel} data-note-panel="">
+        <strong className={styles.noteHeading}>{entry?.name ?? 'Ideas compile here.'}</strong>
+        <p className={styles.notePhrase} data-skill-note={entry ? '' : undefined} data-skill-hint={entry ? undefined : ''}>
+          {phrase}
+        </p>
+      </div>
     </div>
   );
 }
@@ -150,7 +156,7 @@ function StackDirectory({
       </div>
       <SkillDetail entry={entry} />
       <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {entry ? [entry.name, entry.usage?.example, entry.usage?.context].filter(Boolean).join('. ') : ''}
+        {entry ? `${entry.name}. ${entry.note}` : ''}
       </span>
     </aside>
   );

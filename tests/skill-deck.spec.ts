@@ -2,8 +2,11 @@ import { createRequire } from 'node:module';
 import { expect, test, type Locator } from '@playwright/test';
 import type { AxeResults, RunOptions } from 'axe-core';
 import sharp from 'sharp';
+import { technicalSkills } from '../src/data/skills';
+import { skillInventory } from '../src/data/spare-keycaps';
 
 const axeScript = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const skillEntries = skillInventory(technicalSkills);
 const sizes = [[320,568],[375,667],[390,844],[768,1024],[912,700],[1024,768],[1280,720],[1440,900]] as const;
 
 async function expectDirectoryAlignment(rail: Locator, keyed: number) {
@@ -58,7 +61,7 @@ test('Core names and inspection work during loading and after WebGL failure; All
   const react = rail.getByRole('button',{name:'React',exact:true});
   await react.click();
   await expect(react).toHaveAttribute('aria-pressed','true');
-  await expect(rail.locator('[data-skill-detail]')).toContainText('CRM and campaign interfaces');
+  await expect(rail.locator('[data-skill-note]')).toHaveText('Hooked on state, allergic to mutation.');
   release();
   await expect(skills.getByRole('button',{name:'Retry 3D'})).toBeVisible({timeout:25000});
   await expect(react).toHaveAttribute('aria-pressed','true');
@@ -70,7 +73,7 @@ test('Core names and inspection work during loading and after WebGL failure; All
   await expect(skills.locator('[data-kit-rail] [data-skill-id]')).toHaveCount(35);
 });
 
-test('hydrated Skills assets and case-study links respect the export base', { tag: '@preview' }, async ({ page, request, baseURL }) => {
+test('hydrated Skills assets respect the export base and notes need no project links', { tag: '@preview' }, async ({ page, request, baseURL }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/skills/headless-13.glb*', route => route.abort());
   await page.goto('./#skills');
@@ -81,9 +84,8 @@ test('hydrated Skills assets and case-study links respect the export base', { ta
   await expect(rail.getByRole('button', { name: 'React Flow', exact: true }).locator('image')).toHaveAttribute('href', iconUrl.pathname);
   expect((await request.get(iconUrl.href)).ok()).toBe(true);
   await rail.getByRole('button', { name: 'Next.js', exact: true }).click();
-  const studyUrl = new URL('work/lingo-agent/', baseURL);
-  await expect(rail.locator('[data-skill-detail] a')).toHaveAttribute('href', studyUrl.pathname);
-  expect((await request.get(studyUrl.href)).ok()).toBe(true);
+  await expect(rail.locator('[data-skill-note]')).toHaveText('Server or client? This route has range.');
+  await expect(rail.locator('[data-skill-detail] a')).toHaveCount(0);
 });
 
 test('All skills has 35 named entries and 35 supplementary caps, with persistent filtering and shared inspection', async ({ page }) => {
@@ -131,7 +133,7 @@ test('All skills has 35 named entries and 35 supplementary caps, with persistent
   await expect(rest.locator('kbd')).toHaveText('8');
   await rest.click();
   await expect(rest).toHaveAttribute('aria-pressed','true');
-  await expect(rail.locator('[data-skill-detail]')).toContainText('Swipe Pages');
+  await expect(rail.locator('[data-skill-note]')).toHaveText('GET the idea. POST something new.');
   await expect(surface.locator('[data-cap-id=rest-apis]')).toHaveAttribute('aria-pressed','true');
 
   // Selecting a currently unmatched cap reveals its real group without editing typed text.
@@ -139,7 +141,7 @@ test('All skills has 35 named entries and 35 supplementary caps, with persistent
   await expect(rail.getByRole('button',{name:'Frontend',exact:true})).toHaveAttribute('aria-pressed','true');
   const react = rail.getByRole('button',{name:'React',exact:true});
   await expect(react).toHaveAttribute('aria-pressed','true');
-  await expect(section.locator('[data-keycap-kit] [data-skill-detail]')).toContainText('CRM and campaign interfaces');
+  await expect(rail.locator('[data-skill-note]')).toHaveText('Hooked on state, allergic to mutation.');
   await react.click();
   await expect(react).toHaveAttribute('aria-pressed','false');
 
@@ -243,7 +245,66 @@ test('All skills has 35 named entries and 35 supplementary caps, with persistent
   await expect(rail.getByRole('button',{name:'Tooling',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 
-test('Tech Stack height, category tabs and skill usage stay stable across category changes', async ({page}) => {
+test('every skill reveals its own concise note and clearing selection restores the hint', async ({page}) => {
+  test.setTimeout(60_000); // All 35 real button interactions in one pass, including a fresh load.
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:320,height:568});
+  await page.route('**/skills/headless-13.glb*',route=>route.abort());
+  await page.goto('./#skills');
+  const section=page.locator('#skills');
+  await section.getByRole('button',{name:'All skills',exact:true}).click();
+  const rail=section.locator('[data-kit-rail]');
+  const footer=rail.locator('[data-skill-detail]');
+  await expect(footer).toHaveAttribute('data-note-state','idle');
+  await expect(footer.locator('strong')).toHaveText('Ideas compile here.');
+  await expect(footer.locator('[data-skill-hint]')).toHaveText('Select any skill to explore.');
+  // One polled snapshot per real selection verifies the full result at the narrowest supported width.
+  for (const {id,name,note,noteEmphasis} of skillEntries) {
+    await rail.getByRole('button',{name,exact:true}).click();
+    await expect.poll(() => rail.evaluate(el => {
+      const detail = el.querySelector<HTMLElement>('[data-skill-detail]');
+      return {
+        selected: Array.from(el.querySelectorAll('[data-skill-id][aria-pressed="true"]'), row => row.getAttribute('data-skill-id')),
+        state: detail?.getAttribute('data-note-state'),
+        name: detail?.querySelector('strong')?.textContent,
+        note: detail?.querySelector('[data-skill-note]')?.textContent,
+        emphasis: detail?.querySelector('[data-note-emphasis]')?.textContent,
+        announcement: el.querySelector('[aria-live="polite"]')?.textContent,
+        links: detail?.querySelectorAll('a').length,
+        emoji: /\p{Extended_Pictographic}/u.test(detail?.textContent ?? ''),
+        fits: Boolean(detail && detail.scrollHeight <= detail.clientHeight + 1 && detail.scrollWidth <= detail.clientWidth + 1),
+      };
+    }), {message: name + ' must show its own note without clipping'}).toEqual({
+      selected: [id], state: 'selected', name, note, emphasis: noteEmphasis,
+      announcement: name + '. ' + note, links: 0, emoji: false, fits: true,
+    });
+  }
+  expect(await footer.locator('[data-note-panel]').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+  await page.keyboard.press('Escape');
+  await expect(footer.locator('[data-skill-note]')).toHaveCount(0);
+  await expect(footer).toHaveAttribute('data-note-state','idle');
+  await expect(footer.locator('strong')).toHaveText('Ideas compile here.');
+  await expect(footer.locator('[data-skill-hint]')).toHaveText('Select any skill to explore.');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await rail.getByRole('button',{name:'React',exact:true}).click();
+  await expect(footer.locator('[data-skill-note]')).toHaveText('Hooked on state, allergic to mutation.');
+  const hierarchy = await footer.evaluate(el => {
+    const headline = getComputedStyle(el.querySelector('strong')!);
+    const phrase = getComputedStyle(el.querySelector('[data-skill-note]')!);
+    const emphasis = getComputedStyle(el.querySelector('[data-note-emphasis]')!);
+    return { headlineLarger: parseFloat(headline.fontSize) > parseFloat(phrase.fontSize),
+      headlineHeavier: Number(headline.fontWeight) > Number(phrase.fontWeight),
+      emphasisHeavier: Number(emphasis.fontWeight) > Number(phrase.fontWeight),
+      naturalCase: headline.textTransform === 'none' };
+  });
+  expect(hierarchy).toEqual({headlineLarger:true,headlineHeavier:true,emphasisHeavier:true,naturalCase:true});
+  expect(await footer.locator('[data-note-panel]').evaluate(el=>getComputedStyle(el).animationName)).not.toBe('none');
+  await rail.getByRole('button',{name:'Tailwind CSS',exact:true}).click();
+  await expect(footer.locator('[data-note-emphasis]')).toHaveText('stack them');
+  expect(await footer.locator('[data-note-panel]').evaluate(el=>getComputedStyle(el).animationName)).not.toBe('none');
+});
+
+test('Tech Stack height, category tabs and skill notes stay stable across category changes', async ({page}) => {
   await page.route('**/skills/headless-13.glb*', route=>route.abort());
   await page.emulateMedia({reducedMotion:'reduce'});
   for (const theme of ['dark','light']) {
@@ -280,8 +341,27 @@ test('Tech Stack height, category tabs and skill usage stay stable across catego
       const beforeSelection = await rowSizes();
       await rail.getByRole('button',{name:'Python',exact:true}).click();
       expect(await rowSizes()).toEqual(beforeSelection);
-      await expect(rail.locator('[data-skill-detail]')).toContainText('Python');
+      await expect(rail.locator('[data-skill-note]')).toHaveText('Indentation is a contract, not a suggestion.');
+      const footer=rail.locator('[data-skill-detail]');
+      for (const name of ['Prompt Engineering', 'React Testing Library']) {
+        await rail.getByRole('button',{name,exact:true}).click();
+        await expect(footer.locator('strong')).toHaveText(name);
+        expect(await footer.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+      }
       expect((await rail.boundingBox())!.height).toBeCloseTo(initial.height,0);
+      if (width===320) {
+        // Center the cap in the viewport, then verify the pinned footer is actually offscreen.
+        const pythonCap = section.locator('[data-cap-id=python]');
+        await pythonCap.evaluate(el => el.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'}));
+        await expect(pythonCap).toBeInViewport({ratio:1});
+        await expect.poll(() => footer.evaluate(el =>
+          el.getBoundingClientRect().bottom <= (document.getElementById('site-header')?.getBoundingClientRect().bottom ?? 0)
+        )).toBe(true);
+        await pythonCap.click();
+        const details=section.locator('[data-keycap-kit] [data-skill-detail]');
+        await expect(details).toHaveCount(2);
+        await expect(details.last().locator('[data-skill-note]')).toHaveText('Indentation is a contract, not a suggestion.');
+      }
     }
   }
 });
@@ -559,7 +639,12 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
   }
   expect(hit,'a branded physical key must be raycastable').toBeTruthy();
   await page.mouse.down(); await page.mouse.up();
-  await expect(rail.locator(`[data-skill-id="${hit}"]`)).toHaveAttribute('aria-pressed','true');
+  const hitRow=rail.locator(`[data-skill-id="${hit}"]`);
+  await expect(hitRow).toHaveAttribute('aria-pressed','true');
+  const hitSkill=skillEntries.find(item=>item.id===hit);
+  expect(hitSkill).toBeDefined();
+  await expect(rail.locator('[data-skill-detail] strong')).toHaveText(hitSkill!.name);
+  await expect(rail.locator('[data-skill-note]')).toHaveText(hitSkill!.note);
   await expect(skills.locator('[data-sky-typed]')).toHaveCount(0);
 
   await skills.getByRole('button',{name:'Try typing',exact:true}).click();

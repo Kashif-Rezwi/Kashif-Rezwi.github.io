@@ -199,13 +199,6 @@
   background: color-mix(in srgb, var(--active-brand) 20%, transparent);
 }
 
-.detail a:focus-visible {
-  outline: 2px solid transparent;
-  outline-offset: 1px;
-  color: var(--color-accent-text);
-  text-decoration-thickness: 2px;
-}
-
 .icon {
   display: inline-grid;
   width: 18px;
@@ -244,37 +237,52 @@
 .detail {
   display: flex;
   flex-direction: column;
-  gap: .25rem;
-  padding: .7rem .25rem .1rem;
+  padding: .5rem 0 0;
   margin-top: .6rem;
   border-top: 1px solid var(--skills-divider);
   color: var(--color-ink);
-  font: .8125rem/1.45 var(--font-sans);
   overflow-wrap: anywhere;
 }
 
-.detail strong {
-  font-size: .875rem;
-  font-weight: 600;
+/* Flat, editorial headline and punchline, using the portfolio typography. */
+.notePanel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .3rem;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.noteHeading {
   color: var(--color-ink);
+  font: 700 1.125rem/1.25 var(--font-sans);
+  min-width: 0;
+  text-wrap: pretty;
 }
 
-.detail span {
+.notePhrase {
+  margin: 0;
   color: var(--color-ink-muted);
+  font: 400 .875rem/1.45 var(--font-sans);
+  text-wrap: pretty;
 }
 
-.detail small {
-  font-family: var(--font-mono);
-  font-size: .75rem;
-  color: var(--color-ink-dim-glass);
+/* The punchline is the emphasis, not a decorative accent. */
+.notePhrase [data-note-emphasis] {
+  color: var(--color-ink);
+  font-weight: 650;
 }
 
-.detail a {
-  align-self: flex-start;
-  max-width: 100%;
-  font-family: var(--font-mono);
-  font-size: .75rem;
-  font-weight: 500;
+@media (prefers-reduced-motion: no-preference) {
+  .detail[data-note-state="selected"] .notePanel {
+    animation: noteReveal var(--duration-base) ease-out both;
+  }
+}
+
+@keyframes noteReveal {
+  from { opacity: .5; }
+  to { opacity: 1; }
 }
 
 .card>.detail {
@@ -362,8 +370,9 @@
     forced-color-adjust: none;
   }
 
-  .list button:focus-visible,
-  .detail a:focus-visible {
+  .list button:focus-visible {
     outline-color: Highlight;
   }
+
+  .notePhrase [data-note-emphasis] { color: CanvasText; }
 }

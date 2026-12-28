@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-28 (DL-179).
+- **Last updated** — 2026-12-28 (DL-186).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -1550,3 +1550,52 @@
 
 
 - **2026-12-28 owner verification:** The streamlined preview Chromium gate passed 12/12 (4.1s) and the complete root three-engine gate passed 106 with 50 existing intentional skips (1.2m); both commands exited successfully, zero failures. Combined 118 passes out of 168 registrations. Standard local verification against unchanged exports is complete. Fresh GitHub Actions validation/Pages deployment remain pending owner review/commit/push, plus separate OQ-28 qualification. [Owner evidence](rebuild-02/38-repository-pre-production-audit.md#owner-verified-streamlined-browser-gates--2026-12-28).
+
+## DL-181 — Replace selected-skill references with concise nerdy notes
+
+- **Date and authority** — 2026-12-28; owner explicitly requested per-skill playful phrases in the existing tech stack card footer after reviewing Naresh Khatri's reference. Clean `develop` at `d952348` matches local `origin/develop`; earlier Skills changes are integrated.
+- **VERIFIED — Reference and current code:** The reference defines short per-key descriptions; both local views share a selected-skill detail renderer driven by optional project/company usage data. [Research and bounded implementation plan](rebuild-02/36-skills-ux-audit.md#nerdy-skill-notes--2026-12-28-dl-181).
+- **Decision** — Use a required, original, technically relevant note for each of the 35 existing skills. Replace the footer's example and reference link/label while keeping the name, accessible announcement, stable layout, existing selection paths and mobile fallback. No project/experience content elsewhere, hardware, keys, interaction design, dependencies or release changes.
+- **VERIFIED — Proof:** Required note metadata covers 35/35, 20–52 characters; shared footer and offscreen mobile detail render original notes instead of usage examples/links. Both themes, 35 actual directory selections at 1280×720, direct 3D/kit presses, Escape reset, and narrow 320×568 fit/mobile fallback passed in the running Chromium dev preview. Strict TypeScript, zero-warning lint, 11 unit and 48 contrast checks, two 14-route webpack exports and export serialization passed. 159 root and 12 preview browser regressions register; the actual production Playwright run was blocked before assertions by `listen EPERM`. No default Turbopack or full cross-browser/production axe/Lighthouse qualification claimed. [Evidence](rebuild-02/36-skills-ux-audit.md#implementation-and-verification).
+- **Git boundary** — Local unstaged changes only on `develop` at `d952348`, matching local `origin/develop`. Owner review before commit or release; OQ-25 is superseded for Skills detail copy and OQ-28 remains open for fresh automated verification.
+
+## DL-182 — Give skill notes an expressive reveal and a keycap-inspired idle state
+
+- **Date and authority** — 2026-12-28; owner explicitly requested a better idle state and livelier phrase presentation, referencing Naresh Khatri's portfolio. `develop` at `d952348` matches local `origin/develop`, with the previous DL-181 changes unstaged.
+- **Decision** — Preserve each required original note; add individually chosen punchline emphasis and one decorative emoji, show a compact inviting idle prompt, and reveal the selected brand-tinted content with a short keyed animation respecting reduced motion. Keep the fixed footer, shared mobile fallback, live announcement, selection, 3D model and other sections unchanged. [Plan](rebuild-02/36-skills-ux-audit.md#skill-note-presentation-and-idle-state--2026-12-28-dl-182).
+
+- **Owner correction** — 2026-12-28: The prototype is rejected; do not ship its emoji, nested panel or tinted presentation. Superseded by DL-183.
+
+## DL-183 — Align skill-note presentation with existing portfolio typography
+
+- **Date and authority** — 2026-12-28; owner explicitly requested a cohesive approach and no emojis after viewing the first prototype.
+- **VERIFIED — Design audit:** About/Now/Skills use accent mono overlines; Testimonials styles important prose with a fine accent underline. Keep the existing card rather than adding a second visual system.
+- **Decision** — Use the same overline plus a decorative comment prefix, clear idle prompt, enlarged sans-serif note and a restrained emphasis underline. Preserve all 35 original notes; add only the required emphasis substring. Use a keyed opacity-only reveal with reduced-motion fallback. No emojis, extra logos, tinted backgrounds, extra boxes or layout/hardware changes.
+- **VERIFIED — Proof:** Desktop both themes/stack views and 320px mobile inspected. Final dark mobile all 35 notes fit with no clipping; the narrow light overflow edge case was fixed and rechecked. TypeScript, lint, 11 unit tests, 48 contrast checks, both 14-route webpack exports and payload reports succeeded. Fresh production Playwright blocked before assertions by local listen EPERM. [Plan and evidence](rebuild-02/36-skills-ux-audit.md#skill-note-styling-aligned-with-the-portfolio--2026-12-28-dl-183).
+- **Git boundary** — develop remains at d952348; pre-existing owner-staged delta preserved; no new staging, commit, push or deployment. Owner review and fresh unrestricted release qualification required.
+
+
+## DL-184 — Give the skill note a stronger typographic hierarchy
+
+- **Date and authority** — 2026-12-28; owner explicitly approved the headline-and-punchline direction inspired by the supplied Naresh Khatri screenshot.
+- **Decision** — Use a naturally cased bold sans-serif skill name as the headline, softer note text with deliberate strong punchline, and an idle headline plus clear instruction. Remove the comment prefix, uppercase treatment and underline, preserving the original phrases, fixed layout, motion-aware fade and all selection behavior. [Plan](rebuild-02/36-skills-ux-audit.md#skill-note-headline-and-punchline-hierarchy--2026-12-28-dl-184).
+
+- **VERIFIED — Proof:** All 35 notes fit 320px light; dark narrow longest-name/phrase cases and idle plus dark/light desktop verified. Typecheck, lint, 11 unit tests, 48 contrast checks and root/preview webpack builds and payload reports passed. 159 root browser cases register. Production Playwright blocked by listen EPERM before assertions. [Evidence](rebuild-02/36-skills-ux-audit.md#skill-note-headline-and-punchline-hierarchy--2026-12-28-dl-184).
+- **Git boundary** — Prior owner-staged changes preserved; new DL-184 changes unstaged, develop remains d952348; no commit, push or deployment. Owner review and release qualification remain required.
+
+
+## DL-185 — Replace literal skill-note idle copy with an engineering metaphor
+
+- **Date and authority** — 2026-12-28; owner requested creative engineering-oriented empty-state wording, without describing the notes as jokes or nerdy.
+- **Decision** — Use “Ideas compile here.” with the action hint “Select any skill to explore.” Preserve DL-184 typography, fixed footer, notes and behavior. [Plan](rebuild-02/36-skills-ux-audit.md#skill-note-idle-copy--2026-12-28-dl-185).
+
+- **VERIFIED — Proof:** Both live views display the new copy, narrow 320px fit and deselection reset pass; typecheck, zero-warning lint, 11 unit tests and whitespace checks pass. Fresh production/export gate remains pending; prior owner-staged DL-181–184 delta is preserved, no staging, commit or release.
+
+
+## DL-186 — Final pre-production audit of current Skills note changes
+
+- **Date and authority** — 2026-12-28; owner requested a final code-quality cleanup of the complete staged skill-note delta.
+- **Decision** — Prefer removing verified dead inventory metadata, consolidating the shared renderer/CSS and strengthening/consolidating the existing assertions over broad architectural churn. Preserve design, all 35 notes/key assignments, existing interactions, CI and release boundaries. [Audit plan](rebuild-02/36-skills-ux-audit.md#final-pre-production-audit-of-the-skill-note-delta--2026-12-28-dl-186).
+
+- **VERIFIED — Proof:** Shared typed note layout now has one render path; removed unused serialized category (1,007 raw JSON bytes / 11.7% of inventory), obsolete prototype checks, and repeated per-selection browser assertion calls. 35/35 live 320px selections and mobile fallback/reset; desktop direct React 3D key and live announcement; typecheck, lint, 11 unit, 48 contrast, both 14-page webpack exports, 718 static local references and all-note serialization passed. 159 root/12 companion test cases register. Default root Turbopack stalled; both actual production browser attempts blocked at localhost listen EPERM. [Proof](rebuild-02/36-skills-ux-audit.md#implementation-and-pre-production-evidence).
+- **Git boundary:** develop and local origin/develop remain d952348; original owner-staged delta preserved, audit edits unstaged. No dependency/model/design, staging, commit, push or deployment changes. Owner review and OQ-28 qualification required.
