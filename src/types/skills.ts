@@ -1,6 +1,11 @@
 import type { TechIconName } from '@/components/icons/TechIcon';
 
-interface TechItem {
+export interface SkillNote {
+  note: string;
+  noteEmphasis: string;
+}
+
+interface TechItem extends SkillNote {
   name: string;
   color: string;
   colorLight?: string;
