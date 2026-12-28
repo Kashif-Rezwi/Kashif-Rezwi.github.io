@@ -280,6 +280,8 @@ test('every skill reveals its own concise note and clearing selection restores t
     });
   }
   expect(await footer.locator('[data-note-panel]').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+  // macOS WebKit does not move keyboard focus to a button on click.
+  await rail.locator('[data-skill-id][aria-pressed="true"]').focus();
   await page.keyboard.press('Escape');
   await expect(footer.locator('[data-skill-note]')).toHaveCount(0);
   await expect(footer).toHaveAttribute('data-note-state','idle');
@@ -353,7 +355,8 @@ test('Tech Stack height, category tabs and skill notes stay stable across catego
         // Center the cap in the viewport, then verify the pinned footer is actually offscreen.
         const pythonCap = section.locator('[data-cap-id=python]');
         await pythonCap.evaluate(el => el.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'}));
-        await expect(pythonCap).toBeInViewport({ratio:1});
+        // Rotated keycaps report ~0.999995 intersectionRatio in Chromium due to float32 rounding.
+        await expect(pythonCap).toBeInViewport({ratio:0.99});
         await expect.poll(() => footer.evaluate(el =>
           el.getBoundingClientRect().bottom <= (document.getElementById('site-header')?.getBoundingClientRect().bottom ?? 0)
         )).toBe(true);
