@@ -6,7 +6,7 @@ import { FLUID_BOX_SIZE, createCursorMotion, elasticTail, type CursorTarget } fr
 import styles from './ElasticCursor.module.css';
 
 const NATIVE_ONLY = '[data-cursor="off"], .skip-link, :disabled, [aria-disabled="true"], [inert], textarea, select, [contenteditable]:not([contenteditable="false"])';
-const FREE_ONLY = 'canvas, [data-cap-id], [data-cursor="free"], h1, h2, h3, h4, h5, h6';
+const FREE_ONLY = 'canvas, [data-cap-id], [data-cursor="free"]';
 const CONTROL_SELECTOR = 'a[href], button, input, [data-cursor]';
 const BUTTON_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'radio']);
 const RELEASE_MS = 700;
@@ -20,8 +20,11 @@ function getTarget(hit: Element | null) {
     return 'off';
   }
   if (!control) return null;
+  const mode = control.dataset.cursor;
+  const compactOrb = mode === 'orb' || mode === 'orb-magnetic';
   const rect = control.getBoundingClientRect();
-  if (!rect.width || !rect.height || rect.width > 240 || rect.height > 64 || control.getClientRects().length > 1) {
+  if (!rect.width || !rect.height) return null;
+  if (!compactOrb && (rect.width > 240 || rect.height > 64 || control.getClientRects().length > 1)) {
     return null;
   }
   // Nanodes' branding link uses a taller 44px touch box above its bottom-aligned visual pill.
@@ -29,12 +32,12 @@ function getTarget(hit: Element | null) {
     ? parseFloat(getComputedStyle(control, '::before').height)
     : 0;
   const height = pillHeight > 0 && pillHeight < rect.height ? pillHeight : rect.height;
-  const visual = control.dataset.cursor === 'magnetic'
+  const visual = mode === 'magnetic' || mode === 'orb-magnetic'
     ? control.querySelector<HTMLElement | SVGElement>(':scope > [data-cursor-visual], :scope > svg')
     : null;
   const bounds: CursorTarget = {
     cx: rect.left + rect.width / 2, cy: rect.bottom - height / 2,
-    width: rect.width, height, magnetic: !!visual,
+    width: rect.width, height, magnetic: !!visual, compactOrb,
   };
   return { control, bounds, visual };
 }
@@ -60,13 +63,12 @@ function trackPointer(
   let y = 0;
   let dotX = NaN;
   let dotY = NaN;
+  let lastDotScale = '';
+  let lastDotSize = '';
   let lastFluidMode: boolean | null = null;
   let lastFluidPath = '';
   let lastStrokeVisible = false;
-  let lastInvertOpacity = '';
   let lastStrokeOpacity = '';
-  let lastTintPct = 0;
-  let lastDotOnAccent = false;
 
   function wake() {
     if (!frame) frame = requestAnimationFrame(render);
@@ -172,65 +174,46 @@ function trackPointer(
         if (pose.fluidActive) strokeSvg.style.transform = transform;
       }
 
-      // Cross-fade smoothly between difference-inverted liquid (outer) and solid cornflower (strokePath fill).
-      const tintPct = pose.fluidActive ? Math.round(pose.tint * 100) : 0;
-      const invertOp = pose.fluidActive
-        ? (tintPct > 0 || pose.opacity < 1 ? (pose.opacity * (1 - tintPct / 100)).toFixed(3) : '')
-        : (pose.opacity < 1 ? String(pose.opacity) : '');
-      if (invertOp !== lastInvertOpacity) {
-        lastInvertOpacity = invertOp;
-        blob.style.opacity = invertOp;
-      }
-
       if (pose.fluidActive) {
-        const strokeOp = pose.opacity < 1 ? String(pose.opacity) : '';
+        const strokeOp = pose.strokeOpacity < 0.999 ? pose.strokeOpacity.toFixed(3) : '';
         if (strokeOp !== lastStrokeOpacity) {
           lastStrokeOpacity = strokeOp;
           strokeSvg.style.opacity = strokeOp;
         }
-        if (tintPct !== lastTintPct) {
-          lastTintPct = tintPct;
-          if (tintPct > 0) {
-            strokeSvg.style.color = `color-mix(in srgb, var(--color-accent) ${tintPct}%, light-dark(black, white))`;
-            strokePath.style.fill = 'var(--color-accent)';
-            strokePath.style.fillOpacity = String(tintPct / 100);
-          } else {
-            strokeSvg.style.color = '';
-            strokePath.style.fill = 'none';
-            strokePath.style.fillOpacity = '';
-          }
-        }
-      } else if (lastTintPct > 0 || lastStrokeOpacity) {
-        lastTintPct = 0;
-        lastStrokeOpacity = '';
-        strokeSvg.style.opacity = strokeSvg.style.color = '';
-        strokePath.style.fill = 'none';
-        strokePath.style.fillOpacity = '';
-      }
-    } else {
-      if (lastInvertOpacity) {
-        lastInvertOpacity = '';
-        blob.style.opacity = '';
-      }
-      if (lastStrokeOpacity) {
+      } else if (lastStrokeOpacity) {
         lastStrokeOpacity = '';
         strokeSvg.style.opacity = '';
       }
+    } else if (lastStrokeOpacity) {
+      lastStrokeOpacity = '';
+      strokeSvg.style.opacity = '';
     }
 
     if (target?.visual && (pullX !== pose.pullX || pullY !== pose.pullY)) {
       target.visual.style.translate = pose.pullX || pose.pullY ? `${pose.pullX}px ${pose.pullY}px` : '';
     }
-    const dotOnAccent = !target && (!!mag?.dotOnAccent || (!hideBlob && pose.tint > 0.55));
-    if (dotOnAccent !== lastDotOnAccent) {
-      lastDotOnAccent = dotOnAccent;
-      if (dotOnAccent) dot.dataset.onAccent = 'true';
-      else delete dot.dataset.onAccent;
-    }
-    if (!target && (dot.hidden || dotX !== x || dotY !== y)) {
-      dotX = x;
-      dotY = y;
-      dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+    const showDot = pose.dotOpacity > 0 && pose.dotScale > 0.04;
+    if (showDot) {
+      const grow = pose.dotScale > 1.004;
+      const dotSize = grow ? `${(12 * pose.dotScale).toFixed(2)}px` : '';
+      const dotScale = !grow && pose.dotScale < 0.999 ? pose.dotScale.toFixed(3) : '';
+      if (dotSize !== lastDotSize) {
+        lastDotSize = dotSize;
+        dot.style.width = dotSize;
+        dot.style.height = dotSize;
+      }
+      if (dot.hidden || dotX !== x || dotY !== y || dotScale !== lastDotScale) {
+        dotX = x;
+        dotY = y;
+        lastDotScale = dotScale;
+        dot.style.transform = dotScale
+          ? `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${dotScale})`
+          : `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      }
+    } else if (lastDotSize) {
+      lastDotSize = '';
+      dot.style.width = '';
+      dot.style.height = '';
     }
     if (blob.hidden !== hideBlob) blob.hidden = hideBlob;
     if (showStroke !== lastStrokeVisible) {
@@ -238,30 +221,27 @@ function trackPointer(
       if (showStroke) strokeSvg.dataset.active = 'true';
       else delete strokeSvg.dataset.active;
     }
-    if (dot.hidden !== !!target) dot.hidden = !!target;
+    if (dot.hidden !== !showDot) dot.hidden = !showDot;
     if (moving) wake();
   }
 
   function hide() {
     motion = undefined;
     dotX = dotY = NaN;
+    lastDotScale = '';
+    lastDotSize = '';
     lastFluidMode = null;
     lastFluidPath = '';
     lastStrokeVisible = false;
-    lastInvertOpacity = '';
     lastStrokeOpacity = '';
-    lastTintPct = 0;
-    lastDotOnAccent = false;
     blob.hidden = dot.hidden = true;
+    dot.style.width = dot.style.height = '';
     delete strokeSvg.dataset.active;
     blob.classList.remove(styles.outerFluid);
-    blob.style.width = blob.style.height = blob.style.borderRadius = blob.style.opacity = '';
+    blob.style.width = blob.style.height = blob.style.borderRadius = '';
     invertPath.removeAttribute('d');
-    strokeSvg.style.opacity = strokeSvg.style.color = '';
-    strokePath.style.fill = 'none';
-    strokePath.style.fillOpacity = '';
+    strokeSvg.style.opacity = '';
     strokePath.removeAttribute('d');
-    delete dot.dataset.onAccent;
   }
 
   function reset() {
@@ -305,7 +285,7 @@ function trackPointer(
   document.addEventListener('pointercancel', reset, options);
   document.addEventListener('scroll', invalidate, options);
   document.addEventListener('transitionend', event => {
-    if (event.propertyName === 'transform' && target && target !== 'off') invalidate();
+    if (tracking && event.propertyName === 'transform') invalidate();
   }, options);
   document.addEventListener('animationend', invalidate, options);
   document.addEventListener('keydown', reset, options);

@@ -64,11 +64,6 @@
   mix-blend-mode: difference;
 }
 
-.dot[data-on-accent='true'] {
-  mix-blend-mode: normal;
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
-}
-
 @media print {
   .layer:not([hidden]),
   .strokeSvg[data-active='true'] {

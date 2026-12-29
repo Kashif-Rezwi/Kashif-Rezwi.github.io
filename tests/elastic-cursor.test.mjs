@@ -4,6 +4,8 @@ import {
   FLUID_BASE_RADIUS,
   FLUID_BOX_ORIGIN,
   FLUID_NODE_COUNT,
+  FLUID_ORB_RADIUS,
+  ORB_FLUID_PATH,
   REST_FLUID_PATH,
   createCursorFluid,
   createCursorMotion,
@@ -119,50 +121,126 @@ test('leaving a wide wrapped control launches fluidly from the wrapped center wi
   near(pose.y, 500, 0.01);
 });
 
-test('portrait magnet drives seamless metaball handoff and solid-cornflower escape launch', () => {
+test('portrait magnet drives seamless metaball handoff, interior inverting orb, and solid-cornflower escape launch', () => {
   const { pose, advance } = createCursorMotion(1160, 400, 0);
 
-  // 1. Proximity attraction pulls fluid center inward toward portrait.
+  // 1. Proximity attraction pulls fluid center inward with pure monochrome invert AND begins subtle dot growth (~12.6px).
   for (let i = 1; i <= 45; i++) {
     advance(1160, 400, i * frame, null, {
       mode: 'attract', pullX: -11, pullY: 0, rimX: 1120, rimY: 400,
-      opacity: 1, tint: 0.3, dotOnAccent: false, escaped: false,
+      opacity: 1, targetRadius: FLUID_BASE_RADIUS, strokeOpacity: 1,
+      dotOpacity: 1, dotScale: 1.08, escaped: false,
     });
   }
   assert.ok(pose.x < 1152 && pose.fluidActive, `expected inward magnetic pull, got x=${pose.x}`);
+  near(pose.dotScale, 1.08, 0.02);
 
-  // 2. Deep merge absorbs smoothly to opacity 0 and sleeps cleanly.
+  // 1b. Exterior bridge keeps the inverting dot compact (~14.5px) right up to the portrait rim.
+  for (let i = 46; i <= 75; i++) {
+    advance(1120, 400, i * frame, null, {
+      mode: 'bridge', pullX: -11, pullY: 0, rimX: 1120, rimY: 400,
+      opacity: 0, targetRadius: 7.2, strokeOpacity: 0,
+      dotOpacity: 1, dotScale: 1.2, escaped: false,
+    });
+  }
+  assert.equal(pose.opacity, 0);
+  assert.equal(pose.dotOpacity, 1);
+  near(pose.dotScale, 1.2, 0.02);
+
+  // 2. Deep merge starts from that ~14.4px radius and POPS with spring overshoot up to the 28px inverting orb.
+  advance(1040, 400, 76 * frame, null, {
+    mode: 'merged', pullX: 0, pullY: 0, rimX: 1120, rimY: 400,
+    opacity: 1, targetRadius: FLUID_ORB_RADIUS, strokeOpacity: 1,
+    dotOpacity: 0, dotScale: 1.2, escaped: false,
+  });
+  assert.ok(pose.radius > 7.2 && pose.radius < 10.5, `expected handoff start from ~7.2px radius, got ${pose.radius}`);
+  let peakRadius = pose.radius;
   let moving = true;
-  for (let i = 46; i <= 80; i++) {
+  for (let i = 77; i <= 140; i++) {
     moving = advance(1040, 400, i * frame, null, {
       mode: 'merged', pullX: 0, pullY: 0, rimX: 1120, rimY: 400,
-      opacity: 0, tint: 1, dotOnAccent: false, escaped: false,
+      opacity: 1, targetRadius: FLUID_ORB_RADIUS, strokeOpacity: 1,
+      dotOpacity: 0, dotScale: 1.25, escaped: false,
     });
+    if (pose.radius > peakRadius) peakRadius = pose.radius;
   }
-  assert.equal(pose.opacity, 0);
+  assert.ok(peakRadius > FLUID_ORB_RADIUS + 0.5, `expected radial pop overshoot past 14px, got ${peakRadius}`);
+  assert.equal(pose.opacity, 1);
+  assert.equal(pose.strokeOpacity, 1);
+  assert.equal(pose.dotOpacity, 0);
+  assert.equal(pose.fluidPath, ORB_FLUID_PATH);
   assert.equal(moving, false);
 
-  // 3. Bridge keeps z-90 outer hidden while SVG metaball owns the silhouette and pre-positions at droplet center.
-  for (let i = 81; i <= 95; i++) {
-    advance(1165, 400, i * frame, null, {
-      mode: 'bridge', pullX: -11, pullY: 0, rimX: 1154, rimY: 400,
-      opacity: 0, tint: 1, dotOnAccent: true, escaped: false,
-    });
+  // 3. Exit from merged back to exterior bridge deflates smoothly to ~14px before handing 1:1 back to dot.
+  const bridgeMagnet = {
+    mode: 'bridge', pullX: -11, pullY: 0, rimX: 1154, rimY: 400,
+    opacity: 0, targetRadius: 7.2, strokeOpacity: 0,
+    dotOpacity: 1, dotScale: 1.2, escaped: false,
+  };
+  advance(1165, 400, 141 * frame, null, bridgeMagnet);
+  assert.equal(pose.opacity, 1);
+  assert.ok(pose.strokeOpacity < 1 && pose.strokeOpacity > 0, `expected outline fade-out, got ${pose.strokeOpacity}`);
+  for (let i = 142; i <= 185; i++) {
+    advance(1165, 400, i * frame, null, bridgeMagnet);
   }
   assert.equal(pose.opacity, 0);
-  assert.equal(pose.tint, 1);
+  assert.equal(pose.strokeOpacity, 0);
+  assert.equal(pose.dotOpacity, 1);
+  near(pose.dotScale, 1.2, 0.02);
 
-  // 4. Escape spawns solid cornflower fluid immediately at rimX and smoothly fades tint back to 0.
+  // 4. Escape spawns pure monochrome inverting fluid immediately at rimX and smoothly eases dot back to 12px.
   const preSnapX = pose.x;
-  const escapedMoving = advance(1210, 400, 96 * frame, null, {
+  const escapedMoving = advance(1210, 400, 186 * frame, null, {
     mode: 'idle', pullX: 0, pullY: 0, rimX: 1154, rimY: 400,
-    opacity: 1, tint: 0, dotOnAccent: false, escaped: true,
+    opacity: 1, targetRadius: FLUID_BASE_RADIUS, strokeOpacity: 1,
+    dotOpacity: 1, dotScale: 1, escaped: true,
   });
   assert.equal(escapedMoving, true);
   assert.equal(pose.opacity, 1);
-  assert.equal(pose.tint, 1);
+  assert.ok(pose.dotScale > 1.05, 'expected continuous dot ease back to 12px after escape');
   assert.ok(Math.abs(pose.x - preSnapX) < 15, `expected continuous launch from ${preSnapX}, got ${pose.x}`);
-  for (let i = 97; i <= 190; i++) advance(1210, 400, i * frame, null);
-  assert.equal(pose.tint, 0);
+  for (let i = 187; i <= 290; i++) advance(1210, 400, i * frame, null);
+  assert.equal(pose.dotOpacity, 1);
+  assert.equal(pose.dotScale, 1);
+  assert.equal(pose.fluidPath, REST_FLUID_PATH);
+});
+
+test('compactOrb shrinks outer fluid seamlessly to an inverting orb and blooms back cleanly on exit', () => {
+  const pill = { cx: 320, cy: 520, width: 170, height: 42, magnetic: true, compactOrb: true };
+  const { pose, advance } = createCursorMotion(200, 520, 0);
+  advance(370, 520, frame, pill);
+  assert.equal(pose.fluidActive, true);
+  assert.equal(pose.opacity, 1);
+  let moving = true;
+  for (let i = 2; i <= 85; i++) moving = advance(370, 520, i * frame, pill);
+  assert.equal(moving, false);
+  assert.equal(pose.opacity, 1);
+  assert.equal(pose.strokeOpacity, 1);
+  assert.equal(pose.dotOpacity, 0);
+  assert.equal(pose.dotScale, 0);
+  assert.equal(pose.fluidPath, ORB_FLUID_PATH);
+  near(pose.width, FLUID_ORB_RADIUS * 2, 0.05);
+  near(pose.pullX, 3.5);
+  const orbCoords = ORB_FLUID_PATH.match(/-?\d+\.\d+/g).map(Number);
+  near(Math.hypot(orbCoords[0] - FLUID_BOX_ORIGIN, orbCoords[1] - FLUID_BOX_ORIGIN), FLUID_ORB_RADIUS, 0.05);
+  // Entering wrapped from compactOrb starts at the orb width (28px) instead of snapping to 50px.
+  const link = { cx: 480, cy: 520, width: 85, height: 42, magnetic: false };
+  advance(480, 520, 86 * frame, link);
+  assert.ok(pose.width < 46, `expected seamless launch from ~28px orb width, got ${pose.width}`);
+  // Leaving wrapped into compactOrb launches smoothly without jumping back to 50px.
+  for (let i = 87; i <= 150; i++) advance(480, 520, i * frame, link);
+  advance(370, 520, 151 * frame, pill);
+  assert.equal(pose.fluidActive, true);
+  // Exiting compactOrb expands smoothly back to REST_FLUID_PATH while iris-opening the inverting dot.
+  for (let i = 152; i <= 240; i++) advance(370, 520, i * frame, pill);
+  const leaving = advance(395, 520, 241 * frame, null);
+  assert.equal(leaving, true);
+  assert.equal(pose.opacity, 1);
+  assert.equal(pose.dotOpacity, 1);
+  assert.ok(pose.dotScale > 0 && pose.dotScale < 1);
+  for (let i = 242; i <= 330; i++) moving = advance(395, 520, i * frame, null);
+  assert.equal(moving, false);
+  assert.equal(pose.dotOpacity, 1);
+  assert.equal(pose.dotScale, 1);
   assert.equal(pose.fluidPath, REST_FLUID_PATH);
 });

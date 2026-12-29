@@ -10,6 +10,7 @@ export const FLUID_NODE_COUNT = 6;
 export const FLUID_BOX_SIZE = 260;
 export const FLUID_BOX_ORIGIN = FLUID_BOX_SIZE / 2;
 export const FLUID_BASE_RADIUS = 24.5;
+export const FLUID_ORB_RADIUS = 14;
 
 const MAX_SEG_LEN = 16.5;
 const GRID_LIMIT = 30;
@@ -34,6 +35,8 @@ interface FluidSnapshot {
   cy: number;
   /** Total arc length along the curved fluid spine (0 when settled at rest). */
   spread: number;
+  /** Current morphed contour radius in CSS px. */
+  radius: number;
   /** True while the fluid nodes are still moving, bending, or wobbling. */
   moving: boolean;
   /** Closed C1 cubic Bézier SVG path in local [0..FLUID_BOX_SIZE] coordinates centered at (cx, cy). */
@@ -66,15 +69,18 @@ function buildClosedPath(xs: Float64Array, ys: Float64Array, n: number): string 
   return `${d} Z`;
 }
 
-export const REST_FLUID_PATH = (() => {
+function buildCirclePath(radius: number): string {
   const n = 16;
   for (let i = 0; i < n; i++) {
     const a = (i * 2 * Math.PI) / n;
-    SMOOTH_X[i] = FLUID_BOX_ORIGIN + FLUID_BASE_RADIUS * Math.cos(a);
-    SMOOTH_Y[i] = FLUID_BOX_ORIGIN + FLUID_BASE_RADIUS * Math.sin(a);
+    SMOOTH_X[i] = FLUID_BOX_ORIGIN + radius * Math.cos(a);
+    SMOOTH_Y[i] = FLUID_BOX_ORIGIN + radius * Math.sin(a);
   }
   return buildClosedPath(SMOOTH_X, SMOOTH_Y, n);
-})();
+}
+
+export const REST_FLUID_PATH = buildCirclePath(FLUID_BASE_RADIUS);
+export const ORB_FLUID_PATH = buildCirclePath(FLUID_ORB_RADIUS);
 
 function evalField(x: number, y: number): number {
   let sum = 0;
@@ -116,6 +122,12 @@ function isoFrac(a: number, b: number) {
   return Math.abs(denom) > 1e-6 ? Math.max(0, Math.min(1, (ISO_THRESHOLD - a) / denom)) : 0.5;
 }
 
+function restPathFor(radius: number): string {
+  if (Math.abs(radius - FLUID_BASE_RADIUS) < 0.05) return REST_FLUID_PATH;
+  if (Math.abs(radius - FLUID_ORB_RADIUS) < 0.05) return ORB_FLUID_PATH;
+  return buildCirclePath(radius);
+}
+
 /**
  * Extract the smooth closed metaball boundary around the curved 6-node liquid spine.
  * Tight-bbox Marching Squares + Newton-Raphson isosurface projection ensures tight circles,
@@ -126,11 +138,13 @@ function buildFluidContourPath(
   cx: number,
   cy: number,
   spread: number,
+  radius: number,
 ): string {
-  if (spread < 0.45) return REST_FLUID_PATH;
+  if (spread < 0.45) return restPathFor(radius);
 
-  const stretchBoost = 1 + 0.34 * Math.min(spread / 72, 1);
-  const totalStrength = FLUID_BASE_RADIUS * FLUID_BASE_RADIUS * stretchBoost;
+  const scale = radius / FLUID_BASE_RADIUS;
+  const stretchBoost = 1 + 0.34 * Math.min(spread / (72 * Math.max(scale, 0.35)), 1);
+  const totalStrength = radius * radius * stretchBoost;
 
   let minX = Infinity;
   let minY = Infinity;
@@ -149,7 +163,7 @@ function buildFluidContourPath(
     if (ly > maxY) maxY = ly;
   }
 
-  const pad = FLUID_BASE_RADIUS + 14;
+  const pad = radius + 14;
   minX -= pad;
   minY -= pad;
   maxX += pad;
@@ -157,7 +171,8 @@ function buildFluidContourPath(
 
   const spanX = maxX - minX;
   const spanY = maxY - minY;
-  const cell = Math.max(4, Math.max(spanX, spanY) / (GRID_LIMIT - 2));
+  const minCell = Math.max(2.2, 4 * Math.min(scale, 1));
+  const cell = Math.max(minCell, Math.max(spanX, spanY) / (GRID_LIMIT - 2));
   const cols = Math.min(GRID_LIMIT, Math.ceil(spanX / cell) + 1);
   const rows = Math.min(GRID_LIMIT, Math.ceil(spanY / cell) + 1);
   const stride = cols + 1;
@@ -177,7 +192,7 @@ function buildFluidContourPath(
     }
   }
 
-  if (seedIx < 0) return REST_FLUID_PATH;
+  if (seedIx < 0) return restPathFor(radius);
 
   const startCx = seedIx - 1;
   const startCy = seedIy - 1;
@@ -250,14 +265,15 @@ function buildFluidContourPath(
     if (cellX === startCx && cellY === startCy && inEdge === startInEdge) break;
   }
 
-  if (rawLen < 6) return REST_FLUID_PATH;
+  if (rawLen < 6) return restPathFor(radius);
 
   let perimeter = 0;
   for (let i = 0; i < rawLen; i++) {
     const next = (i + 1) % rawLen;
     perimeter += Math.hypot(RAW_X[next] - RAW_X[i], RAW_Y[next] - RAW_Y[i]);
   }
-  const targetCount = Math.max(16, Math.min(MAX_SMOOTH_POINTS, Math.round(perimeter / 11)));
+  const sampleGap = Math.max(6.5, 11 * Math.min(scale, 1));
+  const targetCount = Math.max(16, Math.min(MAX_SMOOTH_POINTS, Math.round(perimeter / sampleGap)));
   const stepDist = perimeter / targetCount;
 
   let smoothLen = 0;
@@ -281,7 +297,7 @@ function buildFluidContourPath(
     accum += seg;
   }
 
-  if (smoothLen < 6) return REST_FLUID_PATH;
+  if (smoothLen < 6) return restPathFor(radius);
   return buildClosedPath(SMOOTH_X, SMOOTH_Y, smoothLen);
 }
 
@@ -297,8 +313,12 @@ export function createCursorFluid(initialX: number, initialY: number) {
     vx: 0,
     vy: 0,
   }));
+  let currentRadius = FLUID_BASE_RADIUS;
+  let radiusVel = 0;
 
-  function reset(x: number, y: number) {
+  function reset(x: number, y: number, radius = currentRadius) {
+    currentRadius = radius;
+    radiusVel = 0;
     for (let i = 0; i < FLUID_NODE_COUNT; i++) {
       nodes[i].x = x;
       nodes[i].y = y;
@@ -307,10 +327,32 @@ export function createCursorFluid(initialX: number, initialY: number) {
     }
   }
 
-  function step(targetX: number, targetY: number, dtMs: number): FluidSnapshot {
+  function step(
+    targetX: number,
+    targetY: number,
+    dtMs: number,
+    targetRadius = FLUID_BASE_RADIUS,
+    radiusSpring = false,
+  ): FluidSnapshot {
     const clampedDt = dtMs > 50 ? frameMs : Math.max(dtMs, 0);
     const subSteps = Math.max(1, Math.min(6, Math.round(clampedDt / subStepMs)));
     const h = clampedDt / subSteps / frameMs;
+
+    if (radiusSpring) {
+      for (let s = 0; s < subSteps; s++) {
+        radiusVel = (radiusVel + (targetRadius - currentRadius) * 0.25 * h) * (0.72 ** h);
+        currentRadius += radiusVel * h;
+      }
+      if (Math.abs(targetRadius - currentRadius) < 0.05 && Math.abs(radiusVel) < 0.05) {
+        currentRadius = targetRadius;
+        radiusVel = 0;
+      }
+    } else {
+      radiusVel = 0;
+      currentRadius = approach(currentRadius, targetRadius, fraction(0.26, clampedDt / frameMs), 0.05);
+    }
+
+    const segCap = MAX_SEG_LEN * (currentRadius / FLUID_BASE_RADIUS);
 
     for (let s = 0; s < subSteps; s++) {
       const head = nodes[0];
@@ -333,8 +375,8 @@ export function createCursorFluid(initialX: number, initialY: number) {
         const dx = cur.x - prev.x;
         const dy = cur.y - prev.y;
         const d = Math.hypot(dx, dy);
-        if (d > MAX_SEG_LEN) {
-          const pull = (d - MAX_SEG_LEN) / d;
+        if (d > segCap) {
+          const pull = (d - segCap) / d;
           cur.x -= dx * pull;
           cur.y -= dy * pull;
           cur.vx *= 0.88;
@@ -359,16 +401,17 @@ export function createCursorFluid(initialX: number, initialY: number) {
     }
 
     const headErr = Math.hypot(targetX - nodes[0].x, targetY - nodes[0].y);
-    const moving = headErr > 0.25 || spread > 0.35 || maxSpeed > 0.12;
+    const radiusSettled = currentRadius === targetRadius && radiusVel === 0;
+    const moving = headErr > 0.25 || spread > 0.35 || maxSpeed > 0.12 || !radiusSettled;
     if (!moving) {
-      reset(targetX, targetY);
+      reset(targetX, targetY, targetRadius);
       cx = targetX;
       cy = targetY;
       spread = 0;
     }
 
-    const path = buildFluidContourPath(nodes, cx, cy, spread);
-    return { cx, cy, spread, moving, path };
+    const path = buildFluidContourPath(nodes, cx, cy, spread, currentRadius);
+    return { cx, cy, spread, radius: currentRadius, moving, path };
   }
 
   return { nodes, reset, step };
@@ -390,7 +433,10 @@ export interface CursorTarget {
   width: number;
   height: number;
   magnetic: boolean;
+  compactOrb?: boolean;
 }
+
+const PORTRAIT_ORB_START = 6;
 
 export function createCursorMotion(x: number, y: number, now: number) {
   const fluid = createCursorFluid(x, y);
@@ -403,7 +449,9 @@ export function createCursorMotion(x: number, y: number, now: number) {
     pullX: 0,
     pullY: 0,
     opacity: 1,
-    tint: 0,
+    strokeOpacity: 1,
+    dotOpacity: 1,
+    dotScale: 1,
     spread: 0,
     fluidActive: true,
     fluidPath: REST_FLUID_PATH,
@@ -412,6 +460,21 @@ export function createCursorMotion(x: number, y: number, now: number) {
   let wrapped = false;
   let merged = false;
   let bridged = false;
+
+  function applyFluid(snap: FluidSnapshot) {
+    pose.x = snap.cx;
+    pose.y = snap.cy;
+    pose.spread = snap.spread;
+    pose.radius = snap.radius;
+    pose.width = snap.radius * 2;
+    pose.height = snap.radius * 2;
+    pose.fluidPath = snap.path;
+  }
+
+  function advanceDot(targetScale: number, rate: number, frames: number, epsilon = 0.01) {
+    pose.dotScale = approach(pose.dotScale, targetScale, fraction(rate, frames), epsilon);
+    pose.dotOpacity = pose.dotScale > 0.04 ? 1 : 0;
+  }
 
   function advance(
     px: number,
@@ -427,17 +490,45 @@ export function createCursorMotion(x: number, y: number, now: number) {
     lastTime = time;
 
     if (target) {
-      wrapped = true;
       merged = false;
       bridged = false;
-      pose.fluidActive = false;
-      pose.opacity = 1;
-      pose.tint = 0;
-      pose.spread = 0;
-      const ease = fraction(0.2, frames);
       const dx = px - target.cx;
       const dy = py - target.cy;
       const pull = fraction(0.25, frames);
+      if (target.compactOrb) {
+        if (wrapped) {
+          wrapped = false;
+          const wrapRadius = Math.max(
+            FLUID_ORB_RADIUS,
+            Math.min(FLUID_BASE_RADIUS, (Math.min(pose.width, pose.height) - 8) / 2),
+          );
+          fluid.reset(pose.x, pose.y, wrapRadius);
+        }
+        pose.fluidActive = true;
+        pose.opacity = 1;
+        pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
+        advanceDot(0, 0.45, frames, 0.03);
+        const tx = target.magnetic ? limit(dx * 0.08, 3.5) : 0;
+        const ty = target.magnetic ? limit(dy * 0.08, 2.5) : 0;
+        pose.pullX = approach(pose.pullX, tx, pull);
+        pose.pullY = approach(pose.pullY, ty, pull);
+        const snap = fluid.step(px, py, dt, FLUID_ORB_RADIUS);
+        applyFluid(snap);
+        return (
+          snap.moving ||
+          pose.strokeOpacity !== 1 ||
+          pose.dotScale > 0 ||
+          pose.pullX !== tx ||
+          pose.pullY !== ty
+        );
+      }
+      wrapped = true;
+      pose.fluidActive = false;
+      pose.opacity = 1;
+      pose.strokeOpacity = 1;
+      advanceDot(0, 0.45, frames, 0.03);
+      pose.spread = 0;
+      const ease = fraction(0.2, frames);
       const tx = target.magnetic ? limit(dx * 0.35, 12) : 0;
       const ty = target.magnetic ? limit(dy * 0.35, 12) : 0;
       pose.pullX = approach(pose.pullX, tx, pull);
@@ -446,7 +537,7 @@ export function createCursorMotion(x: number, y: number, now: number) {
       const cy = target.cy + pose.pullY + limit(dy * 0.12, 10);
       pose.x = approach(pose.x, cx, ease);
       pose.y = approach(pose.y, cy, ease);
-      fluid.reset(pose.x, pose.y);
+      fluid.reset(pose.x, pose.y, FLUID_BASE_RADIUS);
       const width = target.width + 16;
       const height = target.height + 16;
       const radius = 12;
@@ -456,6 +547,7 @@ export function createCursorMotion(x: number, y: number, now: number) {
       return (
         pose.x !== cx ||
         pose.y !== cy ||
+        pose.dotScale > 0 ||
         pose.pullX !== tx ||
         pose.pullY !== ty ||
         pose.width !== width ||
@@ -469,62 +561,93 @@ export function createCursorMotion(x: number, y: number, now: number) {
       pose.width = 50;
       pose.height = 50;
       pose.radius = 25;
-      fluid.reset(pose.x, pose.y);
+      fluid.reset(pose.x, pose.y, FLUID_BASE_RADIUS);
     }
     pose.fluidActive = true;
 
     if (magnet?.mode === 'merged') {
+      const fromActiveOrb = merged || (bridged && pose.opacity > 0.02);
+      if (!fromActiveOrb) {
+        const startR = Math.max(
+          PORTRAIT_ORB_START,
+          Math.min(magnet.targetRadius, pose.dotScale * PORTRAIT_ORB_START),
+        );
+        pose.strokeOpacity = 0;
+        fluid.reset(px, py, startR);
+      }
       merged = true;
       bridged = false;
-      const absorb = fraction(0.34, frames);
-      pose.x = approach(pose.x, magnet.rimX, absorb);
-      pose.y = approach(pose.y, magnet.rimY, absorb);
-      pose.opacity = approach(pose.opacity, 0, fraction(0.32, frames), 0.015);
-      pose.tint = approach(pose.tint, 1, fraction(0.35, frames), 0.01);
-      pose.spread = 0;
-      pose.fluidPath = REST_FLUID_PATH;
-      fluid.reset(pose.x, pose.y);
-      return pose.opacity > 0;
+      pose.opacity = magnet.opacity;
+      pose.dotOpacity = magnet.dotOpacity;
+      pose.dotScale = magnet.dotScale;
+      pose.strokeOpacity = approach(
+        pose.strokeOpacity,
+        magnet.strokeOpacity,
+        fraction(0.32, frames),
+        0.02,
+      );
+      const snap = fluid.step(px, py, dt, magnet.targetRadius, true);
+      applyFluid(snap);
+      return snap.moving || pose.strokeOpacity !== magnet.strokeOpacity;
     }
 
     if (magnet?.mode === 'bridge') {
       const gx = px + magnet.pullX;
       const gy = py + magnet.pullY;
+      const hadOrb = merged || (bridged && pose.opacity > 0.02);
+      if (hadOrb) {
+        const snap = fluid.step(px, py, dt, magnet.targetRadius, true);
+        pose.strokeOpacity = approach(pose.strokeOpacity, 0, fraction(0.45, frames), 0.02);
+        if (pose.strokeOpacity > 0.04 || Math.abs(snap.radius - magnet.targetRadius) > 0.9) {
+          merged = false;
+          bridged = true;
+          pose.opacity = 1;
+          pose.dotOpacity = 0;
+          pose.dotScale = snap.radius / PORTRAIT_ORB_START;
+          applyFluid(snap);
+          return true;
+        }
+        pose.dotScale = snap.radius / PORTRAIT_ORB_START;
+      }
+
       merged = false;
       bridged = true;
+      pose.opacity = 0;
+      pose.strokeOpacity = 0;
+      pose.dotOpacity = magnet.dotOpacity;
+      pose.dotScale = approach(pose.dotScale, magnet.dotScale, fraction(0.36, frames), 0.01);
       pose.x = gx;
       pose.y = gy;
-      pose.opacity = magnet.opacity;
-      pose.tint = magnet.tint;
       pose.spread = 0;
+      pose.radius = FLUID_BASE_RADIUS;
+      pose.width = FLUID_BASE_RADIUS * 2;
+      pose.height = FLUID_BASE_RADIUS * 2;
       pose.fluidPath = REST_FLUID_PATH;
-      fluid.reset(gx, gy);
-      return pose.opacity > 0;
+      fluid.reset(gx, gy, FLUID_BASE_RADIUS);
+      return pose.dotScale !== magnet.dotScale;
     }
 
+    const targetDotScale = magnet?.mode === 'attract' ? magnet.dotScale : 1;
+    advanceDot(targetDotScale, 0.32, frames);
     const gx = magnet?.mode === 'attract' ? px + magnet.pullX : px;
     const gy = magnet?.mode === 'attract' ? py + magnet.pullY : py;
-    const targetTint = magnet?.mode === 'attract' ? magnet.tint : 0;
 
     if (merged || bridged || magnet?.escaped) {
       const ax = magnet ? magnet.rimX : pose.x;
       const ay = magnet ? magnet.rimY : pose.y;
-      fluid.reset(ax, ay);
+      fluid.reset(ax, ay, merged && !bridged && !magnet?.escaped ? pose.radius : FLUID_BASE_RADIUS);
       pose.opacity = 1;
-      pose.tint = 1;
+      pose.strokeOpacity = 1;
       merged = false;
       bridged = false;
     } else {
-      pose.opacity = approach(pose.opacity, 1, fraction(0.38, frames), 0.02);
-      pose.tint = approach(pose.tint, targetTint, fraction(targetTint > pose.tint ? 0.34 : 0.14, frames), 0.01);
+      pose.opacity = 1;
+      pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
     }
 
-    const snap = fluid.step(gx, gy, dt);
-    pose.x = snap.cx;
-    pose.y = snap.cy;
-    pose.spread = snap.spread;
-    pose.fluidPath = snap.path;
-    return snap.moving || pose.opacity !== 1 || pose.tint !== targetTint;
+    const snap = fluid.step(gx, gy, dt, FLUID_BASE_RADIUS);
+    applyFluid(snap);
+    return snap.moving || pose.strokeOpacity !== 1 || pose.dotScale !== targetDotScale;
   }
 
   return { pose, fluid, advance };

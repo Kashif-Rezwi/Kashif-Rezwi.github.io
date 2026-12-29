@@ -32,7 +32,7 @@ export default function ProjectRow(props: Props & { children: React.ReactNode })
             key={label}
             href={href}
             internal={internal}
-            enabledClass={`link-accent ${styles['project-row-link']}`}
+            enabledClass={`${internal ? 'link-sweep' : 'link-retract'} ${styles['project-row-link']}`}
             disabledClass={`${styles['project-row-link']} ${styles['is-disabled']}`}
           >
             {icon && <Icon name={icon} size={14} />}

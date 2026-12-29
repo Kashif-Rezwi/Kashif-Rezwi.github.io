@@ -168,8 +168,10 @@ function startPortraitBlob(
       rimX: result.rimX,
       rimY: result.rimY,
       opacity: result.cursorOpacity,
-      tint: result.cursorTint,
-      dotOnAccent: result.dotOnAccent,
+      targetRadius: result.targetRadius,
+      strokeOpacity: result.strokeOpacity,
+      dotOpacity: result.dotOpacity,
+      dotScale: result.dotScale,
       escaped: result.escaped,
     };
   }

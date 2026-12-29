@@ -1,6 +1,7 @@
 import styles from './page.module.css';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import ActionButton from '@/components/ui/ActionButton';
 import { getPublishedEntry, getPublishedWork } from '@/lib/content/collections';
 import Markdown from '@/lib/content/Markdown';
 import { pageMetadata } from '@/lib/metadata';
@@ -44,8 +45,9 @@ export default async function CaseStudyPage({ params }: Props) {
         <div className="container-site">
           <div className={`${styles['case-hero-inner']} ${styles['glass-band']} glass-role-surface`}>
             <div className={`${styles['case-hero-meta']} glass-settle`}>
-              <a href={withBase('/#work')} className={styles['case-back']}>
-                ← Work
+              <a href={withBase('/#work')} className={`${styles['case-back']} link-sweep`}>
+                <span className="link-arrow" data-dir="left" aria-hidden="true">←</span>
+                <span>Work</span>
               </a>
               <span className={styles['case-sep']} aria-hidden="true">
                 ·
@@ -63,17 +65,22 @@ export default async function CaseStudyPage({ params }: Props) {
             <p className={`${styles['case-summary']} animate-fade-up delay-300`}>{summary}</p>
 
             <div className={`${styles['case-links']} animate-fade-up delay-400`}>
-              <a href={repo} className="btn-outline" target="_blank" rel="noopener noreferrer">
-                View repo →
-              </a>
-              <ProjectAction
+              <ActionButton
+                href={repo}
+                label="View repo"
+                variant="outline"
+                arrow="up-right"
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+              <ActionButton
                 href={demo}
-                enabledClass={`${styles.btn} btn`}
-                disabledClass={`${styles.btn} btn ${styles['is-disabled']}`}
-                disabledLabel="Live demo"
-              >
-                Live demo →
-              </ProjectAction>
+                label="Live demo"
+                variant="primary"
+                arrow="up-right"
+                target="_blank"
+                rel="noopener noreferrer"
+              />
             </div>
           </div>
         </div>
@@ -135,7 +142,7 @@ export default async function CaseStudyPage({ params }: Props) {
               <li>
                 <a
                   href={repo}
-                  className={styles['case-sidebar-link']}
+                  className={`${styles['case-sidebar-link']} link-rail`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -148,7 +155,7 @@ export default async function CaseStudyPage({ params }: Props) {
               <li>
                 <ProjectAction
                   href={demo}
-                  enabledClass={styles['case-sidebar-link']}
+                  enabledClass={`${styles['case-sidebar-link']} link-rail`}
                   disabledClass={`${styles['case-sidebar-link']} ${styles['is-disabled']}`}
                 >
                   <span className={styles['case-sidebar-link-icon']}>
@@ -166,7 +173,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <nav className={styles['case-nav']} aria-label="Case study navigation">
           <div className={styles['case-nav-item']}>
             {prev && (
-              <a href={withBase(`work/${prev.id}/`)} className={`${styles['case-nav-link']}`}>
+              <a href={withBase(`work/${prev.id}/`)} className={styles['case-nav-link']} data-cursor="orb">
                 <span className={styles['case-nav-dir']}>← Previous</span>
                 <span className={styles['case-nav-name']}>{prev.data.title}</span>
               </a>
@@ -177,6 +184,7 @@ export default async function CaseStudyPage({ params }: Props) {
               <a
                 href={withBase(`work/${next.id}/`)}
                 className={`${styles['case-nav-link']} ${styles['next']}`}
+                data-cursor="orb"
               >
                 <span className={styles['case-nav-dir']}>Next →</span>
                 <span className={styles['case-nav-name']}>{next.data.title}</span>

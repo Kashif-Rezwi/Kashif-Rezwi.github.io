@@ -46,6 +46,6 @@
   text-decoration: none;
   transition: color var(--duration-fast) ease;
 }
-.resume-back:hover {
-  color: var(--color-accent-light);
+.resume-back:is(:hover, :focus-visible) {
+  color: var(--color-accent-text);
 }

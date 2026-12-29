@@ -10,8 +10,10 @@ export interface CursorMagnetBias {
   rimX: number;
   rimY: number;
   opacity: number;
-  tint: number;
-  dotOnAccent: boolean;
+  targetRadius: number;
+  strokeOpacity: number;
+  dotOpacity: number;
+  dotScale: number;
   escaped: boolean;
 }
 

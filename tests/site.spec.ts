@@ -473,31 +473,51 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     const pCx = pBox.x + pBox.width / 2;
     const pCy = pBox.y + pBox.height / 2;
     const pRestR = pBox.width * 0.555;
-    await page.mouse.move(pCx - (pRestR + 96), pCy);
+    await page.mouse.move(pCx - (pRestR + 62), pCy);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'attract');
+    await expect(outer).toBeVisible();
+    await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
+    await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBe(0);
     await expect.poll(async () => {
       const [ob, db] = await Promise.all([outer.boundingBox(), dot.boundingBox()]);
       return ob && db ? (ob.x + ob.width / 2) - (db.x + db.width / 2) : 0;
-    }).toBeGreaterThan(2);
+    }).toBeGreaterThan(1.5);
+    // Dot increases subtly before merge (12px -> ~14-15px), then pops to the 28px inverting orb inside.
+    await expect.poll(async () => (await dot.boundingBox())?.width ?? 0).toBeGreaterThan(12.05);
+    expect((await dot.boundingBox())?.width ?? 0).toBeLessThan(15);
     await page.mouse.move(pCx - (pRestR + 24), pCy);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'bridge');
     await expect(portrait).toHaveAttribute('data-goo-active', 'true');
     await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBeGreaterThan(15);
     await expect(outer).toBeHidden();
     await expect(dot).toBeVisible();
+    await expect(dot).toHaveCSS('mix-blend-mode', 'difference');
+    await expect(dot).not.toHaveAttribute('data-on-accent', 'true');
+    await expect.poll(async () => (await dot.boundingBox())?.width ?? 0).toBeGreaterThan(13);
+    expect((await dot.boundingBox())?.width ?? 0).toBeLessThan(16);
     await page.mouse.move(pCx, pCy);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
-    await expect(outer).toBeHidden();
-    await expect(dot).toBeVisible();
+    // Inside the portrait, outer gooey blooms into the compact inverting orb while the plain dot fades out.
+    await expect(outer).toBeVisible();
+    await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
+    await expect(stroke).toHaveAttribute('data-active', 'true');
+    await expect(stroke).toHaveCSS('opacity', '1');
+    await expect(dot).toBeHidden();
+    await expect.poll(async () => {
+      const box = await stroke.locator('path').boundingBox();
+      return box ? Math.round(box.width) : 0;
+    }).toBeLessThan(38);
     await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBe(0);
-    // Stay connected through the SVG metaball filter while dragging out, then separate cleanly past escape gap.
-    await page.mouse.move(pCx - (pRestR + 54), pCy);
+    // Stay connected through the SVG metaball filter while touching, then switch immediately back to monochrome invert upon leaving.
+    await page.mouse.move(pCx - (pRestR + 36), pCy);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'bridge');
     await expect(portrait).toHaveAttribute('data-goo-active', 'true');
     await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBeGreaterThan(18);
     await expect(outer).toBeHidden();
     await expect(dot).toBeVisible();
-    await page.mouse.move(pCx - (pRestR + 136), pCy);
+    await expect(dot).toHaveCSS('mix-blend-mode', 'difference');
+    await expect(dot).not.toHaveAttribute('data-on-accent', 'true');
+    await page.mouse.move(pCx - (pRestR + 74), pCy);
     await expect(portrait).not.toHaveAttribute('data-portrait-mode', 'merged');
     await expect(portrait).not.toHaveAttribute('data-portrait-mode', 'bridge');
     await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBe(0);
@@ -521,5 +541,40 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await expect(dot).toBeHidden();
     await expect(outer).toHaveCSS('width', '116px');
     await expect(outer).toHaveCSS('height', '44px');
+
+    // Shaded CTA keeps the outer gooey active, seamlessly scaled down to the compact inverting orb.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    const heroCta = page.locator('#home [data-resume-link]');
+    await heroCta.scrollIntoViewIfNeeded();
+    const ctaBox = (await heroCta.boundingBox())!;
+    await page.mouse.move(ctaBox.x + ctaBox.width - 24, ctaBox.y + ctaBox.height / 2);
+    await expect(outer).toBeVisible();
+    await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
+    await expect(stroke).toHaveAttribute('data-active', 'true');
+    await expect(dot).toBeHidden();
+    await expect.poll(async () => {
+      const box = await stroke.locator('path').boundingBox();
+      return box ? Math.round(box.width) : 0;
+    }).toBeLessThan(38);
+
+    // Adjacent link wraps with the gooey box just like before.
+    const heroEmail = page.locator('#home a[href^="mailto:"]');
+    const emailBox = (await heroEmail.boundingBox())!;
+    await page.mouse.move(emailBox.x + emailBox.width / 2, emailBox.y + emailBox.height / 2);
+    await expect(dot).toBeHidden();
+    await expect(stroke).toBeHidden();
+    await expect.poll(async () => parseFloat(await outer.evaluate(el => getComputedStyle(el).width))).toBeGreaterThan(emailBox.width + 10);
   }
+});
+
+test('Contact email copy button announces status without shifting layout', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#contact');
+  const trigger = page.getByRole('button', { name: /Copy kashifrezwi850@gmail\.com/ });
+  await expect(trigger).toBeVisible();
+  const before = await trigger.boundingBox();
+  await trigger.click();
+  await expect(page.locator('#contact [role="status"]')).toHaveText(/Copied|Copy failed/);
+  expect(await trigger.boundingBox()).toEqual(before);
 });

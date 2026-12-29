@@ -8,6 +8,8 @@ import {
   ESCAPE_GAP_PX,
   HALO_BLEED_PX,
   PHOTO_CENTER_Y_RATIO,
+  PORTRAIT_ORB_RADIUS,
+  PRE_MERGE_DOT_MAX_SCALE,
   PROXIMITY_RANGE_PX,
   VERTEX_COUNT,
   buildClosedBlobPath,
@@ -84,21 +86,22 @@ test('continuous metaball attraction, SVG droplet merge, viscous stretch-out esc
   assert.equal(far.cursorPullX, 0);
   assert.equal(far.droplet, null);
 
-  // 2. Proximity -> pulls cursor inward and pre-tints toward cornflower before entering metaball filter.
+  // 2. Proximity -> pulls cursor inward cleanly while staying 100% pure monochrome invert across approach.
   let near = far;
   for (let i = 1; i <= 25; i++) {
     const t = i * FRAME;
-    near = physics.step(cx, cy, size, cx + rimAt(t) + CONTACT_GAP_PX + 18, cy, t, true);
+    near = physics.step(cx, cy, size, cx + rimAt(t) + CONTACT_GAP_PX + 14, cy, t, true);
   }
   assert.equal(near.mode, 'attract');
-  assert.ok(near.cursorPullX < -4, `expected inward pull, got ${near.cursorPullX}`);
-  assert.ok(near.cursorTint > 0.2, `expected pre-contact cornflower blend, got ${near.cursorTint}`);
+  assert.ok(near.cursorPullX < -3, `expected inward pull, got ${near.cursorPullX}`);
+  assert.ok(near.dotScale > 1.01 && near.dotScale < 1.18, `expected subtle dot growth during attract, got ${near.dotScale}`);
+  assert.equal(near.dotOpacity, 1);
 
   // 3. Wrapped controls outrank passive proximity.
   const overridden = physics.step(cx, cy, size, cx + rimAt(26 * FRAME) + CONTACT_GAP_PX + 10, cy, 26 * FRAME, false);
   assert.equal(overridden.mode, 'idle');
 
-  // 4. Entering metaball zone -> z-0 SVG droplet takes sole ownership (z-90 outer hidden, crisp white dot).
+  // 4. Touching portrait rim -> z-0 Cornflower SVG droplet takes over when cursor physically touches halo.
   let fusing = overridden;
   for (let i = 27; i <= 50; i++) {
     const t = i * FRAME;
@@ -106,22 +109,25 @@ test('continuous metaball attraction, SVG droplet merge, viscous stretch-out esc
   }
   assert.equal(fusing.mode, 'bridge');
   assert.equal(fusing.cursorOpacity, 0);
-  assert.equal(fusing.dotOnAccent, true);
+  assert.equal(fusing.dotOpacity, 1);
+  assert.ok(fusing.dotScale > near.dotScale && fusing.dotScale <= PRE_MERGE_DOT_MAX_SCALE);
   assert.ok(fusing.droplet !== null && fusing.droplet.radius > CURSOR_DROPLET_RADIUS * 0.8);
 
-  // 5. Deep inside -> fully merged (outer hidden, droplet absorbed to null, stronger body pull, crisp white dot over cornflower).
+  // 5. Deep inside -> small inverted fluid orb pops to full 28px inside the portrait (opacity 1, tint 0, dot faded out, SVG droplet absorbed).
   let deep = fusing;
   for (let i = 51; i <= 90; i++) {
     const t = i * FRAME;
     deep = physics.step(cx, cy, size, cx + rimAt(t) + DEEP_MERGE_GAP_PX - 12, cy, t, true);
   }
   assert.equal(deep.mode, 'merged');
-  assert.equal(deep.cursorOpacity, 0);
-  assert.equal(deep.dotOnAccent, true);
+  assert.equal(deep.cursorOpacity, 1);
+  assert.equal(deep.targetRadius, PORTRAIT_ORB_RADIUS);
+  assert.equal(deep.strokeOpacity, 1);
+  assert.equal(deep.dotOpacity, 0);
   assert.equal(deep.droplet, null);
   assert.ok(deep.photoShiftX > near.photoShiftX);
 
-  // 6. Dragging back out past rim -> full-sized round SVG droplet visibly lags behind pointer inside metaball filter.
+  // 6. Dragging back out while tethered -> stretchy Cornflower neck up to ESCAPE_GAP_PX, then clean release back to monochrome invert.
   let stretching = deep;
   for (let i = 91; i <= 130; i++) {
     const t = i * FRAME;
@@ -131,10 +137,11 @@ test('continuous metaball attraction, SVG droplet merge, viscous stretch-out esc
   assert.equal(stretching.mode, 'bridge');
   assert.equal(stretching.escaped, false);
   assert.equal(stretching.cursorOpacity, 0);
-  assert.equal(stretching.dotOnAccent, true);
+  assert.equal(stretching.dotOpacity, 1);
+  assert.ok(stretching.dotScale > 1.01 && stretching.dotScale < 1.18, `expected subtle dot size in exit bridge, got ${stretching.dotScale}`);
   assert.ok(stretching.droplet !== null && stretching.droplet.radius > CURSOR_DROPLET_RADIUS * 0.9);
 
-  // 7. Drag past escape gap -> clean handoff back to ElasticCursor at exact droplet position + elastic recoil!
+  // 7. Drag past escape gap -> immediate switch back to monochrome invert + elastic recoil!
   const snapTime = 131 * FRAME;
   const snapped = physics.step(cx, cy, size, cx + rimAt(snapTime) + stretching.haloShiftX + ESCAPE_GAP_PX + 18, cy, snapTime, true);
   assert.equal(snapped.escaped, true);
@@ -151,5 +158,4 @@ test('continuous metaball attraction, SVG droplet merge, viscous stretch-out esc
   assert.ok(sawNegative, 'expected elastic recoil overshoot after metaball separation');
   assert.equal(settled.mode, 'idle');
   assert.equal(settled.lobeAmp, 0);
-  assert.equal(settled.cursorTint, 0);
 });

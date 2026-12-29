@@ -1,4 +1,5 @@
 import { pageMetadata } from '@/lib/metadata';
+import ActionButton from '@/components/ui/ActionButton';
 import styles from './page.module.css';
 import { withBase, resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
 
@@ -21,30 +22,31 @@ export default function ResumePage() {
         page mirrors it.
       </p>
       <div className={styles['resume-actions']}>
-        <a
+        <ActionButton
           href={resumeViewUrl}
+          label="Open PDF"
+          variant="primary"
+          arrow="up-right"
           target="_blank"
           rel="noopener noreferrer"
           data-resume-link=""
           data-resume-download={resumeDownloadUrl}
           aria-label="Open PDF in a new tab and download"
-          className="btn"
-        >
-          Open PDF →
-        </a>
-        <a
+        />
+        <ActionButton
           href={resumeDownloadUrl}
+          label="Download"
+          variant="outline"
+          arrow="down"
           target="_blank"
           rel="noopener noreferrer"
           data-resume-link={resumeViewUrl}
           data-resume-download={resumeDownloadUrl}
           aria-label="Download PDF and open the viewer"
-          className="btn-outline"
-        >
-          Download
-        </a>
-        <a href={withBase('')} className={styles['resume-back']}>
-          ← Back home
+        />
+        <a href={withBase('')} className={`${styles['resume-back']} link-sweep`}>
+          <span className="link-arrow" data-dir="left" aria-hidden="true">←</span>
+          <span>Back home</span>
         </a>
       </div>
     </div>

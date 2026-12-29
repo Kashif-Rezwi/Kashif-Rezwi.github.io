@@ -90,6 +90,7 @@
 }
 .testimonial-name {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 0.35rem;
   font-weight: 600;
@@ -98,7 +99,7 @@
   font-size: 0.9375rem;
   transition: color var(--duration-fast) ease;
 }
-.testimonial-name:hover {
+.testimonial-name:is(:hover, :focus-visible) {
   color: var(--color-accent-text);
 }
 .testimonial-role {

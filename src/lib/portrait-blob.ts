@@ -31,12 +31,16 @@ export interface PortraitStepResult {
   /** Exact droplet launch anchor in viewport coordinates on escape snap. */
   rimX: number;
   rimY: number;
-  /** Target outer cursor opacity [0..1] (0 while SVG metaball droplet owns the silhouette). */
+  /** Target outer cursor opacity [0 or 1]. */
   cursorOpacity: number;
-  /** Cornflower liquid color blend [0 = crisp inverted cursor, 1 = matching solid cornflower]. */
-  cursorTint: number;
-  /** True when center dot sits over solid cornflower portrait/droplet (uses crisp white instead of muddy invert). */
-  dotOnAccent: boolean;
+  /** Target outer fluid radius in CSS px (24.5px free, or shrinking 14px -> 6px orb radius). */
+  targetRadius: number;
+  /** Target stroke outline opacity [0..1] inside merged inverting orb. */
+  strokeOpacity: number;
+  /** Target center dot visibility [0 or 1] (no muddy partial alpha over mix-blend-mode: difference). */
+  dotOpacity: number;
+  /** Continuous inverting dot size multiplier [1..1.25] (12px -> 15px) growing gently before merge. */
+  dotScale: number;
   /** True on the single frame the metaball droplet cleanly separates back to ElasticCursor. */
   escaped: boolean;
   /** Translational offsets for the cutout portrait and cornflower ooey-gooey blob (CSS px). */
@@ -70,22 +74,28 @@ export const PHOTO_CENTER_Y_RATIO = 0.52859;
 export const HALO_BLEED_PX = 200;
 /** Curvature-compensated SVG circle radius so stdDeviation=10 Gaussian threshold renders exact 50px cursor diameter. */
 export const CURSOR_DROPLET_RADIUS = 27;
-export const PROXIMITY_RANGE_PX = 68;
-/** Edge-to-edge gap (pointer distance past live blob rim) where SVG metaball takes over from ElasticCursor. */
-export const CONTACT_GAP_PX = 64;
-/** Pointer depth inside the live blob rim where the droplet is 100% absorbed into 'merged'. */
-export const DEEP_MERGE_GAP_PX = -20;
-/** Escape gap past live blob rim (after neck breaks cleanly into separated blobs) to hand back to ElasticCursor. */
-export const ESCAPE_GAP_PX = 86;
+export const PROXIMITY_RANGE_PX = 76;
+/** Edge-to-edge gap (pointer distance past live blob rim) where cursor's pulled rim physically touches the portrait halo. */
+export const CONTACT_GAP_PX = 46;
+/** Pointer depth inside the live blob rim where the droplet is 100% absorbed and small inverted orb owns 'merged'. */
+export const DEEP_MERGE_GAP_PX = -14;
+/** Escape gap past live blob rim (where Cornflower neck disconnects right past touch) to hand back to ElasticCursor. */
+export const ESCAPE_GAP_PX = 50;
+/** Small inverted fluid orb radius inside the portrait photo (matches compactOrb CTAs at 28px diameter). */
+export const PORTRAIT_ORB_RADIUS = 14;
+export const PORTRAIT_FREE_RADIUS = 24.5;
+export const ORB_EMERGE_START_RADIUS = 6;
+/** Subtle pre-merge dot growth ceiling [12px -> 15px] before popping to 28px inside the portrait. */
+export const PRE_MERGE_DOT_MAX_SCALE = 1.25;
 /** 8 smooth independent Catmull-Rom anchors matching Erik Cruz's Ooey-Gooey Page Loading blob silhouette. */
 export const VERTEX_COUNT = 8;
 
 const FRAME_MS = 1000 / 60;
-const MAX_CURSOR_PULL_PX = 11;
+const MAX_CURSOR_PULL_PX = 8;
 const MAX_ATTRACT_BODY_PX = 5;
 const MAX_MERGED_BODY_PX = 15;
-const MAX_ATTRACT_LOBE_PX = 9;
-const MAX_TETHER_LOBE_PX = 14;
+const MAX_ATTRACT_LOBE_PX = 6;
+const MAX_TETHER_LOBE_PX = 12;
 const LOBE_SIGMA = 0.56;
 const RECOIL_MS = 780;
 const RECOIL_PERIOD = 0.38;
@@ -328,8 +338,9 @@ export function createPortraitPhysics() {
   let haloShiftY = 0;
   let lobeAmp = 0;
   let lobeAngle = 0;
-  let cursorOpacity = 1;
-  let cursorTint = 0;
+  let targetRadius = PORTRAIT_FREE_RADIUS;
+  let strokeOpacity = 1;
+  let dotScale = 1;
   let dropletX = 0;
   let dropletY = 0;
   let dropletRadius = 0;
@@ -445,8 +456,12 @@ export function createPortraitPhysics() {
     let targetBodyX = 0;
     let targetBodyY = 0;
     let targetLobe = 0;
-    let targetOpacity = 1;
-    let targetTint = 0;
+    let nextRadius = PORTRAIT_FREE_RADIUS;
+    // Incrementally nudge dot size (12px -> 15px) from attract to rim; pop to 28px orb once merged inside.
+    const dotGrowT = hasPointer
+      ? smoothstep((outerGap - edgeGap) / (outerGap - DEEP_MERGE_GAP_PX))
+      : 0;
+    const nextDotScale = 1 + (PRE_MERGE_DOT_MAX_SCALE - 1) * dotGrowT;
     let targetDropX = hasPointer ? px : cx;
     let targetDropY = hasPointer ? py : cy;
     let targetDropR = 0;
@@ -460,16 +475,13 @@ export function createPortraitPhysics() {
       targetBodyX = ux * MAX_ATTRACT_BODY_PX * w2;
       targetBodyY = uy * MAX_ATTRACT_BODY_PX * w2;
       targetLobe = MAX_ATTRACT_LOBE_PX * w2;
-      const kiss = smoothstep((CONTACT_GAP_PX + 28 - edgeGap) / 28);
-      targetTint = 0.16 * w2 + 0.84 * kiss;
       dropletInit = false;
     } else if (mode === 'merged' && hasPointer) {
       const pullMag = Math.min(dist * 0.14, MAX_MERGED_BODY_PX);
       targetBodyX = ux * pullMag;
       targetBodyY = uy * pullMag;
       targetLobe = 2;
-      targetOpacity = 0;
-      targetTint = 1;
+      nextRadius = PORTRAIT_ORB_RADIUS;
       targetDropX = cx + ux * Math.max(0, liveRim - 26);
       targetDropY = cy + uy * Math.max(0, liveRim - 26);
       targetDropR = 0;
@@ -478,14 +490,14 @@ export function createPortraitPhysics() {
       const pullOut = smoothstep((edgeGap - DEEP_MERGE_GAP_PX) / span);
       const depth = 1 - pullOut;
 
-      targetOpacity = 0;
-      targetTint = 1;
+      nextRadius = ORB_EMERGE_START_RADIUS * nextDotScale;
 
-      const lag = tethered ? 4 + 7 * pullOut : 11;
+      const lag = tethered ? 4 * pullOut : 9;
       const dropDist = Math.max(liveRim - 26, dist - lag);
       targetDropX = cx + ux * dropDist;
       targetDropY = cy + uy * dropDist;
-      targetDropR = CURSOR_DROPLET_RADIUS * smoothstep((edgeGap - DEEP_MERGE_GAP_PX + 6) / 24);
+      // Keep the metaball droplet wrapping the subtle dot cleanly across the exterior bridge, absorbing inside the rim.
+      targetDropR = CURSOR_DROPLET_RADIUS * smoothstep((edgeGap - DEEP_MERGE_GAP_PX) / -DEEP_MERGE_GAP_PX);
 
       cursorPullX = targetDropX - px;
       cursorPullY = targetDropY - py;
@@ -526,14 +538,16 @@ export function createPortraitPhysics() {
       }
     }
 
-    cursorOpacity = mode === 'bridge'
-      ? 0
-      : escaped
-        ? 1
-        : approach(cursorOpacity, targetOpacity, fraction(0.35, frames), 0.01);
-    cursorTint = mode === 'bridge'
+    const cursorOpacity = mode === 'bridge' ? 0 : 1;
+    const dotOpacity = mode === 'merged' ? 0 : 1;
+    const nextStrokeOpacity = mode === 'bridge' ? 0 : 1;
+    targetRadius = escaped
+      ? PORTRAIT_FREE_RADIUS
+      : approach(targetRadius, nextRadius, fraction(0.36, frames), 0.05);
+    strokeOpacity = escaped
       ? 1
-      : approach(cursorTint, targetTint, fraction(targetTint > cursorTint ? 0.34 : 0.15, frames), 0.01);
+      : approach(strokeOpacity, nextStrokeOpacity, fraction(0.36, frames), 0.02);
+    dotScale = approach(dotScale, nextDotScale, fraction(0.36, frames), 0.01);
 
     if (mode === 'bridge') {
       if (!dropletInit || prevMode === 'attract' || prevMode === 'idle') {
@@ -569,9 +583,6 @@ export function createPortraitPhysics() {
       ? { x: dropletX, y: dropletY, radius: dropletRadius }
       : null;
 
-    // Keep center dot crisp white across the entire solid cornflower blob and metaball droplet.
-    const dotOnAccent = mode === 'merged' || mode === 'bridge';
-
     return {
       mode,
       cursorPullX,
@@ -579,8 +590,10 @@ export function createPortraitPhysics() {
       rimX,
       rimY,
       cursorOpacity,
-      cursorTint,
-      dotOnAccent,
+      targetRadius,
+      strokeOpacity,
+      dotOpacity,
+      dotScale,
       escaped,
       photoShiftX,
       photoShiftY,

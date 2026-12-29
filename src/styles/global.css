@@ -131,8 +131,8 @@
 
 @layer components {
 
-  /* A pulled icon must never extend its parent's clickable area. */
-  [data-cursor="magnetic"] > :is(svg, [data-cursor-visual]) {
+  /* A pulled icon or visual must never extend its parent's clickable area. */
+  :is([data-cursor="magnetic"], [data-cursor="orb-magnetic"]) > :is(svg, [data-cursor-visual]) {
     pointer-events: none;
   }
 
@@ -193,61 +193,151 @@
     border: 0;
   }
 
+  /* Multi-line prose link: native underline survives wrapping cleanly. */
   .link-accent {
     color: var(--color-accent-text);
     text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--color-accent) 34%, transparent);
     text-underline-offset: 4px;
-    transition: color var(--duration-fast) ease, text-decoration-color var(--duration-fast) ease;
+    text-decoration-thickness: 1px;
+    transition:
+      color var(--duration-fast) ease,
+      text-decoration-color var(--duration-fast) ease,
+      text-decoration-thickness var(--duration-fast) ease;
   }
-  .link-accent:hover {
+  .link-accent:is(:hover, :focus-visible) {
     color: var(--color-accent-text);
     text-decoration-color: var(--color-accent-text);
+    text-decoration-thickness: 1.5px;
   }
 
-  .btn {
+  /* #13 Magnetic actions — directional sweeping underline on short single-line links. */
+  .link-sweep {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    padding: 0.5rem 1.125rem;
-    background: var(--button-fill);
-    color: var(--button-ink);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    border-radius: var(--radius-control);
-    border: none;
-    cursor: pointer;
-    transition: background var(--duration-fast) ease, transform 0.1s ease;
     text-decoration: none;
-  }
-  .btn:hover {
-    background: var(--button-hover);
-    transform: translateY(-1px);
-  }
-  .btn:active {
-    transform: translateY(0);
-  }
-
-  .btn-outline {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.5rem 1.125rem;
-    background: transparent;
     color: var(--color-accent-text);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    border-radius: var(--radius-control);
-    border: 1px solid var(--color-accent-text);
-    cursor: pointer;
-    transition: background var(--duration-fast) ease, transform 0.1s ease;
-    text-decoration: none;
+    transition: color var(--duration-fast) ease;
   }
-  .btn-outline:hover {
-    background: var(--color-accent-soft);
-    transform: translateY(-1px);
+  .link-sweep::before,
+  .link-sweep::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -2px;
+    height: 1px;
+    pointer-events: none;
+  }
+  .link-sweep::before {
+    background: color-mix(in srgb, currentColor 28%, transparent);
+  }
+  .link-sweep::after {
+    height: 1.5px;
+    background: var(--color-accent-text);
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  .link-sweep:is(:hover, :focus-visible)::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  /* #20 Deployment link — persistent underline that retracts rightwards on hover and redraws from left. */
+  .link-retract {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    text-decoration: none;
+    transition: color var(--duration-fast) ease;
+  }
+  .link-retract::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -2px;
+    height: 1px;
+    background: color-mix(in srgb, currentColor 36%, transparent);
+    transform: scaleX(1);
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .link-retract:is(:hover, :focus-visible) {
+    color: var(--color-accent-text);
+  }
+  .link-retract:is(:hover, :focus-visible)::after {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+
+  /* #19 Impact studies — leading hairline draws in on vertical link lists. */
+  .link-rail {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    transition: color var(--duration-fast) ease;
+  }
+  .link-rail:not([aria-disabled='true'])::before {
+    content: '';
+    display: inline-block;
+    height: 1px;
+    width: 0;
+    margin-inline-end: 0;
+    background: var(--color-accent-text);
+    flex-shrink: 0;
+  }
+  .link-rail:not([aria-disabled='true']):is(:hover, :focus-visible) {
+    color: var(--color-accent-text);
+  }
+  .link-rail:not([aria-disabled='true']):is(:hover, :focus-visible)::before {
+    width: 0.875rem;
+    margin-inline-end: 0.45rem;
+  }
+
+  .link-arrow {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .link-sweep::after {
+      transition: transform 0.42s cubic-bezier(0.22, 0.8, 0.22, 1);
+    }
+    .link-retract::after {
+      transition: transform 0.34s cubic-bezier(0.22, 0.8, 0.22, 1), background-color var(--duration-fast) ease;
+    }
+    .link-rail:not([aria-disabled='true'])::before {
+      transition: width 0.26s cubic-bezier(0.16, 1, 0.3, 1), margin-inline-end 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .link-arrow {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    :is(.link-sweep, .link-retract):is(:hover, :focus-visible) .link-arrow[data-dir='up-right'] {
+      transform: translate(2.5px, -2.5px);
+    }
+    :is(.link-sweep, .link-retract):is(:hover, :focus-visible) .link-arrow[data-dir='right'] {
+      transform: translateX(3px);
+    }
+    :is(.link-sweep, .link-retract):is(:hover, :focus-visible) .link-arrow[data-dir='left'] {
+      transform: translateX(-3px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .link-sweep::after {
+      transform: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .link-sweep:is(:hover, :focus-visible)::after {
+      opacity: 1;
+    }
+    .link-retract:is(:hover, :focus-visible)::after {
+      transform: none;
+      background: var(--color-accent-text);
+    }
   }
 
   .tech-tag {
