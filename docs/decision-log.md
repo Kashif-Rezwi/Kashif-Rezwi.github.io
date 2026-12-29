@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-29 (DL-189).
+- **Last updated** — 2026-12-29 (DL-190).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -1621,3 +1621,10 @@
 - **Decision** — Remove dead free-motion math during wrapped frames and skip the 1.5 s tail on dead-center wrap release (`elastic-motion.ts`); skip zero-offset magnetic spring-back queueing, guard redundant per-frame `transform`/`translate` DOM writes, remove the redundant `document` `mouseleave` listener, and hoist static selectors/constants (`ElasticCursor.tsx`). Preserve all approved visuals, Nanodes handling, magnetic targets, 3D input, and release boundaries.
 - **VERIFIED — Proof:** `tsc --noEmit --noUnusedLocals --noUnusedParameters`, `eslint . --max-warnings=0`, `npm run test:unit` (`15/15`), `npm run check:contrast` + `check:glass-contrast` (`48/48`), companion preview Turbopack (`14/14`) + `@preview` Chromium (`12/12`, `5.2s`), root Turbopack (`14/14`), `npm run report:payload` (Home HTML `62,392` gzip bytes, `8` scripts / `181,047` gzip bytes), full three-engine `npm run test:browser` (`112 passed`, `50` intentional skips, `0` failures in `1.2m`), `TEST_SKILLS_WEBGL=1` Chromium `tests/skill-deck.spec.ts` (`12/12`, `18.6s`), and live dark/light Nanodes glyph/branding checks passed. [Audit details](rebuild-02/39-elastic-cursor-plan.md#6-final-pre-production-audit--2026-12-29-dl-189).
 - **Boundary** — `develop` remains at `caf16fa` (ahead of local `origin/develop` by 1 commit); prior owner-staged changes preserved and audit refinements left unstaged. No staging, commit, push, merge or deployment by the agent.
+
+## DL-190 — Plan organic gooey portrait and cursor merge interaction
+
+- **Date and authority** — 2026-12-29. Owner requested a thorough architectural review and implementation plan to upgrade the Hero profile photo into a slow-morphing organic gooey element that magnetically attracts, merges with (leaving only the center dot visible inside), and elastically separates from the elastic cursor. Planning only; no production code authorized.
+- **VERIFIED — Starting state:** Clean `develop` at `19f0994`, matching local `origin/develop` (`DL-187`–`DL-189` integrated); merge base with `origin/main` (`4e9ce32`) is `ca8240a`.
+- **INFERRED — Proposal:** Recommend Option B in [40-gooey-portrait-plan.md](rebuild-02/40-gooey-portrait-plan.md): a dependency-free 12-point harmonic cubic Bézier contour (`src/lib/portrait-blob.ts`) applied via Baseline-widely-available `clip-path: path(...)` to the SSR `<Image>` and its flat cornflowerblue halo, coordinated with `ElasticCursor` through a zero-React-re-render imperative magnet bridge. Preserves LCP/CLS, keeps the portrait un-inverted and sharp during merge (outer blob absorbs into the rim while the `12 × 12` dot tracks inside), adds a `26 px` escape hysteresis band (`R + 4 px` merge vs `R + 30 px` release) with sticky rim stretching and elastic recoil, pauses offscreen via `IntersectionObserver`, and falls back to static organic CSS `border-radius` under reduced motion / no-JS.
+- **Approval status:** Plan DRAFT — awaiting owner approval and confirmation of the two optional defaults (flat cornflower organic halo; gentle mobile CSS slow morph) before implementation begins. Zero production code, dependencies, commits, or deployments changed.

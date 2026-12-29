@@ -2,10 +2,18 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-29 (DL-189, final pre-production audit of elastic cursor).
+- **Last updated** — 2026-12-29 (DL-190, organic gooey portrait plan).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**INFERRED — Organic gooey portrait & cursor merge plan (DL-190).** [Architecture review and implementation plan](rebuild-02/40-gooey-portrait-plan.md) evaluates three options and recommends a dependency-free 12-point harmonic cubic Bézier `clip-path: path(...)` contour paired with an imperative magnet bridge to `ElasticCursor` (proximity attraction, rim absorption keeping the portrait un-inverted with the `12 × 12` dot visible inside, `26 px` escape hysteresis with sticky tether stretch and recoil, offscreen `IntersectionObserver` pause, and SSR/LCP/reduced-motion preservation). Started from clean `develop` at `19f0994`, matching local `origin/develop`. Documentation only—zero production code, dependencies, commits, or deployments changed.
+
+**Next action** — Owner review and approval of [40-gooey-portrait-plan.md](rebuild-02/40-gooey-portrait-plan.md) (including confirmation of the flat cornflower organic halo and gentle mobile CSS slow-morph defaults) before implementation begins.
+
+## Prior elastic cursor implementation and audit (DL-187–DL-189)
+
+**VERIFIED — Elastic cursor integrated on `develop` (`19f0994`, matching local `origin/develop`).** All DL-187…DL-189 implementation, Contact Nanodes handling, and pre-production audit changes are committed on `develop`. Physical touch hardware ([OQ-29](open-questions.md#oq-29--elastic-cursor-device-and-boundary-verification)), 120 Hz physical trace, Lighthouse and remote GitHub CI/Pages remain separate ([OQ-28](open-questions.md#oq-28--repository-wide-release-qualification)).
 
 **VERIFIED — Elastic cursor implementation and verification (DL-188).** The dependency-free elastic cursor (`ElasticCursor.tsx`, `ElasticCursor.module.css`, `elastic-motion.ts`) is mounted in `src/app/layout.tsx` with magnetic pull on the header logo, theme labels and social icons, stationary hit targets, free-mode inversion over Contact's Nanodes glyph plus bottom-aligned pill wrapping on its `Explore` branding link, and unobstructed 3D/keycap input. Verification caught and fixed Firefox/WebKit viewport-exit (`documentElement` `mouseleave`), `-webkit-backdrop-filter` parity, `hashchange`/`popstate` invalidation, and a `73 px` exit snap on wide wrapped buttons (`12.4 px` smooth elastic pull-off after fix). ESLint (`0` warnings), TypeScript, `15/15` unit tests, `48/48` contrast checks, both 14-route Turbopack exports, `12/12` `@preview` Chromium, `112/112` three-engine Playwright (`50` intentional skips, `0` failures), `12/12` live WebGL Chromium Skills tests, exact dark/light pixel inversion, `0` axe WCAG 2.2 AA violations with motion enabled, `0` idle mutations, and `59.7–60.0` fps isolated A/B sweeps on Apple M4 Metal Chrome all passed. [Plan and DL-188 evidence](rebuild-02/39-elastic-cursor-plan.md#5-implementation-and-verification-evidence--2026-12-29-dl-188).
 
