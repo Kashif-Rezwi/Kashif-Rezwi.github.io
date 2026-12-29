@@ -392,3 +392,91 @@ test('initial render has no unexpected layout shift when the Contact display mou
   await expect(contact.getByRole('button')).toBeVisible();
   expect(Number(await page.locator('html').getAttribute('data-layout-shift') ?? 0)).toBeLessThan(0.01);
 });
+
+test('elastic cursor wraps controls without intercepting input and resets on preference changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
+  await page.goto('./?theme=dark');
+  await expect(page.locator('html')).toHaveAttribute('data-resume-ready', '');
+  const outer = page.locator('body > [data-cursor-layer="outer"]');
+  const dot = page.locator('body > [data-cursor-layer="dot"]');
+  const theme = page.locator('label[for="theme-light"]');
+  const eligible = await page.evaluate(() =>
+    matchMedia('(hover: hover) and (pointer: fine) and (forced-colors: none)').matches &&
+    (CSS.supports('backdrop-filter', 'invert(1)') || CSS.supports('-webkit-backdrop-filter', 'invert(1)')));
+  await page.mouse.move(80, 180);
+  if (eligible) {
+    await expect(dot).toBeVisible();
+    await expect(outer).toHaveCSS('width', '50px');
+    await expect(outer).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
+    await expect(dot).toHaveCSS('width', '12px');
+    for (const layer of [outer, dot]) {
+      await expect(layer).toHaveCSS('pointer-events', 'none');
+      await expect(layer).toHaveAttribute('aria-hidden', 'true');
+      await expect(layer).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
+    }
+    const before = await theme.boundingBox();
+    await theme.hover({ position: { x: 24, y: 14 } });
+    await expect(outer).toHaveCSS('width', '48px');
+    await expect(outer).toHaveCSS('height', '44px');
+    await expect(outer).toHaveCSS('border-radius', '12px');
+    await expect(dot).toBeHidden();
+    await expect.poll(() => theme.locator('svg').evaluate(icon => icon.style.translate)).not.toBe('');
+    expect(await theme.boundingBox()).toEqual(before);
+  }
+  await theme.click();
+  await expect(page.locator('#theme-light')).toBeChecked();
+  if (eligible) await expect(outer).toHaveCSS('border-top-color', 'rgb(0, 0, 0)');
+  await page.keyboard.press('Tab');
+  await expect(outer).toBeHidden();
+  await expect(dot).toBeHidden();
+  await expect(theme.locator('svg')).toHaveCSS('translate', 'none');
+
+  const settleMedia = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.setViewportSize({ width: 768, height: 844 });
+  await settleMedia();
+  await page.mouse.move(60, 180);
+  await expect(outer).toBeHidden();
+  await page.setViewportSize({ width: 769, height: 844 });
+  await settleMedia();
+  await page.mouse.move(70, 180);
+  if (eligible) await expect(dot).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await settleMedia();
+  await page.mouse.move(200, 180);
+  await expect(outer).toBeHidden();
+  await expect(dot).toBeHidden();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await settleMedia();
+  await page.mouse.move(84, 200);
+  if (eligible) {
+    await expect(dot).toBeVisible();
+    await expect(outer).toBeVisible();
+    await page.mouse.move(-5, 200);
+    await expect(outer).toBeHidden();
+    await page.mouse.move(432, 215);
+    await expect(dot).toBeVisible();
+    await expect.poll(async () => {
+      const box = await dot.boundingBox();
+      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+    }).toEqual([432, 215]);
+
+    const nanodes = page.locator('#ascii-interactive-zone');
+    const glyph = nanodes.locator('.nanodes-glyph');
+    const branding = nanodes.locator('.nanodes-branding');
+    await nanodes.scrollIntoViewIfNeeded();
+    await expect(glyph).toBeVisible();
+    const gBox = (await glyph.boundingBox())!;
+    const before = await glyph.getAttribute('aria-label');
+    await page.mouse.move(gBox.x + gBox.width / 2, gBox.y + gBox.height / 2);
+    await expect(outer).toBeVisible();
+    await expect(dot).toBeVisible();
+    await page.mouse.click(gBox.x + gBox.width / 2, gBox.y + gBox.height / 2);
+    await expect(glyph).not.toHaveAttribute('aria-label', before!);
+    const bBox = (await branding.boundingBox())!;
+    await page.mouse.move(bBox.x + bBox.width - 14, bBox.y + bBox.height - 14);
+    await expect(dot).toBeHidden();
+    await expect(outer).toHaveCSS('width', '116px');
+    await expect(outer).toHaveCSS('height', '44px');
+  }
+});

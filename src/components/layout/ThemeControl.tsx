@@ -29,6 +29,7 @@ export default function ThemeControl(props: Props) {
         className={`${styles['theme-choice']} ${styles['choice-system']}`}
         data-theme-choice="system"
         htmlFor={themeSystem}
+        data-cursor="magnetic"
         title="Use system theme"
       >
         <Icon name="system" size={15} />
@@ -46,6 +47,7 @@ export default function ThemeControl(props: Props) {
       <label
         className={`${styles['theme-choice']} ${styles['choice-light']}`}
         htmlFor={themeLight}
+        data-cursor="magnetic"
         title="Use light theme"
       >
         <Icon name="sun" size={15} />
@@ -63,6 +65,7 @@ export default function ThemeControl(props: Props) {
       <label
         className={`${styles['theme-choice']} ${styles['choice-dark']}`}
         htmlFor={themeDark}
+        data-cursor="magnetic"
         title="Use dark theme"
       >
         <Icon name="moon" size={15} />

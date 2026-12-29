@@ -46,16 +46,20 @@
   border: none;
   padding: 0;
   line-height: 1;
-  transition: color var(--duration-fast) ease, transform var(--duration-fast) ease, filter var(--duration-fast) ease;
+  transition: color var(--duration-fast) ease, filter var(--duration-fast) ease;
 }
 
 .hero-social-btn svg {
   display: block;
+  transition: transform var(--duration-fast) ease;
+}
+
+.hero-social-btn:hover svg {
+  transform: translateY(-2px) scale(1.12);
 }
 
 .hero-social-btn:hover {
   color: var(--color-accent-light);
-  transform: translateY(-2px) scale(1.12);
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-accent) 45%, transparent));
 }
 

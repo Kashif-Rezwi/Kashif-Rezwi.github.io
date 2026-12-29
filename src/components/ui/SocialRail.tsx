@@ -24,6 +24,7 @@ export default function SocialRail({
           key={icon}
           href={contactLinks[icon]}
           className={linkClassName}
+          data-cursor="magnetic"
           target="_blank"
           rel="noopener noreferrer"
           aria-label={label}

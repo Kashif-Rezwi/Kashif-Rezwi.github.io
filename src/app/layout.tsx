@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Footer from '@/components/layout/Footer';
 import Header from '@/components/layout/Header';
+import ElasticCursor from '@/components/interactive/ElasticCursor';
 import SiteEnhancements from '@/components/interactive/SiteEnhancements';
 import { isPreview } from '@/lib/metadata';
 import { siteOrigin, withBase } from '@/lib/paths';
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="main">{children}</main>
         <Footer />
         <SiteEnhancements />
+        <ElasticCursor />
       </body>
     </html>
   );

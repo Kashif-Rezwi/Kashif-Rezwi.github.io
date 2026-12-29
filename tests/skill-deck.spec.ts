@@ -630,6 +630,7 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
 
   // Locate a physically mounted key via the linked hover state, then click the same coordinate.
   await canvas.scrollIntoViewIfNeeded();
+  await page.emulateMedia({reducedMotion:'no-preference'});
   const bounds=(await canvas.boundingBox())!;
   let hit:string|null=null;
   for (const y of [.31,.35,.40,.45]) {
@@ -641,6 +642,15 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
     if(hit) break;
   }
   expect(hit,'a branded physical key must be raycastable').toBeTruthy();
+  if (await page.evaluate(() => matchMedia('(pointer: fine) and (hover: hover) and (forced-colors: none)').matches &&
+    (CSS.supports('backdrop-filter', 'invert(1)') || CSS.supports('-webkit-backdrop-filter', 'invert(1)')))) {
+    const dot = page.locator('[data-cursor-layer="dot"]');
+    await expect(dot).toBeVisible();
+    await expect.poll(() => dot.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)?.tagName;
+    })).toBe('CANVAS');
+  }
   await page.mouse.down(); await page.mouse.up();
   const hitRow=rail.locator(`[data-skill-id="${hit}"]`);
   await expect(hitRow).toHaveAttribute('aria-pressed','true');
@@ -648,6 +658,8 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
   expect(hitSkill).toBeDefined();
   await expect(rail.locator('[data-skill-detail] strong')).toHaveText(hitSkill!.name);
   await expect(rail.locator('[data-skill-note]')).toHaveText(hitSkill!.note);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('[data-cursor-layer="outer"]')).toBeHidden();
   await expect(skills.locator('[data-sky-typed]')).toHaveCount(0);
 
   await skills.getByRole('button',{name:'Try typing',exact:true}).click();
