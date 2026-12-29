@@ -9,6 +9,9 @@ export interface CursorMagnetBias {
   pullY: number;
   rimX: number;
   rimY: number;
+  opacity: number;
+  tint: number;
+  dotOnAccent: boolean;
   escaped: boolean;
 }
 

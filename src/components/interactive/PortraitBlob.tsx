@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import {
+  HALO_BLEED_PX,
   buildPortraitPaths,
   createPortraitPhysics,
   type PortraitMagnetMode,
@@ -19,7 +20,17 @@ interface Props {
   children: ReactNode;
 }
 
-function startPortraitBlob(wrapper: HTMLDivElement, photo: HTMLDivElement, halo: HTMLDivElement) {
+function startPortraitBlob(
+  wrapper: HTMLDivElement,
+  photo: HTMLDivElement,
+  haloSvg: SVGSVGElement,
+  gooFilter: SVGFilterElement,
+  gooGroup: SVGGElement,
+  haloGroup: SVGGElement,
+  haloPathEl: SVGPathElement,
+  dropletEl: SVGCircleElement,
+  gooId: string,
+) {
   const physics = createPortraitPhysics();
   let frame = 0;
   let inView = true;
@@ -28,6 +39,7 @@ function startPortraitBlob(wrapper: HTMLDivElement, photo: HTMLDivElement, halo:
   let cx = 0;
   let cy = 0;
   let size = 0;
+  let lastSvgSize = 0;
   let pointerX: number | null = null;
   let pointerY: number | null = null;
   let pointerFree = false;
@@ -35,6 +47,8 @@ function startPortraitBlob(wrapper: HTMLDivElement, photo: HTMLDivElement, halo:
   let lastMode: PortraitMagnetMode | undefined;
   let lastPhotoTransform = '';
   let lastHaloTransform = '';
+  let dropletVisible = false;
+  let filterApplied = false;
 
   function readBounds() {
     boundsDirty = false;
@@ -42,6 +56,16 @@ function startPortraitBlob(wrapper: HTMLDivElement, photo: HTMLDivElement, halo:
     size = rect.width;
     cx = rect.left + rect.width / 2;
     cy = rect.top + rect.height / 2;
+    const svgSize = Math.round(size + HALO_BLEED_PX * 2);
+    if (size > 0 && svgSize !== lastSvgSize) {
+      lastSvgSize = svgSize;
+      const box = String(svgSize);
+      haloSvg.setAttribute('viewBox', `0 0 ${box} ${box}`);
+      gooFilter.setAttribute('x', '0');
+      gooFilter.setAttribute('y', '0');
+      gooFilter.setAttribute('width', box);
+      gooFilter.setAttribute('height', box);
+    }
   }
 
   function paint(time: number, result: PortraitStepResult) {
@@ -49,11 +73,12 @@ function startPortraitBlob(wrapper: HTMLDivElement, photo: HTMLDivElement, halo:
     lastPaintedTime = time;
     const { photoPath, haloPath } = buildPortraitPaths(size, time, result);
     photo.style.clipPath = `path("${photoPath}")`;
-    halo.style.clipPath = `path("${haloPath}")`;
+    haloPathEl.setAttribute('d', haloPath);
     if (!enhanced) {
       enhanced = true;
       wrapper.dataset.blobEnhanced = 'true';
     }
+
     const photoTransform = result.photoShiftX || result.photoShiftY
       ? `translate3d(${result.photoShiftX}px, ${result.photoShiftY}px, 0)`
       : '';
@@ -61,13 +86,41 @@ function startPortraitBlob(wrapper: HTMLDivElement, photo: HTMLDivElement, halo:
       lastPhotoTransform = photoTransform;
       photo.style.transform = photoTransform;
     }
+
     const haloTransform = result.haloShiftX || result.haloShiftY
-      ? `translate3d(${result.haloShiftX}px, ${result.haloShiftY}px, 0)`
+      ? `translate(${result.haloShiftX.toFixed(2)} ${result.haloShiftY.toFixed(2)})`
       : '';
     if (haloTransform !== lastHaloTransform) {
       lastHaloTransform = haloTransform;
-      halo.style.transform = haloTransform;
+      if (haloTransform) haloGroup.setAttribute('transform', haloTransform);
+      else haloGroup.removeAttribute('transform');
     }
+
+    const hasDroplet = result.droplet !== null;
+    if (hasDroplet && result.droplet) {
+      const origin = size / 2 + HALO_BLEED_PX;
+      dropletEl.setAttribute('cx', (origin + (result.droplet.x - cx)).toFixed(2));
+      dropletEl.setAttribute('cy', (origin + (result.droplet.y - cy)).toFixed(2));
+      dropletEl.setAttribute('r', result.droplet.radius.toFixed(2));
+      dropletVisible = true;
+    } else if (dropletVisible) {
+      dropletEl.setAttribute('r', '0');
+      dropletVisible = false;
+    }
+
+    // Engage the SVG gooey metaball filter whenever the cursor droplet is fusing/separating
+    // (exact 50% alpha midpoint 24*a - 12 avoids size pop while keeping idle morph 0% blur cost).
+    if (hasDroplet !== filterApplied) {
+      filterApplied = hasDroplet;
+      if (hasDroplet) {
+        gooGroup.setAttribute('filter', `url(#${gooId})`);
+        wrapper.dataset.gooActive = 'true';
+      } else {
+        gooGroup.removeAttribute('filter');
+        delete wrapper.dataset.gooActive;
+      }
+    }
+
     if (lastMode !== result.mode) {
       lastMode = result.mode;
       wrapper.dataset.portraitMode = result.mode;
@@ -114,6 +167,9 @@ function startPortraitBlob(wrapper: HTMLDivElement, photo: HTMLDivElement, halo:
       pullY: result.cursorPullY,
       rimX: result.rimX,
       rimY: result.rimY,
+      opacity: result.cursorOpacity,
+      tint: result.cursorTint,
+      dotOnAccent: result.dotOnAccent,
       escaped: result.escaped,
     };
   }
@@ -139,7 +195,7 @@ function startPortraitBlob(wrapper: HTMLDivElement, photo: HTMLDivElement, halo:
     }
   }
 
-  // Paint initial vector frame synchronously before enabling enhanced bleed box to avoid flash.
+  // Paint initial vector frame synchronously before enabling enhanced SVG halo to avoid flash.
   readBounds();
   if (size > 0) {
     const now = performance.now();
@@ -177,26 +233,46 @@ function startPortraitBlob(wrapper: HTMLDivElement, photo: HTMLDivElement, halo:
     stopFrame();
     delete wrapper.dataset.blobEnhanced;
     delete wrapper.dataset.portraitMode;
+    delete wrapper.dataset.gooActive;
     photo.style.clipPath = '';
     photo.style.transform = '';
-    halo.style.clipPath = '';
-    halo.style.transform = '';
+    haloPathEl.removeAttribute('d');
+    dropletEl.setAttribute('r', '0');
+    gooGroup.removeAttribute('filter');
+    haloGroup.removeAttribute('transform');
   };
 }
 
 export default function PortraitBlob({ className, children }: Props) {
+  const rawId = useId();
+  const gooId = `portrait-goo-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const wrapperRef = useRef<HTMLDivElement>(null);
   const photoRef = useRef<HTMLDivElement>(null);
-  const haloRef = useRef<HTMLDivElement>(null);
+  const haloSvgRef = useRef<SVGSVGElement>(null);
+  const gooFilterRef = useRef<SVGFilterElement>(null);
+  const gooGroupRef = useRef<SVGGElement>(null);
+  const haloGroupRef = useRef<SVGGElement>(null);
+  const haloPathRef = useRef<SVGPathElement>(null);
+  const dropletRef = useRef<SVGCircleElement>(null);
 
   useEffect(() => {
     const wrapper = wrapperRef.current;
     const photo = photoRef.current;
-    const halo = haloRef.current;
+    const haloSvg = haloSvgRef.current;
+    const gooFilter = gooFilterRef.current;
+    const gooGroup = gooGroupRef.current;
+    const haloGroup = haloGroupRef.current;
+    const haloPath = haloPathRef.current;
+    const droplet = dropletRef.current;
     if (
       !wrapper ||
       !photo ||
-      !halo ||
+      !haloSvg ||
+      !gooFilter ||
+      !gooGroup ||
+      !haloGroup ||
+      !haloPath ||
+      !droplet ||
       !window.ResizeObserver ||
       !CSS.supports('clip-path', 'path("M 0 0 L 1 1 Z")')
     ) {
@@ -207,7 +283,9 @@ export default function PortraitBlob({ className, children }: Props) {
     let stop: (() => void) | undefined;
     const sync = () => {
       stop?.();
-      stop = media.matches ? startPortraitBlob(wrapper, photo, halo) : undefined;
+      stop = media.matches
+        ? startPortraitBlob(wrapper, photo, haloSvg, gooFilter, gooGroup, haloGroup, haloPath, droplet, gooId)
+        : undefined;
     };
     sync();
     media.addEventListener('change', sync);
@@ -215,7 +293,7 @@ export default function PortraitBlob({ className, children }: Props) {
       media.removeEventListener('change', sync);
       stop?.();
     };
-  }, []);
+  }, [gooId]);
 
   return (
     <div
@@ -223,7 +301,26 @@ export default function PortraitBlob({ className, children }: Props) {
       data-portrait-blob=""
       className={className ? `${styles.blob} ${className}` : styles.blob}
     >
-      <div ref={haloRef} className={styles.halo} aria-hidden="true" />
+      <div className={styles.haloFallback} aria-hidden="true" />
+      <svg ref={haloSvgRef} className={styles.haloSvg} aria-hidden="true" focusable="false">
+        <defs>
+          <filter id={gooId} ref={gooFilterRef} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur" />
+            <feColorMatrix
+              in="blur"
+              mode="matrix"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -12"
+              result="goo"
+            />
+          </filter>
+        </defs>
+        <g ref={gooGroupRef}>
+          <g ref={haloGroupRef}>
+            <path ref={haloPathRef} fill="currentColor" />
+          </g>
+          <circle ref={dropletRef} fill="currentColor" r="0" data-portrait-droplet="" />
+        </g>
+      </svg>
       <div ref={photoRef} className={styles.photo} data-portrait-photo="">
         {children}
       </div>

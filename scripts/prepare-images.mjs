@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, sep } from 'node:path';
 import sharp from 'sharp';
+import { preparePortraitCutout } from './portrait-cutout.mjs';
 
 const output = 'public/generated';
 const coverDirectory = 'src/assets/work';
@@ -39,7 +40,9 @@ for (const name of (await readdir(avatarDirectory)).filter((file) => /\.(jpe?g|p
   ));
 }
 
-await prepareImage('src/assets/portrait.jpg', 'portrait.avif', 320, 320, 70);
+expectedFiles.add('portrait.avif');
+await preparePortraitCutout('src/assets/portrait.jpg', join(output, 'portrait.avif'), 384, 74);
+
 for (const file of await readdir(output, { recursive: true, withFileTypes: true })) {
   if (!file.isFile() || !file.name.endsWith('.avif')) continue;
   const path = join(file.parentPath, file.name);

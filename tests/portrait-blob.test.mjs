@@ -1,123 +1,155 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  BLOB_BASE_RATIO,
+  CONTACT_GAP_PX,
+  CURSOR_DROPLET_RADIUS,
+  DEEP_MERGE_GAP_PX,
+  ESCAPE_GAP_PX,
   HALO_BLEED_PX,
-  HALO_OUTSET_PX,
-  MERGE_PAD_PX,
-  ESCAPE_PAD_PX,
+  PHOTO_CENTER_Y_RATIO,
   PROXIMITY_RANGE_PX,
   VERTEX_COUNT,
   buildClosedBlobPath,
   buildPortraitPaths,
   createPortraitPhysics,
-  sampleContourPoints,
+  sampleBlobPoints,
+  sampleHaloRadius,
 } from '../src/lib/portrait-blob.ts';
 
 const FRAME = 1000 / 60;
 
-test('organic contour produces a valid 12-segment closed cubic path and protects face framing', () => {
+test('single-blob ooey-gooey contour breathes smoothly without clipping head and stays inside SVG bleed bounds', () => {
   const size = 260;
-  const minSafe = size * 0.422;
-  const maxSafe = size * 0.498;
-  for (let t = 0; t <= 20000; t += 1250) {
-    const pts = sampleContourPoints({
-      size,
-      center: size / 2,
-      baseRadius: size * 0.468,
-      minRadius: minSafe,
-      maxRadius: maxSafe,
-      time: t,
-      lobeAmp: 10,
-      lobeAngle: 0.7,
-      rippleAmp: 4,
-      rippleAngle: 0.7,
+  const center = size / 2 + HALO_BLEED_PX;
+  const haloBox = size + HALO_BLEED_PX * 2;
+  let globalMin = Infinity;
+  let globalMax = -Infinity;
+
+  for (let t = 0; t <= 14000; t += 700) {
+    const pts = sampleBlobPoints(size, center, t, {
+      lobeAmp: 0, lobeAngle: 0, rippleAmp: 0, rippleAngle: 0,
     });
     assert.equal(pts.length, VERTEX_COUNT);
     for (const p of pts) {
-      const r = Math.hypot(p.x - size / 2, p.y - size / 2);
-      assert.ok(r >= minSafe - 0.01 && r <= maxSafe + 0.01, `radius ${r} outside [${minSafe}, ${maxSafe}]`);
+      const r = Math.hypot(p.x - center, p.y - center);
+      assert.ok(r >= size * 0.49 - 0.01 && r <= size * 0.66, `idle radius ${r} out of smooth ooey-gooey range`);
+      globalMin = Math.min(globalMin, r);
+      globalMax = Math.max(globalMax, r);
     }
     const path = buildClosedBlobPath(pts);
     assert.ok(path.startsWith('M ') && path.endsWith(' Z'));
     assert.equal((path.match(/ C /g) ?? []).length, VERTEX_COUNT);
     assert.ok(!path.includes('NaN') && !path.includes('e-'));
   }
+  assert.ok(globalMax - globalMin > 18, `expected expressive ooey-gooey radial swing > 18px, got ${globalMax - globalMin}`);
 
+  // Verify synchronized haloPath (closed) and open-top photoPath (unclipped top, lower arc glued with parallax).
   const { photoPath, haloPath } = buildPortraitPaths(size, 4200, {
-    lobeAmp: 24, lobeAngle: 0, rippleAmp: 6.5, rippleAngle: 0,
+    lobeAmp: 14, lobeAngle: Math.PI / 2, rippleAmp: 6, rippleAngle: Math.PI / 2,
+    photoShiftX: 4, photoShiftY: 10, haloShiftX: 4.6, haloShiftY: 11.5,
   });
-  assert.ok(photoPath.startsWith('M ') && haloPath.startsWith('M '));
-  // Even at max 24px tether stretch, halo coordinates stay strictly inside the bleed box.
+  assert.ok(haloPath.startsWith('M ') && haloPath.endsWith(' Z'));
+  assert.ok(photoPath.startsWith('M ') && photoPath.endsWith(' Z'));
+  assert.equal((photoPath.match(/ C /g) ?? []).length, VERTEX_COUNT / 2);
+  assert.ok(!photoPath.includes('NaN') && !haloPath.includes('NaN'));
+
+  // Open-top photo clip must extend well above the head (y = -size) so hair is never clipped.
+  const photoStartY = Number(photoPath.match(/^M -?\d+\.\d+ (-?\d+\.\d+)/)?.[1]);
+  assert.ok(photoStartY <= -size + 0.01, `expected open-top clip y <= -${size}, got ${photoStartY}`);
+
+  // Even under +14px 6-o'clock downward pull + parallax, blazer bottom stays inside the 1.22x portrait box.
+  const photoCoords = photoPath.match(/-?\d+\.\d+/g).map(Number);
+  const photoYs = photoCoords.filter((_, idx) => idx % 2 === 1);
+  const maxClipY = Math.max(...photoYs);
+  const expectedBottom = size * (PHOTO_CENTER_Y_RATIO + BLOB_BASE_RATIO) + 50;
+  assert.ok(maxClipY < expectedBottom, `bottom clip ${maxClipY} drifted too far past ${expectedBottom}`);
+
   const haloCoords = haloPath.match(/-?\d+\.\d+/g).map(Number);
-  const haloBox = size + HALO_BLEED_PX * 2;
   for (const coord of haloCoords) {
     assert.ok(coord >= 0 && coord <= haloBox, `halo coord ${coord} overflowed [0, ${haloBox}]`);
   }
 });
 
-test('proximity attracts cursor toward portrait, merge suppresses pull, and hysteresis prevents flicker', () => {
+test('continuous metaball attraction, SVG droplet merge, viscous stretch-out escape, and recoil behave smoothly', () => {
   const physics = createPortraitPhysics();
   const cx = 1000;
   const cy = 400;
   const size = 260;
-  const restRadius = size * 0.468 + HALO_OUTSET_PX;
-  const mergeRadius = restRadius + MERGE_PAD_PX;
-  const escapeRadius = restRadius + ESCAPE_PAD_PX;
+  const rimAt = t => sampleHaloRadius(size, 0, t, { lobeAmp: 0, lobeAngle: 0, rippleAmp: 0, rippleAngle: 0 });
 
-  // Far outside proximity field -> idle with zero pull.
-  const far = physics.step(cx, cy, size, cx + mergeRadius + PROXIMITY_RANGE_PX + 20, cy, 0, true);
+  // 1. Far outside -> idle with zero pull and no metaball droplet.
+  const far = physics.step(cx, cy, size, cx + rimAt(0) + CONTACT_GAP_PX + PROXIMITY_RANGE_PX + 25, cy, 0, true);
   assert.equal(far.mode, 'idle');
   assert.equal(far.cursorPullX, 0);
-  assert.equal(far.escaped, false);
+  assert.equal(far.droplet, null);
 
-  // Inside proximity ring on the right -> pulls cursor LEFT (negative X) toward portrait and bulges right.
+  // 2. Proximity -> pulls cursor inward and pre-tints toward cornflower before entering metaball filter.
   let near = far;
-  for (let i = 1; i <= 20; i++) {
-    near = physics.step(cx, cy, size, cx + mergeRadius + 30, cy, i * FRAME, true);
+  for (let i = 1; i <= 25; i++) {
+    const t = i * FRAME;
+    near = physics.step(cx, cy, size, cx + rimAt(t) + CONTACT_GAP_PX + 18, cy, t, true);
   }
   assert.equal(near.mode, 'attract');
-  assert.ok(near.cursorPullX < -5, `expected inward pull, got ${near.cursorPullX}`);
-  assert.ok(near.lobeAmp > 2 && near.photoShiftX > 0.5);
+  assert.ok(near.cursorPullX < -4, `expected inward pull, got ${near.cursorPullX}`);
+  assert.ok(near.cursorTint > 0.2, `expected pre-contact cornflower blend, got ${near.cursorTint}`);
 
-  // Wrapped UI controls outrank passive portrait proximity.
-  const overridden = physics.step(cx, cy, size, cx + mergeRadius + 20, cy, 21 * FRAME, false);
+  // 3. Wrapped controls outrank passive proximity.
+  const overridden = physics.step(cx, cy, size, cx + rimAt(26 * FRAME) + CONTACT_GAP_PX + 10, cy, 26 * FRAME, false);
   assert.equal(overridden.mode, 'idle');
-  assert.equal(overridden.cursorPullX, 0);
 
-  // Cross into portrait -> merged state with entry absorption ripple and stronger internal pull.
-  const entered = physics.step(cx, cy, size, cx + restRadius - 15, cy, 22 * FRAME, true);
-  assert.equal(entered.mode, 'merged');
-  assert.ok(entered.rippleAmp > 3, `expected entry ripple, got ${entered.rippleAmp}`);
-  let inside = entered;
-  for (let i = 23; i <= 50; i++) {
-    inside = physics.step(cx, cy, size, cx + restRadius - 10, cy, i * FRAME, true);
+  // 4. Entering metaball zone -> z-0 SVG droplet takes sole ownership (z-90 outer hidden, crisp white dot).
+  let fusing = overridden;
+  for (let i = 27; i <= 50; i++) {
+    const t = i * FRAME;
+    fusing = physics.step(cx, cy, size, cx + rimAt(t) + 22, cy, t, true);
   }
-  assert.ok(inside.photoShiftX > near.photoShiftX, 'internal pull must exceed external proximity shift');
+  assert.equal(fusing.mode, 'bridge');
+  assert.equal(fusing.cursorOpacity, 0);
+  assert.equal(fusing.dotOnAccent, true);
+  assert.ok(fusing.droplet !== null && fusing.droplet.radius > CURSOR_DROPLET_RADIUS * 0.8);
 
-  // Pull slightly outside resting rim but inside hysteresis band -> stays merged with sticky tether bulge.
-  let tethered = inside;
-  for (let i = 51; i <= 70; i++) {
-    tethered = physics.step(cx, cy, size, cx + escapeRadius - 4, cy, i * FRAME, true);
+  // 5. Deep inside -> fully merged (outer hidden, droplet absorbed to null, stronger body pull, crisp white dot over cornflower).
+  let deep = fusing;
+  for (let i = 51; i <= 90; i++) {
+    const t = i * FRAME;
+    deep = physics.step(cx, cy, size, cx + rimAt(t) + DEEP_MERGE_GAP_PX - 12, cy, t, true);
   }
-  assert.equal(tethered.mode, 'merged');
-  assert.equal(tethered.escaped, false);
-  assert.ok(tethered.lobeAmp > 18, `expected strong sticky tether bulge, got ${tethered.lobeAmp}`);
+  assert.equal(deep.mode, 'merged');
+  assert.equal(deep.cursorOpacity, 0);
+  assert.equal(deep.dotOnAccent, true);
+  assert.equal(deep.droplet, null);
+  assert.ok(deep.photoShiftX > near.photoShiftX);
 
-  // Cross past escape threshold -> snaps free with rim anchor and underdamped recoil back to rest.
-  const snapped = physics.step(cx, cy, size, cx + escapeRadius + 10, cy, 71 * FRAME, true);
+  // 6. Dragging back out past rim -> full-sized round SVG droplet visibly lags behind pointer inside metaball filter.
+  let stretching = deep;
+  for (let i = 91; i <= 130; i++) {
+    const t = i * FRAME;
+    const liveRim = rimAt(t) + stretching.haloShiftX;
+    stretching = physics.step(cx, cy, size, cx + liveRim + ESCAPE_GAP_PX - 12, cy, t, true);
+  }
+  assert.equal(stretching.mode, 'bridge');
+  assert.equal(stretching.escaped, false);
+  assert.equal(stretching.cursorOpacity, 0);
+  assert.equal(stretching.dotOnAccent, true);
+  assert.ok(stretching.droplet !== null && stretching.droplet.radius > CURSOR_DROPLET_RADIUS * 0.9);
+
+  // 7. Drag past escape gap -> clean handoff back to ElasticCursor at exact droplet position + elastic recoil!
+  const snapTime = 131 * FRAME;
+  const snapped = physics.step(cx, cy, size, cx + rimAt(snapTime) + stretching.haloShiftX + ESCAPE_GAP_PX + 18, cy, snapTime, true);
   assert.equal(snapped.escaped, true);
-  assert.notEqual(snapped.mode, 'merged');
-  assert.ok(snapped.rimX > cx + restRadius && snapped.rimX < cx + escapeRadius + 10);
+  assert.equal(snapped.cursorOpacity, 1);
+  assert.equal(snapped.droplet, null);
+  assert.ok(Math.abs(snapped.rimX - stretching.droplet.x) < 12, 'expected continuous launch from SVG droplet center');
 
-  // Recoil oscillates (overshoots negative) and settles cleanly back to zero far away.
   let sawNegative = false;
   let settled = snapped;
-  for (let i = 72; i <= 160; i++) {
-    settled = physics.step(cx, cy, size, cx + 400, cy, i * FRAME, true);
+  for (let i = 132; i <= 235; i++) {
+    settled = physics.step(cx, cy, size, cx + 480, cy, i * FRAME, true);
     if (settled.lobeAmp < -0.5) sawNegative = true;
   }
-  assert.ok(sawNegative, 'expected elastic recoil overshoot after surface-tension snap');
+  assert.ok(sawNegative, 'expected elastic recoil overshoot after metaball separation');
   assert.equal(settled.mode, 'idle');
   assert.equal(settled.lobeAmp, 0);
-  assert.equal(settled.photoShiftX, 0);
+  assert.equal(settled.cursorTint, 0);
 });

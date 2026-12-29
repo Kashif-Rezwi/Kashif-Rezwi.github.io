@@ -399,6 +399,7 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
   await page.goto('./?theme=dark');
   await expect(page.locator('html')).toHaveAttribute('data-resume-ready', '');
   const outer = page.locator('body > [data-cursor-layer="outer"]');
+  const stroke = page.locator('body > [data-cursor-layer="stroke"]');
   const dot = page.locator('body > [data-cursor-layer="dot"]');
   const theme = page.locator('label[for="theme-light"]');
   const eligible = await page.evaluate(() =>
@@ -407,19 +408,23 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
   await page.mouse.move(80, 180);
   if (eligible) {
     await expect(dot).toBeVisible();
-    await expect(outer).toHaveCSS('width', '50px');
-    await expect(outer).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
+    await expect(outer).toHaveCSS('width', '260px');
+    await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
+    await expect(stroke).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect.poll(() => stroke.locator('path').getAttribute('d')).toMatch(/^M .+ C .+ Z$/);
     await expect(dot).toHaveCSS('width', '12px');
-    for (const layer of [outer, dot]) {
+    await expect(dot).toHaveCSS('mix-blend-mode', 'difference');
+    for (const layer of [outer, stroke, dot]) {
       await expect(layer).toHaveCSS('pointer-events', 'none');
       await expect(layer).toHaveAttribute('aria-hidden', 'true');
-      await expect(layer).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
     }
     const before = await theme.boundingBox();
     await theme.hover({ position: { x: 24, y: 14 } });
     await expect(outer).toHaveCSS('width', '48px');
     await expect(outer).toHaveCSS('height', '44px');
     await expect(outer).toHaveCSS('border-radius', '12px');
+    await expect(outer).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
+    await expect(stroke).toBeHidden();
     await expect(dot).toBeHidden();
     await expect.poll(() => theme.locator('svg').evaluate(icon => icon.style.translate)).not.toBe('');
     expect(await theme.boundingBox()).toEqual(before);
@@ -462,27 +467,40 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     }).toEqual([432, 215]);
 
     const portrait = page.locator('[data-portrait-blob]');
+    const droplet = portrait.locator('[data-portrait-droplet]');
     await expect(portrait).toHaveAttribute('data-blob-enhanced', 'true');
     const pBox = (await portrait.boundingBox())!;
     const pCx = pBox.x + pBox.width / 2;
     const pCy = pBox.y + pBox.height / 2;
-    const pRestR = pBox.width * 0.468 + 8.5;
-    await page.mouse.move(pCx - (pRestR + 34), pCy);
+    const pRestR = pBox.width * 0.555;
+    await page.mouse.move(pCx - (pRestR + 96), pCy);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'attract');
     await expect.poll(async () => {
       const [ob, db] = await Promise.all([outer.boundingBox(), dot.boundingBox()]);
       return ob && db ? (ob.x + ob.width / 2) - (db.x + db.width / 2) : 0;
-    }).toBeGreaterThan(5);
+    }).toBeGreaterThan(2);
+    await page.mouse.move(pCx - (pRestR + 24), pCy);
+    await expect(portrait).toHaveAttribute('data-portrait-mode', 'bridge');
+    await expect(portrait).toHaveAttribute('data-goo-active', 'true');
+    await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBeGreaterThan(15);
+    await expect(outer).toBeHidden();
+    await expect(dot).toBeVisible();
     await page.mouse.move(pCx, pCy);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
     await expect(outer).toBeHidden();
     await expect(dot).toBeVisible();
-    // Stay merged inside the escape hysteresis band, then separate cleanly past it.
-    await page.mouse.move(pCx - (pRestR + 20), pCy);
-    await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
+    await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBe(0);
+    // Stay connected through the SVG metaball filter while dragging out, then separate cleanly past escape gap.
+    await page.mouse.move(pCx - (pRestR + 54), pCy);
+    await expect(portrait).toHaveAttribute('data-portrait-mode', 'bridge');
+    await expect(portrait).toHaveAttribute('data-goo-active', 'true');
+    await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBeGreaterThan(18);
     await expect(outer).toBeHidden();
-    await page.mouse.move(pCx - (pRestR + 58), pCy);
+    await expect(dot).toBeVisible();
+    await page.mouse.move(pCx - (pRestR + 136), pCy);
     await expect(portrait).not.toHaveAttribute('data-portrait-mode', 'merged');
+    await expect(portrait).not.toHaveAttribute('data-portrait-mode', 'bridge');
+    await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBe(0);
     await expect(outer).toBeVisible();
     await expect(dot).toBeVisible();
 

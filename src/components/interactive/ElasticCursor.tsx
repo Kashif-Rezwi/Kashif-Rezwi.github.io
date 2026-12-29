@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { CURSOR_ELIGIBLE_MEDIA, getCursorMagnet } from './cursor-magnet';
-import { createCursorMotion, elasticTail, type CursorTarget } from './elastic-motion';
+import { FLUID_BOX_SIZE, createCursorMotion, elasticTail, type CursorTarget } from './elastic-motion';
 import styles from './ElasticCursor.module.css';
 
 const NATIVE_ONLY = '[data-cursor="off"], .skip-link, :disabled, [aria-disabled="true"], [inert], textarea, select, [contenteditable]:not([contenteditable="false"])';
@@ -39,7 +39,13 @@ function getTarget(hit: Element | null) {
   return { control, bounds, visual };
 }
 
-function trackPointer(blob: HTMLElement, dot: HTMLElement) {
+function trackPointer(
+  blob: HTMLElement,
+  invertPath: SVGPathElement,
+  strokeSvg: SVGSVGElement,
+  strokePath: SVGPathElement,
+  dot: HTMLElement,
+) {
   const controller = new AbortController();
   const options = { signal: controller.signal, passive: true, capture: true };
   const observer = new ResizeObserver(invalidate);
@@ -54,6 +60,13 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
   let y = 0;
   let dotX = NaN;
   let dotY = NaN;
+  let lastFluidMode: boolean | null = null;
+  let lastFluidPath = '';
+  let lastStrokeVisible = false;
+  let lastInvertOpacity = '';
+  let lastStrokeOpacity = '';
+  let lastTintPct = 0;
+  let lastDotOnAccent = false;
 
   function wake() {
     if (!frame) frame = requestAnimationFrame(render);
@@ -121,24 +134,98 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
       : (magnet?.evaluate(x, y, time, true) ?? null);
     motion ??= createCursorMotion(x, y, time);
     const { pose } = motion;
-    const { x: bx, y: by, width, height, radius, angle, sx, sy, pullX, pullY, opacity } = pose;
+    const { x: bx, y: by, width, height, radius, pullX, pullY } = pose;
     const moving = motion.advance(x, y, time, target?.bounds ?? null, mag);
     const hideBlob = pose.opacity <= 0;
+    const showStroke = !hideBlob && pose.fluidActive;
+
     if (!hideBlob) {
-      if (width !== pose.width) blob.style.width = `${pose.width}px`;
-      if (height !== pose.height) blob.style.height = `${pose.height}px`;
-      if (radius !== pose.radius) blob.style.borderRadius = `${pose.radius}px`;
-      if (blob.hidden || bx !== pose.x || by !== pose.y || angle !== pose.angle || sx !== pose.sx || sy !== pose.sy) {
-        blob.style.transform = `translate3d(${pose.x}px, ${pose.y}px, 0) translate(-50%, -50%) rotate(${pose.angle}rad) scale(${pose.sx}, ${pose.sy})`;
+      const modeSwitched = lastFluidMode !== pose.fluidActive;
+      if (modeSwitched) {
+        lastFluidMode = pose.fluidActive;
+        blob.classList.toggle(styles.outerFluid, pose.fluidActive);
+        if (pose.fluidActive) {
+          blob.style.width = '';
+          blob.style.height = '';
+          blob.style.borderRadius = '';
+        } else {
+          invertPath.removeAttribute('d');
+          lastFluidPath = '';
+        }
       }
-      if (opacity !== pose.opacity || (pose.opacity < 1 && !blob.style.opacity)) {
-        blob.style.opacity = pose.opacity < 1 ? String(pose.opacity) : '';
+
+      if (pose.fluidActive) {
+        if (pose.fluidPath !== lastFluidPath) {
+          lastFluidPath = pose.fluidPath;
+          invertPath.setAttribute('d', pose.fluidPath);
+          strokePath.setAttribute('d', pose.fluidPath);
+        }
+      } else {
+        if (modeSwitched || width !== pose.width) blob.style.width = `${pose.width}px`;
+        if (modeSwitched || height !== pose.height) blob.style.height = `${pose.height}px`;
+        if (modeSwitched || radius !== pose.radius) blob.style.borderRadius = `${pose.radius}px`;
       }
-    } else if (blob.style.opacity) {
-      blob.style.opacity = '';
+
+      if (blob.hidden || modeSwitched || bx !== pose.x || by !== pose.y) {
+        const transform = `translate3d(${pose.x}px, ${pose.y}px, 0) translate(-50%, -50%)`;
+        blob.style.transform = transform;
+        if (pose.fluidActive) strokeSvg.style.transform = transform;
+      }
+
+      // Cross-fade smoothly between difference-inverted liquid (outer) and solid cornflower (strokePath fill).
+      const tintPct = pose.fluidActive ? Math.round(pose.tint * 100) : 0;
+      const invertOp = pose.fluidActive
+        ? (tintPct > 0 || pose.opacity < 1 ? (pose.opacity * (1 - tintPct / 100)).toFixed(3) : '')
+        : (pose.opacity < 1 ? String(pose.opacity) : '');
+      if (invertOp !== lastInvertOpacity) {
+        lastInvertOpacity = invertOp;
+        blob.style.opacity = invertOp;
+      }
+
+      if (pose.fluidActive) {
+        const strokeOp = pose.opacity < 1 ? String(pose.opacity) : '';
+        if (strokeOp !== lastStrokeOpacity) {
+          lastStrokeOpacity = strokeOp;
+          strokeSvg.style.opacity = strokeOp;
+        }
+        if (tintPct !== lastTintPct) {
+          lastTintPct = tintPct;
+          if (tintPct > 0) {
+            strokeSvg.style.color = `color-mix(in srgb, var(--color-accent) ${tintPct}%, light-dark(black, white))`;
+            strokePath.style.fill = 'var(--color-accent)';
+            strokePath.style.fillOpacity = String(tintPct / 100);
+          } else {
+            strokeSvg.style.color = '';
+            strokePath.style.fill = 'none';
+            strokePath.style.fillOpacity = '';
+          }
+        }
+      } else if (lastTintPct > 0 || lastStrokeOpacity) {
+        lastTintPct = 0;
+        lastStrokeOpacity = '';
+        strokeSvg.style.opacity = strokeSvg.style.color = '';
+        strokePath.style.fill = 'none';
+        strokePath.style.fillOpacity = '';
+      }
+    } else {
+      if (lastInvertOpacity) {
+        lastInvertOpacity = '';
+        blob.style.opacity = '';
+      }
+      if (lastStrokeOpacity) {
+        lastStrokeOpacity = '';
+        strokeSvg.style.opacity = '';
+      }
     }
+
     if (target?.visual && (pullX !== pose.pullX || pullY !== pose.pullY)) {
       target.visual.style.translate = pose.pullX || pose.pullY ? `${pose.pullX}px ${pose.pullY}px` : '';
+    }
+    const dotOnAccent = !target && (!!mag?.dotOnAccent || (!hideBlob && pose.tint > 0.55));
+    if (dotOnAccent !== lastDotOnAccent) {
+      lastDotOnAccent = dotOnAccent;
+      if (dotOnAccent) dot.dataset.onAccent = 'true';
+      else delete dot.dataset.onAccent;
     }
     if (!target && (dot.hidden || dotX !== x || dotY !== y)) {
       dotX = x;
@@ -146,6 +233,11 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
       dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
     }
     if (blob.hidden !== hideBlob) blob.hidden = hideBlob;
+    if (showStroke !== lastStrokeVisible) {
+      lastStrokeVisible = showStroke;
+      if (showStroke) strokeSvg.dataset.active = 'true';
+      else delete strokeSvg.dataset.active;
+    }
     if (dot.hidden !== !!target) dot.hidden = !!target;
     if (moving) wake();
   }
@@ -153,8 +245,23 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
   function hide() {
     motion = undefined;
     dotX = dotY = NaN;
+    lastFluidMode = null;
+    lastFluidPath = '';
+    lastStrokeVisible = false;
+    lastInvertOpacity = '';
+    lastStrokeOpacity = '';
+    lastTintPct = 0;
+    lastDotOnAccent = false;
     blob.hidden = dot.hidden = true;
+    delete strokeSvg.dataset.active;
+    blob.classList.remove(styles.outerFluid);
     blob.style.width = blob.style.height = blob.style.borderRadius = blob.style.opacity = '';
+    invertPath.removeAttribute('d');
+    strokeSvg.style.opacity = strokeSvg.style.color = '';
+    strokePath.style.fill = 'none';
+    strokePath.style.fillOpacity = '';
+    strokePath.removeAttribute('d');
+    delete dot.dataset.onAccent;
   }
 
   function reset() {
@@ -217,20 +324,26 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
 
 export default function ElasticCursor() {
   const outer = useRef<HTMLDivElement>(null);
+  const invertPath = useRef<SVGPathElement>(null);
+  const strokeSvg = useRef<SVGSVGElement>(null);
+  const strokePath = useRef<SVGPathElement>(null);
   const inner = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const blob = outer.current;
+    const fillEl = invertPath.current;
+    const svg = strokeSvg.current;
+    const pathEl = strokePath.current;
     const dot = inner.current;
     const supportsInvert =
       CSS.supports('backdrop-filter', 'invert(1)') ||
       CSS.supports('-webkit-backdrop-filter', 'invert(1)');
-    if (!blob || !dot || !window.ResizeObserver || !supportsInvert) return;
+    if (!blob || !fillEl || !svg || !pathEl || !dot || !window.ResizeObserver || !supportsInvert) return;
     const media = window.matchMedia(CURSOR_ELIGIBLE_MEDIA);
     let stop: (() => void) | undefined;
     const sync = () => {
       stop?.();
-      stop = media.matches ? trackPointer(blob, dot) : undefined;
+      stop = media.matches ? trackPointer(blob, fillEl, svg, pathEl, dot) : undefined;
     };
     sync();
     media.addEventListener('change', sync);
@@ -241,7 +354,36 @@ export default function ElasticCursor() {
   }, []);
 
   return <>
-    <div ref={outer} hidden aria-hidden="true" data-cursor-layer="outer" className={`${styles.layer} ${styles.outer} fixed left-0 top-0 pointer-events-none`} />
+    <div
+      ref={outer}
+      hidden
+      aria-hidden="true"
+      data-cursor-layer="outer"
+      className={`${styles.layer} ${styles.outer} fixed left-0 top-0 pointer-events-none`}
+    >
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        width={FLUID_BOX_SIZE}
+        height={FLUID_BOX_SIZE}
+        viewBox={`0 0 ${FLUID_BOX_SIZE} ${FLUID_BOX_SIZE}`}
+        className={styles.fluidFillSvg}
+      >
+        <path ref={invertPath} fill="#ffffff" />
+      </svg>
+    </div>
+    <svg
+      ref={strokeSvg}
+      aria-hidden="true"
+      focusable="false"
+      data-cursor-layer="stroke"
+      width={FLUID_BOX_SIZE}
+      height={FLUID_BOX_SIZE}
+      viewBox={`0 0 ${FLUID_BOX_SIZE} ${FLUID_BOX_SIZE}`}
+      className={`${styles.strokeSvg} fixed left-0 top-0 pointer-events-none`}
+    >
+      <path ref={strokePath} fill="none" stroke="currentColor" strokeWidth="2" />
+    </svg>
     <div ref={inner} hidden aria-hidden="true" data-cursor-layer="dot" className={`${styles.layer} ${styles.dot} fixed left-0 top-0 pointer-events-none`} />
   </>;
 }

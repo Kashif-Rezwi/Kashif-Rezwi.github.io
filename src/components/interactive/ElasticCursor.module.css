@@ -1,14 +1,21 @@
 .layer {
   display: none;
   background: transparent;
-  mix-blend-mode: normal;
-  -webkit-backdrop-filter: invert(100%);
-  backdrop-filter: invert(100%);
   box-sizing: border-box;
 }
 
+.strokeSvg {
+  display: none;
+  z-index: 90;
+  width: 260px;
+  height: 260px;
+  overflow: visible;
+  color: light-dark(black, white);
+}
+
 @media (width > 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .layer:not([hidden]) {
+  .layer:not([hidden]),
+  .strokeSvg[data-active='true'] {
     display: block;
     will-change: transform;
   }
@@ -20,6 +27,32 @@
   height: 50px;
   border-radius: 25px;
   border: 2px solid light-dark(black, white);
+  mix-blend-mode: normal;
+  -webkit-backdrop-filter: invert(100%);
+  backdrop-filter: invert(100%);
+}
+
+/* Free-mode bending 2D fluid metaball: pure SVG white path under mix-blend-mode: difference
+   delivers exact invert(100%) across Chromium, Firefox, and Safari/WebKit without backdrop clipping. */
+.outerFluid {
+  width: 260px;
+  height: 260px;
+  border: 0;
+  border-radius: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  mix-blend-mode: difference;
+}
+
+.fluidFillSvg {
+  display: none;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.outerFluid .fluidFillSvg {
+  display: block;
 }
 
 .dot {
@@ -27,8 +60,18 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
+  background: #ffffff;
+  mix-blend-mode: difference;
+}
+
+.dot[data-on-accent='true'] {
+  mix-blend-mode: normal;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
 }
 
 @media print {
-  .layer:not([hidden]) { display: none; }
+  .layer:not([hidden]),
+  .strokeSvg[data-active='true'] {
+    display: none;
+  }
 }
