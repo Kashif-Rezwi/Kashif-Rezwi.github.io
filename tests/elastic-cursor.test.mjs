@@ -244,3 +244,83 @@ test('compactOrb shrinks outer fluid seamlessly to an inverting orb and blooms b
   assert.equal(pose.dotScale, 1);
   assert.equal(pose.fluidPath, REST_FLUID_PATH);
 });
+
+test('beginTravel ignores short hops, swims like a curved living creature on distant re-entry, and docks cleanly', () => {
+  const shortHop = createCursorMotion(500, 390, 0);
+  shortHop.beginTravel(530, 390);
+  assert.equal(shortHop.isTraveling(), false);
+
+  const motion = createCursorMotion(84, 200, 0);
+  const startX = 84;
+  const startY = 200;
+  const endX = 1160;
+  const endY = 620;
+  const dx = endX - startX;
+  const dy = endY - startY;
+  const chordLen = Math.hypot(dx, dy);
+
+  motion.beginTravel(endX, endY);
+  assert.equal(motion.isTraveling(), true);
+
+  let travelFrames = 0;
+  let maxSpread = 0;
+  let maxLateral = 0;
+  let moving = true;
+  let t = 0;
+
+  for (let i = 1; i <= 120 && moving; i++) {
+    t = i * frame;
+    moving = motion.advance(endX, endY, t, null);
+    if (motion.isTraveling()) {
+      travelFrames++;
+      assert.equal(motion.pose.fluidActive, true);
+      assert.equal(motion.pose.opacity, 1);
+      assert.equal(motion.pose.dotOpacity, 1);
+      maxSpread = Math.max(maxSpread, motion.pose.spread);
+      const mid = motion.fluid.nodes[Math.floor(FLUID_NODE_COUNT / 2)];
+      const cross = Math.abs((mid.x - startX) * dy - (mid.y - startY) * dx) / chordLen;
+      maxLateral = Math.max(maxLateral, cross);
+    }
+    assert.ok(!motion.pose.fluidPath.includes('NaN') && !motion.pose.fluidPath.includes('Infinity'));
+    const coords = motion.pose.fluidPath.match(/-?\d+\.\d+/g).map(Number);
+    for (const c of coords) {
+      assert.ok(c >= 0 && c <= FLUID_BOX_ORIGIN * 2, `contour coordinate ${c} out of SVG bounds`);
+    }
+    if (!motion.isTraveling()) break;
+  }
+
+  assert.equal(motion.isTraveling(), false);
+  assert.ok(travelFrames >= 10 && travelFrames <= 60, `expected 10..60 swim frames, got ${travelFrames}`);
+  assert.ok(maxSpread > 2, `expected fluid stretch during swim, got ${maxSpread}`);
+  assert.ok(maxLateral > 1, `expected curved swim bend during travel, got ${maxLateral}`);
+
+  let settling = true;
+  for (let k = 1; k <= 80 && settling; k++) {
+    settling = motion.advance(endX, endY, t + k * frame, null);
+  }
+  assert.equal(settling, false);
+  near(motion.pose.x, endX, 0.05);
+  near(motion.pose.y, endY, 0.05);
+  assert.equal(motion.pose.fluidPath, REST_FLUID_PATH);
+
+  // Wrapped button state releases seamlessly into living-creature swim when re-entering elsewhere.
+  const fromWrapped = createCursorMotion(badge.cx, badge.cy, 0);
+  for (let i = 1; i <= 50; i++) fromWrapped.advance(badge.cx, badge.cy, i * frame, badge);
+  assert.equal(fromWrapped.pose.fluidActive, false);
+  fromWrapped.beginTravel(120, 620);
+  assert.equal(fromWrapped.isTraveling(), true);
+  assert.equal(fromWrapped.advance(120, 620, 51 * frame, badge), true);
+  assert.equal(fromWrapped.pose.fluidActive, true);
+
+  // Frame-rate independence: 120 Hz travel completes in the same wall-clock budget.
+  const hiRes = createCursorMotion(84, 200, 0);
+  hiRes.beginTravel(1160, 620);
+  const halfFrame = frame / 2;
+  let elapsedMs = 0;
+  for (let i = 1; i <= 180 && hiRes.isTraveling(); i++) {
+    elapsedMs = i * halfFrame;
+    hiRes.advance(1160, 620, elapsedMs, null);
+  }
+  assert.equal(hiRes.isTraveling(), false);
+  assert.ok(elapsedMs >= 160 && elapsedMs <= 900, `expected 160..900 ms at 120 Hz, got ${elapsedMs}`);
+});

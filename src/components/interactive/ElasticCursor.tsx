@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { CURSOR_ELIGIBLE_MEDIA, getCursorMagnet } from './cursor-magnet';
 import { FLUID_BOX_SIZE, createCursorMotion, elasticTail, type CursorTarget } from './elastic-motion';
 import styles from './ElasticCursor.module.css';
@@ -57,6 +58,7 @@ function trackPointer(
   let motion: ReturnType<typeof createCursorMotion> | undefined;
   let frame = 0;
   let tracking = false;
+  let away = false;
   let dragging = false;
   let dirty = true;
   let x = 0;
@@ -70,6 +72,15 @@ function trackPointer(
   let lastStrokeVisible = false;
   let lastStrokeOpacity = '';
 
+  function isInsideViewport(px: number, py: number) {
+    return px >= 0 && py >= 0 && px < window.innerWidth && py < window.innerHeight;
+  }
+
+  function clampToViewport() {
+    x = Math.min(Math.max(x, 0), Math.max(0, window.innerWidth - 1));
+    y = Math.min(Math.max(y, 0), Math.max(0, window.innerHeight - 1));
+  }
+
   function wake() {
     if (!frame) frame = requestAnimationFrame(render);
   }
@@ -78,6 +89,27 @@ function trackPointer(
     dirty = true;
     getCursorMagnet()?.invalidate();
     if (tracking) wake();
+  }
+
+  function releaseVisual(visual: HTMLElement | SVGElement | null | undefined, time: number) {
+    if (!visual) return;
+    if (motion && (motion.pose.pullX || motion.pose.pullY)) {
+      returning.set(visual, { x: motion.pose.pullX, y: motion.pose.pullY, start: time });
+    } else {
+      visual.style.translate = '';
+    }
+  }
+
+  function clearTarget(time: number) {
+    observer.disconnect();
+    getCursorMagnet()?.release(time);
+    const previous = target === 'off' ? null : target;
+    target = null;
+    releaseVisual(previous?.visual, time);
+    if (motion) {
+      motion.pose.pullX = 0;
+      motion.pose.pullY = 0;
+    }
   }
 
   function measure(time: number) {
@@ -93,13 +125,7 @@ function trackPointer(
       // Re-entering an icon during spring-back resumes its current offset.
       motion ??= createCursorMotion(x, y, time);
       const { pose } = motion;
-      if (previous?.visual) {
-        if (pose.pullX || pose.pullY) {
-          returning.set(previous.visual, { x: pose.pullX, y: pose.pullY, start: time });
-        } else {
-          previous.visual.style.translate = '';
-        }
-      }
+      releaseVisual(previous?.visual, time);
       const release = active?.visual && returning.get(active.visual);
       const tail = release ? elasticTail((time - release.start) / RELEASE_MS, RELEASE_PERIOD) : 0;
       pose.pullX = release ? release.x * tail : 0;
@@ -111,8 +137,14 @@ function trackPointer(
 
   function render(time: number) {
     frame = 0;
-    // Read layout only on a boundary or layout change, before applying any writes.
-    if (dirty || (target && target !== 'off' && !target.control.isConnected)) measure(time);
+    const isTraveling = motion?.isTraveling() ?? false;
+    if (away || isTraveling) {
+      if (target) clearTarget(time);
+      dirty = true;
+    } else if (dirty || (target && target !== 'off' && !target.control.isConnected)) {
+      // Read layout only on a boundary or layout change, before applying any writes.
+      measure(time);
+    }
     for (const [visual, release] of returning) {
       const progress = (time - release.start) / RELEASE_MS;
       const tail = elasticTail(progress, RELEASE_PERIOD);
@@ -124,7 +156,7 @@ function trackPointer(
       }
     }
     if (returning.size) wake();
-    const magnet = getCursorMagnet();
+    const magnet = away || isTraveling ? null : getCursorMagnet();
     if (target === 'off') {
       magnet?.release(time);
       if (motion) hide();
@@ -138,6 +170,10 @@ function trackPointer(
     const { pose } = motion;
     const { x: bx, y: by, width, height, radius, pullX, pullY } = pose;
     const moving = motion.advance(x, y, time, target?.bounds ?? null, mag);
+    if (isTraveling && !motion.isTraveling() && !away) {
+      dirty = true;
+      wake();
+    }
     const hideBlob = pose.opacity <= 0;
     const showStroke = !hideBlob && pose.fluidActive;
 
@@ -246,6 +282,7 @@ function trackPointer(
 
   function reset() {
     dragging = false;
+    away = false;
     if (!tracking) return;
     cancelAnimationFrame(frame);
     frame = 0;
@@ -260,16 +297,61 @@ function trackPointer(
     hide();
   }
 
+  function leave() {
+    if (!tracking) return;
+    clampToViewport();
+    if (away) return;
+    away = true;
+    clearTarget(performance.now());
+    if (!document.hidden) wake();
+  }
+
+  function visibility() {
+    if (document.hidden) {
+      leave();
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      return;
+    }
+    if (tracking) wake();
+  }
+
+  function resize() {
+    if (away && tracking) clampToViewport();
+    invalidate();
+  }
+
   function move(event: PointerEvent) {
     if (event.pointerType !== 'mouse' || !event.isPrimary || event.buttons) {
       if (tracking) reset();
       dragging = event.pointerType === 'mouse' && !!event.buttons;
       return;
     }
+    if (!isInsideViewport(event.clientX, event.clientY)) {
+      leave();
+      return;
+    }
     dragging = false;
-    tracking = true;
+    if (!tracking) {
+      tracking = true;
+      away = false;
+      x = event.clientX;
+      y = event.clientY;
+      dirty = true;
+      wake();
+      return;
+    }
     x = event.clientX;
     y = event.clientY;
+    if (away) {
+      away = false;
+      dirty = true;
+      motion?.beginTravel(x, y);
+      wake();
+      return;
+    }
     if (dirty || target !== 'off') wake();
   }
 
@@ -284,30 +366,34 @@ function trackPointer(
   document.addEventListener('lostpointercapture', invalidate, options);
   document.addEventListener('pointercancel', reset, options);
   document.addEventListener('scroll', invalidate, options);
+  document.addEventListener('focusin', invalidate, options);
+  document.addEventListener('click', invalidate, options);
   document.addEventListener('transitionend', event => {
     if (tracking && event.propertyName === 'transform') invalidate();
   }, options);
   document.addEventListener('animationend', invalidate, options);
-  document.addEventListener('keydown', reset, options);
-  document.addEventListener('visibilitychange', reset, options);
-  document.documentElement.addEventListener('mouseleave', reset, { signal: controller.signal });
-  window.addEventListener('resize', invalidate, options);
+  document.addEventListener('visibilitychange', visibility, options);
+  document.documentElement.addEventListener('mouseleave', leave, { signal: controller.signal });
+  window.addEventListener('resize', resize, options);
   window.addEventListener('hashchange', invalidate, options);
   window.addEventListener('popstate', invalidate, options);
-  window.addEventListener('blur', reset, { signal: controller.signal });
+  window.addEventListener('blur', leave, { signal: controller.signal });
   window.addEventListener('pagehide', reset, { signal: controller.signal });
-  return () => {
+  const stop = () => {
     controller.abort();
     reset();
   };
+  return { stop, invalidate };
 }
 
 export default function ElasticCursor() {
+  const pathname = usePathname();
   const outer = useRef<HTMLDivElement>(null);
   const invertPath = useRef<SVGPathElement>(null);
   const strokeSvg = useRef<SVGSVGElement>(null);
   const strokePath = useRef<SVGPathElement>(null);
   const inner = useRef<HTMLDivElement>(null);
+  const invalidateRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const blob = outer.current;
@@ -320,18 +406,24 @@ export default function ElasticCursor() {
       CSS.supports('-webkit-backdrop-filter', 'invert(1)');
     if (!blob || !fillEl || !svg || !pathEl || !dot || !window.ResizeObserver || !supportsInvert) return;
     const media = window.matchMedia(CURSOR_ELIGIBLE_MEDIA);
-    let stop: (() => void) | undefined;
+    let controller: { stop: () => void; invalidate: () => void } | undefined;
     const sync = () => {
-      stop?.();
-      stop = media.matches ? trackPointer(blob, fillEl, svg, pathEl, dot) : undefined;
+      controller?.stop();
+      controller = media.matches ? trackPointer(blob, fillEl, svg, pathEl, dot) : undefined;
+      invalidateRef.current = controller?.invalidate ?? null;
     };
     sync();
     media.addEventListener('change', sync);
     return () => {
       media.removeEventListener('change', sync);
-      stop?.();
+      invalidateRef.current = null;
+      controller?.stop();
     };
   }, []);
+
+  useEffect(() => {
+    invalidateRef.current?.();
+  }, [pathname]);
 
   return <>
     <div

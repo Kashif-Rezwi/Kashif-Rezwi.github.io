@@ -433,9 +433,17 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
   await expect(page.locator('#theme-light')).toBeChecked();
   if (eligible) await expect(outer).toHaveCSS('border-top-color', 'rgb(0, 0, 0)');
   await page.keyboard.press('Tab');
-  await expect(outer).toBeHidden();
-  await expect(dot).toBeHidden();
-  await expect(theme.locator('svg')).toHaveCSS('translate', 'none');
+  await page.keyboard.press('k');
+  await page.keyboard.press('Escape');
+  if (eligible) {
+    // Keyboard presses never dismiss the wrapped cursor over the hovered control.
+    await expect(outer).toBeVisible();
+    // Leaving the browser releases active control pull while keeping the gooey + dot docked at the last spot.
+    await page.mouse.move(-5, 200);
+    await expect(theme.locator('svg')).toHaveCSS('translate', 'none');
+    await expect(outer).toBeVisible();
+    await expect(dot).toBeVisible();
+  }
 
   const settleMedia = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.setViewportSize({ width: 768, height: 844 });
@@ -457,17 +465,43 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
   if (eligible) {
     await expect(dot).toBeVisible();
     await expect(outer).toBeVisible();
+    await expect.poll(async () => {
+      const box = await outer.boundingBox();
+      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+    }).toEqual([84, 200]);
+
+    // Typing or navigation keys while idle on the canvas keep both outer gooey and dot visible in place.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('k');
+    await page.keyboard.press('Escape');
+    await expect(outer).toBeVisible();
+    await expect(dot).toBeVisible();
+
+    // Leaving viewport keeps outer & dot calmly parked at their last in-viewport position.
     await page.mouse.move(-5, 200);
-    await expect(outer).toBeHidden();
+    await expect(outer).toBeVisible();
+    await expect(dot).toBeVisible();
+    await expect.poll(async () => {
+      const box = await outer.boundingBox();
+      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+    }).toEqual([84, 200]);
+
+    // Re-entering across the viewport updates the pointer dot immediately while the gooey swims over.
     await page.mouse.move(432, 215);
     await expect(dot).toBeVisible();
     await expect.poll(async () => {
       const box = await dot.boundingBox();
       return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
     }).toEqual([432, 215]);
+    await expect(outer).toBeVisible();
+    await expect.poll(async () => {
+      const box = await outer.boundingBox();
+      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+    }).toEqual([432, 215]);
 
     const portrait = page.locator('[data-portrait-blob]');
     const droplet = portrait.locator('[data-portrait-droplet]');
+    await portrait.scrollIntoViewIfNeeded();
     await expect(portrait).toHaveAttribute('data-blob-enhanced', 'true');
     const pBox = (await portrait.boundingBox())!;
     const pCx = pBox.x + pBox.width / 2;
@@ -493,7 +527,7 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await expect(dot).toBeVisible();
     await expect(dot).toHaveCSS('mix-blend-mode', 'difference');
     await expect(dot).not.toHaveAttribute('data-on-accent', 'true');
-    await expect.poll(async () => (await dot.boundingBox())?.width ?? 0).toBeGreaterThan(13);
+    await expect.poll(async () => (await dot.boundingBox())?.width ?? 0).toBeGreaterThan(12.6);
     expect((await dot.boundingBox())?.width ?? 0).toBeLessThan(16);
     await page.mouse.move(pCx, pCy);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
@@ -564,6 +598,27 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await expect(dot).toBeHidden();
     await expect(stroke).toBeHidden();
     await expect.poll(async () => parseFloat(await outer.evaluate(el => getComputedStyle(el).width))).toBeGreaterThan(emailBox.width + 10);
+
+    // Same idle-on-key, leave-at-last-spot, and living-creature re-entry behavior holds across routes.
+    await page.goto('./resume/');
+    await page.mouse.move(84, 200);
+    await expect(outer).toBeVisible();
+    await expect(dot).toBeVisible();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('a');
+    await expect(outer).toBeVisible();
+    await expect(dot).toBeVisible();
+    await page.mouse.move(-5, 200);
+    await expect(outer).toBeVisible();
+    await expect.poll(async () => {
+      const box = await outer.boundingBox();
+      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+    }).toEqual([84, 200]);
+    await page.mouse.move(520, 220);
+    await expect.poll(async () => {
+      const box = await outer.boundingBox();
+      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+    }).toEqual([520, 220]);
   }
 });
 

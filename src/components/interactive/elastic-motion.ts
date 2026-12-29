@@ -437,6 +437,8 @@ export interface CursorTarget {
 }
 
 const PORTRAIT_ORB_START = 6;
+const TRAVEL_TRIGGER_PX = 44;
+const TRAVEL_DOCK_PX = 28;
 
 export function createCursorMotion(x: number, y: number, now: number) {
   const fluid = createCursorFluid(x, y);
@@ -460,6 +462,12 @@ export function createCursorMotion(x: number, y: number, now: number) {
   let wrapped = false;
   let merged = false;
   let bridged = false;
+  let traveling = false;
+  let travelTime = 0;
+  let travelSpeed = 0;
+  let guideX = x;
+  let guideY = y;
+  let waveSign = 1;
 
   function applyFluid(snap: FluidSnapshot) {
     pose.x = snap.cx;
@@ -488,6 +496,38 @@ export function createCursorMotion(x: number, y: number, now: number) {
     const dt = elapsed > 50 ? frameMs : Math.max(elapsed, 0);
     const frames = dt / frameMs;
     lastTime = time;
+
+    if (traveling) {
+      const dx = px - guideX;
+      const dy = py - guideY;
+      const rem = Math.hypot(dx, dy);
+      const poseDist = Math.hypot(px - pose.x, py - pose.y);
+      if (rem <= TRAVEL_DOCK_PX && poseDist <= TRAVEL_DOCK_PX) {
+        traveling = false;
+      } else {
+        travelTime += dt;
+        const desiredSpeed = Math.min(3600, 900 + rem * 2.4);
+        travelSpeed = approach(travelSpeed, desiredSpeed, fraction(0.24, frames), 10);
+        const stepDist = rem > 0 ? Math.min(rem, (travelSpeed * dt) / 1000) : 0;
+        if (rem > 0) {
+          guideX += (dx / rem) * stepDist;
+          guideY += (dy / rem) * stepDist;
+        }
+        const ux = rem > 0 ? dx / rem : 1;
+        const uy = rem > 0 ? dy / rem : 0;
+        const swayEnv = Math.min(1, travelTime / 70) * Math.min(1, Math.max(0, rem / 180));
+        const sway = Math.sin(travelTime * 0.017) * 22 * swayEnv * waveSign;
+        pose.fluidActive = true;
+        pose.opacity = 1;
+        pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
+        pose.pullX = approach(pose.pullX, 0, fraction(0.32, frames), 0.1);
+        pose.pullY = approach(pose.pullY, 0, fraction(0.32, frames), 0.1);
+        advanceDot(1, 0.36, frames);
+        const snap = fluid.step(guideX - uy * sway, guideY + ux * sway, dt, FLUID_BASE_RADIUS);
+        applyFluid(snap);
+        return true;
+      }
+    }
 
     if (target) {
       merged = false;
@@ -650,5 +690,27 @@ export function createCursorMotion(x: number, y: number, now: number) {
     return snap.moving || pose.strokeOpacity !== 1 || pose.dotScale !== targetDotScale;
   }
 
-  return { pose, fluid, advance };
+  function beginTravel(px: number, py: number) {
+    if (Math.hypot(px - pose.x, py - pose.y) <= TRAVEL_TRIGGER_PX) return;
+    if (wrapped || merged || bridged) {
+      wrapped = false;
+      merged = false;
+      bridged = false;
+      fluid.reset(pose.x, pose.y, Math.min(FLUID_BASE_RADIUS, Math.max(12, pose.radius)));
+    }
+    if (!traveling) {
+      traveling = true;
+      travelTime = 0;
+      travelSpeed = 0;
+      guideX = pose.x;
+      guideY = pose.y;
+    }
+    waveSign = (px - guideX) * (py - guideY) >= 0 ? 1 : -1;
+  }
+
+  function isTraveling() {
+    return traveling;
+  }
+
+  return { pose, fluid, advance, beginTravel, isTraveling };
 }
