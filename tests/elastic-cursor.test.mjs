@@ -237,59 +237,25 @@ test('portrait magnet pops inner dot into inverting orb right on contact, stays 
   near(pose.y, 32, 30);
 });
 
-test('compactOrb contracts the outer border inward into the orb border while growing the inner dot seamlessly into the 28px inverting orb', () => {
-  const pill = { cx: 320, cy: 520, width: 170, height: 42, magnetic: true, compactOrb: true };
+test('pill buttons wrap consistently with concentric capsule radii and hand back smoothly to fluid', () => {
+  const pill = { cx: 320, cy: 520, width: 170, height: 42, radius: 29, magnetic: false };
   const { pose, advance } = createCursorMotion(200, 520, 0);
-  advance(370, 520, frame, pill);
-  assert.equal(pose.fluidActive, true);
-  assert.equal(pose.dotOpacity, 0);
-  // Frame 1: outer border contracts strictly inward (never pops outward beyond FLUID_BASE_RADIUS) while inner dot grows from ~6px.
-  assert.ok(pose.radius >= 6 && pose.radius < 10.5, `expected inner dot to grow up from ~6px, got ${pose.radius}`);
-  assert.ok(
-    pose.convergeBorderRadius > FLUID_ORB_RADIUS && pose.convergeBorderRadius < FLUID_BASE_RADIUS,
-    `expected outer border shrinking inward (< ${FLUID_BASE_RADIUS}), got ${pose.convergeBorderRadius}`,
-  );
-  assert.equal(pose.strokeOpacity, 0);
-  let maxRadius = pose.radius;
-  let maxBorder = pose.convergeBorderRadius;
   let moving = true;
-  for (let i = 2; i <= 85; i++) {
-    moving = advance(370, 520, i * frame, pill);
-    if (pose.radius > maxRadius) maxRadius = pose.radius;
-    if (pose.convergeBorderRadius > maxBorder) maxBorder = pose.convergeBorderRadius;
-  }
-  // No click-like outward pop: neither the converging border nor the growing dot overshoots outward.
-  assert.ok(maxBorder < FLUID_BASE_RADIUS, `expected border never to expand past ${FLUID_BASE_RADIUS}, got ${maxBorder}`);
-  assert.ok(maxRadius <= FLUID_ORB_RADIUS + 0.05, `expected smooth convergence to ${FLUID_ORB_RADIUS} without pop, got ${maxRadius}`);
+  for (let i = 1; i <= 85; i++) moving = advance(340, 520, i * frame, pill);
   assert.equal(moving, false);
-  assert.equal(pose.strokeOpacity, 1);
-  assert.equal(pose.convergeBorderRadius, 0);
+  assert.equal(pose.fluidActive, false);
   assert.equal(pose.dotOpacity, 0);
   assert.equal(pose.dotScale, 0);
-  assert.equal(pose.fluidPath, ORB_FLUID_PATH);
-  near(pose.width, FLUID_ORB_RADIUS * 2, 0.05);
-  near(pose.pullX, 3.5);
-  const orbCoords = ORB_FLUID_PATH.match(/-?\d+\.\d+/g).map(Number);
-  near(Math.hypot(orbCoords[0] - FLUID_BOX_ORIGIN, orbCoords[1] - FLUID_BOX_ORIGIN), FLUID_ORB_RADIUS, 0.05);
-  // Entering wrapped from compactOrb starts at the orb width (28px) instead of snapping to 50px.
-  const link = { cx: 480, cy: 520, width: 85, height: 42, magnetic: false };
-  advance(480, 520, 86 * frame, link);
-  assert.ok(pose.width < 46, `expected seamless launch from ~28px orb width, got ${pose.width}`);
-  // Leaving wrapped into compactOrb contracts the border inward and grows the dot from 12px without jumping back to 50px.
-  for (let i = 87; i <= 150; i++) advance(480, 520, i * frame, link);
-  advance(370, 520, 151 * frame, pill);
-  assert.equal(pose.fluidActive, true);
-  assert.ok(pose.radius < 12, `expected wrapped->compactOrb to grow from dot radius, got ${pose.radius}`);
-  assert.ok(pose.convergeBorderRadius > FLUID_ORB_RADIUS && pose.convergeBorderRadius <= FLUID_BASE_RADIUS);
-  // Exiting compactOrb expands smoothly back to REST_FLUID_PATH while iris-opening the inverting dot.
-  for (let i = 152; i <= 240; i++) advance(370, 520, i * frame, pill);
-  const leaving = advance(395, 520, 241 * frame, null);
+  assert.equal(pose.width, 186);
+  assert.equal(pose.height, 58);
+  assert.equal(pose.radius, 29);
+  // Exiting the wrapped pill launches smoothly back to the full 50px fluid contour and iris-opens the dot.
+  const leaving = advance(460, 520, 86 * frame, null);
   assert.equal(leaving, true);
+  assert.equal(pose.fluidActive, true);
   assert.equal(pose.dotOpacity, 1);
-  assert.ok(pose.dotScale > 0 && pose.dotScale < 1);
-  for (let i = 242; i <= 330; i++) moving = advance(395, 520, i * frame, null);
+  for (let i = 87; i <= 180; i++) moving = advance(460, 520, i * frame, null);
   assert.equal(moving, false);
-  assert.equal(pose.dotOpacity, 1);
   assert.equal(pose.dotScale, 1);
   assert.equal(pose.fluidPath, REST_FLUID_PATH);
 });

@@ -7,7 +7,9 @@ import {
 import {
   getControlRect,
   isSameControl,
+  resolveWrapRadius,
   type FocusBridge,
+  type FocusChangeReason,
   type FocusOrigin,
   type FocusSanctuary,
 } from './cursor-focus';
@@ -22,7 +24,7 @@ import {
   type CursorTarget,
 } from './elastic-motion';
 
-const NATIVE_ONLY = '[data-cursor="off"], .skip-link, :disabled, [aria-disabled="true"], [inert], textarea, select, [contenteditable]:not([contenteditable="false"])';
+const NATIVE_ONLY = '[data-cursor="off"], :disabled, [aria-disabled="true"], [inert], textarea, select, [contenteditable]:not([contenteditable="false"])';
 const FREE_ONLY = 'canvas, [data-cap-id], [data-cursor="free"]';
 const CONTROL_SELECTOR = 'a[href], button, input, [data-cursor]';
 const BUTTON_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'radio']);
@@ -47,7 +49,6 @@ export interface PointerLayers {
   invertPath: SVGPathElement;
   strokeSvg: SVGSVGElement;
   strokePath: SVGPathElement;
-  convergeStroke: SVGCircleElement;
   dot: HTMLElement;
   outerFluidClass: string;
 }
@@ -61,18 +62,21 @@ function getTarget(hit: Element | null) {
   }
   if (!control) return null;
   const mode = control.dataset.cursor;
-  const compactOrb = mode === 'orb' || mode === 'orb-magnetic';
+  const explicitWrap = mode === 'wrap' || mode === 'magnetic';
   const rect = getControlRect(control);
   if (!rect) return null;
-  if (!compactOrb && (rect.width > 240 || rect.height > 64 || control.getClientRects().length > 1)) {
+  if (!explicitWrap && (rect.width > 240 || rect.height > 64 || control.getClientRects().length > 1)) {
     return null;
   }
-  const visual = mode === 'magnetic' || mode === 'orb-magnetic'
+  const visual = mode === 'magnetic'
     ? control.querySelector<HTMLElement | SVGElement>(':scope > [data-cursor-visual], :scope > svg')
     : null;
+  const inLab = !!control.closest('[data-cursor-lab]');
+  const pad = inLab ? 2 : 8;
+  const radius = resolveWrapRadius(control, rect.height, pad, inLab ? 10 : 12);
   const bounds: CursorTarget = {
     cx: rect.cx, cy: rect.cy,
-    width: rect.width, height: rect.height, magnetic: !!visual, compactOrb,
+    width: rect.width, height: rect.height, radius, pad, magnetic: !!visual,
   };
   return { control, bounds, visual };
 }
@@ -148,7 +152,7 @@ export function trackPointer(
   focusBridge: FocusBridge,
   onWrappedChange?: (control: Element | null) => void,
 ) {
-  const { blob, invertPath, strokeSvg, strokePath, convergeStroke, dot, outerFluidClass } = layers;
+  const { blob, invertPath, strokeSvg, strokePath, dot, outerFluidClass } = layers;
   const controller = new AbortController();
   const options = { signal: controller.signal, passive: true, capture: true };
   const observer = new ResizeObserver(invalidate);
@@ -164,6 +168,7 @@ export function trackPointer(
   let returnKind: ReturnKind = 'nav';
   let pointerInside = false;
   let pointerInsideBeforeHide = false;
+  let windowBlurred = false;
   let dragging = false;
   let dirty = true;
   let x = 0;
@@ -184,8 +189,6 @@ export function trackPointer(
   let lastDotSize = '';
   let lastFluidMode: boolean | null = null;
   let lastFluidPath = '';
-  let lastConvergeR = '';
-  let lastConvergeOp = '';
   let lastStrokeVisible = false;
   let lastStrokeOpacity = '';
   let bodyUnderNav = true;
@@ -284,9 +287,7 @@ export function trackPointer(
   }
 
   function syncWrappedControl(nextTarget: ReturnType<typeof getTarget>) {
-    const next = nextTarget && nextTarget !== 'off' && !nextTarget.bounds.compactOrb
-      ? nextTarget.control
-      : null;
+    const next = nextTarget && nextTarget !== 'off' ? nextTarget.control : null;
     if (next === wrappedControl) return;
     wrappedControl = next;
     onWrappedChange?.(next);
@@ -466,8 +467,13 @@ export function trackPointer(
     }
   }
 
-  function onFocusChange() {
+  function onFocusChange(reason: FocusChangeReason = 'sync') {
     if (document.hidden) return;
+    if (reason === 'blur') {
+      windowBlurred = true;
+      pointerInside = false;
+      dragging = false;
+    }
     const now = performance.now();
     const focus = focusBridge.getSanctuary();
     if (focus && focus.inView) {
@@ -490,6 +496,9 @@ export function trackPointer(
         return;
       }
       if (presence === 'active') {
+        // Only a genuine keyboard focus move may absorb an active mouse cursor.
+        // Window-focus restores and scroll-back re-appearances must never hijack the user's pointer.
+        if (reason !== 'keyboard') return;
         lastPointerX = x;
         lastPointerY = y;
         clearTarget(now, true);
@@ -610,26 +619,9 @@ export function trackPointer(
         lastStrokeOpacity = strokeOp;
         strokePath.style.opacity = strokeOp;
       }
-      const convergeActive = pose.convergeBorderRadius > 0;
-      const convergeR = convergeActive ? pose.convergeBorderRadius.toFixed(2) : '0';
-      const convergeOp = convergeActive ? '1' : '0';
-      if (convergeR !== lastConvergeR) {
-        lastConvergeR = convergeR;
-        convergeStroke.setAttribute('r', convergeR);
-      }
-      if (convergeOp !== lastConvergeOp) {
-        lastConvergeOp = convergeOp;
-        convergeStroke.style.opacity = convergeOp;
-      }
-    } else {
-      if (lastStrokeOpacity) {
-        lastStrokeOpacity = '';
-        strokePath.style.opacity = '';
-      }
-      if (lastConvergeOp && lastConvergeOp !== '0') {
-        lastConvergeOp = '0';
-        convergeStroke.style.opacity = '0';
-      }
+    } else if (lastStrokeOpacity) {
+      lastStrokeOpacity = '';
+      strokePath.style.opacity = '';
     }
 
     if (activeTarget?.visual && (prevPullX !== pose.pullX || prevPullY !== pose.pullY)) {
@@ -898,8 +890,6 @@ export function trackPointer(
     lastDotSize = '';
     lastFluidMode = null;
     lastFluidPath = '';
-    lastConvergeR = '';
-    lastConvergeOp = '';
     lastStrokeVisible = false;
     lastStrokeOpacity = '';
     bodyUnderNav = false;
@@ -916,8 +906,6 @@ export function trackPointer(
     invertPath.removeAttribute('d');
     strokePath.style.opacity = '';
     strokePath.removeAttribute('d');
-    convergeStroke.setAttribute('r', '0');
-    convergeStroke.style.opacity = '0';
   }
 
   function reset() {
@@ -940,14 +928,11 @@ export function trackPointer(
     hide();
   }
 
-  function leave(preserveHandoff = false) {
+  function leave() {
+    dragging = false;
     pointerInside = false;
-    if (preserveHandoff) {
-      pendingHandoff = null;
-    } else {
-      pointerInsideBeforeHide = false;
-      clearHandoff();
-    }
+    pointerInsideBeforeHide = false;
+    clearHandoff();
     if (presence !== 'active') return;
     clampToViewport();
     const now = performance.now();
@@ -962,27 +947,26 @@ export function trackPointer(
       // Remember whether the pointer was inside before tab hide/unload because browsers can fire
       // visibilitychange before pagehide during link navigation and reloads.
       pointerInsideBeforeHide = pointerInside || dragging;
-      if (presence === 'roaming') roamNeedsSeed = true;
-      leave(true);
+      dragging = false;
+      pointerInside = false;
+      pendingHandoff = null;
+      const now = performance.now();
+      clearTarget(now, true);
       if (frame) {
         cancelAnimationFrame(frame);
         frame = 0;
       }
+      // Snap cleanly to resting state while hidden so returning to the tab never replays a stale retreat.
+      enterHiddenNav();
       return;
     }
     pointerInsideBeforeHide = false;
     clearHandoff();
-    if (presence === 'hidden-nav') syncSanctuary();
-    else if (presence !== 'focused') wake();
+    syncSanctuary();
   }
 
-  function move(event: PointerEvent) {
-    if (event.pointerType !== 'mouse' || !event.isPrimary || event.buttons) {
-      if (presence !== 'hidden-nav') reset();
-      dragging = event.pointerType === 'mouse' && !!event.buttons;
-      return;
-    }
-    if (!isInsideViewport(event.clientX, event.clientY)) {
+  function activateAt(clientX: number, clientY: number) {
+    if (!isInsideViewport(clientX, clientY)) {
       leave();
       return;
     }
@@ -990,7 +974,7 @@ export function trackPointer(
     if (
       (presence === 'focused' || (presence === 'returning' && returnKind === 'focus')) &&
       pointerInside &&
-      Math.hypot(event.clientX - lastPointerX, event.clientY - lastPointerY) < 2
+      Math.hypot(clientX - lastPointerX, clientY - lastPointerY) < 2
     ) {
       return;
     }
@@ -999,8 +983,8 @@ export function trackPointer(
     pointerInside = true;
     if (pendingHandoff) pendingHandoff = null;
     const prev = presence;
-    x = event.clientX;
-    y = event.clientY;
+    x = clientX;
+    y = clientY;
     lastPointerX = x;
     lastPointerY = y;
     const now = performance.now();
@@ -1015,7 +999,7 @@ export function trackPointer(
       // Moving directly onto the focused control itself hands off cleanly in-place with zero double-invert flash.
       if (liveInView && liveFocus) {
         const hit = getTarget(document.elementFromPoint(x, y));
-        if (hit && hit !== 'off' && !hit.bounds.compactOrb && isSameControl(hit.control, liveFocus.el)) {
+        if (hit && hit !== 'off' && isSameControl(hit.control, liveFocus.el)) {
           presence = 'active';
           dirty = false;
           target = hit;
@@ -1033,6 +1017,7 @@ export function trackPointer(
         budFromOriginToPointer(origin, now, liveInView);
         return;
       }
+      syncNavDepth(false, false);
     }
 
     presence = 'active';
@@ -1073,8 +1058,17 @@ export function trackPointer(
         const waypoint = needsLip ? computeNavLipWaypoint(entry.x, x, navBottom) : undefined;
         motion.beginTravel(x, y, waypoint);
       } else {
-        const startX = motion ? motion.pose.x : vx;
-        const startY = motion ? motion.pose.y : vy;
+        if (!motion) {
+          if (home && home.inView) {
+            motion = createCursorMotion(home.cx, home.cy, now);
+            motion.seedPortraitOrb(home.cx, home.cy);
+          } else {
+            syncNavDepth(false, false);
+            motion = createCursorMotion(x, y, now);
+          }
+        }
+        const startX = motion.pose.x;
+        const startY = motion.pose.y;
         const needsLipDetour =
           navBottom > 0 &&
           bodyUnderNav &&
@@ -1086,17 +1080,27 @@ export function trackPointer(
           home.inView &&
           Math.hypot(x - home.cx, y - home.cy) <= home.radius + home.contactGap;
         if (needsLipDetour) {
-          motion?.beginTravel(x, y, computeNavLipWaypoint(startX, x, navBottom));
+          motion.beginTravel(x, y, computeNavLipWaypoint(startX, x, navBottom));
         } else {
           // Already clear below the navbar? Elevate invisibly to OVER before moving upward.
           if (bodyUnderNav && startY >= navBottom + NAV_OVERLAP_MARGIN) syncNavDepth(false, false);
-          if (!insidePortrait) motion?.beginTravel(x, y);
+          if (!insidePortrait) motion.beginTravel(x, y);
         }
       }
       wake();
       return;
     }
     if (dirty || target !== 'off') wake();
+  }
+
+  function move(event: PointerEvent) {
+    windowBlurred = false;
+    if (event.pointerType !== 'mouse' || !event.isPrimary || event.buttons) {
+      if (presence !== 'hidden-nav') reset();
+      dragging = event.pointerType === 'mouse' && !!event.buttons;
+      return;
+    }
+    activateAt(event.clientX, event.clientY);
   }
 
   function restoreFromHandoff() {
@@ -1130,14 +1134,18 @@ export function trackPointer(
     invalidate();
   }
 
+  function canWakeStationary(clientX: number, clientY: number) {
+    return !pointerInside && !windowBlurred && (clientX > 0 || clientY > 0) && isInsideViewport(clientX, clientY);
+  }
+
   function onPointerOver(event: PointerEvent) {
+    // Whenever the pointer re-enters a focused window from outside (including window/Space switches while roaming or focused),
+    // wake the gooey immediately without waiting for an extra mouse wiggle.
     if (
-      presence === 'hidden-nav' &&
       event.pointerType === 'mouse' &&
       event.isPrimary &&
       !event.buttons &&
-      (event.clientX > 0 || event.clientY > 0) &&
-      isInsideViewport(event.clientX, event.clientY)
+      canWakeStationary(event.clientX, event.clientY)
     ) {
       move(event);
       return;
@@ -1166,6 +1174,7 @@ export function trackPointer(
   document.addEventListener('pointermove', move, options);
   document.addEventListener('pointerover', onPointerOver, options);
   document.addEventListener('pointerdown', event => {
+    windowBlurred = false;
     if (event.pointerType !== 'mouse') {
       if (presence !== 'hidden-nav') reset();
       return;
@@ -1179,8 +1188,16 @@ export function trackPointer(
       }
     }
   }, options);
-  document.addEventListener('pointerup', event => {
-    if (dragging) move(event);
+  window.addEventListener('pointerup', event => {
+    if (event.pointerType !== 'mouse' || !event.isPrimary) return;
+    if (dragging || (presence !== 'active' && isInsideViewport(event.clientX, event.clientY))) {
+      move(event);
+    }
+  }, options);
+  document.addEventListener('wheel', event => {
+    if (canWakeStationary(event.clientX, event.clientY)) {
+      activateAt(event.clientX, event.clientY);
+    }
   }, options);
   document.addEventListener('lostpointercapture', invalidate, options);
   document.addEventListener('pointercancel', reset, options);
@@ -1198,7 +1215,13 @@ export function trackPointer(
   window.addEventListener('resize', invalidate, options);
   window.addEventListener('hashchange', invalidate, options);
   window.addEventListener('popstate', invalidate, options);
-  window.addEventListener('blur', () => leave(), { signal: controller.signal });
+  window.addEventListener('blur', () => {
+    windowBlurred = true;
+    leave();
+  }, { signal: controller.signal });
+  window.addEventListener('focus', () => {
+    windowBlurred = false;
+  }, { signal: controller.signal });
   window.addEventListener('pagehide', onPageHide, { signal: controller.signal });
   window.addEventListener('pageshow', onPageShow, options);
 

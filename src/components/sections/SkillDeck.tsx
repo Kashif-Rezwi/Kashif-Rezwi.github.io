@@ -9,6 +9,7 @@ import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import { useMacBookRenderer } from '@/components/skills/useMacBookRenderer';
 import { useSkyNotes } from '@/components/skills/useSkyNotes';
 import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode } from '@/lib/skill-keyboard';
+import { dispatchCursorLabUnlock } from '@/components/interactive/cursor-shades';
 import type { KeyPressEvent, SceneControls } from '@/lib/skills-scene/scene';
 import styles from './Skills.module.css';
 
@@ -20,6 +21,7 @@ const EASTER_EGGS: Record<string, string> = {
   display: 'Display not found — running headless',
   lid: 'Lid removed for extra aerodynamics',
 };
+const SHADE_LAB_COMMANDS = new Set(['gooey', 'prism', 'shades']);
 const PASSIVE_CHARS: Record<string, string> = {
   Space: ' ', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
   Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
@@ -151,7 +153,14 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
   const commitTyped = useCallback(() => {
     const value = typedRef.current.trim();
     setDraft('');
-    if (value) note(EASTER_EGGS[value.toLowerCase()] ?? value, true);
+    if (!value) return;
+    const normalized = value.toLowerCase();
+    if (SHADE_LAB_COMMANDS.has(normalized)) {
+      dispatchCursorLabUnlock();
+      note('Shades unlocked · pick a cursor shade', true);
+      return;
+    }
+    note(EASTER_EGGS[normalized] ?? value, true);
   }, [setDraft, note]);
 
   const handlePress = useCallback((event: KeyPressEvent) => {

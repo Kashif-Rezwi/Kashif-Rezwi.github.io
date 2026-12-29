@@ -603,8 +603,9 @@ export interface CursorTarget {
   cy: number;
   width: number;
   height: number;
+  radius?: number;
+  pad?: number;
   magnetic: boolean;
-  compactOrb?: boolean;
 }
 
 const PORTRAIT_ORB_START = 6;
@@ -627,30 +628,21 @@ export function createCursorMotion(x: number, y: number, now: number) {
     spread: 0,
     fluidActive: true,
     fluidPath: REST_FLUID_PATH,
-    /** Contracting outer border radius (> 0 while shrinking inward to become compactOrb's border). */
-    convergeBorderRadius: 0,
   };
   const guide = { x, y };
   let lastTime = now - frameMs;
   let wrapped = false;
-  let compactOrb = false;
   let inPortrait = false;
   let traveling = false;
   let leavingPortrait = false;
   let hasWay = false;
   let wayX = 0;
   let wayY = 0;
-  let convergeBorder = 0;
   let travelTime = 0;
   let travelSpeed = 0;
   let guideX = x;
   let guideY = y;
   let waveSign = 1;
-
-  function clearConvergeBorder() {
-    convergeBorder = 0;
-    pose.convergeBorderRadius = 0;
-  }
 
   function applyFluid(snap: FluidSnapshot) {
     pose.x = snap.cx;
@@ -682,8 +674,6 @@ export function createCursorMotion(x: number, y: number, now: number) {
     lastTime = time;
 
     if (traveling) {
-      clearConvergeBorder();
-      compactOrb = false;
       if (hasWay) {
         const wRem = Math.hypot(wayX - guideX, wayY - guideY);
         if (wRem <= 16 && pose.y >= wayY - 12) {
@@ -778,52 +768,6 @@ export function createCursorMotion(x: number, y: number, now: number) {
       const dx = px - target.cx;
       const dy = py - target.cy;
       const pull = fraction(0.25, frames);
-      if (target.compactOrb) {
-        if (!compactOrb) {
-          // Outer gooey border contracts smoothly inward to become the 28px orb's border
-          // while the inner dot smoothly grows outward from 12px to fill the 28px inverting orb.
-          const startOuter = wrapped
-            ? Math.max(FLUID_ORB_RADIUS, Math.min(FLUID_BASE_RADIUS, Math.min(pose.width, pose.height) / 2))
-            : Math.max(FLUID_ORB_RADIUS, Math.min(FLUID_BASE_RADIUS, pose.radius));
-          const startDot = wrapped
-            ? PORTRAIT_ORB_START
-            : Math.max(PORTRAIT_ORB_START, Math.min(FLUID_ORB_RADIUS, pose.dotScale * PORTRAIT_ORB_START));
-          wrapped = false;
-          convergeBorder = startOuter > FLUID_ORB_RADIUS + 0.5 ? startOuter : 0;
-          fluid.reset(px, py, startDot);
-        }
-        compactOrb = true;
-        pose.fluidActive = true;
-        pose.dotOpacity = 0;
-        pose.dotScale = 0;
-        const tx = target.magnetic ? limit(dx * 0.08, 3.5) : 0;
-        const ty = target.magnetic ? limit(dy * 0.08, 2.5) : 0;
-        pose.pullX = approach(pose.pullX, tx, pull);
-        pose.pullY = approach(pose.pullY, ty, pull);
-        const snap = fluid.step(px, py, dt, FLUID_ORB_RADIUS, false);
-        applyFluid(snap);
-        if (convergeBorder > 0) {
-          convergeBorder = approach(convergeBorder, FLUID_ORB_RADIUS, fraction(0.24, frames), 0.15);
-          if (convergeBorder <= Math.max(FLUID_ORB_RADIUS, snap.radius) + 0.35) {
-            clearConvergeBorder();
-            pose.strokeOpacity = 1;
-          } else {
-            pose.convergeBorderRadius = convergeBorder;
-            pose.strokeOpacity = 0;
-          }
-        } else {
-          pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
-        }
-        return (
-          snap.moving ||
-          convergeBorder > 0 ||
-          pose.strokeOpacity !== 1 ||
-          pose.pullX !== tx ||
-          pose.pullY !== ty
-        );
-      }
-      compactOrb = false;
-      clearConvergeBorder();
       wrapped = true;
       pose.fluidActive = false;
       pose.strokeOpacity = 1;
@@ -839,9 +783,10 @@ export function createCursorMotion(x: number, y: number, now: number) {
       pose.x = approach(pose.x, cx, ease);
       pose.y = approach(pose.y, cy, ease);
       fluid.reset(pose.x, pose.y, FLUID_BASE_RADIUS);
-      const width = target.width + 16;
-      const height = target.height + 16;
-      const radius = 12;
+      const pad = (target.pad ?? 8) * 2;
+      const width = target.width + pad;
+      const height = target.height + pad;
+      const radius = target.radius ?? 12;
       pose.width = approach(pose.width, width, ease);
       pose.height = approach(pose.height, height, ease);
       pose.radius = approach(pose.radius, radius, ease);
@@ -857,8 +802,6 @@ export function createCursorMotion(x: number, y: number, now: number) {
       );
     }
 
-    compactOrb = false;
-    clearConvergeBorder();
     if (wrapped) {
       wrapped = false;
       pose.width = 50;
@@ -919,12 +862,10 @@ export function createCursorMotion(x: number, y: number, now: number) {
 
   function seedWrapped(cx: number, cy: number, width: number, height: number, radius: number) {
     wrapped = true;
-    compactOrb = false;
     inPortrait = false;
     traveling = false;
     leavingPortrait = false;
     hasWay = false;
-    clearConvergeBorder();
     fluid.reset(cx, cy, FLUID_BASE_RADIUS);
     pose.x = cx;
     pose.y = cy;
@@ -942,12 +883,10 @@ export function createCursorMotion(x: number, y: number, now: number) {
 
   function seedPortraitOrb(sx: number, sy: number) {
     wrapped = false;
-    compactOrb = false;
     inPortrait = true;
     traveling = false;
     leavingPortrait = false;
     hasWay = false;
-    clearConvergeBorder();
     fluid.reset(sx, sy, FLUID_ORB_RADIUS);
     pose.x = sx;
     pose.y = sy;
@@ -966,12 +905,10 @@ export function createCursorMotion(x: number, y: number, now: number) {
 
   function seedFluid(sx: number, sy: number, radius: number) {
     wrapped = false;
-    compactOrb = false;
     inPortrait = false;
     traveling = false;
     leavingPortrait = false;
     hasWay = false;
-    clearConvergeBorder();
     fluid.reset(sx, sy, radius);
     pose.x = sx;
     pose.y = sy;
@@ -1003,8 +940,6 @@ export function createCursorMotion(x: number, y: number, now: number) {
       if (startRadius !== undefined) setFluidRadius(startRadius);
       return;
     }
-    clearConvergeBorder();
-    compactOrb = false;
     const fromPortrait = inPortrait;
     if (wrapped) {
       wrapped = false;

@@ -132,29 +132,8 @@
 @layer components {
 
   /* A pulled icon or visual must never extend its parent's clickable area. */
-  :is([data-cursor="magnetic"], [data-cursor="orb-magnetic"]) > :is(svg, [data-cursor-visual]) {
+  [data-cursor="magnetic"] > :is(svg, [data-cursor-visual]) {
     pointer-events: none;
-  }
-
-  .skip-link {
-    position: absolute;
-    left: 0.5rem;
-    top: 0.5rem;
-    z-index: 100;
-    transform: translateY(-200%);
-    transition: transform var(--duration-fast) ease;
-    background: var(--color-canvas);
-    color: var(--color-ink);
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius-control);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-  }
-  html:not([data-focus-goo='true']) .skip-link {
-    border: 1px solid var(--glass-border);
-  }
-  .skip-link:focus-visible {
-    transform: translateY(0);
   }
 
   .container-site {

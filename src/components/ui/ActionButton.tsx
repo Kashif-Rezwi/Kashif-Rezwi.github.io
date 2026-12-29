@@ -38,7 +38,6 @@ interface ActionButtonProps
   variant?: ActionVariant;
   size?: ActionSize;
   arrow?: ActionArrow;
-  magnetic?: boolean;
   disabledTitle?: string;
   'data-resume-link'?: string;
   'data-resume-download'?: string;
@@ -50,7 +49,6 @@ export default function ActionButton({
   variant = 'primary',
   size = 'md',
   arrow = 'right',
-  magnetic = false,
   disabledTitle = 'Not deployed yet',
   className = '',
   ...rest
@@ -86,7 +84,7 @@ export default function ActionButton({
   );
 
   const inner = (
-    <span className={styles.inner} data-cursor-visual={magnetic ? '' : undefined}>
+    <span className={styles.inner}>
       {leading && iconWell}
       {labelTrack}
       {!leading && iconWell}
@@ -105,7 +103,7 @@ export default function ActionButton({
     <a
       href={href}
       className={classes}
-      data-cursor={magnetic ? 'orb-magnetic' : 'orb'}
+      data-cursor="wrap"
       {...rest}
     >
       {inner}

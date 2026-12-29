@@ -14,6 +14,8 @@ export interface FocusSanctuary extends FocusOrigin {
   el: HTMLElement | SVGElement;
 }
 
+export type FocusChangeReason = 'keyboard' | 'blur' | 'sync';
+
 export interface FocusBridge {
   getSanctuary: () => FocusSanctuary | null;
   pulse: (strength: number) => void;
@@ -54,17 +56,23 @@ function isFocusVisible(el: Element | null): el is HTMLElement | SVGElement {
   }
 }
 
+/** Match concentric pill radii for capsule controls while keeping rectangular controls crisp. */
+export function resolveWrapRadius(el: Element, height: number, pad: number, fallback: number) {
+  const corner = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  return corner >= height * 0.45 ? height / 2 + pad : fallback;
+}
+
 function getFocusTarget(el: HTMLElement | SVGElement): FocusTarget | null {
   const rect = getControlRect(el);
   if (!rect) return null;
-  const compactRow = !!el.closest('[data-stack-list]');
+  const stackRow = !!el.closest('[data-stack-list]');
+  const labControl = !!el.closest('[data-cursor-lab]');
   const largeSurface =
     el instanceof HTMLCanvasElement ||
     el.hasAttribute('data-kit-surface') ||
     (rect.width >= 380 && rect.height >= 120);
-  const pad = compactRow || largeSurface ? 2 : 8;
-  const corner = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-  const radius = compactRow ? 8 : corner >= rect.height * 0.45 ? rect.height / 2 + pad : 12;
+  const pad = stackRow || labControl || largeSurface ? 2 : 8;
+  const radius = stackRow ? 8 : resolveWrapRadius(el, rect.height, pad, labControl ? 10 : 12);
   return { cx: rect.cx, cy: rect.cy, width: rect.width, height: rect.height, radius, pad };
 }
 
@@ -78,7 +86,7 @@ function hasRunningAnimation(el: Element | null) {
 export function trackFocus(
   focusLayer: HTMLElement,
   getWrappedPointerControl: () => Element | null,
-  onSanctuaryChange?: () => void,
+  onSanctuaryChange?: (reason: FocusChangeReason) => void,
 ) {
   const controller = new AbortController();
   const options = { signal: controller.signal, passive: true, capture: true };
@@ -88,6 +96,9 @@ export function trackFocus(
   let dirty = true;
   let frame = 0;
   let cached: FocusTarget | null = null;
+  let windowBlurred = false;
+  let hadKeyInput = false;
+  let pendingKeyboardFocus = false;
   let lastWidth = -1;
   let lastHeight = -1;
   let lastRadius = -1;
@@ -138,6 +149,12 @@ export function trackFocus(
   }
 
   function refreshCached() {
+    if (windowBlurred) {
+      dirty = false;
+      cached = null;
+      syncObserved(null);
+      return false;
+    }
     const activeEl = document.activeElement;
     if (isSameControl(getWrappedPointerControl(), activeEl)) {
       dirty = false;
@@ -170,13 +187,13 @@ export function trackFocus(
     sanctuary.height = height;
     sanctuary.radius = cached.radius ?? 12;
     sanctuary.inView = inView;
-    sanctuary.onNav = !!observedEl.closest('#site-header, .skip-link');
+    sanctuary.onNav = !!observedEl.closest('#site-header, [data-cursor-lab]');
     sanctuary.el = observedEl;
     return sanctuary;
   }
 
   function getSanctuary() {
-    if (document.hidden) return null;
+    if (document.hidden || windowBlurred) return null;
     if (refreshCached()) return null;
     return buildSanctuary();
   }
@@ -187,13 +204,18 @@ export function trackFocus(
     wake();
   }
 
-  function notifyIfChanged(current: FocusSanctuary | null) {
+  function notifyIfChanged(current: FocusSanctuary | null, overrideReason?: FocusChangeReason) {
     const nextEl = current && current.inView ? current.el : null;
     const nextInView = !!(current && current.inView);
-    if (nextEl === notifiedEl && nextInView === notifiedInView) return;
+    if (nextEl === notifiedEl && nextInView === notifiedInView) {
+      if (!nextEl) pendingKeyboardFocus = false;
+      return;
+    }
+    const reason: FocusChangeReason = overrideReason ?? (nextEl && pendingKeyboardFocus ? 'keyboard' : 'sync');
+    pendingKeyboardFocus = false;
     notifiedEl = nextEl;
     notifiedInView = nextInView;
-    onSanctuaryChange?.();
+    onSanctuaryChange?.(reason);
   }
 
   function render(time: number) {
@@ -219,6 +241,12 @@ export function trackFocus(
         wake();
       }
       notifyIfChanged(null);
+      return;
+    }
+
+    if (current && !current.inView) {
+      hide();
+      notifyIfChanged(current);
       return;
     }
 
@@ -267,6 +295,8 @@ export function trackFocus(
 
   function onVisibility() {
     if (document.hidden) {
+      hadKeyInput = false;
+      pendingKeyboardFocus = false;
       if (frame) {
         cancelAnimationFrame(frame);
         frame = 0;
@@ -280,7 +310,49 @@ export function trackFocus(
     if (observedEl || motion.pose.opacity > 0) invalidate();
   }
 
-  function onKeyDown() {
+  function onFocusIn() {
+    windowBlurred = false;
+    pendingKeyboardFocus = hadKeyInput;
+    invalidate();
+  }
+
+  function onFocusOut() {
+    pendingKeyboardFocus = false;
+    invalidate();
+  }
+
+  function onPointerDown() {
+    windowBlurred = false;
+    hadKeyInput = false;
+    pendingKeyboardFocus = false;
+    invalidateIfActive();
+  }
+
+  function onWindowBlur() {
+    windowBlurred = true;
+    hadKeyInput = false;
+    pendingKeyboardFocus = false;
+    cached = null;
+    syncObserved(null);
+    motion.reset();
+    hide();
+    notifyIfChanged(null, 'blur');
+  }
+
+  function onWindowFocus() {
+    if (!windowBlurred) return;
+    windowBlurred = false;
+    // Restoring window focus re-syncs any focused control without treating it as a fresh Tab press.
+    hadKeyInput = false;
+    pendingKeyboardFocus = false;
+    invalidate();
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    windowBlurred = false;
+    if (event.key === 'Tab' || (!event.metaKey && !event.ctrlKey && !event.altKey)) {
+      hadKeyInput = true;
+    }
     const active = document.activeElement;
     if (observedEl || motion.pose.opacity > 0 || (active && active !== document.body && active !== document.documentElement)) {
       invalidate();
@@ -293,9 +365,9 @@ export function trackFocus(
     }
   }
 
-  document.addEventListener('focusin', invalidate, options);
-  document.addEventListener('focusout', invalidate, options);
-  document.addEventListener('pointerdown', invalidateIfActive, options);
+  document.addEventListener('focusin', onFocusIn, options);
+  document.addEventListener('focusout', onFocusOut, options);
+  document.addEventListener('pointerdown', onPointerDown, options);
   document.addEventListener('keydown', onKeyDown, options);
   document.addEventListener('click', invalidateIfActive, options);
   document.addEventListener('scroll', invalidateIfActive, options);
@@ -306,6 +378,8 @@ export function trackFocus(
   document.addEventListener('animationend', onMotionEvent, options);
   document.addEventListener('animationcancel', onMotionEvent, options);
   document.addEventListener('visibilitychange', onVisibility, options);
+  window.addEventListener('blur', onWindowBlur, { signal: controller.signal });
+  window.addEventListener('focus', onWindowFocus, { signal: controller.signal });
   window.addEventListener('resize', invalidateIfActive, options);
   window.addEventListener('hashchange', invalidate, options);
   window.addEventListener('popstate', invalidate, options);

@@ -35,7 +35,6 @@ export default function Hero() {
                 label="Resume (PDF)"
                 variant="pill"
                 arrow="down"
-                magnetic
                 target="_blank"
                 rel="noopener noreferrer"
                 data-resume-link=""

@@ -33,7 +33,6 @@ function NavigationItems({ className, mobile = false }: { className: string; mob
           rel="noopener noreferrer"
           data-resume-link=""
           data-resume-download={resumeDownloadUrl}
-          data-cursor={mobile ? undefined : 'orb'}
           aria-label="Resume (PDF, opens in a new tab)"
         >
           <span>Resume</span>

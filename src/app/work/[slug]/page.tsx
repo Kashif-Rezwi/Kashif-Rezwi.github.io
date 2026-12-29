@@ -173,7 +173,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <nav className={styles['case-nav']} aria-label="Case study navigation">
           <div className={styles['case-nav-item']}>
             {prev && (
-              <a href={withBase(`work/${prev.id}/`)} className={styles['case-nav-link']} data-cursor="orb">
+              <a href={withBase(`work/${prev.id}/`)} className={styles['case-nav-link']} data-cursor="wrap">
                 <span className={styles['case-nav-dir']}>← Previous</span>
                 <span className={styles['case-nav-name']}>{prev.data.title}</span>
               </a>
@@ -184,7 +184,7 @@ export default async function CaseStudyPage({ params }: Props) {
               <a
                 href={withBase(`work/${next.id}/`)}
                 className={`${styles['case-nav-link']} ${styles['next']}`}
-                data-cursor="orb"
+                data-cursor="wrap"
               >
                 <span className={styles['case-nav-dir']}>Next →</span>
                 <span className={styles['case-nav-name']}>{next.data.title}</span>

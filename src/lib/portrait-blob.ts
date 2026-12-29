@@ -79,7 +79,7 @@ export const CONTACT_GAP_PX = 46;
 export const DEEP_MERGE_GAP_PX = -14;
 /** Escape gap past live blob rim (6px hysteresis past CONTACT_GAP_PX) to hand back cleanly to ElasticCursor. */
 export const ESCAPE_GAP_PX = 52;
-/** Small inverted fluid orb radius inside the portrait photo (matches compactOrb CTAs at 28px diameter). */
+/** Small inverted fluid orb radius inside the portrait photo (28px diameter). */
 export const PORTRAIT_ORB_RADIUS = 14;
 export const PORTRAIT_FREE_RADIUS = 24.5;
 /** Subtle pre-contact dot anticipation ceiling [12px -> 13.8px] right before popping to 28px on contact. */

@@ -31,10 +31,22 @@
 
 .outer,
 .focus {
+  --inversion: invert(100%) brightness(0.76) contrast(2.3);
   border: 2px solid light-dark(black, white);
+  background-image: var(--cursor-wrap-paint, none);
   mix-blend-mode: normal;
-  -webkit-backdrop-filter: invert(100%);
-  backdrop-filter: invert(100%);
+  -webkit-backdrop-filter: var(--inversion);
+  backdrop-filter: var(--inversion);
+}
+
+:global(html[data-theme='light']) :is(.outer, .focus) {
+  --inversion: brightness(0.9) invert(100%) contrast(1.18);
+}
+
+@media (prefers-color-scheme: light) {
+  :global(html:not([data-theme])) :is(.outer, .focus) {
+    --inversion: brightness(0.9) invert(100%) contrast(1.18);
+  }
 }
 
 .outer {
@@ -46,16 +58,18 @@
 
 .focus {
   z-index: 105;
+  /* Let the inversion run to the edge of the original Tab wrapper. */
+  border-color: transparent;
   border-radius: 12px;
 }
 
-/* Free-mode bending 2D fluid metaball: pure SVG white path under mix-blend-mode: difference
-   delivers exact invert(100%) across Chromium, Firefox, and Safari/WebKit without backdrop clipping. */
+/* In free mode only the SVG path supplies the inversion shades. */
 .outerFluid {
   width: 260px;
   height: 260px;
   border: 0;
   border-radius: 0;
+  background-image: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   mix-blend-mode: difference;
