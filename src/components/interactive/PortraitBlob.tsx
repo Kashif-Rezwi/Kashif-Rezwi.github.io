@@ -2,16 +2,22 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
+  BLOB_BASE_RATIO,
+  CONTACT_GAP_PX,
+  DEEP_MERGE_GAP_PX,
   HALO_BLEED_PX,
   buildPortraitPaths,
   createPortraitPhysics,
+  samplePortraitRoam,
   type PortraitMagnetMode,
   type PortraitStepResult,
 } from '@/lib/portrait-blob';
 import {
   CURSOR_ELIGIBLE_MEDIA,
+  notifyCursorMagnetChange,
   registerCursorMagnet,
   type CursorMagnetBias,
+  type CursorMagnetHome,
 } from './cursor-magnet';
 import styles from './PortraitBlob.module.css';
 
@@ -58,6 +64,26 @@ function startPortraitBlob(
     dropOffsetX: 0,
     dropOffsetY: 0,
     dropRadius: 0,
+  };
+  const biasSnapshot: CursorMagnetBias = {
+    mode: 'idle',
+    pullX: 0,
+    pullY: 0,
+    rimX: 0,
+    rimY: 0,
+    targetRadius: 0,
+    dotScale: 1,
+    escaped: false,
+  };
+  const roamPoint = { x: 0, y: 0 };
+  const homeSnapshot: CursorMagnetHome = {
+    cx: 0,
+    cy: 0,
+    radius: 0,
+    inView: false,
+    contactGap: CONTACT_GAP_PX,
+    deepMergeGap: DEEP_MERGE_GAP_PX,
+    sampleRoam: (time: number) => samplePortraitRoam(cx, cy, size, time, 0, roamPoint),
   };
 
   function readBounds() {
@@ -175,19 +201,15 @@ function startPortraitBlob(
     pointerFree = freeMode;
     const result = physics.step(cx, cy, size, x, y, time, freeMode);
     paint(time, result);
-    return {
-      mode: result.mode,
-      pullX: result.cursorPullX,
-      pullY: result.cursorPullY,
-      rimX: result.rimX,
-      rimY: result.rimY,
-      opacity: result.cursorOpacity,
-      targetRadius: result.targetRadius,
-      strokeOpacity: result.strokeOpacity,
-      dotOpacity: result.dotOpacity,
-      dotScale: result.dotScale,
-      escaped: result.escaped,
-    };
+    biasSnapshot.mode = result.mode;
+    biasSnapshot.pullX = result.cursorPullX;
+    biasSnapshot.pullY = result.cursorPullY;
+    biasSnapshot.rimX = result.rimX;
+    biasSnapshot.rimY = result.rimY;
+    biasSnapshot.targetRadius = result.targetRadius;
+    biasSnapshot.dotScale = result.dotScale;
+    biasSnapshot.escaped = result.escaped;
+    return biasSnapshot;
   }
 
   function release(time: number) {
@@ -201,6 +223,27 @@ function startPortraitBlob(
     boundsDirty = true;
   }
 
+  function getHome(): CursorMagnetHome | null {
+    if (boundsDirty || size <= 0) readBounds();
+    if (size <= 0) return null;
+    const radius = size * BLOB_BASE_RATIO;
+    const visible =
+      !document.hidden &&
+      cy + radius > 0 &&
+      cy - radius < window.innerHeight &&
+      cx + radius > 0 &&
+      cx - radius < window.innerWidth;
+    if (visible && !inView) {
+      inView = true;
+      schedule();
+    }
+    homeSnapshot.cx = cx;
+    homeSnapshot.cy = cy;
+    homeSnapshot.radius = radius;
+    homeSnapshot.inView = visible;
+    return homeSnapshot;
+  }
+
   function syncActivity() {
     if (isActive()) {
       boundsDirty = true;
@@ -209,6 +252,7 @@ function startPortraitBlob(
       stopFrame();
       release(performance.now());
     }
+    notifyCursorMagnetChange();
   }
 
   // Paint initial vector frame synchronously before enabling enhanced SVG halo to avoid flash.
@@ -219,7 +263,7 @@ function startPortraitBlob(
   }
 
   const controller = new AbortController();
-  const unregister = registerCursorMagnet({ evaluate, release, invalidate });
+  const unregister = registerCursorMagnet({ evaluate, release, invalidate, getHome });
   const resizeObserver = new ResizeObserver(invalidate);
   resizeObserver.observe(wrapper);
   wrapper.parentElement?.addEventListener('animationend', invalidate, { signal: controller.signal });

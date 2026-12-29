@@ -17,6 +17,7 @@ import {
   createPortraitPhysics,
   sampleBlobPoints,
   sampleHaloRadius,
+  samplePortraitRoam,
 } from '../src/lib/portrait-blob.ts';
 
 const FRAME = 1000 / 60;
@@ -117,7 +118,7 @@ test('continuous metaball attraction, SVG droplet merge, viscous stretch-out esc
   assert.equal(far.cursorPullX, 0);
   assert.equal(far.droplet, null);
 
-  // 2. Proximity -> pulls cursor inward cleanly while staying 100% pure monochrome invert across approach.
+  // 2. Proximity -> pulls cursor inward cleanly while subtly nudging dot size (12px -> ~13.8px) before contact.
   let near = far;
   for (let i = 1; i <= 25; i++) {
     const t = i * FRAME;
@@ -125,40 +126,35 @@ test('continuous metaball attraction, SVG droplet merge, viscous stretch-out esc
   }
   assert.equal(near.mode, 'attract');
   assert.ok(near.cursorPullX < -3, `expected inward pull, got ${near.cursorPullX}`);
-  assert.ok(near.dotScale > 1.01 && near.dotScale < 1.18, `expected subtle dot growth during attract, got ${near.dotScale}`);
-  assert.equal(near.dotOpacity, 1);
+  assert.ok(near.dotScale > 1.01 && near.dotScale <= PRE_MERGE_DOT_MAX_SCALE, `expected subtle dot anticipation during attract, got ${near.dotScale}`);
+  assert.ok(near.targetRadius > PORTRAIT_ORB_RADIUS);
 
   // 3. Wrapped controls outrank passive proximity.
   const overridden = physics.step(cx, cy, size, cx + rimAt(26 * FRAME) + CONTACT_GAP_PX + 10, cy, 26 * FRAME, false);
   assert.equal(overridden.mode, 'idle');
 
-  // 4. Touching portrait rim -> z-0 Cornflower SVG droplet takes over when cursor physically touches halo.
+  // 4. Touching portrait rim -> Cornflower metaball droplet fuses immediately AND inner dot pops right away into the 28px inverting orb.
   let fusing = overridden;
   for (let i = 27; i <= 50; i++) {
     const t = i * FRAME;
     fusing = physics.step(cx, cy, size, cx + rimAt(t) + 22, cy, t, true);
   }
   assert.equal(fusing.mode, 'bridge');
-  assert.equal(fusing.cursorOpacity, 0);
-  assert.equal(fusing.dotOpacity, 1);
-  assert.ok(fusing.dotScale > near.dotScale && fusing.dotScale <= PRE_MERGE_DOT_MAX_SCALE);
+  assert.equal(fusing.targetRadius, PORTRAIT_ORB_RADIUS);
   assert.ok(fusing.droplet !== null && fusing.droplet.radius > CURSOR_DROPLET_RADIUS * 0.8);
 
-  // 5. Deep inside -> small inverted fluid orb pops to full 28px inside the portrait (opacity 1, tint 0, dot faded out, SVG droplet absorbed).
+  // 5. Deep inside -> same 28px inverting fluid orb continues seamlessly with zero threshold jump while droplet absorbs.
   let deep = fusing;
   for (let i = 51; i <= 90; i++) {
     const t = i * FRAME;
     deep = physics.step(cx, cy, size, cx + rimAt(t) + DEEP_MERGE_GAP_PX - 12, cy, t, true);
   }
   assert.equal(deep.mode, 'merged');
-  assert.equal(deep.cursorOpacity, 1);
   assert.equal(deep.targetRadius, PORTRAIT_ORB_RADIUS);
-  assert.equal(deep.strokeOpacity, 1);
-  assert.equal(deep.dotOpacity, 0);
   assert.equal(deep.droplet, null);
   assert.ok(deep.photoShiftX > near.photoShiftX);
 
-  // 6. Dragging back out while tethered -> stretchy Cornflower neck up to ESCAPE_GAP_PX, then clean release back to monochrome invert.
+  // 6. Dragging back out while tethered -> stretchy Cornflower neck up to ESCAPE_GAP_PX around the live 28px orb.
   let stretching = deep;
   for (let i = 91; i <= 130; i++) {
     const t = i * FRAME;
@@ -167,16 +163,14 @@ test('continuous metaball attraction, SVG droplet merge, viscous stretch-out esc
   }
   assert.equal(stretching.mode, 'bridge');
   assert.equal(stretching.escaped, false);
-  assert.equal(stretching.cursorOpacity, 0);
-  assert.equal(stretching.dotOpacity, 1);
-  assert.ok(stretching.dotScale > 1.01 && stretching.dotScale < 1.18, `expected subtle dot size in exit bridge, got ${stretching.dotScale}`);
+  assert.equal(stretching.targetRadius, PORTRAIT_ORB_RADIUS);
   assert.ok(stretching.droplet !== null && stretching.droplet.radius > CURSOR_DROPLET_RADIUS * 0.9);
 
   // 7. Drag past escape gap -> immediate switch back to monochrome invert + elastic recoil!
   const snapTime = 131 * FRAME;
   const snapped = physics.step(cx, cy, size, cx + rimAt(snapTime) + stretching.haloShiftX + ESCAPE_GAP_PX + 18, cy, snapTime, true);
   assert.equal(snapped.escaped, true);
-  assert.equal(snapped.cursorOpacity, 1);
+  assert.ok(snapped.targetRadius > PORTRAIT_ORB_RADIUS);
   assert.equal(snapped.droplet, null);
   assert.ok(Math.abs(snapped.rimX - stretching.droplet.x) < 12, 'expected continuous launch from SVG droplet center');
 
@@ -189,4 +183,39 @@ test('continuous metaball attraction, SVG droplet merge, viscous stretch-out esc
   assert.ok(sawNegative, 'expected elastic recoil overshoot after metaball separation');
   assert.equal(settled.mode, 'idle');
   assert.equal(settled.lobeAmp, 0);
+});
+
+test('samplePortraitRoam glides organically across the portrait interior while always staying deep inside merged bounds', () => {
+  const cx = 1040;
+  const cy = 380;
+  const size = 260;
+  const physics = createPortraitPhysics();
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (let t = 0; t <= 24000; t += 200) {
+    const pt = samplePortraitRoam(cx, cy, size, t);
+    minX = Math.min(minX, pt.x);
+    maxX = Math.max(maxX, pt.x);
+    minY = Math.min(minY, pt.y);
+    maxY = Math.max(maxY, pt.y);
+
+    const theta = Math.atan2(pt.y - cy, pt.x - cx);
+    const liveRim = sampleHaloRadius(size, theta, t, { lobeAmp: 0, lobeAngle: 0, rippleAmp: 0, rippleAngle: 0 });
+    const dist = Math.hypot(pt.x - cx, pt.y - cy);
+    assert.ok(
+      dist < liveRim + DEEP_MERGE_GAP_PX - 12,
+      `roam point at t=${t} came too close to rim (dist=${dist.toFixed(1)}, limit=${(liveRim + DEEP_MERGE_GAP_PX).toFixed(1)})`,
+    );
+
+    const step = physics.step(cx, cy, size, pt.x, pt.y, t, true);
+    assert.equal(step.mode, 'merged');
+    assert.equal(step.droplet, null);
+    assert.equal(step.targetRadius, PORTRAIT_ORB_RADIUS);
+  }
+
+  assert.ok(maxX - minX > size * 0.42, `expected wide organic horizontal roam, got ${(maxX - minX).toFixed(1)}px`);
+  assert.ok(maxY - minY > size * 0.38, `expected wide organic vertical roam, got ${(maxY - minY).toFixed(1)}px`);
 });

@@ -10,7 +10,11 @@ import {
   createCursorFluid,
   createCursorMotion,
   createFocusMotion,
+  createReturnSwim,
+  distanceToRect,
   elasticTail,
+  projectToRectEdge,
+  projectToViewportEdge,
 } from '../src/components/interactive/elastic-motion.ts';
 
 const frame = 1000 / 60;
@@ -122,101 +126,144 @@ test('leaving a wide wrapped control launches fluidly from the wrapped center wi
   near(pose.y, 500, 0.01);
 });
 
-test('portrait magnet drives seamless metaball handoff, interior inverting orb, and solid-cornflower escape launch', () => {
-  const { pose, advance } = createCursorMotion(1160, 400, 0);
+test('portrait magnet pops inner dot into inverting orb right on contact, stays continuous into merged, and hands back seamlessly on escape', () => {
+  const { pose, advance, seedPortraitOrb, beginTravel, isLeavingPortrait, isTraveling, hasTravelWaypoint, getGuide } =
+    createCursorMotion(1160, 400, 0);
 
-  // 1. Proximity attraction pulls fluid center inward with pure monochrome invert AND begins subtle dot growth (~12.6px).
+  // 1. Proximity attraction pulls fluid center inward with pure monochrome invert AND nudges dot subtly (~13px).
   for (let i = 1; i <= 45; i++) {
     advance(1160, 400, i * frame, null, {
       mode: 'attract', pullX: -11, pullY: 0, rimX: 1120, rimY: 400,
-      opacity: 1, targetRadius: FLUID_BASE_RADIUS, strokeOpacity: 1,
-      dotOpacity: 1, dotScale: 1.08, escaped: false,
+      targetRadius: FLUID_BASE_RADIUS, dotScale: 1.08, escaped: false,
     });
   }
   assert.ok(pose.x < 1152 && pose.fluidActive, `expected inward magnetic pull, got x=${pose.x}`);
   near(pose.dotScale, 1.08, 0.02);
 
-  // 1b. Exterior bridge keeps the inverting dot compact (~14.5px) right up to the portrait rim.
-  for (let i = 46; i <= 75; i++) {
-    advance(1120, 400, i * frame, null, {
-      mode: 'bridge', pullX: -11, pullY: 0, rimX: 1120, rimY: 400,
-      opacity: 0, targetRadius: 7.2, strokeOpacity: 0,
-      dotOpacity: 1, dotScale: 1.2, escaped: false,
-    });
-  }
-  assert.equal(pose.opacity, 0);
-  assert.equal(pose.dotOpacity, 1);
-  near(pose.dotScale, 1.2, 0.02);
-
-  // 2. Deep merge starts from that ~14.4px radius and POPS with spring overshoot up to the 28px inverting orb.
-  advance(1040, 400, 76 * frame, null, {
-    mode: 'merged', pullX: 0, pullY: 0, rimX: 1120, rimY: 400,
-    opacity: 1, targetRadius: FLUID_ORB_RADIUS, strokeOpacity: 1,
-    dotOpacity: 0, dotScale: 1.2, escaped: false,
+  // 2. Contact ('bridge') pops the inner dot immediately from ~6.5px radius with elastic overshoot up to the 28px inverting orb.
+  advance(1120, 400, 46 * frame, null, {
+    mode: 'bridge', pullX: -9, pullY: 0, rimX: 1120, rimY: 400,
+    targetRadius: FLUID_ORB_RADIUS, dotScale: 1.15, escaped: false,
   });
-  assert.ok(pose.radius > 7.2 && pose.radius < 10.5, `expected handoff start from ~7.2px radius, got ${pose.radius}`);
+  assert.equal(pose.dotOpacity, 0);
+  assert.ok(pose.radius > 6.4 && pose.radius < 10.5, `expected contact pop to launch from ~6.5px dot radius, got ${pose.radius}`);
   let peakRadius = pose.radius;
   let moving = true;
-  for (let i = 77; i <= 140; i++) {
-    moving = advance(1040, 400, i * frame, null, {
-      mode: 'merged', pullX: 0, pullY: 0, rimX: 1120, rimY: 400,
-      opacity: 1, targetRadius: FLUID_ORB_RADIUS, strokeOpacity: 1,
-      dotOpacity: 0, dotScale: 1.25, escaped: false,
+  for (let i = 47; i <= 110; i++) {
+    moving = advance(1120, 400, i * frame, null, {
+      mode: 'bridge', pullX: -9, pullY: 0, rimX: 1120, rimY: 400,
+      targetRadius: FLUID_ORB_RADIUS, dotScale: 1.15, escaped: false,
     });
     if (pose.radius > peakRadius) peakRadius = pose.radius;
   }
-  assert.ok(peakRadius > FLUID_ORB_RADIUS + 0.5, `expected radial pop overshoot past 14px, got ${peakRadius}`);
-  assert.equal(pose.opacity, 1);
+  assert.ok(peakRadius > FLUID_ORB_RADIUS + 0.5, `expected radial pop overshoot past 14px on contact, got ${peakRadius}`);
   assert.equal(pose.strokeOpacity, 1);
-  assert.equal(pose.dotOpacity, 0);
   assert.equal(pose.fluidPath, ORB_FLUID_PATH);
   assert.equal(moving, false);
 
-  // 3. Exit from merged back to exterior bridge deflates smoothly to ~14px before handing 1:1 back to dot.
-  const bridgeMagnet = {
-    mode: 'bridge', pullX: -11, pullY: 0, rimX: 1154, rimY: 400,
-    opacity: 0, targetRadius: 7.2, strokeOpacity: 0,
-    dotOpacity: 1, dotScale: 1.2, escaped: false,
-  };
-  advance(1165, 400, 141 * frame, null, bridgeMagnet);
-  assert.equal(pose.opacity, 1);
-  assert.ok(pose.strokeOpacity < 1 && pose.strokeOpacity > 0, `expected outline fade-out, got ${pose.strokeOpacity}`);
-  for (let i = 142; i <= 185; i++) {
-    advance(1165, 400, i * frame, null, bridgeMagnet);
-  }
-  assert.equal(pose.opacity, 0);
-  assert.equal(pose.strokeOpacity, 0);
-  assert.equal(pose.dotOpacity, 1);
-  near(pose.dotScale, 1.2, 0.02);
+  // 3. Crossing deeper into 'merged' continues seamlessly with zero second pop or radius drop.
+  advance(1040, 400, 111 * frame, null, {
+    mode: 'merged', pullX: 0, pullY: 0, rimX: 1120, rimY: 400,
+    targetRadius: FLUID_ORB_RADIUS, dotScale: 1.15, escaped: false,
+  });
+  near(pose.radius, FLUID_ORB_RADIUS, 0.1);
+  assert.equal(pose.strokeOpacity, 1);
 
-  // 4. Escape spawns pure monochrome inverting fluid immediately at rimX and smoothly eases dot back to 12px.
-  const preSnapX = pose.x;
-  const escapedMoving = advance(1210, 400, 186 * frame, null, {
+  // 4. Dragging out through 'bridge' keeps the 28px orb alive right up to escape snap-off.
+  for (let i = 112; i <= 135; i++) {
+    advance(1154, 400, i * frame, null, {
+      mode: 'bridge', pullX: -4, pullY: 0, rimX: 1154, rimY: 400,
+      targetRadius: FLUID_ORB_RADIUS, dotScale: 1.15, escaped: false,
+    });
+  }
+  assert.equal(pose.dotOpacity, 0);
+  near(pose.radius, FLUID_ORB_RADIUS, 0.15);
+
+  // 5. Escape spawns 50px monochrome inverting fluid at rimX while handing the 28px orb to the center dot to deflate smoothly to 12px.
+  const escapedMoving = advance(1210, 400, 136 * frame, null, {
     mode: 'idle', pullX: 0, pullY: 0, rimX: 1154, rimY: 400,
-    opacity: 1, targetRadius: FLUID_BASE_RADIUS, strokeOpacity: 1,
-    dotOpacity: 1, dotScale: 1, escaped: true,
+    targetRadius: FLUID_BASE_RADIUS, dotScale: 1, escaped: true,
   });
   assert.equal(escapedMoving, true);
-  assert.equal(pose.opacity, 1);
-  assert.ok(pose.dotScale > 1.05, 'expected continuous dot ease back to 12px after escape');
-  assert.ok(Math.abs(pose.x - preSnapX) < 15, `expected continuous launch from ${preSnapX}, got ${pose.x}`);
-  for (let i = 187; i <= 290; i++) advance(1210, 400, i * frame, null);
+  assert.equal(pose.dotOpacity, 1);
+  assert.ok(pose.dotScale > 1.5, `expected dot handoff from 28px orb (~2.33 -> 1.0), got ${pose.dotScale}`);
+  assert.ok(Math.abs(pose.x - 1154) < 15, `expected continuous launch from rimX 1154, got ${pose.x}`);
+  for (let i = 137; i <= 240; i++) advance(1210, 400, i * frame, null);
   assert.equal(pose.dotOpacity, 1);
   assert.equal(pose.dotScale, 1);
   assert.equal(pose.fluidPath, REST_FLUID_PATH);
+
+  // 6. Seeding portrait home orb starts settled at 28px and leaving portrait detaches cleanly before swimming across screen.
+  seedPortraitOrb(1040, 380);
+  assert.equal(pose.fluidPath, ORB_FLUID_PATH);
+  assert.equal(pose.dotOpacity, 0);
+  beginTravel(120, 200);
+  assert.equal(isTraveling(), true);
+  assert.equal(isLeavingPortrait(), true);
+  advance(120, 200, 241 * frame, null, {
+    mode: 'bridge', pullX: 0, pullY: 0, rimX: 900, rimY: 350,
+    targetRadius: FLUID_ORB_RADIUS, dotScale: 1, escaped: false,
+  });
+  assert.equal(isLeavingPortrait(), true);
+  assert.equal(pose.dotOpacity, 1);
+  assert.ok(getGuide().x < 1040);
+  advance(120, 200, 242 * frame, null, {
+    mode: 'idle', pullX: 0, pullY: 0, rimX: 900, rimY: 350,
+    targetRadius: FLUID_BASE_RADIUS, dotScale: 1, escaped: true,
+  });
+  assert.equal(isLeavingPortrait(), false);
+  assert.equal(isTraveling(), true);
+  near(pose.radius, FLUID_BASE_RADIUS, 0.5);
+
+  // 7. Navbar lip detour from under the frosted glass dips below the navbar lip before climbing onto the navbar target.
+  seedPortraitOrb(1140, 34);
+  beginTravel(1200, 32, { x: 1084, y: 103 });
+  assert.equal(hasTravelWaypoint(), true);
+  let maxDipY = pose.y;
+  let clearedWaypoint = false;
+  for (let i = 243; i <= 340; i++) {
+    advance(1200, 32, i * frame, null, {
+      mode: 'merged', pullX: 0, pullY: 0, rimX: 1140, rimY: 103,
+      targetRadius: FLUID_ORB_RADIUS, dotScale: 1, escaped: false,
+    });
+    if (pose.y > maxDipY) maxDipY = pose.y;
+    if (!hasTravelWaypoint()) clearedWaypoint = true;
+    if (!isTraveling()) break;
+  }
+  assert.ok(maxDipY >= 89, `expected lip detour to dip cleanly below navbar (>= 89px), got ${maxDipY}`);
+  assert.equal(clearedWaypoint, true);
+  assert.equal(isTraveling(), false);
+  near(pose.x, 1200, 30);
+  near(pose.y, 32, 30);
 });
 
-test('compactOrb shrinks outer fluid seamlessly to an inverting orb and blooms back cleanly on exit', () => {
+test('compactOrb contracts the outer border inward into the orb border while growing the inner dot seamlessly into the 28px inverting orb', () => {
   const pill = { cx: 320, cy: 520, width: 170, height: 42, magnetic: true, compactOrb: true };
   const { pose, advance } = createCursorMotion(200, 520, 0);
   advance(370, 520, frame, pill);
   assert.equal(pose.fluidActive, true);
-  assert.equal(pose.opacity, 1);
+  assert.equal(pose.dotOpacity, 0);
+  // Frame 1: outer border contracts strictly inward (never pops outward beyond FLUID_BASE_RADIUS) while inner dot grows from ~6px.
+  assert.ok(pose.radius >= 6 && pose.radius < 10.5, `expected inner dot to grow up from ~6px, got ${pose.radius}`);
+  assert.ok(
+    pose.convergeBorderRadius > FLUID_ORB_RADIUS && pose.convergeBorderRadius < FLUID_BASE_RADIUS,
+    `expected outer border shrinking inward (< ${FLUID_BASE_RADIUS}), got ${pose.convergeBorderRadius}`,
+  );
+  assert.equal(pose.strokeOpacity, 0);
+  let maxRadius = pose.radius;
+  let maxBorder = pose.convergeBorderRadius;
   let moving = true;
-  for (let i = 2; i <= 85; i++) moving = advance(370, 520, i * frame, pill);
+  for (let i = 2; i <= 85; i++) {
+    moving = advance(370, 520, i * frame, pill);
+    if (pose.radius > maxRadius) maxRadius = pose.radius;
+    if (pose.convergeBorderRadius > maxBorder) maxBorder = pose.convergeBorderRadius;
+  }
+  // No click-like outward pop: neither the converging border nor the growing dot overshoots outward.
+  assert.ok(maxBorder < FLUID_BASE_RADIUS, `expected border never to expand past ${FLUID_BASE_RADIUS}, got ${maxBorder}`);
+  assert.ok(maxRadius <= FLUID_ORB_RADIUS + 0.05, `expected smooth convergence to ${FLUID_ORB_RADIUS} without pop, got ${maxRadius}`);
   assert.equal(moving, false);
-  assert.equal(pose.opacity, 1);
   assert.equal(pose.strokeOpacity, 1);
+  assert.equal(pose.convergeBorderRadius, 0);
   assert.equal(pose.dotOpacity, 0);
   assert.equal(pose.dotScale, 0);
   assert.equal(pose.fluidPath, ORB_FLUID_PATH);
@@ -228,15 +275,16 @@ test('compactOrb shrinks outer fluid seamlessly to an inverting orb and blooms b
   const link = { cx: 480, cy: 520, width: 85, height: 42, magnetic: false };
   advance(480, 520, 86 * frame, link);
   assert.ok(pose.width < 46, `expected seamless launch from ~28px orb width, got ${pose.width}`);
-  // Leaving wrapped into compactOrb launches smoothly without jumping back to 50px.
+  // Leaving wrapped into compactOrb contracts the border inward and grows the dot from 12px without jumping back to 50px.
   for (let i = 87; i <= 150; i++) advance(480, 520, i * frame, link);
   advance(370, 520, 151 * frame, pill);
   assert.equal(pose.fluidActive, true);
+  assert.ok(pose.radius < 12, `expected wrapped->compactOrb to grow from dot radius, got ${pose.radius}`);
+  assert.ok(pose.convergeBorderRadius > FLUID_ORB_RADIUS && pose.convergeBorderRadius <= FLUID_BASE_RADIUS);
   // Exiting compactOrb expands smoothly back to REST_FLUID_PATH while iris-opening the inverting dot.
   for (let i = 152; i <= 240; i++) advance(370, 520, i * frame, pill);
   const leaving = advance(395, 520, 241 * frame, null);
   assert.equal(leaving, true);
-  assert.equal(pose.opacity, 1);
   assert.equal(pose.dotOpacity, 1);
   assert.ok(pose.dotScale > 0 && pose.dotScale < 1);
   for (let i = 242; i <= 330; i++) moving = advance(395, 520, i * frame, null);
@@ -275,7 +323,6 @@ test('beginTravel ignores short hops, swims like a curved living creature on dis
     if (motion.isTraveling()) {
       travelFrames++;
       assert.equal(motion.pose.fluidActive, true);
-      assert.equal(motion.pose.opacity, 1);
       assert.equal(motion.pose.dotOpacity, 1);
       maxSpread = Math.max(maxSpread, motion.pose.spread);
       const mid = motion.fluid.nodes[Math.floor(FLUID_NODE_COUNT / 2)];
@@ -324,6 +371,140 @@ test('beginTravel ignores short hops, swims like a curved living creature on dis
   }
   assert.equal(hiRes.isTraveling(), false);
   assert.ok(elapsedMs >= 160 && elapsedMs <= 900, `expected 160..900 ms at 120 Hz, got ${elapsedMs}`);
+});
+
+test('projectToViewportEdge intersects rays toward off-screen portrait homes accurately on all edges', () => {
+  // Portrait scrolled far above the viewport (e.g. user is on #skills or #contact).
+  const top = projectToViewportEdge(480, 420, 1142, -1600, 1440, 900, 48);
+  near(top.y, -48, 0.01);
+  assert.ok(top.x > 480 && top.x < 1142, `expected top crossing along ray toward portrait, got x=${top.x}`);
+
+  // Portrait below viewport.
+  const bottom = projectToViewportEdge(500, 450, 900, 2450, 1440, 900, 64);
+  near(bottom.y, 964, 0.01);
+  assert.ok(bottom.x > 500 && bottom.x < 900);
+
+  // Portrait already inside expanded bounds returns the exact target point unchanged.
+  const inside = projectToViewportEdge(500, 450, 1140, 380, 1440, 900, 48);
+  near(inside.x, 1140, 0.01);
+  near(inside.y, 380, 0.01);
+});
+
+test('createReturnSwim dips around the navbar lip waypoint before heading up toward an off-screen portrait', () => {
+  const swim = createReturnSwim();
+  swim.start(1220, 32, 1140, -900, 0, { x: 1164, y: 111 });
+  assert.equal(swim.hasWaypoint(), true);
+  let maxDipY = 32;
+  let reachedTop = false;
+  for (let i = 1; i <= 90; i++) {
+    const cur = swim.step(1180, -64, 1140, -900, 144, 46, false, i * frame);
+    if (cur.vy > maxDipY) maxDipY = cur.vy;
+    if (!cur.hasWaypoint && cur.vy <= -50) {
+      reachedTop = true;
+      break;
+    }
+  }
+  assert.ok(maxDipY >= 101, `expected return swim to dip below navbar lip first, got maxDipY=${maxDipY}`);
+  assert.equal(swim.hasWaypoint(), false);
+  assert.equal(reachedTop, true);
+});
+
+test('beginTravel routes a portrait orb behind the navbar around the bottom lip before climbing onto the navbar', () => {
+  const motion = createCursorMotion(1140, 35, 0);
+  motion.seedPortraitOrb(1140, 35);
+  motion.beginTravel(1220, 32, { x: 1084, y: 111 });
+  assert.equal(motion.isTraveling(), true);
+  assert.equal(motion.isLeavingPortrait(), true);
+  assert.equal(motion.hasTravelWaypoint(), true);
+
+  const mergedBias = {
+    mode: 'merged',
+    pullX: 0,
+    pullY: 0,
+    rimX: 1140,
+    rimY: 35,
+    escaped: false,
+    targetRadius: FLUID_ORB_RADIUS,
+    dotScale: 0,
+  };
+  let clearedAtY = 0;
+  let maxDetourY = 35;
+  let t = 0;
+  for (let i = 1; i <= 120 && motion.isTraveling(); i++) {
+    t = i * frame;
+    const wasWay = motion.hasTravelWaypoint();
+    motion.advance(1220, 32, t, null, motion.isLeavingPortrait() ? mergedBias : null);
+    if (motion.pose.y > maxDetourY) maxDetourY = motion.pose.y;
+    if (wasWay && !motion.hasTravelWaypoint()) {
+      clearedAtY = motion.pose.y;
+      assert.equal(motion.isLeavingPortrait(), false);
+    }
+  }
+  assert.equal(motion.isTraveling(), false);
+  assert.equal(motion.hasTravelWaypoint(), false);
+  assert.ok(clearedAtY >= 99, `expected z-index flip only after clearing navbar lip (>= 99), got ${clearedAtY}`);
+  assert.ok(maxDetourY >= 99, `expected lip detour depth >= 99, got ${maxDetourY}`);
+  for (let k = 1; k <= 60; k++) motion.advance(1220, 32, t + k * frame, null, null);
+  near(motion.pose.x, 1220, 0.5);
+  near(motion.pose.y, 32, 0.5);
+});
+
+test('projectToRectEdge, distanceToRect, seedWrapped, and Focus Gooey jelly pulse behave cleanly', () => {
+  const rightRim = projectToRectEdge(300, 200, 80, 24, 620, 200);
+  near(rightRim.x, 380, 0.01);
+  near(rightRim.y, 200, 0.01);
+  const bottomRim = projectToRectEdge(300, 200, 80, 24, 320, 500);
+  near(bottomRim.y, 224, 0.01);
+  assert.ok(bottomRim.x > 300 && bottomRim.x < 320);
+
+  near(distanceToRect(300, 200, 300, 200, 80, 24), 0);
+  near(distanceToRect(380, 224, 300, 200, 80, 24), 0);
+  near(distanceToRect(410, 200, 300, 200, 80, 24), 30);
+
+  // Budding from Focus Gooey rim inflates smoothly from r=10 to FLUID_BASE_RADIUS and reaches target.
+  const bud = createCursorMotion(380, 200, 0);
+  bud.beginTravel(410, 200, undefined, 10, true);
+  assert.equal(bud.isTraveling(), true);
+  near(bud.pose.radius, 10, 0.01);
+  let t = 0;
+  for (let i = 1; i <= 80; i++) {
+    t = i * frame;
+    bud.advance(410, 200, t, null);
+  }
+  assert.equal(bud.isTraveling(), false);
+  near(bud.pose.radius, FLUID_BASE_RADIUS, 0.2);
+  near(bud.pose.x, 410, 0.5);
+
+  // Direct handoff onto a focused control seeds the exact wrapped box without flashing fluid mode.
+  const handoff = createCursorMotion(300, 200, 0);
+  handoff.seedWrapped(300, 200, 156, 52, 12);
+  assert.equal(handoff.pose.fluidActive, false);
+  near(handoff.pose.width, 156);
+  near(handoff.pose.height, 52);
+  assert.equal(handoff.pose.dotOpacity, 0);
+  handoff.seedFluid(340, 220, 10);
+  assert.equal(handoff.pose.fluidActive, true);
+  near(handoff.pose.x, 340);
+  near(handoff.pose.y, 220);
+  near(handoff.pose.radius, 10);
+
+  // Focus Gooey absorption swell and budding recoil settle cleanly back to exact scale === 1.
+  const fm = createFocusMotion();
+  const box = { cx: 420, cy: 140, width: 140, height: 36 };
+  for (let i = 1; i <= 70; i++) fm.advance(box, i * frame);
+  near(fm.pose.scale, 1);
+  fm.pulse(0.055);
+  assert.ok(fm.pose.scale > 1.01, `expected positive swell on absorb, got ${fm.pose.scale}`);
+  let moving = true;
+  for (let i = 71; i <= 150 && moving; i++) moving = fm.advance(box, i * frame);
+  assert.equal(moving, false);
+  near(fm.pose.scale, 1);
+  fm.pulse(-0.045);
+  assert.ok(fm.pose.scale < 0.99, `expected recoil pinch on bud, got ${fm.pose.scale}`);
+  moving = true;
+  for (let i = 151; i <= 230 && moving; i++) moving = fm.advance(box, i * frame);
+  assert.equal(moving, false);
+  near(fm.pose.scale, 1);
 });
 
 test('createFocusMotion blooms right over the first focused target, glides elastically between stops, resets cleanly, and retracts', () => {

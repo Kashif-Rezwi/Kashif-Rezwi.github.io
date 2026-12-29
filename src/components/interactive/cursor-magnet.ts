@@ -12,26 +12,50 @@ export interface CursorMagnetBias {
   pullY: number;
   rimX: number;
   rimY: number;
-  opacity: number;
   targetRadius: number;
-  strokeOpacity: number;
-  dotOpacity: number;
   dotScale: number;
   escaped: boolean;
+}
+
+export interface CursorMagnetHome {
+  cx: number;
+  cy: number;
+  radius: number;
+  inView: boolean;
+  contactGap: number;
+  deepMergeGap: number;
+  sampleRoam(time: number): { x: number; y: number };
 }
 
 export interface CursorMagnet {
   evaluate(x: number, y: number, time: number, freeMode: boolean): CursorMagnetBias | null;
   release(time: number): void;
   invalidate(): void;
+  getHome(): CursorMagnetHome | null;
 }
 
 let activeMagnet: CursorMagnet | null = null;
+const listeners = new Set<() => void>();
+
+export function notifyCursorMagnetChange() {
+  for (const listener of listeners) listener();
+}
+
+export function onCursorMagnetChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 export function registerCursorMagnet(magnet: CursorMagnet): () => void {
   activeMagnet = magnet;
+  notifyCursorMagnetChange();
   return () => {
-    if (activeMagnet === magnet) activeMagnet = null;
+    if (activeMagnet === magnet) {
+      activeMagnet = null;
+      notifyCursorMagnetChange();
+    }
   };
 }
 

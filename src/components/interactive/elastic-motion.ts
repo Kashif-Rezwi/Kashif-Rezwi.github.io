@@ -427,6 +427,177 @@ export function elasticTail(progress: number, period: number) {
   return progress >= 1 ? 0 : 2 ** (-10 * progress) * Math.cos(2 * Math.PI * progress / period);
 }
 
+/**
+ * Intersect the ray from an interior viewport point `(insideX, insideY)` toward an off-screen point
+ * `(outsideX, outsideY)` against the viewport expanded by `margin` px on all four edges.
+ */
+export function projectToViewportEdge(
+  insideX: number,
+  insideY: number,
+  outsideX: number,
+  outsideY: number,
+  vw: number,
+  vh: number,
+  margin: number,
+): { x: number; y: number } {
+  const dx = outsideX - insideX;
+  const dy = outsideY - insideY;
+  let tMin = 1;
+  if (dx < -1e-3) {
+    const t = (-margin - insideX) / dx;
+    if (t >= 0 && t < tMin) tMin = t;
+  } else if (dx > 1e-3) {
+    const t = (vw + margin - insideX) / dx;
+    if (t >= 0 && t < tMin) tMin = t;
+  }
+  if (dy < -1e-3) {
+    const t = (-margin - insideY) / dy;
+    if (t >= 0 && t < tMin) tMin = t;
+  } else if (dy > 1e-3) {
+    const t = (vh + margin - insideY) / dy;
+    if (t >= 0 && t < tMin) tMin = t;
+  }
+  return {
+    x: insideX + dx * tMin,
+    y: insideY + dy * tMin,
+  };
+}
+
+/**
+ * Intersect the ray from `(cx, cy)` toward `(targetX, targetY)` with the rectangle
+ * `[cx - halfW, cx + halfW] × [cy - halfH, cy + halfH]` so a budding droplet spawns right on the rim.
+ */
+export function projectToRectEdge(
+  cx: number,
+  cy: number,
+  halfW: number,
+  halfH: number,
+  targetX: number,
+  targetY: number,
+): { x: number; y: number } {
+  const dx = targetX - cx;
+  const dy = targetY - cy;
+  if (Math.abs(dx) < 1e-3 && Math.abs(dy) < 1e-3) return { x: cx, y: cy };
+  const tx = Math.abs(dx) > 1e-3 ? halfW / Math.abs(dx) : Infinity;
+  const ty = Math.abs(dy) > 1e-3 ? halfH / Math.abs(dy) : Infinity;
+  const t = Math.min(1, tx, ty);
+  return { x: cx + dx * t, y: cy + dy * t };
+}
+
+/** Euclidean gap from `(px, py)` to the exterior of rectangle `(cx, cy, halfW, halfH)` (0 when touching/inside). */
+export function distanceToRect(
+  px: number,
+  py: number,
+  cx: number,
+  cy: number,
+  halfW: number,
+  halfH: number,
+): number {
+  const dx = Math.max(0, Math.abs(px - cx) - halfW);
+  const dy = Math.max(0, Math.abs(py - cy) - halfH);
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * Smooth virtual-pointer guide for swimming the cursor gooey back home toward a sanctuary
+ * (portrait blob, active Focus Gooey, or the hidden pocket behind the top navbar).
+ */
+export function createReturnSwim() {
+  let vx = 0;
+  let vy = 0;
+  let elapsedMs = 0;
+  let speed = 0;
+  let lastTime = 0;
+  let waveSign = 1;
+  let hasWay = false;
+  let wayX = 0;
+  let wayY = 0;
+  const out = { x: 0, y: 0, vx: 0, vy: 0, rem: 0, hasWaypoint: false };
+
+  function start(
+    startX: number,
+    startY: number,
+    homeX: number,
+    homeY: number,
+    now: number,
+    waypoint?: { x: number; y: number },
+  ) {
+    vx = startX;
+    vy = startY;
+    elapsedMs = 0;
+    speed = 0;
+    lastTime = now;
+    if (waypoint) {
+      hasWay = true;
+      wayX = waypoint.x;
+      wayY = waypoint.y;
+    } else {
+      hasWay = false;
+    }
+    waveSign = (homeX - startX) * (homeY - startY) >= 0 ? 1 : -1;
+  }
+
+  function step(
+    goalX: number,
+    goalY: number,
+    homeX: number,
+    homeY: number,
+    homeRadius: number,
+    contactGap: number,
+    inView: boolean,
+    time: number,
+    poseY?: number,
+  ) {
+    const rawDt = lastTime ? time - lastTime : frameMs;
+    const dt = rawDt > 50 ? frameMs : Math.max(rawDt, 0);
+    lastTime = time;
+    elapsedMs += dt;
+
+    if (hasWay) {
+      const wRem = Math.hypot(wayX - vx, wayY - vy);
+      const clearedY = poseY === undefined ? vy >= wayY - 10 : poseY >= wayY - 12;
+      if (wRem <= 16 && clearedY) {
+        hasWay = false;
+      }
+    }
+
+    const legX = hasWay ? wayX : goalX;
+    const legY = hasWay ? wayY : goalY;
+    const dx = legX - vx;
+    const dy = legY - vy;
+    const rem = Math.hypot(dx, dy);
+    const distCenter = Math.hypot(vx - homeX, vy - homeY);
+    const nearRim = !hasWay && inView && distCenter <= homeRadius + contactGap + 12;
+    const desiredSpeed = hasWay ? 1150 : nearRim ? 380 : Math.min(2600, 780 + rem * 2.0);
+    speed += (desiredSpeed - speed) * fraction(0.24, dt / frameMs);
+    const distStep = rem > 0 ? Math.min(rem, (speed * dt) / 1000) : 0;
+    const ux = rem > 0 ? dx / rem : 1;
+    const uy = rem > 0 ? dy / rem : 0;
+    vx += ux * distStep;
+    vy += uy * distStep;
+    const swayEnv = hasWay
+      ? 0
+      : inView
+        ? Math.min(1, elapsedMs / 70) *
+          Math.min(1, Math.max(0, (distCenter - (homeRadius + contactGap + 20)) / 180))
+        : Math.min(1, elapsedMs / 70) * Math.min(1, Math.max(0, rem / 160));
+    const sway = Math.sin(elapsedMs * 0.015) * 20 * swayEnv * waveSign;
+    out.x = vx - uy * sway;
+    out.y = vy + ux * sway;
+    out.vx = vx;
+    out.vy = vy;
+    out.rem = hasWay ? Infinity : Math.hypot(goalX - vx, goalY - vy);
+    out.hasWaypoint = hasWay;
+    return out;
+  }
+
+  function hasWaypoint() {
+    return hasWay;
+  }
+
+  return { start, step, hasWaypoint };
+}
+
 export interface CursorTarget {
   cx: number;
   cy: number;
@@ -450,24 +621,36 @@ export function createCursorMotion(x: number, y: number, now: number) {
     radius: 25,
     pullX: 0,
     pullY: 0,
-    opacity: 1,
     strokeOpacity: 1,
     dotOpacity: 1,
     dotScale: 1,
     spread: 0,
     fluidActive: true,
     fluidPath: REST_FLUID_PATH,
+    /** Contracting outer border radius (> 0 while shrinking inward to become compactOrb's border). */
+    convergeBorderRadius: 0,
   };
+  const guide = { x, y };
   let lastTime = now - frameMs;
   let wrapped = false;
-  let merged = false;
-  let bridged = false;
+  let compactOrb = false;
+  let inPortrait = false;
   let traveling = false;
+  let leavingPortrait = false;
+  let hasWay = false;
+  let wayX = 0;
+  let wayY = 0;
+  let convergeBorder = 0;
   let travelTime = 0;
   let travelSpeed = 0;
   let guideX = x;
   let guideY = y;
   let waveSign = 1;
+
+  function clearConvergeBorder() {
+    convergeBorder = 0;
+    pose.convergeBorderRadius = 0;
+  }
 
   function applyFluid(snap: FluidSnapshot) {
     pose.x = snap.cx;
@@ -490,6 +673,7 @@ export function createCursorMotion(x: number, y: number, now: number) {
     time: number,
     target: CursorTarget | null,
     magnet: CursorMagnetBias | null = null,
+    radiusOverride?: number,
   ) {
     // After sleeping, start with one frame rather than interpolating across the idle gap.
     const elapsed = time - lastTime;
@@ -498,15 +682,74 @@ export function createCursorMotion(x: number, y: number, now: number) {
     lastTime = time;
 
     if (traveling) {
-      const dx = px - guideX;
-      const dy = py - guideY;
+      clearConvergeBorder();
+      compactOrb = false;
+      if (hasWay) {
+        const wRem = Math.hypot(wayX - guideX, wayY - guideY);
+        if (wRem <= 16 && pose.y >= wayY - 12) {
+          hasWay = false;
+          if (leavingPortrait) {
+            // Once clear below the navbar lip, cleanly detach from an overlapping portrait to climb onto the navbar.
+            leavingPortrait = false;
+            inPortrait = false;
+            guideX = pose.x;
+            guideY = pose.y;
+          }
+        }
+      }
+
+      const legX = hasWay ? wayX : px;
+      const legY = hasWay ? wayY : py;
+
+      if (leavingPortrait) {
+        const dx = legX - guideX;
+        const dy = legY - guideY;
+        const rem = Math.hypot(dx, dy);
+        if (!magnet || magnet.escaped || (magnet.mode !== 'merged' && magnet.mode !== 'bridge')) {
+          leavingPortrait = false;
+          inPortrait = false;
+          if (magnet) {
+            guideX = magnet.rimX;
+            guideY = magnet.rimY;
+            fluid.reset(magnet.rimX, magnet.rimY, FLUID_BASE_RADIUS);
+          } else {
+            guideX = pose.x;
+            guideY = pose.y;
+          }
+          pose.strokeOpacity = 1;
+        } else {
+          // Glide across the portrait rim so the Cornflower metaball neck stretches visibly before snapping off.
+          const exitSpeed = Math.min(920, 480 + rem * 0.45);
+          const stepDist = rem > 0 ? Math.min(rem, (exitSpeed * dt) / 1000) : 0;
+          if (rem > 0) {
+            guideX += (dx / rem) * stepDist;
+            guideY += (dy / rem) * stepDist;
+          }
+          pose.fluidActive = true;
+          pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
+          pose.pullX = approach(pose.pullX, 0, fraction(0.32, frames), 0.1);
+          pose.pullY = approach(pose.pullY, 0, fraction(0.32, frames), 0.1);
+          // Show the pointer dot immediately at the user's real cursor while the gooey detaches from the portrait.
+          advanceDot(1, 0.55, frames);
+          const snap = fluid.step(guideX, guideY, dt, FLUID_ORB_RADIUS);
+          applyFluid(snap);
+          if (!hasWay && rem <= TRAVEL_DOCK_PX) {
+            leavingPortrait = false;
+            traveling = false;
+          }
+          return true;
+        }
+      }
+
+      const dx = legX - guideX;
+      const dy = legY - guideY;
       const rem = Math.hypot(dx, dy);
       const poseDist = Math.hypot(px - pose.x, py - pose.y);
-      if (rem <= TRAVEL_DOCK_PX && poseDist <= TRAVEL_DOCK_PX) {
+      if (!hasWay && rem <= TRAVEL_DOCK_PX && poseDist <= TRAVEL_DOCK_PX) {
         traveling = false;
       } else {
         travelTime += dt;
-        const desiredSpeed = Math.min(3600, 900 + rem * 2.4);
+        const desiredSpeed = hasWay ? 1250 : Math.min(3600, 900 + rem * 2.4);
         travelSpeed = approach(travelSpeed, desiredSpeed, fraction(0.24, frames), 10);
         const stepDist = rem > 0 ? Math.min(rem, (travelSpeed * dt) / 1000) : 0;
         if (rem > 0) {
@@ -515,10 +758,11 @@ export function createCursorMotion(x: number, y: number, now: number) {
         }
         const ux = rem > 0 ? dx / rem : 1;
         const uy = rem > 0 ? dy / rem : 0;
-        const swayEnv = Math.min(1, travelTime / 70) * Math.min(1, Math.max(0, rem / 180));
+        const swayEnv = hasWay
+          ? 0
+          : Math.min(1, travelTime / 70) * Math.min(1, Math.max(0, rem / 180));
         const sway = Math.sin(travelTime * 0.017) * 22 * swayEnv * waveSign;
         pose.fluidActive = true;
-        pose.opacity = 1;
         pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
         pose.pullX = approach(pose.pullX, 0, fraction(0.32, frames), 0.1);
         pose.pullY = approach(pose.pullY, 0, fraction(0.32, frames), 0.1);
@@ -530,41 +774,58 @@ export function createCursorMotion(x: number, y: number, now: number) {
     }
 
     if (target) {
-      merged = false;
-      bridged = false;
+      inPortrait = false;
       const dx = px - target.cx;
       const dy = py - target.cy;
       const pull = fraction(0.25, frames);
       if (target.compactOrb) {
-        if (wrapped) {
+        if (!compactOrb) {
+          // Outer gooey border contracts smoothly inward to become the 28px orb's border
+          // while the inner dot smoothly grows outward from 12px to fill the 28px inverting orb.
+          const startOuter = wrapped
+            ? Math.max(FLUID_ORB_RADIUS, Math.min(FLUID_BASE_RADIUS, Math.min(pose.width, pose.height) / 2))
+            : Math.max(FLUID_ORB_RADIUS, Math.min(FLUID_BASE_RADIUS, pose.radius));
+          const startDot = wrapped
+            ? PORTRAIT_ORB_START
+            : Math.max(PORTRAIT_ORB_START, Math.min(FLUID_ORB_RADIUS, pose.dotScale * PORTRAIT_ORB_START));
           wrapped = false;
-          const wrapRadius = Math.max(
-            FLUID_ORB_RADIUS,
-            Math.min(FLUID_BASE_RADIUS, (Math.min(pose.width, pose.height) - 8) / 2),
-          );
-          fluid.reset(pose.x, pose.y, wrapRadius);
+          convergeBorder = startOuter > FLUID_ORB_RADIUS + 0.5 ? startOuter : 0;
+          fluid.reset(px, py, startDot);
         }
+        compactOrb = true;
         pose.fluidActive = true;
-        pose.opacity = 1;
-        pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
-        advanceDot(0, 0.45, frames, 0.03);
+        pose.dotOpacity = 0;
+        pose.dotScale = 0;
         const tx = target.magnetic ? limit(dx * 0.08, 3.5) : 0;
         const ty = target.magnetic ? limit(dy * 0.08, 2.5) : 0;
         pose.pullX = approach(pose.pullX, tx, pull);
         pose.pullY = approach(pose.pullY, ty, pull);
-        const snap = fluid.step(px, py, dt, FLUID_ORB_RADIUS);
+        const snap = fluid.step(px, py, dt, FLUID_ORB_RADIUS, false);
         applyFluid(snap);
+        if (convergeBorder > 0) {
+          convergeBorder = approach(convergeBorder, FLUID_ORB_RADIUS, fraction(0.24, frames), 0.15);
+          if (convergeBorder <= Math.max(FLUID_ORB_RADIUS, snap.radius) + 0.35) {
+            clearConvergeBorder();
+            pose.strokeOpacity = 1;
+          } else {
+            pose.convergeBorderRadius = convergeBorder;
+            pose.strokeOpacity = 0;
+          }
+        } else {
+          pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
+        }
         return (
           snap.moving ||
+          convergeBorder > 0 ||
           pose.strokeOpacity !== 1 ||
-          pose.dotScale > 0 ||
           pose.pullX !== tx ||
           pose.pullY !== ty
         );
       }
+      compactOrb = false;
+      clearConvergeBorder();
       wrapped = true;
       pose.fluidActive = false;
-      pose.opacity = 1;
       pose.strokeOpacity = 1;
       advanceDot(0, 0.45, frames, 0.03);
       pose.spread = 0;
@@ -596,6 +857,8 @@ export function createCursorMotion(x: number, y: number, now: number) {
       );
     }
 
+    compactOrb = false;
+    clearConvergeBorder();
     if (wrapped) {
       wrapped = false;
       pose.width = 50;
@@ -605,9 +868,9 @@ export function createCursorMotion(x: number, y: number, now: number) {
     }
     pose.fluidActive = true;
 
-    if (magnet?.mode === 'merged') {
-      const fromActiveOrb = merged || (bridged && pose.opacity > 0.02);
-      if (!fromActiveOrb) {
+    if (magnet?.mode === 'bridge' || magnet?.mode === 'merged') {
+      if (!inPortrait) {
+        // The instant the outer gooey touches the profile gooey, pop the inner dot seamlessly into the 28px inverting orb.
         const startR = Math.max(
           PORTRAIT_ORB_START,
           Math.min(magnet.targetRadius, pose.dotScale * PORTRAIT_ORB_START),
@@ -615,95 +878,154 @@ export function createCursorMotion(x: number, y: number, now: number) {
         pose.strokeOpacity = 0;
         fluid.reset(px, py, startR);
       }
-      merged = true;
-      bridged = false;
-      pose.opacity = magnet.opacity;
-      pose.dotOpacity = magnet.dotOpacity;
+      inPortrait = true;
+      pose.dotOpacity = 0;
       pose.dotScale = magnet.dotScale;
-      pose.strokeOpacity = approach(
-        pose.strokeOpacity,
-        magnet.strokeOpacity,
-        fraction(0.32, frames),
-        0.02,
-      );
+      pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
       const snap = fluid.step(px, py, dt, magnet.targetRadius, true);
       applyFluid(snap);
-      return snap.moving || pose.strokeOpacity !== magnet.strokeOpacity || magnet.strokeOpacity < 1;
+      return snap.moving || pose.strokeOpacity !== 1;
     }
 
-    if (magnet?.mode === 'bridge') {
-      const gx = px + magnet.pullX;
-      const gy = py + magnet.pullY;
-      const hadOrb = merged || (bridged && pose.opacity > 0.02);
-      if (hadOrb) {
-        const snap = fluid.step(px, py, dt, magnet.targetRadius, true);
-        pose.strokeOpacity = approach(pose.strokeOpacity, 0, fraction(0.45, frames), 0.02);
-        if (pose.strokeOpacity > 0.04 || Math.abs(snap.radius - magnet.targetRadius) > 0.9) {
-          merged = false;
-          bridged = true;
-          pose.opacity = 1;
-          pose.dotOpacity = 0;
-          pose.dotScale = snap.radius / PORTRAIT_ORB_START;
-          applyFluid(snap);
-          return true;
-        }
-        pose.dotScale = snap.radius / PORTRAIT_ORB_START;
-      }
-
-      merged = false;
-      bridged = true;
-      pose.opacity = 0;
-      pose.strokeOpacity = 0;
-      pose.dotOpacity = magnet.dotOpacity;
-      pose.dotScale = approach(pose.dotScale, magnet.dotScale, fraction(0.36, frames), 0.01);
-      pose.x = gx;
-      pose.y = gy;
-      pose.spread = 0;
-      pose.radius = FLUID_BASE_RADIUS;
-      pose.width = FLUID_BASE_RADIUS * 2;
-      pose.height = FLUID_BASE_RADIUS * 2;
-      pose.fluidPath = REST_FLUID_PATH;
-      fluid.reset(gx, gy, FLUID_BASE_RADIUS);
-      return pose.dotScale !== magnet.dotScale;
-    }
-
-    const targetDotScale = magnet?.mode === 'attract' ? magnet.dotScale : 1;
-    advanceDot(targetDotScale, 0.32, frames);
+    const baseRadius = radiusOverride ?? FLUID_BASE_RADIUS;
+    const targetDotScale =
+      radiusOverride !== undefined && radiusOverride < 18
+        ? 0
+        : magnet?.mode === 'attract'
+          ? magnet.dotScale
+          : 1;
     const gx = magnet?.mode === 'attract' ? px + magnet.pullX : px;
     const gy = magnet?.mode === 'attract' ? py + magnet.pullY : py;
 
-    if (merged || bridged || magnet?.escaped) {
+    if (inPortrait || magnet?.escaped) {
       const ax = magnet ? magnet.rimX : pose.x;
       const ay = magnet ? magnet.rimY : pose.y;
-      fluid.reset(ax, ay, merged && !bridged && !magnet?.escaped ? pose.radius : FLUID_BASE_RADIUS);
-      pose.opacity = 1;
+      // Seamless release: the 28px orb hands off to the center dot and deflates smoothly to 12px
+      // while the 50px monochrome outer fluid seamlessly replaces the released Cornflower droplet.
+      pose.dotScale = Math.max(targetDotScale, pose.radius / PORTRAIT_ORB_START);
+      pose.dotOpacity = 1;
+      fluid.reset(ax, ay, baseRadius);
       pose.strokeOpacity = 1;
-      merged = false;
-      bridged = false;
+      inPortrait = false;
     } else {
-      pose.opacity = 1;
       pose.strokeOpacity = approach(pose.strokeOpacity, 1, fraction(0.32, frames), 0.02);
     }
+    advanceDot(targetDotScale, 0.30, frames);
 
-    const snap = fluid.step(gx, gy, dt, FLUID_BASE_RADIUS);
+    const snap = fluid.step(gx, gy, dt, baseRadius);
     applyFluid(snap);
     return snap.moving || pose.strokeOpacity !== 1 || pose.dotScale !== targetDotScale;
   }
 
-  function beginTravel(px: number, py: number) {
-    if (Math.hypot(px - pose.x, py - pose.y) <= TRAVEL_TRIGGER_PX) return;
-    if (wrapped || merged || bridged) {
+  function seedWrapped(cx: number, cy: number, width: number, height: number, radius: number) {
+    wrapped = true;
+    compactOrb = false;
+    inPortrait = false;
+    traveling = false;
+    leavingPortrait = false;
+    hasWay = false;
+    clearConvergeBorder();
+    fluid.reset(cx, cy, FLUID_BASE_RADIUS);
+    pose.x = cx;
+    pose.y = cy;
+    pose.width = width;
+    pose.height = height;
+    pose.radius = radius;
+    pose.pullX = 0;
+    pose.pullY = 0;
+    pose.strokeOpacity = 1;
+    pose.dotOpacity = 0;
+    pose.dotScale = 0;
+    pose.spread = 0;
+    pose.fluidActive = false;
+  }
+
+  function seedPortraitOrb(sx: number, sy: number) {
+    wrapped = false;
+    compactOrb = false;
+    inPortrait = true;
+    traveling = false;
+    leavingPortrait = false;
+    hasWay = false;
+    clearConvergeBorder();
+    fluid.reset(sx, sy, FLUID_ORB_RADIUS);
+    pose.x = sx;
+    pose.y = sy;
+    pose.width = FLUID_ORB_RADIUS * 2;
+    pose.height = FLUID_ORB_RADIUS * 2;
+    pose.radius = FLUID_ORB_RADIUS;
+    pose.pullX = 0;
+    pose.pullY = 0;
+    pose.strokeOpacity = 1;
+    pose.dotOpacity = 0;
+    pose.dotScale = 0;
+    pose.spread = 0;
+    pose.fluidActive = true;
+    pose.fluidPath = ORB_FLUID_PATH;
+  }
+
+  function seedFluid(sx: number, sy: number, radius: number) {
+    wrapped = false;
+    compactOrb = false;
+    inPortrait = false;
+    traveling = false;
+    leavingPortrait = false;
+    hasWay = false;
+    clearConvergeBorder();
+    fluid.reset(sx, sy, radius);
+    pose.x = sx;
+    pose.y = sy;
+    pose.width = radius * 2;
+    pose.height = radius * 2;
+    pose.radius = radius;
+    pose.pullX = 0;
+    pose.pullY = 0;
+    pose.strokeOpacity = 1;
+    pose.spread = 0;
+    pose.fluidActive = true;
+  }
+
+  function setFluidRadius(radius: number) {
+    fluid.reset(pose.x, pose.y, radius);
+    pose.radius = radius;
+    pose.width = radius * 2;
+    pose.height = radius * 2;
+  }
+
+  function beginTravel(
+    px: number,
+    py: number,
+    waypoint?: { x: number; y: number },
+    startRadius?: number,
+    force = false,
+  ) {
+    if (!force && !waypoint && Math.hypot(px - pose.x, py - pose.y) <= TRAVEL_TRIGGER_PX) {
+      if (startRadius !== undefined) setFluidRadius(startRadius);
+      return;
+    }
+    clearConvergeBorder();
+    compactOrb = false;
+    const fromPortrait = inPortrait;
+    if (wrapped) {
       wrapped = false;
-      merged = false;
-      bridged = false;
-      fluid.reset(pose.x, pose.y, Math.min(FLUID_BASE_RADIUS, Math.max(12, pose.radius)));
+      setFluidRadius(startRadius ?? Math.min(FLUID_BASE_RADIUS, Math.max(12, pose.radius)));
+    } else if (startRadius !== undefined) {
+      setFluidRadius(startRadius);
     }
     if (!traveling) {
       traveling = true;
+      leavingPortrait = fromPortrait;
       travelTime = 0;
       travelSpeed = 0;
       guideX = pose.x;
       guideY = pose.y;
+    }
+    if (waypoint) {
+      hasWay = true;
+      wayX = waypoint.x;
+      wayY = waypoint.y;
+    } else {
+      hasWay = false;
     }
     waveSign = (px - guideX) * (py - guideY) >= 0 ? 1 : -1;
   }
@@ -712,7 +1034,33 @@ export function createCursorMotion(x: number, y: number, now: number) {
     return traveling;
   }
 
-  return { pose, fluid, advance, beginTravel, isTraveling };
+  function isLeavingPortrait() {
+    return traveling && leavingPortrait;
+  }
+
+  function hasTravelWaypoint() {
+    return traveling && hasWay;
+  }
+
+  function getGuide() {
+    guide.x = guideX;
+    guide.y = guideY;
+    return guide;
+  }
+
+  return {
+    pose,
+    fluid,
+    advance,
+    seedFluid,
+    seedWrapped,
+    seedPortraitOrb,
+    beginTravel,
+    isTraveling,
+    isLeavingPortrait,
+    hasTravelWaypoint,
+    getGuide,
+  };
 }
 
 export interface FocusTarget {
@@ -733,8 +1081,15 @@ export function createFocusMotion() {
     height: 0,
     radius: 12,
     opacity: 0,
+    scale: 1,
   };
   let lastTime = 0;
+  let scaleVel = 0;
+
+  function pulse(strength: number) {
+    pose.scale = Math.max(0.88, Math.min(1.14, pose.scale + strength * 0.45));
+    scaleVel += strength * 0.85;
+  }
 
   function advance(target: FocusTarget | null, time: number) {
     const elapsed = lastTime ? time - lastTime : frameMs;
@@ -743,6 +1098,8 @@ export function createFocusMotion() {
     lastTime = time;
 
     if (!target) {
+      scaleVel = 0;
+      pose.scale = 1;
       if (pose.opacity <= 0) return false;
       pose.opacity = approach(pose.opacity, 0, fraction(0.35, frames), 0.02);
       if (pose.opacity === 0) lastTime = 0;
@@ -760,6 +1117,21 @@ export function createFocusMotion() {
       pose.width = width * 0.9;
       pose.height = height * 0.9;
       pose.radius = radius;
+      pose.scale = 1;
+      scaleVel = 0;
+    }
+
+    if (pose.scale !== 1 || scaleVel !== 0) {
+      const subSteps = Math.max(1, Math.min(6, Math.round(dt / subStepMs)));
+      const h = dt / subSteps / frameMs;
+      for (let s = 0; s < subSteps; s++) {
+        scaleVel = (scaleVel + (1 - pose.scale) * 0.24 * h) * (0.72 ** h);
+        pose.scale += scaleVel * h;
+      }
+      if (Math.abs(1 - pose.scale) < 0.001 && Math.abs(scaleVel) < 0.001) {
+        pose.scale = 1;
+        scaleVel = 0;
+      }
     }
 
     const ease = fraction(0.36, frames);
@@ -772,6 +1144,8 @@ export function createFocusMotion() {
 
     const settled =
       pose.opacity === 1 &&
+      pose.scale === 1 &&
+      scaleVel === 0 &&
       pose.x === target.cx &&
       pose.y === target.cy &&
       pose.width === width &&
@@ -783,8 +1157,10 @@ export function createFocusMotion() {
 
   function reset() {
     pose.opacity = 0;
+    pose.scale = 1;
+    scaleVel = 0;
     lastTime = 0;
   }
 
-  return { pose, advance, reset };
+  return { pose, advance, pulse, reset };
 }

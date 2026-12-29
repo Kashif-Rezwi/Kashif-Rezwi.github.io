@@ -1,0 +1,1214 @@
+import {
+  getCursorMagnet,
+  onCursorMagnetChange,
+  type CursorMagnetBias,
+  type CursorMagnetHome,
+} from './cursor-magnet';
+import {
+  getControlRect,
+  isSameControl,
+  type FocusBridge,
+  type FocusOrigin,
+  type FocusSanctuary,
+} from './cursor-focus';
+import {
+  FLUID_BASE_RADIUS,
+  createCursorMotion,
+  createReturnSwim,
+  distanceToRect,
+  elasticTail,
+  projectToRectEdge,
+  projectToViewportEdge,
+  type CursorTarget,
+} from './elastic-motion';
+
+const NATIVE_ONLY = '[data-cursor="off"], .skip-link, :disabled, [aria-disabled="true"], [inert], textarea, select, [contenteditable]:not([contenteditable="false"])';
+const FREE_ONLY = 'canvas, [data-cap-id], [data-cursor="free"]';
+const CONTROL_SELECTOR = 'a[href], button, input, [data-cursor]';
+const BUTTON_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'radio']);
+const RELEASE_MS = 700;
+const RELEASE_PERIOD = 0.35;
+const ROAM_BLEND_MS = 520;
+const FOCUS_ABSORB_TAPER_PX = 38;
+const FOCUS_BUD_RADIUS = 10;
+const NAV_LIP_CLEARANCE = 46;
+const NAV_OVERLAP_MARGIN = 32;
+const HANDOFF_KEY = 'portfolio-cursor-handoff';
+const HANDOFF_MAX_AGE_MS = 15000;
+
+// Cached across synchronous React StrictMode dev remounts until the first real painted rAF frame.
+let pendingHandoff: { x: number; y: number } | null | undefined;
+
+type Presence = 'hidden-nav' | 'focused' | 'roaming' | 'returning' | 'active';
+type ReturnKind = 'focus' | 'portrait' | 'nav';
+
+export interface PointerLayers {
+  blob: HTMLElement;
+  invertPath: SVGPathElement;
+  strokeSvg: SVGSVGElement;
+  strokePath: SVGPathElement;
+  convergeStroke: SVGCircleElement;
+  dot: HTMLElement;
+  outerFluidClass: string;
+}
+
+function getTarget(hit: Element | null) {
+  if (!hit || hit.closest(NATIVE_ONLY)) return 'off';
+  if (hit.closest(FREE_ONLY)) return null;
+  const control = hit.closest<HTMLElement>(CONTROL_SELECTOR);
+  if (control instanceof HTMLInputElement && !BUTTON_INPUT_TYPES.has(control.type)) {
+    return 'off';
+  }
+  if (!control) return null;
+  const mode = control.dataset.cursor;
+  const compactOrb = mode === 'orb' || mode === 'orb-magnetic';
+  const rect = getControlRect(control);
+  if (!rect) return null;
+  if (!compactOrb && (rect.width > 240 || rect.height > 64 || control.getClientRects().length > 1)) {
+    return null;
+  }
+  const visual = mode === 'magnetic' || mode === 'orb-magnetic'
+    ? control.querySelector<HTMLElement | SVGElement>(':scope > [data-cursor-visual], :scope > svg')
+    : null;
+  const bounds: CursorTarget = {
+    cx: rect.cx, cy: rect.cy,
+    width: rect.width, height: rect.height, magnetic: !!visual, compactOrb,
+  };
+  return { control, bounds, visual };
+}
+
+function computeNavLipWaypoint(startX: number, targetX: number, navBottom: number) {
+  const dx = targetX - startX;
+  const lipX = Math.abs(dx) < 90
+    ? startX + (startX > window.innerWidth / 2 ? -56 : 56)
+    : startX + dx * 0.42;
+  return {
+    x: Math.min(Math.max(lipX, 44), Math.max(44, window.innerWidth - 44)),
+    y: navBottom + NAV_LIP_CLEARANCE,
+  };
+}
+
+function computeNavPocketX(fromX: number) {
+  const vw = window.innerWidth;
+  const targetX = fromX + (vw / 2 - fromX) * 0.2;
+  return Math.min(Math.max(targetX, 48), Math.max(48, vw - 48));
+}
+
+function clearHandoff() {
+  pendingHandoff = null;
+  try {
+    sessionStorage.removeItem(HANDOFF_KEY);
+  } catch {
+    // Ignore storage access restrictions.
+  }
+}
+
+function savePointerHandoff(px: number, py: number) {
+  try {
+    sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({ x: px, y: py, t: Date.now() }));
+  } catch {
+    // Ignore storage access restrictions (e.g., private browsing or sandboxed contexts).
+  }
+}
+
+function consumePointerHandoff(): { x: number; y: number } | null {
+  try {
+    const raw = sessionStorage.getItem(HANDOFF_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(HANDOFF_KEY);
+    const parsed = JSON.parse(raw) as { x?: unknown; y?: unknown; t?: unknown };
+    if (
+      typeof parsed.x !== 'number' ||
+      typeof parsed.y !== 'number' ||
+      typeof parsed.t !== 'number' ||
+      !Number.isFinite(parsed.x) ||
+      !Number.isFinite(parsed.y) ||
+      Date.now() - parsed.t > HANDOFF_MAX_AGE_MS
+    ) {
+      return null;
+    }
+    if (parsed.x < 0 || parsed.y < 0 || parsed.x >= window.innerWidth || parsed.y >= window.innerHeight) {
+      return null;
+    }
+    return { x: parsed.x, y: parsed.y };
+  } catch {
+    return null;
+  }
+}
+
+function readPendingHandoff(): { x: number; y: number } | null {
+  if (pendingHandoff === undefined) {
+    pendingHandoff = consumePointerHandoff();
+  }
+  return pendingHandoff;
+}
+
+export function trackPointer(
+  layers: PointerLayers,
+  focusBridge: FocusBridge,
+  onWrappedChange?: (control: Element | null) => void,
+) {
+  const { blob, invertPath, strokeSvg, strokePath, convergeStroke, dot, outerFluidClass } = layers;
+  const controller = new AbortController();
+  const options = { signal: controller.signal, passive: true, capture: true };
+  const observer = new ResizeObserver(invalidate);
+  const returning = new Map<HTMLElement | SVGElement, { x: number; y: number; start: number }>();
+  const returnSwim = createReturnSwim();
+  const savedOrigin: FocusOrigin = { cx: 0, cy: 0, width: 0, height: 0, radius: 12, onNav: false };
+
+  let target: ReturnType<typeof getTarget> = null;
+  let wrappedControl: Element | null = null;
+  let motion: ReturnType<typeof createCursorMotion> | undefined;
+  let frame = 0;
+  let presence: Presence = 'hidden-nav';
+  let returnKind: ReturnKind = 'nav';
+  let pointerInside = false;
+  let pointerInsideBeforeHide = false;
+  let dragging = false;
+  let dirty = true;
+  let x = 0;
+  let y = 0;
+  let lastPointerX = NaN;
+  let lastPointerY = NaN;
+  let vx = 0;
+  let vy = 0;
+  let navRetreatX = 0;
+  let roamOffsetX = 0;
+  let roamOffsetY = 0;
+  let roamStartTime = 0;
+  let roamNeedsSeed = false;
+  let hasFocusOrigin = false;
+  let dotX = NaN;
+  let dotY = NaN;
+  let lastDotScale = '';
+  let lastDotSize = '';
+  let lastFluidMode: boolean | null = null;
+  let lastFluidPath = '';
+  let lastConvergeR = '';
+  let lastConvergeOp = '';
+  let lastStrokeVisible = false;
+  let lastStrokeOpacity = '';
+  let bodyUnderNav = true;
+  let lastBodyUnderNav: boolean | null = null;
+  let lastDotUnderNav: boolean | null = null;
+  let headerBottom = 0;
+  let headerDirty = true;
+
+  function getHeaderBottom() {
+    if (headerDirty) {
+      headerDirty = false;
+      const header = document.getElementById('site-header');
+      headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+    }
+    return headerBottom;
+  }
+
+  function syncNavDepth(nextBodyUnder: boolean, nextDotUnder: boolean) {
+    bodyUnderNav = nextBodyUnder;
+    if (lastBodyUnderNav !== nextBodyUnder) {
+      lastBodyUnderNav = nextBodyUnder;
+      if (nextBodyUnder) {
+        blob.dataset.underNav = 'true';
+        strokeSvg.dataset.underNav = 'true';
+      } else {
+        delete blob.dataset.underNav;
+        delete strokeSvg.dataset.underNav;
+      }
+    }
+    if (lastDotUnderNav !== nextDotUnder) {
+      lastDotUnderNav = nextDotUnder;
+      if (nextDotUnder) dot.dataset.underNav = 'true';
+      else delete dot.dataset.underNav;
+    }
+  }
+
+  function resolveBodyUnderNav(
+    navBottom: number,
+    wantUnder: boolean,
+    holdWhileWaypoint: boolean,
+    waypointUnder: boolean,
+    emergingDownward = false,
+  ) {
+    if (navBottom <= 0) return false;
+    if (holdWhileWaypoint) return waypointUnder;
+    if (wantUnder) {
+      return bodyUnderNav || !motion || motion.pose.y >= navBottom + motion.pose.radius + 4;
+    }
+    // Only stay UNDER while gliding downward out from behind the navbar toward a page target;
+    // once clear below the glass (or climbing up after a lip detour), elevate cleanly to OVER.
+    return (
+      emergingDownward &&
+      bodyUnderNav &&
+      !!motion &&
+      motion.pose.y < navBottom + motion.pose.radius + 4
+    );
+  }
+
+  function saveFocusOrigin(focus: FocusSanctuary) {
+    savedOrigin.cx = focus.cx;
+    savedOrigin.cy = focus.cy;
+    savedOrigin.width = focus.width;
+    savedOrigin.height = focus.height;
+    savedOrigin.radius = focus.radius;
+    savedOrigin.onNav = focus.onNav;
+    hasFocusOrigin = true;
+  }
+
+  function isInsideViewport(px: number, py: number) {
+    return px >= 0 && py >= 0 && px < window.innerWidth && py < window.innerHeight;
+  }
+
+  function clampToViewport() {
+    x = Math.min(Math.max(x, 0), Math.max(0, window.innerWidth - 1));
+    y = Math.min(Math.max(y, 0), Math.max(0, window.innerHeight - 1));
+  }
+
+  function wake() {
+    if (!frame && !document.hidden) frame = requestAnimationFrame(render);
+  }
+
+  function invalidate() {
+    dirty = true;
+    headerDirty = true;
+    getCursorMagnet()?.invalidate();
+    if (presence === 'active' || presence === 'returning' || presence === 'roaming') wake();
+  }
+
+  function releaseVisual(visual: HTMLElement | SVGElement | null | undefined, time: number) {
+    if (!visual) return;
+    if (motion && (motion.pose.pullX || motion.pose.pullY)) {
+      returning.set(visual, { x: motion.pose.pullX, y: motion.pose.pullY, start: time });
+    } else {
+      visual.style.translate = '';
+    }
+  }
+
+  function syncWrappedControl(nextTarget: ReturnType<typeof getTarget>) {
+    const next = nextTarget && nextTarget !== 'off' && !nextTarget.bounds.compactOrb
+      ? nextTarget.control
+      : null;
+    if (next === wrappedControl) return;
+    wrappedControl = next;
+    onWrappedChange?.(next);
+  }
+
+  function clearTarget(time: number, releaseMagnet = true) {
+    observer.disconnect();
+    if (releaseMagnet) getCursorMagnet()?.release(time);
+    const previous = target === 'off' ? null : target;
+    target = null;
+    syncWrappedControl(null);
+    releaseVisual(previous?.visual, time);
+    if (motion) {
+      motion.pose.pullX = 0;
+      motion.pose.pullY = 0;
+    }
+  }
+
+  function enterHiddenNav() {
+    presence = 'hidden-nav';
+    roamNeedsSeed = false;
+    hasFocusOrigin = false;
+    dirty = false;
+    hide();
+  }
+
+  function enterFocused(focus: FocusSanctuary, withPulse: boolean) {
+    saveFocusOrigin(focus);
+    presence = 'focused';
+    roamNeedsSeed = false;
+    dirty = false;
+    hide();
+    if (withPulse) focusBridge.pulse(0.055);
+  }
+
+  function enterRoaming(home: CursorMagnetHome, now: number, seedImmediate: boolean) {
+    if (seedImmediate) {
+      // Defer exact fluid seeding to the first rAF tick so it uses the live rAF clock and settled layout bounds.
+      roamNeedsSeed = true;
+    } else {
+      roamNeedsSeed = false;
+      roamOffsetX = vx - home.cx;
+      roamOffsetY = vy - home.cy;
+      roamStartTime = now;
+    }
+    presence = 'roaming';
+    hasFocusOrigin = false;
+    dirty = false;
+    wake();
+  }
+
+  function ensureMotion(sx: number, sy: number, now: number, startRadius?: number) {
+    motion ??= createCursorMotion(sx, sy, now);
+    if (startRadius !== undefined) motion.seedFluid(sx, sy, startRadius);
+  }
+
+  function budFromOriginToPointer(origin: FocusOrigin, now: number, withRecoil: boolean) {
+    const navBottom = getHeaderBottom();
+    if (withRecoil) focusBridge.pulse(-0.045);
+    const rim = projectToRectEdge(origin.cx, origin.cy, origin.width / 2, origin.height / 2, x, y);
+    const rimBehindNav = navBottom > 0 && !origin.onNav && rim.y < navBottom + NAV_OVERLAP_MARGIN;
+    syncNavDepth(rimBehindNav, false);
+    motion = createCursorMotion(rim.x, rim.y, now);
+    const waypoint =
+      rimBehindNav && y < navBottom + NAV_OVERLAP_MARGIN
+        ? computeNavLipWaypoint(rim.x, x, navBottom)
+        : undefined;
+    motion.beginTravel(x, y, waypoint, FOCUS_BUD_RADIUS, true);
+    presence = 'active';
+    dirty = true;
+    wake();
+  }
+
+  function startReturnToSanctuary(
+    now: number,
+    overrideX?: number,
+    overrideY?: number,
+    overrideUnderNav?: boolean,
+    startRadius?: number,
+  ) {
+    const focus = focusBridge.getSanctuary();
+    const home = getCursorMagnet()?.getHome() ?? null;
+    const navBottom = getHeaderBottom();
+    const startX = overrideX ?? (motion ? motion.pose.x : x);
+    const startY = overrideY ?? (motion ? motion.pose.y : y);
+    const startUnder = overrideUnderNav ?? bodyUnderNav;
+
+    // Tier 1: Visible Focus Gooey
+    if (focus && focus.inView) {
+      const wantUnder = navBottom > 0 && !focus.onNav;
+      const gap = distanceToRect(startX, startY, focus.cx, focus.cy, focus.width / 2, focus.height / 2);
+      if (gap <= 14 && (startUnder === wantUnder || navBottom <= 0 || startY >= navBottom + NAV_OVERLAP_MARGIN)) {
+        enterFocused(focus, true);
+        return;
+      }
+      const initialUnder =
+        navBottom <= 0
+          ? false
+          : startY >= navBottom + NAV_OVERLAP_MARGIN
+            ? wantUnder
+            : startUnder;
+      ensureMotion(startX, startY, now, startRadius);
+      syncNavDepth(initialUnder, initialUnder);
+      presence = 'returning';
+      returnKind = 'focus';
+      vx = startX;
+      vy = startY;
+      const needsLipDetour =
+        navBottom > 0 &&
+        initialUnder !== wantUnder &&
+        (startY < navBottom + NAV_OVERLAP_MARGIN || focus.cy < navBottom + NAV_OVERLAP_MARGIN);
+      const waypoint = needsLipDetour ? computeNavLipWaypoint(startX, focus.cx, navBottom) : undefined;
+      returnSwim.start(startX, startY, focus.cx, focus.cy, now, waypoint);
+      wake();
+      return;
+    }
+
+    // Tier 2: Home Profile Gooey
+    if (home) {
+      const canResumeInside =
+        home.inView &&
+        (startUnder || startY >= navBottom + NAV_OVERLAP_MARGIN) &&
+        Math.hypot(startX - home.cx, startY - home.cy) <= home.radius + home.deepMergeGap;
+      if (canResumeInside) {
+        vx = startX;
+        vy = startY;
+        enterRoaming(home, now, false);
+        return;
+      }
+      const needsLipDetour =
+        navBottom > 0 &&
+        !startUnder &&
+        startY < navBottom + NAV_OVERLAP_MARGIN &&
+        (!home.inView || home.cy < navBottom + 56);
+      // Already clear below the navbar? Flip invisibly to z-index: 40 immediately so the upward swim passes beneath the glass.
+      const initialUnder = navBottom > 0 && (startUnder || (!needsLipDetour && startY >= navBottom + NAV_OVERLAP_MARGIN));
+      ensureMotion(startX, startY, now, startRadius);
+      syncNavDepth(initialUnder, initialUnder);
+      presence = 'returning';
+      returnKind = 'portrait';
+      vx = startX;
+      vy = startY;
+      const waypoint = needsLipDetour ? computeNavLipWaypoint(startX, home.cx, navBottom) : undefined;
+      returnSwim.start(startX, startY, home.cx, home.cy, now, waypoint);
+      wake();
+      return;
+    }
+
+    // Tier 3: Top Behind Navbar (Case Studies, Resume, 404 — no Focus Gooey, no Profile Gooey)
+    if (startY <= -44 && startUnder) {
+      enterHiddenNav();
+      return;
+    }
+    const needsLipDetour = navBottom > 0 && !startUnder && startY < navBottom + NAV_OVERLAP_MARGIN;
+    const initialUnder = navBottom > 0 && (startUnder || !needsLipDetour);
+    ensureMotion(startX, startY, now, startRadius);
+    syncNavDepth(initialUnder, initialUnder);
+    presence = 'returning';
+    returnKind = 'nav';
+    vx = startX;
+    vy = startY;
+    navRetreatX = computeNavPocketX(startX);
+    const waypoint = needsLipDetour ? computeNavLipWaypoint(startX, navRetreatX, navBottom) : undefined;
+    returnSwim.start(startX, startY, navRetreatX, -56, now, waypoint);
+    wake();
+  }
+
+  function syncSanctuary() {
+    if (document.hidden) return;
+    const focus = focusBridge.getSanctuary();
+    const home = getCursorMagnet()?.getHome() ?? null;
+    if (presence === 'hidden-nav') {
+      if (focus && focus.inView) enterFocused(focus, false);
+      else if (home) enterRoaming(home, performance.now(), true);
+    } else if (presence === 'roaming' || presence === 'returning') {
+      wake();
+    }
+  }
+
+  function onFocusChange() {
+    if (document.hidden) return;
+    const now = performance.now();
+    const focus = focusBridge.getSanctuary();
+    if (focus && focus.inView) {
+      if (presence === 'focused') {
+        saveFocusOrigin(focus);
+        return;
+      }
+      if (presence === 'hidden-nav') {
+        enterFocused(focus, false);
+        return;
+      }
+      if (presence === 'roaming') {
+        const home = getCursorMagnet()?.getHome() ?? null;
+        getCursorMagnet()?.release(now);
+        if (!home?.inView || !motion || blob.hidden) {
+          enterFocused(focus, false);
+          return;
+        }
+        startReturnToSanctuary(now);
+        return;
+      }
+      if (presence === 'active') {
+        lastPointerX = x;
+        lastPointerY = y;
+        clearTarget(now, true);
+        startReturnToSanctuary(now);
+        return;
+      }
+      if (presence === 'returning' && returnKind !== 'focus') {
+        getCursorMagnet()?.release(now);
+        startReturnToSanctuary(now);
+      }
+      return;
+    }
+
+    // Focus Gooey vanished or scrolled out of view.
+    if (presence === 'focused') {
+      const hadOrigin = hasFocusOrigin;
+      hasFocusOrigin = false;
+      if (pointerInside && hadOrigin) {
+        budFromOriginToPointer(savedOrigin, now, false);
+      } else if (pointerInside) {
+        presence = 'active';
+        dirty = true;
+        wake();
+      } else if (hadOrigin) {
+        const navBottom = getHeaderBottom();
+        startReturnToSanctuary(now, savedOrigin.cx, savedOrigin.cy, navBottom > 0 && !savedOrigin.onNav, FOCUS_BUD_RADIUS);
+      } else {
+        syncSanctuary();
+      }
+      return;
+    }
+    if (presence === 'returning' && returnKind === 'focus') {
+      if (pointerInside) {
+        presence = 'active';
+        dirty = true;
+        motion?.beginTravel(x, y);
+        wake();
+      } else {
+        startReturnToSanctuary(now);
+      }
+    }
+  }
+
+  function measure(time: number) {
+    dirty = false;
+    const next = getTarget(document.elementFromPoint(x, y));
+    const previous = target === 'off' ? null : target;
+    const active = next === 'off' ? null : next;
+    if (previous?.control !== active?.control) {
+      observer.disconnect();
+      if (active) observer.observe(active.control);
+    }
+    if (previous?.visual !== active?.visual) {
+      // Re-entering an icon during spring-back resumes its current offset.
+      motion ??= createCursorMotion(x, y, time);
+      const { pose } = motion;
+      releaseVisual(previous?.visual, time);
+      const release = active?.visual && returning.get(active.visual);
+      const tail = release ? elasticTail((time - release.start) / RELEASE_MS, RELEASE_PERIOD) : 0;
+      pose.pullX = release ? release.x * tail : 0;
+      pose.pullY = release ? release.y * tail : 0;
+      if (active?.visual) returning.delete(active.visual);
+    }
+    target = next;
+    syncWrappedControl(next);
+  }
+
+  function stepAndPaint(
+    tx: number,
+    ty: number,
+    time: number,
+    activeTarget: Exclude<ReturnType<typeof getTarget>, 'off'> | null,
+    mag: CursorMagnetBias | null,
+    dotOnBody = false,
+    radiusOverride?: number,
+  ) {
+    motion ??= createCursorMotion(tx, ty, time);
+    const { pose } = motion;
+    const { x: prevX, y: prevY, width: prevW, height: prevH, radius: prevR, pullX: prevPullX, pullY: prevPullY } = pose;
+    const moving = motion.advance(tx, ty, time, activeTarget?.bounds ?? null, mag, radiusOverride);
+    const showStroke = pose.fluidActive;
+    const modeSwitched = lastFluidMode !== pose.fluidActive;
+
+    if (modeSwitched) {
+      lastFluidMode = pose.fluidActive;
+      blob.classList.toggle(outerFluidClass, pose.fluidActive);
+      if (pose.fluidActive) {
+        blob.style.width = '';
+        blob.style.height = '';
+        blob.style.borderRadius = '';
+      } else {
+        invertPath.removeAttribute('d');
+        lastFluidPath = '';
+      }
+    }
+
+    if (pose.fluidActive) {
+      if (pose.fluidPath !== lastFluidPath) {
+        lastFluidPath = pose.fluidPath;
+        invertPath.setAttribute('d', pose.fluidPath);
+        strokePath.setAttribute('d', pose.fluidPath);
+      }
+    } else {
+      if (modeSwitched || prevW !== pose.width) blob.style.width = `${pose.width}px`;
+      if (modeSwitched || prevH !== pose.height) blob.style.height = `${pose.height}px`;
+      if (modeSwitched || prevR !== pose.radius) blob.style.borderRadius = `${pose.radius}px`;
+    }
+
+    if (blob.hidden || modeSwitched || prevX !== pose.x || prevY !== pose.y) {
+      const transform = `translate3d(${pose.x}px, ${pose.y}px, 0) translate(-50%, -50%)`;
+      blob.style.transform = transform;
+      if (pose.fluidActive) strokeSvg.style.transform = transform;
+    }
+
+    if (pose.fluidActive) {
+      const strokeOp = pose.strokeOpacity < 0.999 ? pose.strokeOpacity.toFixed(3) : '';
+      if (strokeOp !== lastStrokeOpacity) {
+        lastStrokeOpacity = strokeOp;
+        strokePath.style.opacity = strokeOp;
+      }
+      const convergeActive = pose.convergeBorderRadius > 0;
+      const convergeR = convergeActive ? pose.convergeBorderRadius.toFixed(2) : '0';
+      const convergeOp = convergeActive ? '1' : '0';
+      if (convergeR !== lastConvergeR) {
+        lastConvergeR = convergeR;
+        convergeStroke.setAttribute('r', convergeR);
+      }
+      if (convergeOp !== lastConvergeOp) {
+        lastConvergeOp = convergeOp;
+        convergeStroke.style.opacity = convergeOp;
+      }
+    } else {
+      if (lastStrokeOpacity) {
+        lastStrokeOpacity = '';
+        strokePath.style.opacity = '';
+      }
+      if (lastConvergeOp && lastConvergeOp !== '0') {
+        lastConvergeOp = '0';
+        convergeStroke.style.opacity = '0';
+      }
+    }
+
+    if (activeTarget?.visual && (prevPullX !== pose.pullX || prevPullY !== pose.pullY)) {
+      activeTarget.visual.style.translate = pose.pullX || pose.pullY ? `${pose.pullX}px ${pose.pullY}px` : '';
+    }
+    const showDot = pose.dotOpacity > 0 && pose.dotScale > 0.04;
+    if (showDot) {
+      const dotCoordX = dotOnBody ? pose.x : tx;
+      const dotCoordY = dotOnBody ? pose.y : ty;
+      const grow = pose.dotScale > 1.004;
+      const dotSize = grow ? `${(12 * pose.dotScale).toFixed(2)}px` : '';
+      const dotScale = !grow && pose.dotScale < 0.999 ? pose.dotScale.toFixed(3) : '';
+      if (dotSize !== lastDotSize) {
+        lastDotSize = dotSize;
+        dot.style.width = dotSize;
+        dot.style.height = dotSize;
+      }
+      if (dot.hidden || dotX !== dotCoordX || dotY !== dotCoordY || dotScale !== lastDotScale) {
+        dotX = dotCoordX;
+        dotY = dotCoordY;
+        lastDotScale = dotScale;
+        dot.style.transform = dotScale
+          ? `translate3d(${dotCoordX}px, ${dotCoordY}px, 0) translate(-50%, -50%) scale(${dotScale})`
+          : `translate3d(${dotCoordX}px, ${dotCoordY}px, 0) translate(-50%, -50%)`;
+      }
+    } else if (lastDotSize) {
+      lastDotSize = '';
+      dot.style.width = '';
+      dot.style.height = '';
+    }
+    if (blob.hidden) blob.hidden = false;
+    if (showStroke !== lastStrokeVisible) {
+      lastStrokeVisible = showStroke;
+      if (showStroke) strokeSvg.dataset.active = 'true';
+      else delete strokeSvg.dataset.active;
+    }
+    if (dot.hidden !== !showDot) dot.hidden = !showDot;
+    return moving;
+  }
+
+  function stepRoaming(time: number) {
+    const magnet = getCursorMagnet();
+    const home = magnet?.getHome() ?? null;
+    if (!home) {
+      magnet?.release(time);
+      enterHiddenNav();
+      return;
+    }
+    if (!home.inView) {
+      // Portrait is scrolled off-screen: stay conceptually home in 'roaming' while pausing rAF at 0% CPU.
+      magnet?.release(time);
+      roamNeedsSeed = true;
+      if (!blob.hidden || !dot.hidden || motion) hide();
+      return;
+    }
+    const raw = home.sampleRoam(time);
+    if (roamNeedsSeed) {
+      roamNeedsSeed = false;
+      vx = x = raw.x;
+      vy = y = raw.y;
+      roamOffsetX = raw.x - home.cx;
+      roamOffsetY = raw.y - home.cy;
+      roamStartTime = time - ROAM_BLEND_MS;
+      motion ??= createCursorMotion(vx, vy, time);
+      motion.seedPortraitOrb(vx, vy);
+    } else {
+      const blendT = Math.min(1, Math.max(0, (time - roamStartTime) / ROAM_BLEND_MS));
+      const blend = blendT * blendT * (3 - 2 * blendT);
+      const startX = home.cx + roamOffsetX;
+      const startY = home.cy + roamOffsetY;
+      vx = startX + (raw.x - startX) * blend;
+      vy = startY + (raw.y - startY) * blend;
+    }
+    const hasNav = getHeaderBottom() > 0;
+    syncNavDepth(hasNav, hasNav);
+    const mag = magnet?.evaluate(vx, vy, time, true) ?? null;
+    stepAndPaint(vx, vy, time, null, mag);
+    wake();
+  }
+
+  function stepReturnFocus(time: number, navBottom: number) {
+    const focus = focusBridge.getSanctuary();
+    if (!focus || !focus.inView) {
+      if (pointerInside) {
+        presence = 'active';
+        dirty = true;
+        motion?.beginTravel(x, y);
+        wake();
+      } else {
+        startReturnToSanctuary(time);
+      }
+      return;
+    }
+    const step = returnSwim.step(focus.cx, focus.cy, focus.cx, focus.cy, 0, 0, true, time, motion?.pose.y);
+    vx = step.vx;
+    vy = step.vy;
+    const nextUnder = resolveBodyUnderNav(navBottom, !focus.onNav, step.hasWaypoint, bodyUnderNav);
+    syncNavDepth(nextUnder, nextUnder);
+    const curX = motion ? motion.pose.x : step.x;
+    const curY = motion ? motion.pose.y : step.y;
+    const rimGap = distanceToRect(curX, curY, focus.cx, focus.cy, focus.width / 2, focus.height / 2);
+    const radiusOverride =
+      !step.hasWaypoint && rimGap < FOCUS_ABSORB_TAPER_PX
+        ? 7 + (FLUID_BASE_RADIUS - 7) * (rimGap / FOCUS_ABSORB_TAPER_PX)
+        : undefined;
+    stepAndPaint(step.x, step.y, time, null, null, true, radiusOverride);
+    const afterGap = motion
+      ? distanceToRect(motion.pose.x, motion.pose.y, focus.cx, focus.cy, focus.width / 2, focus.height / 2)
+      : rimGap;
+    if (!step.hasWaypoint && (afterGap <= 2 || step.rem <= 14)) {
+      enterFocused(focus, true);
+      return;
+    }
+    wake();
+  }
+
+  function stepReturnNav(time: number, navBottom: number) {
+    const step = returnSwim.step(navRetreatX, -56, navRetreatX, -56, 0, 0, false, time, motion?.pose.y);
+    vx = step.vx;
+    vy = step.vy;
+    const nextUnder = resolveBodyUnderNav(navBottom, true, step.hasWaypoint, false);
+    syncNavDepth(nextUnder, nextUnder);
+    stepAndPaint(step.x, step.y, time, null, null, true);
+    if (!step.hasWaypoint && ((motion && motion.pose.y <= -44) || step.rem <= 12)) {
+      enterHiddenNav();
+      return;
+    }
+    wake();
+  }
+
+  function stepReturnPortrait(time: number, navBottom: number) {
+    const magnet = getCursorMagnet();
+    const home = magnet?.getHome() ?? null;
+    if (!home) {
+      startReturnToSanctuary(time);
+      return;
+    }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const goal = home.inView
+      ? home.sampleRoam(time)
+      : projectToViewportEdge(vx, vy, home.cx, home.cy, vw, vh, 64);
+    const step = returnSwim.step(
+      goal.x,
+      goal.y,
+      home.cx,
+      home.cy,
+      home.radius,
+      home.contactGap,
+      home.inView,
+      time,
+      motion?.pose.y,
+    );
+    vx = step.vx;
+    vy = step.vy;
+    const nextUnder = resolveBodyUnderNav(navBottom, true, step.hasWaypoint, false);
+    syncNavDepth(nextUnder, nextUnder);
+    const mag = home.inView && nextUnder ? (magnet?.evaluate(step.x, step.y, time, true) ?? null) : null;
+    stepAndPaint(step.x, step.y, time, null, mag, true);
+    if (!home.inView && !step.hasWaypoint) {
+      const pose = motion!.pose;
+      const exitedViewport = pose.x <= -48 || pose.x >= vw + 48 || pose.y <= -48 || pose.y >= vh + 48;
+      if (exitedViewport || step.rem <= 12) {
+        presence = 'roaming';
+        roamNeedsSeed = true;
+        hide();
+        return;
+      }
+    } else if (home.inView && !step.hasWaypoint && mag?.mode === 'merged' && step.rem <= 36) {
+      vx = step.x;
+      vy = step.y;
+      enterRoaming(home, time, false);
+      return;
+    }
+    wake();
+  }
+
+  function render(time: number) {
+    frame = 0;
+    if (document.hidden) return;
+    // Once a real rAF frame runs (past any synchronous StrictMode dev remount), consume the cached handoff.
+    if (pendingHandoff) pendingHandoff = null;
+    for (const [visual, release] of returning) {
+      const progress = (time - release.start) / RELEASE_MS;
+      const tail = elasticTail(progress, RELEASE_PERIOD);
+      if (progress >= 1 || !visual.isConnected) {
+        visual.style.translate = '';
+        returning.delete(visual);
+      } else {
+        visual.style.translate = `${release.x * tail}px ${release.y * tail}px`;
+      }
+    }
+    if (returning.size) wake();
+
+    if (presence === 'hidden-nav' || presence === 'focused') return;
+    if (presence === 'roaming') {
+      stepRoaming(time);
+      return;
+    }
+    const navBottom = getHeaderBottom();
+    if (presence === 'returning') {
+      if (returnKind === 'focus') stepReturnFocus(time, navBottom);
+      else if (returnKind === 'nav') stepReturnNav(time, navBottom);
+      else stepReturnPortrait(time, navBottom);
+      return;
+    }
+
+    const pointerOnNav = navBottom > 0 && y < navBottom;
+    const isTraveling = motion?.isTraveling() ?? false;
+    if (isTraveling) {
+      if (target) clearTarget(time, !motion?.isLeavingPortrait());
+      dirty = true;
+    } else if (dirty || (target && target !== 'off' && !target.control.isConnected)) {
+      measure(time);
+    }
+
+    const leavingPortrait = motion?.isLeavingPortrait() ?? false;
+    const magnet = isTraveling && !leavingPortrait ? null : getCursorMagnet();
+    if (target === 'off') {
+      magnet?.release(time);
+      if (motion) hide();
+      return;
+    }
+
+    // Never let an underlying portrait magnet grab a cursor that is hovering on top of the frosted-glass navbar.
+    const detachAtNavLip =
+      leavingPortrait &&
+      pointerOnNav &&
+      motion &&
+      !motion.hasTravelWaypoint() &&
+      motion.getGuide().y <= navBottom + NAV_OVERLAP_MARGIN;
+    const mag = target || (pointerOnNav && !leavingPortrait) || detachAtNavLip
+      ? (magnet?.evaluate(x, y, time, false), null)
+      : leavingPortrait && motion
+        ? (() => {
+            const guide = motion.getGuide();
+            return magnet?.evaluate(guide.x, guide.y, time, true) ?? null;
+          })()
+        : (magnet?.evaluate(x, y, time, true) ?? null);
+    const moving = stepAndPaint(x, y, time, target, mag);
+    if (leavingPortrait && motion && !motion.isLeavingPortrait() && pointerOnNav) {
+      magnet?.release(time);
+    }
+    // Active user cursor stays OVER the navbar by default (zero clipping or mid-navbar snap);
+    // only stays UNDER while detouring out from behind the navbar or gliding downward through the glass.
+    const emergingDownward = isTraveling && y >= navBottom + NAV_OVERLAP_MARGIN;
+    const nextBodyUnder = resolveBodyUnderNav(
+      navBottom,
+      false,
+      !!motion?.hasTravelWaypoint(),
+      true,
+      emergingDownward,
+    );
+    syncNavDepth(nextBodyUnder, false);
+    if (isTraveling && motion && !motion.isTraveling()) {
+      dirty = true;
+      wake();
+    }
+    if (moving) wake();
+  }
+
+  function hide() {
+    motion = undefined;
+    dotX = dotY = NaN;
+    lastDotScale = '';
+    lastDotSize = '';
+    lastFluidMode = null;
+    lastFluidPath = '';
+    lastConvergeR = '';
+    lastConvergeOp = '';
+    lastStrokeVisible = false;
+    lastStrokeOpacity = '';
+    bodyUnderNav = false;
+    lastBodyUnderNav = null;
+    lastDotUnderNav = null;
+    blob.hidden = dot.hidden = true;
+    dot.style.width = dot.style.height = '';
+    delete blob.dataset.underNav;
+    delete strokeSvg.dataset.underNav;
+    delete dot.dataset.underNav;
+    delete strokeSvg.dataset.active;
+    blob.classList.remove(outerFluidClass);
+    blob.style.width = blob.style.height = blob.style.borderRadius = '';
+    invertPath.removeAttribute('d');
+    strokePath.style.opacity = '';
+    strokePath.removeAttribute('d');
+    convergeStroke.setAttribute('r', '0');
+    convergeStroke.style.opacity = '0';
+  }
+
+  function reset() {
+    dragging = false;
+    pointerInside = false;
+    lastPointerX = lastPointerY = NaN;
+    hasFocusOrigin = false;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    observer.disconnect();
+    getCursorMagnet()?.release(performance.now());
+    if (target && target !== 'off' && target.visual) target.visual.style.translate = '';
+    for (const visual of returning.keys()) visual.style.translate = '';
+    returning.clear();
+    target = null;
+    syncWrappedControl(null);
+    presence = 'hidden-nav';
+    roamNeedsSeed = false;
+    dirty = true;
+    hide();
+  }
+
+  function leave(preserveHandoff = false) {
+    pointerInside = false;
+    if (preserveHandoff) {
+      pendingHandoff = null;
+    } else {
+      pointerInsideBeforeHide = false;
+      clearHandoff();
+    }
+    if (presence !== 'active') return;
+    clampToViewport();
+    const now = performance.now();
+    const hasFocus = !!focusBridge.getSanctuary()?.inView;
+    const keepPortrait = !hasFocus && !!getCursorMagnet()?.getHome();
+    clearTarget(now, !keepPortrait);
+    startReturnToSanctuary(now);
+  }
+
+  function visibility() {
+    if (document.hidden) {
+      // Remember whether the pointer was inside before tab hide/unload because browsers can fire
+      // visibilitychange before pagehide during link navigation and reloads.
+      pointerInsideBeforeHide = pointerInside || dragging;
+      if (presence === 'roaming') roamNeedsSeed = true;
+      leave(true);
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      return;
+    }
+    pointerInsideBeforeHide = false;
+    clearHandoff();
+    if (presence === 'hidden-nav') syncSanctuary();
+    else if (presence !== 'focused') wake();
+  }
+
+  function move(event: PointerEvent) {
+    if (event.pointerType !== 'mouse' || !event.isPrimary || event.buttons) {
+      if (presence !== 'hidden-nav') reset();
+      dragging = event.pointerType === 'mouse' && !!event.buttons;
+      return;
+    }
+    if (!isInsideViewport(event.clientX, event.clientY)) {
+      leave();
+      return;
+    }
+    // Ignore zero-distance synthetic mouse refreshes while merged in Focus Gooey so keyboard navigation stays uninterrupted.
+    if (
+      (presence === 'focused' || (presence === 'returning' && returnKind === 'focus')) &&
+      pointerInside &&
+      Math.hypot(event.clientX - lastPointerX, event.clientY - lastPointerY) < 2
+    ) {
+      return;
+    }
+    const wasDragging = dragging;
+    dragging = false;
+    pointerInside = true;
+    if (pendingHandoff) pendingHandoff = null;
+    const prev = presence;
+    x = event.clientX;
+    y = event.clientY;
+    lastPointerX = x;
+    lastPointerY = y;
+    const now = performance.now();
+    const navBottom = getHeaderBottom();
+    const pointerOnNav = navBottom > 0 && y < navBottom;
+
+    if (prev === 'focused') {
+      const liveFocus = focusBridge.getSanctuary();
+      const liveInView = !!(liveFocus && liveFocus.inView);
+      const origin = liveInView ? liveFocus : hasFocusOrigin ? savedOrigin : null;
+      hasFocusOrigin = false;
+      // Moving directly onto the focused control itself hands off cleanly in-place with zero double-invert flash.
+      if (liveInView && liveFocus) {
+        const hit = getTarget(document.elementFromPoint(x, y));
+        if (hit && hit !== 'off' && !hit.bounds.compactOrb && isSameControl(hit.control, liveFocus.el)) {
+          presence = 'active';
+          dirty = false;
+          target = hit;
+          observer.disconnect();
+          observer.observe(hit.control);
+          syncWrappedControl(hit);
+          syncNavDepth(false, false);
+          motion = createCursorMotion(x, y, now);
+          motion.seedWrapped(liveFocus.cx, liveFocus.cy, liveFocus.width, liveFocus.height, liveFocus.radius);
+          wake();
+          return;
+        }
+      }
+      if (origin) {
+        budFromOriginToPointer(origin, now, liveInView);
+        return;
+      }
+    }
+
+    presence = 'active';
+    dirty = true;
+    if (prev === 'hidden-nav') {
+      if (wasDragging) {
+        syncNavDepth(false, false);
+        wake();
+        return;
+      }
+      const spawnX = computeNavPocketX(x);
+      syncNavDepth(navBottom > 0, false);
+      motion = createCursorMotion(spawnX, -48, now);
+      const waypoint =
+        navBottom > 0 && y < navBottom + NAV_OVERLAP_MARGIN
+          ? computeNavLipWaypoint(spawnX, x, navBottom)
+          : undefined;
+      motion.beginTravel(x, y, waypoint);
+      wake();
+      return;
+    }
+    if (prev === 'roaming' || prev === 'returning') {
+      const home = getCursorMagnet()?.getHome() ?? null;
+      if (prev === 'roaming' && home && !home.inView) {
+        const needsLip = navBottom > 0 && y < navBottom + NAV_OVERLAP_MARGIN && home.cy < navBottom;
+        const lipTargetY = needsLip ? navBottom + NAV_LIP_CLEARANCE : y;
+        const entry = projectToViewportEdge(
+          x,
+          lipTargetY,
+          home.cx,
+          home.cy,
+          window.innerWidth,
+          window.innerHeight,
+          48,
+        );
+        syncNavDepth(navBottom > 0, false);
+        motion = createCursorMotion(entry.x, entry.y, now);
+        const waypoint = needsLip ? computeNavLipWaypoint(entry.x, x, navBottom) : undefined;
+        motion.beginTravel(x, y, waypoint);
+      } else {
+        const startX = motion ? motion.pose.x : vx;
+        const startY = motion ? motion.pose.y : vy;
+        const needsLipDetour =
+          navBottom > 0 &&
+          bodyUnderNav &&
+          startY < navBottom + NAV_OVERLAP_MARGIN &&
+          y < navBottom + NAV_OVERLAP_MARGIN;
+        const insidePortrait =
+          !pointerOnNav &&
+          home !== null &&
+          home.inView &&
+          Math.hypot(x - home.cx, y - home.cy) <= home.radius + home.contactGap;
+        if (needsLipDetour) {
+          motion?.beginTravel(x, y, computeNavLipWaypoint(startX, x, navBottom));
+        } else {
+          // Already clear below the navbar? Elevate invisibly to OVER before moving upward.
+          if (bodyUnderNav && startY >= navBottom + NAV_OVERLAP_MARGIN) syncNavDepth(false, false);
+          if (!insidePortrait) motion?.beginTravel(x, y);
+        }
+      }
+      wake();
+      return;
+    }
+    if (dirty || target !== 'off') wake();
+  }
+
+  function restoreFromHandoff() {
+    const handoff = readPendingHandoff();
+    if (!handoff) return false;
+    x = handoff.x;
+    y = handoff.y;
+    lastPointerX = x;
+    lastPointerY = y;
+    pointerInside = true;
+    presence = 'active';
+    dirty = true;
+    syncNavDepth(false, false);
+    wake();
+    return true;
+  }
+
+  function onClick(event: MouseEvent) {
+    if (event.detail > 0 && isInsideViewport(event.clientX, event.clientY)) {
+      x = event.clientX;
+      y = event.clientY;
+      pointerInside = true;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+      const navigatesDocument =
+        !!link &&
+        link.origin === location.origin &&
+        (!link.target || link.target === '_self') &&
+        (link.pathname !== location.pathname || link.search !== location.search);
+      if (navigatesDocument) savePointerHandoff(x, y);
+    }
+    invalidate();
+  }
+
+  function onPointerOver(event: PointerEvent) {
+    if (
+      presence === 'hidden-nav' &&
+      event.pointerType === 'mouse' &&
+      event.isPrimary &&
+      !event.buttons &&
+      (event.clientX > 0 || event.clientY > 0) &&
+      isInsideViewport(event.clientX, event.clientY)
+    ) {
+      move(event);
+      return;
+    }
+    invalidate();
+  }
+
+  function onPageHide() {
+    if ((pointerInside || pointerInsideBeforeHide || dragging) && isInsideViewport(x, y)) {
+      pendingHandoff = null;
+      savePointerHandoff(x, y);
+    } else {
+      clearHandoff();
+    }
+    pointerInsideBeforeHide = false;
+    reset();
+  }
+
+  function onPageShow(event: PageTransitionEvent) {
+    if (!event.persisted) return;
+    pendingHandoff = undefined;
+    if (!restoreFromHandoff()) syncSanctuary();
+  }
+
+  const unsubMagnet = onCursorMagnetChange(syncSanctuary);
+  document.addEventListener('pointermove', move, options);
+  document.addEventListener('pointerover', onPointerOver, options);
+  document.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse') {
+      if (presence !== 'hidden-nav') reset();
+      return;
+    }
+    if (event.isPrimary && isInsideViewport(event.clientX, event.clientY)) {
+      x = event.clientX;
+      y = event.clientY;
+      pointerInside = true;
+      if (presence === 'focused' || (presence === 'returning' && returnKind === 'focus')) {
+        lastPointerX = lastPointerY = NaN;
+      }
+    }
+  }, options);
+  document.addEventListener('pointerup', event => {
+    if (dragging) move(event);
+  }, options);
+  document.addEventListener('lostpointercapture', invalidate, options);
+  document.addEventListener('pointercancel', reset, options);
+  document.addEventListener('scroll', invalidate, options);
+  document.addEventListener('focusin', invalidate, options);
+  document.addEventListener('click', onClick, options);
+  document.addEventListener('transitionend', event => {
+    if (presence === 'active' && event.propertyName === 'transform') invalidate();
+  }, options);
+  document.addEventListener('animationend', () => {
+    if (presence === 'active') invalidate();
+  }, options);
+  document.addEventListener('visibilitychange', visibility, options);
+  document.documentElement.addEventListener('mouseleave', () => leave(), { signal: controller.signal });
+  window.addEventListener('resize', invalidate, options);
+  window.addEventListener('hashchange', invalidate, options);
+  window.addEventListener('popstate', invalidate, options);
+  window.addEventListener('blur', () => leave(), { signal: controller.signal });
+  window.addEventListener('pagehide', onPageHide, { signal: controller.signal });
+  window.addEventListener('pageshow', onPageShow, options);
+
+  // Restore exact active cursor across same-tab navigations/reloads, otherwise sync to the highest-priority sanctuary.
+  if (!restoreFromHandoff()) syncSanctuary();
+
+  const stop = () => {
+    unsubMagnet();
+    controller.abort();
+    reset();
+  };
+  return { stop, invalidate, onFocusChange };
+}

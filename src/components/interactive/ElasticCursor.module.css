@@ -81,6 +81,19 @@
   mix-blend-mode: difference;
 }
 
+.outer[data-under-nav='true'],
+.strokeSvg[data-under-nav='true'] {
+  z-index: 40;
+}
+
+.dot[data-under-nav='true'] {
+  z-index: 41;
+}
+
+.focus[data-under-nav='true'] {
+  z-index: 42;
+}
+
 @media print {
   .layer:not([hidden]),
   .strokeSvg[data-active='true'],
