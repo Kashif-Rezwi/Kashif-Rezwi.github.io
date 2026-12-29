@@ -85,3 +85,34 @@ test('leaving a wide wrapped control launches elastically from the wrapped cente
   while (framesToSleep < 40 && centered.advance(300, 500, (60 + framesToSleep) * frame, null)) framesToSleep++;
   assert.ok(framesToSleep > 0 && framesToSleep < 30, `expected quick settle, took ${framesToSleep} frames`);
 });
+
+test('portrait magnet pulls outer blob in proximity, absorbs to opacity 0 on merge, and launches from rim on escape', () => {
+  const { pose, advance } = createCursorMotion(1160, 400, 0);
+  // Proximity pull biases outer blob inward toward portrait (left of pointer) and stretches along the pull.
+  for (let i = 1; i <= 40; i++) {
+    advance(1160, 400, i * frame, null, {
+      mode: 'attract', pullX: -20, pullY: 0, rimX: 1120, rimY: 400, escaped: false,
+    });
+  }
+  assert.ok(pose.x < 1150, `expected magnetic pull left of 1160, got ${pose.x}`);
+  assert.ok(pose.sx > 1.02 && pose.opacity === 1);
+
+  // Merge absorbs outer blob into rim until opacity reaches 0 and sleeps cleanly.
+  let moving = true;
+  for (let i = 41; i <= 70; i++) {
+    moving = advance(1060, 400, i * frame, null, {
+      mode: 'merged', pullX: 0, pullY: 0, rimX: 1120, rimY: 400, escaped: false,
+    });
+  }
+  assert.equal(pose.opacity, 0);
+  assert.equal(moving, false);
+
+  // Escape spawns outer blob at the rim separation point and launches elastically onto the pointer.
+  const escapedMoving = advance(1180, 400, 71 * frame, null, {
+    mode: 'idle', pullX: 0, pullY: 0, rimX: 1140, rimY: 400, escaped: true,
+  });
+  assert.equal(escapedMoving, true);
+  assert.equal(pose.opacity, 1);
+  assert.ok(pose.x > 1138 && pose.x < 1152, `expected launch near rim 1140, got ${pose.x}`);
+  assert.ok(pose.sx > 1 && pose.sy < 1);
+});

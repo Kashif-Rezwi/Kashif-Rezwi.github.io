@@ -461,6 +461,31 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
       return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
     }).toEqual([432, 215]);
 
+    const portrait = page.locator('[data-portrait-blob]');
+    await expect(portrait).toHaveAttribute('data-blob-enhanced', 'true');
+    const pBox = (await portrait.boundingBox())!;
+    const pCx = pBox.x + pBox.width / 2;
+    const pCy = pBox.y + pBox.height / 2;
+    const pRestR = pBox.width * 0.468 + 8.5;
+    await page.mouse.move(pCx - (pRestR + 34), pCy);
+    await expect(portrait).toHaveAttribute('data-portrait-mode', 'attract');
+    await expect.poll(async () => {
+      const [ob, db] = await Promise.all([outer.boundingBox(), dot.boundingBox()]);
+      return ob && db ? (ob.x + ob.width / 2) - (db.x + db.width / 2) : 0;
+    }).toBeGreaterThan(5);
+    await page.mouse.move(pCx, pCy);
+    await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
+    await expect(outer).toBeHidden();
+    await expect(dot).toBeVisible();
+    // Stay merged inside the escape hysteresis band, then separate cleanly past it.
+    await page.mouse.move(pCx - (pRestR + 20), pCy);
+    await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
+    await expect(outer).toBeHidden();
+    await page.mouse.move(pCx - (pRestR + 58), pCy);
+    await expect(portrait).not.toHaveAttribute('data-portrait-mode', 'merged');
+    await expect(outer).toBeVisible();
+    await expect(dot).toBeVisible();
+
     const nanodes = page.locator('#ascii-interactive-zone');
     const glyph = nanodes.locator('.nanodes-glyph');
     const branding = nanodes.locator('.nanodes-branding');

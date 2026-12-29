@@ -114,48 +114,19 @@
   flex-shrink: 0;
 }
 .portrait-wrapper {
-  /* Pair the portrait and its accent plate with opposing hover offsets. */
-  --portrait-front-shift: -6px, -6px;
-  --portrait-plate-shift: 10px, 12px;
   position: relative;
   width: 220px;
   height: 220px;
-}
-.portrait-wrapper::after {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  inset: -8px;
-  background: var(--color-accent);
-  clip-path: polygon(30% 4%, 70% 4%, 88% 18%, 100% 48%, 86% 78%, 50% 100%, 24% 90%, 10% 76%, 3% 56%, 6% 34%, 18% 12%);
-  transition: inset var(--duration-slow) ease, transform var(--duration-slow) ease;
-  pointer-events: none;
 }
 .portrait-img {
-  position: relative;
-  z-index: 1;
-  width: 220px;
-  height: 220px;
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  background-color: #a9c8ff;
-  clip-path: polygon(30% 4%, 70% 4%, 88% 18%, 100% 48%, 86% 78%, 50% 100%, 24% 90%, 10% 76%, 3% 56%, 6% 34%, 18% 12%);
-  transition: transform var(--duration-slow) ease;
-}
-
-/* Enable portrait movement only with hover and motion enabled. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hero-portrait:hover .portrait-wrapper::after {
-    inset: 0;
-    transform: translate(var(--portrait-plate-shift));
-  }
-  .hero-portrait:hover .portrait-img {
-    transform: translate(var(--portrait-front-shift));
-  }
 }
 
 @media (min-width: 1024px) {
-  .portrait-wrapper,
-  .portrait-img {
+  .portrait-wrapper {
     width: 260px;
     height: 260px;
   }
@@ -183,10 +154,6 @@
     gap: 1.125rem;
   }
   .portrait-wrapper {
-    width: 160px;
-    height: 160px;
-  }
-  .portrait-img {
     width: 160px;
     height: 160px;
   }

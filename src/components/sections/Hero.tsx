@@ -1,6 +1,7 @@
 import styles from './Hero.module.css';
 import Image from 'next/image';
 import HeroDotMatrix from '@/components/interactive/HeroDotMatrix';
+import PortraitBlob from '@/components/interactive/PortraitBlob';
 import HeroRole from '@/components/ui/HeroRole';
 import { contactLinks } from '@/data/contact';
 import SocialRail from '@/components/ui/SocialRail';
@@ -47,7 +48,7 @@ export default function Hero() {
         </div>
 
         <div className={`${styles['hero-portrait']} delay-300 animate-fade-up`}>
-          <div className={styles['portrait-wrapper']}>
+          <PortraitBlob className={styles['portrait-wrapper']}>
             <Image
               src={withBase('generated/portrait.avif')}
               alt="Portrait of Kashif Rezwi"
@@ -58,7 +59,7 @@ export default function Hero() {
               className={styles['portrait-img']}
               style={{ color: 'inherit' }}
             />
-          </div>
+          </PortraitBlob>
         </div>
       </div>
     </section>

@@ -1,0 +1,57 @@
+/* Sculpted organic silhouette for SSR, reduced-motion, no-JS, and pre-hydration frames. */
+.blob {
+  position: relative;
+  isolation: isolate;
+}
+
+.halo {
+  position: absolute;
+  inset: -8px;
+  z-index: 0;
+  background: var(--color-accent);
+  border-radius: 46% 54% 58% 42% / 44% 48% 52% 56%;
+  pointer-events: none;
+}
+
+.photo {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 46% 54% 58% 42% / 44% 48% 52% 56%;
+  background-color: #a9c8ff;
+}
+
+/* Desktop interactive mode: expand halo bleed box so magnetic bulges and escape tethers never clip. */
+.blob[data-blob-enhanced='true'] :is(.halo, .photo) {
+  border-radius: 0;
+  will-change: transform;
+}
+
+.blob[data-blob-enhanced='true'] .halo {
+  inset: -36px;
+}
+
+@keyframes portraitMorph {
+  0%, 100% {
+    border-radius: 46% 54% 58% 42% / 44% 48% 52% 56%;
+  }
+  33% {
+    border-radius: 53% 47% 45% 55% / 51% 42% 58% 49%;
+  }
+  67% {
+    border-radius: 44% 56% 52% 48% / 56% 52% 48% 44%;
+  }
+}
+
+/* Gentle CSS slow morph on mobile/touch or non-enhanced viewports when motion is enabled. */
+@media (prefers-reduced-motion: no-preference) {
+  .blob:not([data-blob-enhanced='true']) .photo {
+    animation: portraitMorph 16s ease-in-out infinite;
+  }
+
+  .blob:not([data-blob-enhanced='true']) .halo {
+    animation: portraitMorph 16s ease-in-out -1.5s infinite;
+  }
+}

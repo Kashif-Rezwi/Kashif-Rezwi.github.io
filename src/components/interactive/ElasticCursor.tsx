@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { CURSOR_ELIGIBLE_MEDIA, getCursorMagnet } from './cursor-magnet';
 import { createCursorMotion, elasticTail, type CursorTarget } from './elastic-motion';
 import styles from './ElasticCursor.module.css';
 
-const ELIGIBLE_MEDIA = '(width > 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
 const NATIVE_ONLY = '[data-cursor="off"], .skip-link, :disabled, [aria-disabled="true"], [inert], textarea, select, [contenteditable]:not([contenteditable="false"])';
 const FREE_ONLY = 'canvas, [data-cap-id], [data-cursor="free"], h1, h2, h3, h4, h5, h6';
 const CONTROL_SELECTOR = 'a[href], button, input, [data-cursor]';
@@ -61,6 +61,7 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
 
   function invalidate() {
     dirty = true;
+    getCursorMagnet()?.invalidate();
     if (tracking) wake();
   }
 
@@ -108,20 +109,33 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
       }
     }
     if (returning.size) wake();
+    const magnet = getCursorMagnet();
     if (target === 'off') {
+      magnet?.release(time);
       if (motion) hide();
       return;
     }
 
+    const mag = target
+      ? (magnet?.evaluate(x, y, time, false), null)
+      : (magnet?.evaluate(x, y, time, true) ?? null);
     motion ??= createCursorMotion(x, y, time);
     const { pose } = motion;
-    const { x: bx, y: by, width, height, radius, angle, sx, sy, pullX, pullY } = pose;
-    const moving = motion.advance(x, y, time, target?.bounds ?? null);
-    if (width !== pose.width) blob.style.width = `${pose.width}px`;
-    if (height !== pose.height) blob.style.height = `${pose.height}px`;
-    if (radius !== pose.radius) blob.style.borderRadius = `${pose.radius}px`;
-    if (blob.hidden || bx !== pose.x || by !== pose.y || angle !== pose.angle || sx !== pose.sx || sy !== pose.sy) {
-      blob.style.transform = `translate3d(${pose.x}px, ${pose.y}px, 0) translate(-50%, -50%) rotate(${pose.angle}rad) scale(${pose.sx}, ${pose.sy})`;
+    const { x: bx, y: by, width, height, radius, angle, sx, sy, pullX, pullY, opacity } = pose;
+    const moving = motion.advance(x, y, time, target?.bounds ?? null, mag);
+    const hideBlob = pose.opacity <= 0;
+    if (!hideBlob) {
+      if (width !== pose.width) blob.style.width = `${pose.width}px`;
+      if (height !== pose.height) blob.style.height = `${pose.height}px`;
+      if (radius !== pose.radius) blob.style.borderRadius = `${pose.radius}px`;
+      if (blob.hidden || bx !== pose.x || by !== pose.y || angle !== pose.angle || sx !== pose.sx || sy !== pose.sy) {
+        blob.style.transform = `translate3d(${pose.x}px, ${pose.y}px, 0) translate(-50%, -50%) rotate(${pose.angle}rad) scale(${pose.sx}, ${pose.sy})`;
+      }
+      if (opacity !== pose.opacity || (pose.opacity < 1 && !blob.style.opacity)) {
+        blob.style.opacity = pose.opacity < 1 ? String(pose.opacity) : '';
+      }
+    } else if (blob.style.opacity) {
+      blob.style.opacity = '';
     }
     if (target?.visual && (pullX !== pose.pullX || pullY !== pose.pullY)) {
       target.visual.style.translate = pose.pullX || pose.pullY ? `${pose.pullX}px ${pose.pullY}px` : '';
@@ -131,7 +145,7 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
       dotY = y;
       dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
     }
-    if (blob.hidden) blob.hidden = false;
+    if (blob.hidden !== hideBlob) blob.hidden = hideBlob;
     if (dot.hidden !== !!target) dot.hidden = !!target;
     if (moving) wake();
   }
@@ -140,7 +154,7 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
     motion = undefined;
     dotX = dotY = NaN;
     blob.hidden = dot.hidden = true;
-    blob.style.width = blob.style.height = blob.style.borderRadius = '';
+    blob.style.width = blob.style.height = blob.style.borderRadius = blob.style.opacity = '';
   }
 
   function reset() {
@@ -149,6 +163,7 @@ function trackPointer(blob: HTMLElement, dot: HTMLElement) {
     cancelAnimationFrame(frame);
     frame = 0;
     observer.disconnect();
+    getCursorMagnet()?.release(performance.now());
     if (target && target !== 'off' && target.visual) target.visual.style.translate = '';
     for (const visual of returning.keys()) visual.style.translate = '';
     returning.clear();
@@ -211,7 +226,7 @@ export default function ElasticCursor() {
       CSS.supports('backdrop-filter', 'invert(1)') ||
       CSS.supports('-webkit-backdrop-filter', 'invert(1)');
     if (!blob || !dot || !window.ResizeObserver || !supportsInvert) return;
-    const media = window.matchMedia(ELIGIBLE_MEDIA);
+    const media = window.matchMedia(CURSOR_ELIGIBLE_MEDIA);
     let stop: (() => void) | undefined;
     const sync = () => {
       stop?.();
