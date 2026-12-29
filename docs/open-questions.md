@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-29 (DL-188, elastic cursor verification).
+- **Last updated** — 2026-12-30 (DL-210, cursor lens design review).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -141,6 +141,12 @@
 - **OPEN QUESTION** — How does the [live reference](https://nareshkhatri.dev/#skills) appear on a wide touch-only browser and on physical pointer exit and re-entry? Chrome verified desktop pointer behavior and the 768/769 px breakpoint. Source review covered the remaining handlers. A resized desktop window cannot establish touch behavior.
 - **Owner** — Implementer during the next approved cursor review. Test a coarse primary pointer above 768 px and move from a wrapped button into browser chrome and back. Record the reference outcome separately from the proposed portfolio policy of disabling on coarse pointers and hiding on exit. [Plan and evidence](rebuild-02/39-elastic-cursor-plan.md).
 - **DL-188 update (2026-12-29):** The portfolio's own coarse-pointer exclusion (wide `1024 × 768` touch context) and cross-browser viewport exit (`Chromium`, `Firefox`, `WebKit`) passed automated verification. Physical touch hardware and true OS-chrome exit on the live reference remain open.
+
+## OQ-30 — Cursor lens art direction and acceptance
+
+- **OPEN QUESTION — Owner (Kashif).** Review the [context-aware cursor proposal](rebuild-02/41-context-aware-cursor-plan.md) before implementation. The suggested first step retains the fluid motion and replaces inversion with a clear, edged treatment and control-specific shading.
+- **Portrait review** — Confirm deliberate hover on the hero only, with neutral automatic roaming and ordinary testimonial links. Approve a pose-matched illustrative overlay at both desktop sizes before integrating it. An ordinary photograph cannot establish individual skeletal anatomy.
+- **MacBook review** — Confirm an original M4-inspired cutaway. Accept the component layout and projected alignment at rest and at an angle before detailing or enabling it. Keep ordinary keyboard interactions available throughout.
 
 ## Source safety record
 

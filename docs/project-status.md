@@ -2,10 +2,16 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-209, final pre-production audit of navigation handoff & unload-order edge cases).
+- **Last updated** — 2026-12-30 (DL-210, context-aware cursor plan).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — Cursor review and planning (DL-210).** Reviewed `develop` at `2fc3816`, local Chrome behavior, the portrait and the 46-mesh MacBook. The [implementation plan](rebuild-02/41-context-aware-cursor-plan.md) records contrast, motion and camera probes, reference studies, options and release checks. Lint, typecheck, 26 unit tests, 48 contrast checks and both isolated Webpack exports passed for the unchanged baseline. Manual Chrome inspection covered the live baseline. The full Playwright suite, axe, Lighthouse and GPU qualification remain pending for implementation. Only documentation changed.
+
+**OPEN QUESTION — Next action.** Owner review of [the UI and media direction](open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance) before production work. The proposed first step covers baseline captures and the clear cursor treatment.
+
+## Prior cursor, focus and navigation work (DL-190–DL-209)
 
 **VERIFIED — Final pre-production audit of navigation handoff & unload-order edge cases (DL-209).** Audited `cursor-pointer.ts` and `tests/elastic-cursor.test.mjs` on `develop` (`1dda647`, matching local `origin/develop`): unified `clearHandoff()`, scoped eager click handoff strictly to cross-document same-origin links (excluding `#hash` jumps), preserved `pointerInsideBeforeHide` across `visibilitychange`-before-`pagehide` browser unload ordering while keeping `mouseleave`/`blur` cleanup strict, cleared `pendingHandoff` on immediate `move()`, synced `bodyUnderNav` in `hide()`, unified `detachAtNavLip` onto `NAV_OVERLAP_MARGIN`, and added `seedFluid()` unit assertions. Node `v22.20.0`: `tsc --noEmit --noUnusedLocals --noUnusedParameters`, `eslint . --max-warnings=0`, `26/26` unit tests, `48/48` contrast checks, both 14-route Turbopack exports (`12/12` `@preview`, `5.5s`; Home `64,724` gzip HTML / `197,864` gzip JS bytes; Code Review Agent `20,461` gzip HTML / `151,539` gzip JS bytes), three-engine Playwright (`121 passed`, `50` intentional skips, `0` failures in `1.9m`), and `12/12` live WebGL Skills (`18.8s`) passed. [Decision details](decision-log.md#dl-209--final-pre-production-audit-of-navigation-handoff--unload-order-edge-cases).
 

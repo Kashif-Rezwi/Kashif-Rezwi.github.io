@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-29 (DL-192).
+- **Last updated** — 2026-12-30 (DL-210).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -1827,3 +1827,10 @@
   2. **State & constant consistency (`src/components/interactive/cursor-pointer.ts`, `tests/elastic-cursor.test.mjs`):** Synced `bodyUnderNav = false` in `hide()`, unified `detachAtNavLip` onto `NAV_OVERLAP_MARGIN` (`32 px`, removing the last hardcoded `24 px` navbar lip margin), and added direct unit assertions for `createCursorMotion().seedFluid()`.
 - **VERIFIED — Proof:** Node `v22.20.0`: `tsc --noEmit --noUnusedLocals --noUnusedParameters`, `eslint . --max-warnings=0`, `npm run test:unit` (`26/26`), `npm run check:contrast` + `check:glass-contrast` (`48/48`), companion preview (`14/14` + `12/12` `@preview`, `5.5s`), root build (`14/14` + `report:payload`: Home `395,368` bytes / `64,724` gzip HTML, `10` script references / `197,864` gzip JS bytes; Code Review Agent `92,231` bytes / `20,461` gzip HTML, `7` script references / `151,539` gzip JS bytes — zero `@/lib/portrait-blob` leak), full three-engine `npm run test:browser` (`121 passed`, `50` intentional skips, `0` failures in `1.9m` across Chromium, Firefox, WebKit), `TEST_SKILLS_WEBGL=1` Chromium Skills (`12/12`, `18.8s`), and clean `git diff --check` + `git diff --cached --check`.
 - **Boundary** — Local changes only on `develop` at `1dda647` (matching local `origin/develop`). Existing staged index preserved untouched; no `git add`, `git commit`, `git push`, merge, or deployment by the agent; awaits owner review.
+
+## DL-210 — Context-aware cursor plan
+
+- **Authority** — 2026-12-30. The owner requested a review of recent cursor changes, reference research, design alternatives and a plan for UI, people and 3D content.
+- **VERIFIED — Baseline.** On `develop` at `2fc3816`, free and compact shapes use difference blending. Wrapped controls and keyboard focus use backdrop inversion. Automatic portrait roaming also reaches the merged state. The Skills GLB lacks the internal assemblies needed for a cutaway. [Review, measurements and sources](rebuild-02/41-context-aware-cursor-plan.md).
+- **INFERRED — Proposed direction.** Retain existing motion and input handling. Use a clear rim with local surface highlights, a registered illustrative portrait layer on deliberate hover and an independently loaded MacBook interior rendered through the same contour. Stage UI first, then review the two media treatments independently.
+- **Approval status** — Planning only. [OQ-30](open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance) tracks owner review. No production edits, artwork, commits or deployment.
