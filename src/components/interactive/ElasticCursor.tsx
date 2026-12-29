@@ -2,8 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { CURSOR_ELIGIBLE_MEDIA, getCursorMagnet } from './cursor-magnet';
-import { FLUID_BOX_SIZE, createCursorMotion, elasticTail, type CursorTarget } from './elastic-motion';
+import { CURSOR_ELIGIBLE_MEDIA, FOCUS_ELIGIBLE_MEDIA, getCursorMagnet } from './cursor-magnet';
+import {
+  FLUID_BOX_SIZE,
+  createCursorMotion,
+  createFocusMotion,
+  elasticTail,
+  type CursorTarget,
+  type FocusTarget,
+} from './elastic-motion';
 import styles from './ElasticCursor.module.css';
 
 const NATIVE_ONLY = '[data-cursor="off"], .skip-link, :disabled, [aria-disabled="true"], [inert], textarea, select, [contenteditable]:not([contenteditable="false"])';
@@ -12,6 +19,22 @@ const CONTROL_SELECTOR = 'a[href], button, input, [data-cursor]';
 const BUTTON_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'radio']);
 const RELEASE_MS = 700;
 const RELEASE_PERIOD = 0.35;
+
+function getControlRect(control: HTMLElement | SVGElement) {
+  const rect = control.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  // Nanodes' branding link uses a taller 44px touch box above its bottom-aligned visual pill.
+  const pillHeight = control instanceof HTMLElement && control.classList.contains('nanodes-branding')
+    ? parseFloat(getComputedStyle(control, '::before').height)
+    : 0;
+  const height = pillHeight > 0 && pillHeight < rect.height ? pillHeight : rect.height;
+  return {
+    cx: rect.left + rect.width / 2,
+    cy: rect.bottom - height / 2,
+    width: rect.width,
+    height,
+  };
+}
 
 function getTarget(hit: Element | null) {
   if (!hit || hit.closest(NATIVE_ONLY)) return 'off';
@@ -23,24 +46,220 @@ function getTarget(hit: Element | null) {
   if (!control) return null;
   const mode = control.dataset.cursor;
   const compactOrb = mode === 'orb' || mode === 'orb-magnetic';
-  const rect = control.getBoundingClientRect();
-  if (!rect.width || !rect.height) return null;
+  const rect = getControlRect(control);
+  if (!rect) return null;
   if (!compactOrb && (rect.width > 240 || rect.height > 64 || control.getClientRects().length > 1)) {
     return null;
   }
-  // Nanodes' branding link uses a taller 44px touch box above its bottom-aligned visual pill.
-  const pillHeight = control.classList.contains('nanodes-branding')
-    ? parseFloat(getComputedStyle(control, '::before').height)
-    : 0;
-  const height = pillHeight > 0 && pillHeight < rect.height ? pillHeight : rect.height;
   const visual = mode === 'magnetic' || mode === 'orb-magnetic'
     ? control.querySelector<HTMLElement | SVGElement>(':scope > [data-cursor-visual], :scope > svg')
     : null;
   const bounds: CursorTarget = {
-    cx: rect.left + rect.width / 2, cy: rect.bottom - height / 2,
-    width: rect.width, height, magnetic: !!visual, compactOrb,
+    cx: rect.cx, cy: rect.cy,
+    width: rect.width, height: rect.height, magnetic: !!visual, compactOrb,
   };
   return { control, bounds, visual };
+}
+
+function isFocusVisible(el: Element | null): el is HTMLElement | SVGElement {
+  if (!(el instanceof HTMLElement || el instanceof SVGElement) || !el.isConnected || el.closest('[inert]')) {
+    return false;
+  }
+  try {
+    return el.matches(':focus-visible');
+  } catch {
+    return false;
+  }
+}
+
+function getFocusTarget(el: HTMLElement | SVGElement): FocusTarget | null {
+  const rect = getControlRect(el);
+  if (!rect) return null;
+  const compactRow = !!el.closest('[data-stack-list]');
+  const largeSurface =
+    el instanceof HTMLCanvasElement ||
+    el.hasAttribute('data-kit-surface') ||
+    (rect.width >= 380 && rect.height >= 120);
+  const pad = compactRow || largeSurface ? 2 : 8;
+  const corner = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  const radius = compactRow ? 8 : corner >= rect.height * 0.45 ? rect.height / 2 + pad : 12;
+  return { cx: rect.cx, cy: rect.cy, width: rect.width, height: rect.height, radius, pad };
+}
+
+function isSameControl(pointerControl: Element | null, focusEl: Element | null) {
+  if (!pointerControl || !focusEl) return false;
+  return (
+    pointerControl === focusEl ||
+    (pointerControl instanceof HTMLLabelElement && pointerControl.control === focusEl)
+  );
+}
+
+function hasRunningAnimation(el: Element | null) {
+  for (let cur: Element | null = el; cur && cur !== document.documentElement; cur = cur.parentElement) {
+    if (cur.getAnimations?.().some(anim => anim.playState === 'running')) return true;
+  }
+  return false;
+}
+
+function trackFocus(
+  focusLayer: HTMLElement,
+  getWrappedPointerControl: () => Element | null,
+) {
+  const controller = new AbortController();
+  const options = { signal: controller.signal, passive: true, capture: true };
+  const observer = new ResizeObserver(invalidate);
+  const motion = createFocusMotion();
+  let observedEl: HTMLElement | SVGElement | null = null;
+  let dirty = true;
+  let frame = 0;
+  let cached: FocusTarget | null = null;
+  let lastWidth = -1;
+  let lastHeight = -1;
+  let lastRadius = -1;
+  let lastX = NaN;
+  let lastY = NaN;
+  let lastOpacity = '';
+
+  document.documentElement.dataset.focusGoo = 'true';
+
+  function wake() {
+    if (!frame && !document.hidden) frame = requestAnimationFrame(render);
+  }
+
+  function invalidate() {
+    dirty = true;
+    wake();
+  }
+
+  function hide() {
+    if (!focusLayer.hidden) focusLayer.hidden = true;
+    lastX = lastY = NaN;
+    lastWidth = lastHeight = lastRadius = -1;
+    lastOpacity = '';
+  }
+
+  function syncObserved(el: HTMLElement | SVGElement | null) {
+    if (observedEl === el) return;
+    observer.disconnect();
+    observedEl = el;
+    if (el) observer.observe(el);
+  }
+
+  function render(time: number) {
+    frame = 0;
+    if (document.hidden) return;
+    const activeEl = document.activeElement;
+    if (isSameControl(getWrappedPointerControl(), activeEl)) {
+      syncObserved(null);
+      cached = null;
+      motion.reset();
+      hide();
+      return;
+    }
+    if (dirty || (observedEl && !observedEl.isConnected)) {
+      dirty = false;
+      const focusEl = isFocusVisible(activeEl) ? activeEl : null;
+      cached = focusEl ? getFocusTarget(focusEl) : null;
+      syncObserved(cached ? focusEl : null);
+    }
+    const animating = hasRunningAnimation(observedEl);
+    const moving = motion.advance(cached, time);
+    const { pose } = motion;
+
+    if (pose.opacity <= 0) {
+      hide();
+      if (!cached) {
+        syncObserved(null);
+      } else if (moving || animating) {
+        if (animating) dirty = true;
+        wake();
+      }
+      return;
+    }
+
+    if (focusLayer.hidden || lastWidth !== pose.width) {
+      lastWidth = pose.width;
+      focusLayer.style.width = `${pose.width}px`;
+    }
+    if (focusLayer.hidden || lastHeight !== pose.height) {
+      lastHeight = pose.height;
+      focusLayer.style.height = `${pose.height}px`;
+    }
+    if (focusLayer.hidden || lastRadius !== pose.radius) {
+      lastRadius = pose.radius;
+      focusLayer.style.borderRadius = `${pose.radius}px`;
+    }
+    if (focusLayer.hidden || lastX !== pose.x || lastY !== pose.y) {
+      lastX = pose.x;
+      lastY = pose.y;
+      focusLayer.style.transform = `translate3d(${pose.x}px, ${pose.y}px, 0) translate(-50%, -50%)`;
+    }
+    const opacity = pose.opacity < 0.999 ? pose.opacity.toFixed(3) : '';
+    if (opacity !== lastOpacity) {
+      lastOpacity = opacity;
+      focusLayer.style.opacity = opacity;
+    }
+    if (focusLayer.hidden) focusLayer.hidden = false;
+
+    if (animating) dirty = true;
+    if (moving || animating) wake();
+  }
+
+  function onVisibility() {
+    if (document.hidden) {
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      return;
+    }
+    invalidate();
+  }
+
+  function invalidateIfActive() {
+    if (observedEl || motion.pose.opacity > 0) invalidate();
+  }
+
+  function onKeyDown() {
+    const active = document.activeElement;
+    if (observedEl || motion.pose.opacity > 0 || (active && active !== document.body && active !== document.documentElement)) {
+      invalidate();
+    }
+  }
+
+  function onMotionEvent(event: Event) {
+    if (observedEl && event.target instanceof Node && event.target.contains(observedEl)) {
+      invalidate();
+    }
+  }
+
+  document.addEventListener('focusin', invalidate, options);
+  document.addEventListener('focusout', invalidate, options);
+  document.addEventListener('pointerdown', invalidateIfActive, options);
+  document.addEventListener('keydown', onKeyDown, options);
+  document.addEventListener('click', invalidateIfActive, options);
+  document.addEventListener('scroll', invalidateIfActive, options);
+  document.addEventListener('transitionrun', onMotionEvent, options);
+  document.addEventListener('transitionend', onMotionEvent, options);
+  document.addEventListener('transitioncancel', onMotionEvent, options);
+  document.addEventListener('animationstart', onMotionEvent, options);
+  document.addEventListener('animationend', onMotionEvent, options);
+  document.addEventListener('animationcancel', onMotionEvent, options);
+  document.addEventListener('visibilitychange', onVisibility, options);
+  window.addEventListener('resize', invalidateIfActive, options);
+  window.addEventListener('hashchange', invalidate, options);
+  window.addEventListener('popstate', invalidate, options);
+  invalidate();
+
+  const stop = () => {
+    controller.abort();
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    motion.reset();
+    delete document.documentElement.dataset.focusGoo;
+    hide();
+  };
+  return { stop, invalidate };
 }
 
 function trackPointer(
@@ -49,12 +268,14 @@ function trackPointer(
   strokeSvg: SVGSVGElement,
   strokePath: SVGPathElement,
   dot: HTMLElement,
+  onWrappedChange?: (control: Element | null) => void,
 ) {
   const controller = new AbortController();
   const options = { signal: controller.signal, passive: true, capture: true };
   const observer = new ResizeObserver(invalidate);
   const returning = new Map<HTMLElement | SVGElement, { x: number; y: number; start: number }>();
   let target: ReturnType<typeof getTarget> = null;
+  let wrappedControl: Element | null = null;
   let motion: ReturnType<typeof createCursorMotion> | undefined;
   let frame = 0;
   let tracking = false;
@@ -100,11 +321,21 @@ function trackPointer(
     }
   }
 
+  function syncWrappedControl(nextTarget: ReturnType<typeof getTarget>) {
+    const next = nextTarget && nextTarget !== 'off' && !nextTarget.bounds.compactOrb
+      ? nextTarget.control
+      : null;
+    if (next === wrappedControl) return;
+    wrappedControl = next;
+    onWrappedChange?.(next);
+  }
+
   function clearTarget(time: number) {
     observer.disconnect();
     getCursorMagnet()?.release(time);
     const previous = target === 'off' ? null : target;
     target = null;
+    syncWrappedControl(null);
     releaseVisual(previous?.visual, time);
     if (motion) {
       motion.pose.pullX = 0;
@@ -133,6 +364,7 @@ function trackPointer(
       if (active?.visual) returning.delete(active.visual);
     }
     target = next;
+    syncWrappedControl(next);
   }
 
   function render(time: number) {
@@ -292,6 +524,7 @@ function trackPointer(
     for (const visual of returning.keys()) visual.style.translate = '';
     returning.clear();
     target = null;
+    syncWrappedControl(null);
     tracking = false;
     dirty = true;
     hide();
@@ -393,6 +626,7 @@ export default function ElasticCursor() {
   const strokeSvg = useRef<SVGSVGElement>(null);
   const strokePath = useRef<SVGPathElement>(null);
   const inner = useRef<HTMLDivElement>(null);
+  const focus = useRef<HTMLDivElement>(null);
   const invalidateRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -401,23 +635,49 @@ export default function ElasticCursor() {
     const svg = strokeSvg.current;
     const pathEl = strokePath.current;
     const dot = inner.current;
+    const focusEl = focus.current;
     const supportsInvert =
       CSS.supports('backdrop-filter', 'invert(1)') ||
       CSS.supports('-webkit-backdrop-filter', 'invert(1)');
-    if (!blob || !fillEl || !svg || !pathEl || !dot || !window.ResizeObserver || !supportsInvert) return;
-    const media = window.matchMedia(CURSOR_ELIGIBLE_MEDIA);
-    let controller: { stop: () => void; invalidate: () => void } | undefined;
-    const sync = () => {
-      controller?.stop();
-      controller = media.matches ? trackPointer(blob, fillEl, svg, pathEl, dot) : undefined;
-      invalidateRef.current = controller?.invalidate ?? null;
+    if (!blob || !fillEl || !svg || !pathEl || !dot || !focusEl || !window.ResizeObserver || !supportsInvert) return;
+    const cursorMedia = window.matchMedia(CURSOR_ELIGIBLE_MEDIA);
+    const focusMedia = window.matchMedia(FOCUS_ELIGIBLE_MEDIA);
+    let cursorController: { stop: () => void; invalidate: () => void } | undefined;
+    let focusController: { stop: () => void; invalidate: () => void } | undefined;
+    let wrappedPointerControl: Element | null = null;
+
+    const syncCursor = () => {
+      cursorController?.stop();
+      wrappedPointerControl = null;
+      cursorController = cursorMedia.matches
+        ? trackPointer(blob, fillEl, svg, pathEl, dot, control => {
+            wrappedPointerControl = control;
+            focusController?.invalidate();
+          })
+        : undefined;
+      focusController?.invalidate();
     };
-    sync();
-    media.addEventListener('change', sync);
+    const syncFocus = () => {
+      focusController?.stop();
+      focusController = focusMedia.matches
+        ? trackFocus(focusEl, () => wrappedPointerControl)
+        : undefined;
+    };
+
+    invalidateRef.current = () => {
+      cursorController?.invalidate();
+      focusController?.invalidate();
+    };
+    syncCursor();
+    syncFocus();
+    cursorMedia.addEventListener('change', syncCursor);
+    focusMedia.addEventListener('change', syncFocus);
     return () => {
-      media.removeEventListener('change', sync);
+      cursorMedia.removeEventListener('change', syncCursor);
+      focusMedia.removeEventListener('change', syncFocus);
       invalidateRef.current = null;
-      controller?.stop();
+      cursorController?.stop();
+      focusController?.stop();
     };
   }, []);
 
@@ -457,5 +717,6 @@ export default function ElasticCursor() {
       <path ref={strokePath} fill="none" stroke="currentColor" strokeWidth="2" />
     </svg>
     <div ref={inner} hidden aria-hidden="true" data-cursor-layer="dot" className={`${styles.layer} ${styles.dot} fixed left-0 top-0 pointer-events-none`} />
+    <div ref={focus} hidden aria-hidden="true" data-cursor-layer="focus" className={`${styles.focus} fixed left-0 top-0 pointer-events-none`} />
   </>;
 }

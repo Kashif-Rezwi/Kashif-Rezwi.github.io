@@ -76,11 +76,13 @@
   .footer-icon svg {
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .footer-social-link:is(:hover, :focus-visible) .footer-icon svg {
+  .footer-social-link:hover .footer-icon svg,
+  :global(html:not([data-focus-goo='true'])) .footer-social-link:focus-visible .footer-icon svg {
     transform: translateY(-1.5px);
   }
 }
-.footer-social-link:is(:hover, :focus-visible) {
+.footer-social-link:hover,
+:global(html:not([data-focus-goo='true'])) .footer-social-link:focus-visible {
   color: var(--color-accent-text);
 }
 

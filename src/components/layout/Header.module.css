@@ -118,10 +118,12 @@ header.glass-role-utility::before {
   pointer-events: none;
 }
 
-.nav-link:is(:hover, :focus-visible) {
+.nav-link:hover,
+:global(html:not([data-focus-goo='true'])) .nav-link:focus-visible {
   color: var(--color-ink);
 }
-.nav-link:not([aria-current='location']):is(:hover, :focus-visible) .nav-label::after {
+.nav-link:not([aria-current='location']):hover .nav-label::after,
+:global(html:not([data-focus-goo='true'])) .nav-link:not([aria-current='location']):focus-visible .nav-label::after {
   transform: scaleX(1);
   transform-origin: left;
 }
@@ -163,7 +165,8 @@ header.glass-role-utility::before {
   transform: translateY(105%);
   pointer-events: none;
 }
-.nav-link.accent:is(:hover, :focus-visible) {
+.nav-link.accent:hover,
+:global(html:not([data-focus-goo='true'])) .nav-link.accent:focus-visible {
   color: var(--button-ink);
   border-color: var(--button-fill);
 }
@@ -183,13 +186,15 @@ header.glass-role-utility::before {
   .nav-link.accent::before {
     transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .nav-link.accent:is(:hover, :focus-visible)::before {
+  .nav-link.accent:hover::before,
+  :global(html:not([data-focus-goo='true'])) .nav-link.accent:focus-visible::before {
     transform: translateY(0);
   }
   .resume-arrow {
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .nav-link.accent:is(:hover, :focus-visible) .resume-arrow {
+  .nav-link.accent:hover .resume-arrow,
+  :global(html:not([data-focus-goo='true'])) .nav-link.accent:focus-visible .resume-arrow {
     transform: translate(2px, -2px);
   }
 }

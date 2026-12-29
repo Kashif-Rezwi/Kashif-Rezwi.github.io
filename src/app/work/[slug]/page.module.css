@@ -35,7 +35,8 @@
   transition: color var(--duration-fast) ease;
 }
 
-.case-back:is(:hover, :focus-visible) {
+.case-back:hover,
+:global(html:not([data-focus-goo='true'])) .case-back:focus-visible {
   color: var(--color-accent-text);
 }
 
@@ -220,7 +221,8 @@
   transition: color var(--duration-fast) ease;
 }
 
-.case-sidebar-link:is(:hover, :focus-visible) {
+.case-sidebar-link:hover,
+:global(html:not([data-focus-goo='true'])) .case-sidebar-link:focus-visible {
   color: var(--color-accent-text);
 }
 
@@ -278,7 +280,8 @@
   min-width: 160px;
 }
 
-.case-nav-link:is(:hover, :focus-visible) {
+.case-nav-link:hover,
+:global(html:not([data-focus-goo='true'])) .case-nav-link:focus-visible {
   color: var(--color-accent-text);
   background: var(--glass-primary-bg);
   border-color: color-mix(in srgb, var(--color-accent) 44%, var(--glass-primary-border));
@@ -306,10 +309,12 @@
   .case-nav-name {
     transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .case-nav-link:not(.next):is(:hover, :focus-visible) .case-nav-name {
+  .case-nav-link:not(.next):hover .case-nav-name,
+  :global(html:not([data-focus-goo='true'])) .case-nav-link:not(.next):focus-visible .case-nav-name {
     transform: translateX(5px);
   }
-  .case-nav-link.next:is(:hover, :focus-visible) .case-nav-name {
+  .case-nav-link.next:hover .case-nav-name,
+  :global(html:not([data-focus-goo='true'])) .case-nav-link.next:focus-visible .case-nav-name {
     transform: translateX(-5px);
   }
 }

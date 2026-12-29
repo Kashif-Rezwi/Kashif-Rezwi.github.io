@@ -622,6 +622,120 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
   }
 });
 
+test('Tab keyboard focus wraps focused elements in the gooey wrapper without default outlines or focus underlines', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
+  await page.goto('./?theme=dark');
+  await expect(page.locator('html')).toHaveAttribute('data-resume-ready', '');
+  const focus = page.locator('body > [data-cursor-layer="focus"]');
+  const outer = page.locator('body > [data-cursor-layer="outer"]');
+
+  const supportsInvert = await page.evaluate(() =>
+    CSS.supports('backdrop-filter', 'invert(1)') || CSS.supports('-webkit-backdrop-filter', 'invert(1)'));
+  if (supportsInvert) {
+    await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
+    // Enter keyboard modality and focus skip-link (macOS WebKit omits <a> from plain Tab unless Alt+Tab).
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const skip = page.locator('.skip-link');
+    await expect(skip).toBeFocused();
+    await expect(focus).toBeVisible();
+    await expect(focus).toHaveCSS('border-radius', '12px');
+    await expect(focus).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
+    await expect(skip).toHaveCSS('outline-style', 'none');
+    await expect.poll(async () => {
+      const [sb, fb] = await Promise.all([skip.boundingBox(), focus.boundingBox()]);
+      return sb && fb ? Math.round(fb.width - sb.width) : 0;
+    }).toBe(16);
+
+    // Tabbing through nav links wraps each item cleanly without adding default outline or bottom underline.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const aboutNav = page.locator('#site-header nav[aria-label="Primary"] a', { hasText: 'About' });
+    await aboutNav.focus();
+    await expect(aboutNav).toBeFocused();
+    await expect(focus).toBeVisible();
+    await expect(aboutNav).toHaveCSS('outline-style', 'none');
+    const underlineTransform = await aboutNav.locator('span').evaluate(el => getComputedStyle(el, '::after').transform);
+    expect(underlineTransform).toMatch(/^matrix\(0,/);
+    const aboutBox = (await aboutNav.boundingBox())!;
+    await expect.poll(async () => {
+      const fb = await focus.boundingBox();
+      return fb ? Math.round(fb.x + fb.width / 2 - (aboutBox.x + aboutBox.width / 2)) : 99;
+    }).toBe(0);
+    expect(Math.round((await focus.boundingBox())!.width)).toBe(Math.round(aboutBox.width + 16));
+    expect(Math.round((await focus.boundingBox())!.height)).toBe(Math.round(aboutBox.height + 16));
+
+    // Focusing an element works alongside an idle mouse cursor without dismissing the pointer gooey.
+    const eligible = await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine) and (forced-colors: none)').matches);
+    if (eligible) {
+      await page.mouse.move(120, 260);
+      await expect(outer).toBeVisible();
+      const heroEmail = page.locator('#home a[href^="mailto:"]');
+      await heroEmail.focus();
+      await expect(heroEmail).toBeFocused();
+      await expect(outer).toBeVisible();
+      await expect(focus).toBeVisible();
+      await expect(heroEmail).toHaveCSS('outline-style', 'none');
+      // Hovering the same focused control yields seamlessly to pointer wrapper (no double invert).
+      const emailBox = (await heroEmail.boundingBox())!;
+      await page.mouse.move(emailBox.x + emailBox.width / 2, emailBox.y + emailBox.height / 2);
+      await expect(outer).toBeVisible();
+      await expect(focus).toBeHidden();
+    }
+
+    // Solid Cornflower pill uses the same inverting gooey wrapper with a concentric capsule radius.
+    const heroPill = page.locator('#home [data-resume-link]');
+    await heroPill.focus();
+    await expect(focus).toBeVisible();
+    await expect(focus).toHaveCSS('mix-blend-mode', 'normal');
+    await expect(focus).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
+    await expect.poll(async () => parseFloat(await focus.evaluate(el => getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThan(20);
+
+    // Dense stack rows hug cleanly with the same inverting gooey without overlapping sibling rows.
+    const coreBtn = page.locator('#skills [data-skill-rail] [data-skill-id="react"]');
+    await coreBtn.scrollIntoViewIfNeeded();
+    await coreBtn.focus();
+    await expect(focus).toBeVisible();
+    await expect(focus).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
+    const rowBox = (await coreBtn.boundingBox())!;
+    await expect.poll(async () => {
+      const fb = await focus.boundingBox();
+      return fb ? Math.round(fb.height - rowBox.height) : 0;
+    }).toBe(4);
+
+    // Contact Nanodes glyph & branding use only the gooey wrapper with zero black/CanvasText outline or solid focus pill.
+    const nanodesZone = page.locator('#ascii-interactive-zone');
+    await nanodesZone.scrollIntoViewIfNeeded();
+    const nanodesGlyph = nanodesZone.locator('.nanodes-glyph');
+    await expect(nanodesGlyph).toBeVisible();
+    await nanodesGlyph.focus();
+    await expect(focus).toBeVisible();
+    await expect(nanodesGlyph).toHaveCSS('outline-style', 'none');
+    const nanodesBranding = nanodesZone.locator('.nanodes-branding');
+    await nanodesBranding.focus();
+    await expect(focus).toBeVisible();
+    await expect(nanodesBranding).toHaveCSS('outline-style', 'none');
+    const brandingBeforeBg = await nanodesBranding.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
+    expect(brandingBeforeBg).toBe('rgba(0, 0, 0, 0)');
+
+    // Works consistently across secondary routes (/resume/ & /work/...).
+    await page.goto('./resume/');
+    await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
+    const backHome = page.locator('main a', { hasText: /Back home/ });
+    await page.keyboard.press('Tab');
+    await backHome.focus();
+    await expect(focus).toBeVisible();
+    await expect(backHome).toHaveCSS('outline-style', 'none');
+
+    // Reduced motion restores accessible CSS outlines and disables Focus Gooey.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo', 'true');
+    await expect(focus).toBeHidden();
+    await expect(backHome).toHaveCSS('outline-style', 'solid');
+  }
+});
+
 test('Contact email copy button announces status without shifting layout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

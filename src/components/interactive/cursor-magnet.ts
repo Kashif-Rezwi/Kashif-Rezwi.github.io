@@ -3,6 +3,9 @@ import type { PortraitMagnetMode } from '@/lib/portrait-blob';
 export const CURSOR_ELIGIBLE_MEDIA =
   '(width > 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
 
+export const FOCUS_ELIGIBLE_MEDIA =
+  '(prefers-reduced-motion: no-preference) and (forced-colors: none)';
+
 export interface CursorMagnetBias {
   mode: PortraitMagnetMode;
   pullX: number;

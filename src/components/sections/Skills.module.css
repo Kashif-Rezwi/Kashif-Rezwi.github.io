@@ -47,7 +47,9 @@
   background: var(--skills-active-bg);
   border-color: var(--skills-active-border);
 }
-.views button:focus-visible, .artControls button:focus-visible, .unavailable button:focus-visible {
+:global(html:not([data-focus-goo='true'])) .views button:focus-visible,
+:global(html:not([data-focus-goo='true'])) .artControls button:focus-visible,
+:global(html:not([data-focus-goo='true'])) .unavailable button:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: var(--skills-focus-bg);
@@ -55,7 +57,7 @@
   color: var(--color-accent-text);
 }
 /* A tiny solid indicator is visible for keyboard navigation without drawing a frame. */
-.skills-bg button:not([data-cap-id]):focus-visible::after {
+:global(html:not([data-focus-goo='true'])) .skills-bg button:not([data-cap-id]):focus-visible::after {
   content: '';
   position: absolute;
   inset-block-start: .22rem;
@@ -120,6 +122,7 @@
   align-items: center;
   justify-content: center;
   gap: .5rem .75rem;
+  margin-top: .85rem;
   min-height: 2rem;
   font: .75rem/1.4 var(--font-mono);
   color: var(--color-ink-dim-glass);
@@ -138,8 +141,8 @@
   transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 .artControls > span { position: relative; }
-.artwork:has(canvas:focus-visible) .artControls > span { color: var(--color-accent-text); }
-.artwork:has(canvas:focus-visible) .artControls > span::before {
+:global(html:not([data-focus-goo='true'])) .artwork:has(canvas:focus-visible) .artControls > span { color: var(--color-accent-text); }
+:global(html:not([data-focus-goo='true'])) .artwork:has(canvas:focus-visible) .artControls > span::before {
   content: '';
   position: absolute;
   inset-inline-start: -.75rem;
@@ -166,7 +169,7 @@
   color: var(--color-accent-text);
 }
 @media (min-width: 1024px) {
-  .skills-bg { --skills-card-height: calc(clamp(22rem, 60svh, 33rem) + 2rem); }
+  .skills-bg { --skills-card-height: calc(clamp(22rem, 60svh, 33rem) + 2.85rem); }
   .stage { grid-template-columns: minmax(0,1fr) minmax(21rem,23rem); gap: clamp(1rem,1.8vw,1.75rem); }
   .stage > aside { grid-column: 2; grid-row: 1; }
   .artwork { grid-column: 1; grid-row: 1; }
@@ -291,7 +294,7 @@
     transform: scale(1.05);
   }
 }
-.skyClose:focus-visible {
+:global(html:not([data-focus-goo='true'])) .skyClose:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: var(--skills-focus-bg);

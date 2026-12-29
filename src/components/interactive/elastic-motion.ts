@@ -628,7 +628,7 @@ export function createCursorMotion(x: number, y: number, now: number) {
       );
       const snap = fluid.step(px, py, dt, magnet.targetRadius, true);
       applyFluid(snap);
-      return snap.moving || pose.strokeOpacity !== magnet.strokeOpacity;
+      return snap.moving || pose.strokeOpacity !== magnet.strokeOpacity || magnet.strokeOpacity < 1;
     }
 
     if (magnet?.mode === 'bridge') {
@@ -713,4 +713,78 @@ export function createCursorMotion(x: number, y: number, now: number) {
   }
 
   return { pose, fluid, advance, beginTravel, isTraveling };
+}
+
+export interface FocusTarget {
+  cx: number;
+  cy: number;
+  width: number;
+  height: number;
+  radius?: number;
+  pad?: number;
+}
+
+/** Smoothly glides the gooey focus wrapper across keyboard-focused elements without teleporting from (0, 0). */
+export function createFocusMotion() {
+  const pose = {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    radius: 12,
+    opacity: 0,
+  };
+  let lastTime = 0;
+
+  function advance(target: FocusTarget | null, time: number) {
+    const elapsed = lastTime ? time - lastTime : frameMs;
+    const dt = elapsed > 120 ? frameMs : Math.max(elapsed, 0);
+    const frames = dt / frameMs;
+    lastTime = time;
+
+    if (!target) {
+      if (pose.opacity <= 0) return false;
+      pose.opacity = approach(pose.opacity, 0, fraction(0.35, frames), 0.02);
+      if (pose.opacity === 0) lastTime = 0;
+      return pose.opacity > 0;
+    }
+
+    const pad = (target.pad ?? 8) * 2;
+    const width = target.width + pad;
+    const height = target.height + pad;
+    const radius = target.radius ?? 12;
+
+    if (pose.opacity <= 0.02) {
+      pose.x = target.cx;
+      pose.y = target.cy;
+      pose.width = width * 0.9;
+      pose.height = height * 0.9;
+      pose.radius = radius;
+    }
+
+    const ease = fraction(0.36, frames);
+    pose.opacity = approach(pose.opacity, 1, fraction(0.42, frames), 0.02);
+    pose.x = approach(pose.x, target.cx, ease);
+    pose.y = approach(pose.y, target.cy, ease);
+    pose.width = approach(pose.width, width, ease);
+    pose.height = approach(pose.height, height, ease);
+    pose.radius = approach(pose.radius, radius, ease);
+
+    const settled =
+      pose.opacity === 1 &&
+      pose.x === target.cx &&
+      pose.y === target.cy &&
+      pose.width === width &&
+      pose.height === height &&
+      pose.radius === radius;
+    if (settled) lastTime = 0;
+    return !settled;
+  }
+
+  function reset() {
+    pose.opacity = 0;
+    lastTime = 0;
+  }
+
+  return { pose, advance, reset };
 }

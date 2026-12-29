@@ -99,7 +99,8 @@
   font-size: 0.9375rem;
   transition: color var(--duration-fast) ease;
 }
-.testimonial-name:is(:hover, :focus-visible) {
+.testimonial-name:hover,
+:global(html:not([data-focus-goo='true'])) .testimonial-name:focus-visible {
   color: var(--color-accent-text);
 }
 .testimonial-role {

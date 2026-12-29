@@ -9,6 +9,7 @@ import {
   REST_FLUID_PATH,
   createCursorFluid,
   createCursorMotion,
+  createFocusMotion,
   elasticTail,
 } from '../src/components/interactive/elastic-motion.ts';
 
@@ -323,4 +324,57 @@ test('beginTravel ignores short hops, swims like a curved living creature on dis
   }
   assert.equal(hiRes.isTraveling(), false);
   assert.ok(elapsedMs >= 160 && elapsedMs <= 900, `expected 160..900 ms at 120 Hz, got ${elapsedMs}`);
+});
+
+test('createFocusMotion blooms right over the first focused target, glides elastically between stops, resets cleanly, and retracts', () => {
+  const { pose, advance, reset } = createFocusMotion();
+  assert.equal(advance(null, 0), false);
+  assert.equal(pose.opacity, 0);
+
+  const first = { cx: 420, cy: 140, width: 140, height: 36 };
+  assert.equal(advance(first, frame), true);
+  // First reveal blooms in place at target center rather than flying from (0, 0).
+  near(pose.x, 420);
+  near(pose.y, 140);
+  assert.ok(pose.width > first.width && pose.width < first.width + 16);
+
+  let moving = true;
+  let t = frame;
+  for (let i = 2; i <= 70 && moving; i++) {
+    t = i * frame;
+    moving = advance(first, t);
+  }
+  assert.equal(moving, false);
+  assert.equal(pose.opacity, 1);
+  near(pose.width, first.width + 16);
+  near(pose.height, first.height + 16);
+  near(pose.radius, 12);
+
+  // Moving focus to another control glides smoothly across coordinates and size.
+  const second = { cx: 880, cy: 520, width: 260, height: 48 };
+  assert.equal(advance(second, t + frame), true);
+  assert.ok(pose.x > 420 && pose.x < 880);
+  assert.ok(pose.y > 140 && pose.y < 520);
+  moving = true;
+  for (let i = 2; i <= 80 && moving; i++) {
+    moving = advance(second, t + i * frame);
+  }
+  assert.equal(moving, false);
+  near(pose.x, 880);
+  near(pose.y, 520);
+  near(pose.width, 276);
+  near(pose.height, 64);
+
+  // Resetting during pointer suppression zeroes opacity so the next focus blooms in place instead of jumping from stale coords.
+  reset();
+  assert.equal(pose.opacity, 0);
+  const third = { cx: 180, cy: 260, width: 120, height: 32 };
+  assert.equal(advance(third, t + 90 * frame), true);
+  near(pose.x, 180);
+  near(pose.y, 260);
+
+  // Clearing focus fades opacity back to 0 without losing position.
+  for (let i = 91; i <= 140; i++) moving = advance(null, t + i * frame);
+  assert.equal(moving, false);
+  assert.equal(pose.opacity, 0);
 });

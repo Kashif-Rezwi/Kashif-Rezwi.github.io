@@ -113,7 +113,8 @@
   color: var(--color-ink-dim);
 }
 
-.contact-meta-link:is(:hover, :focus-visible) {
+.contact-meta-link:hover,
+:global(html:not([data-focus-goo='true'])) .contact-meta-link:focus-visible {
   color: var(--color-accent-text);
 }
 

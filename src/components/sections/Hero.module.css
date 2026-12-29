@@ -119,7 +119,8 @@
   gap: 0.45rem;
 }
 
-.hero-email-link:is(:hover, :focus-visible) {
+.hero-email-link:hover,
+:global(html:not([data-focus-goo='true'])) .hero-email-link:focus-visible {
   color: var(--color-accent-text);
 }
 

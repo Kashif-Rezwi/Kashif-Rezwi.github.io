@@ -46,6 +46,7 @@
   text-decoration: none;
   transition: color var(--duration-fast) ease;
 }
-.resume-back:is(:hover, :focus-visible) {
+.resume-back:hover,
+:global(html:not([data-focus-goo='true'])) .resume-back:focus-visible {
   color: var(--color-accent-text);
 }
