@@ -2,14 +2,16 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-210, context-aware cursor plan).
+- **Last updated** — 2026-12-30 (DL-211, shared gooey contour for reveal effects).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
-**VERIFIED — Cursor review and planning (DL-210).** Reviewed `develop` at `2fc3816`, local Chrome behavior, the portrait and the 46-mesh MacBook. The [implementation plan](rebuild-02/41-context-aware-cursor-plan.md) records contrast, motion and camera probes, reference studies, options and release checks. Lint, typecheck, 26 unit tests, 48 contrast checks and both isolated Webpack exports passed for the unchanged baseline. Manual Chrome inspection covered the live baseline. The full Playwright suite, axe, Lighthouse and GPU qualification remain pending for implementation. Only documentation changed.
+**VERIFIED — Shared gooey contour engine and reveal-surface adapter (DL-211, Sequence 2).** Implemented on `develop` at `ffdfb8c` (matching local `origin/develop`, following the owner's Step 1 `CursorShadeLab` commit): added `src/components/interactive/cursor-reveal.ts` and wired `cursor-magnet.ts`, `cursor-pointer.ts`, `ElasticCursor.tsx`, and `tests/elastic-cursor.test.mjs` with a single-source contour snapshot, scoped `registerRevealSurface()` + magnet reveal bridge, monotonic async-guard tokens, deliberate `100 ms` dwell / `140 ms` open / `8–16 px` lag hysteresis / `90 ms` collapse envelope, exact `< 0.02 CSS px` rim-to-mask-to-UV alignment with constant `2 px` stroke scaling, WebKit-safe idempotent `advanceCursorForFrame(time)` frame coordination, strict fresh-move intent gating (never serialized into `sessionStorage`), and deterministic clearing across every lifecycle/interruption event. Existing UI, `CursorShadeLab`, portrait roaming, Focus Gooey, and MacBook interactions remain unchanged until Sequence 3/4 consumers register. Node `v22.20.0`: `tsc --noEmit`, `eslint . --max-warnings=0`, `36/36` unit tests, `48/48` contrast checks, both 14-route Turbopack exports (`12/12` `@preview`, `3.3s`; Home `64,756` gzip HTML / `202,958` gzip JS bytes; Code Review Agent `20,456` gzip HTML / `156,552` gzip JS bytes), three-engine Playwright (`127 passed`, `50` intentional skips, `0` failures in `1.8m`), and `12/12` live WebGL Skills (`18.4s`) passed. [Decision details](decision-log.md#dl-211--shared-gooey-contour-engine-and-reveal-surface-adapter-sequence-2) · [Step 2 evidence](rebuild-02/41-context-aware-cursor-plan.md#step-2-implementation-and-verification-evidence--2026-12-30-dl-211).
 
-**OPEN QUESTION — Next action.** Owner review of [the UI and media direction](open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance) before production work. The proposed first step covers baseline captures and the clear cursor treatment.
+**OPEN QUESTION — Next action.** Owner review of the local Sequence 2 working tree on `develop` (`ffdfb8c`), then [OQ-30](open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance) portrait artwork review before Sequence 3 (portrait X-ray integration). No commit, push, merge, or deployment by the agent.
+
+**VERIFIED — Cursor review and planning (DL-210).** Reviewed `develop` at `2fc3816`, local Chrome behavior, the portrait and the 46-mesh MacBook. The [implementation plan](rebuild-02/41-context-aware-cursor-plan.md) records contrast, motion and camera probes, reference studies, options and release checks.
 
 ## Prior cursor, focus and navigation work (DL-190–DL-209)
 

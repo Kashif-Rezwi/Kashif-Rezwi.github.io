@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-210, cursor lens design review).
+- **Last updated** — 2026-12-30 (DL-211, shared gooey contour implemented; portrait & MacBook art gates remain open).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -144,7 +144,7 @@
 
 ## OQ-30 — Cursor lens art direction and acceptance
 
-- **OPEN QUESTION — Owner (Kashif).** Review the [context-aware cursor proposal](rebuild-02/41-context-aware-cursor-plan.md) before implementation. The suggested first step retains the fluid motion and replaces inversion with a clear, edged treatment and control-specific shading.
+- **OPEN QUESTION — Owner (Kashif).** Sequence 1 (`ffdfb8c`, `CursorShadeLab`) and Sequence 2 ([DL-211](decision-log.md#dl-211--shared-gooey-contour-engine-and-reveal-surface-adapter-sequence-2), shared gooey contour engine) are implemented locally on `develop`. The two media art/overlay gates below remain open before Sequences 3 and 4.
 - **Portrait review** — Confirm deliberate hover on the hero only, with neutral automatic roaming and ordinary testimonial links. Approve a pose-matched illustrative overlay at both desktop sizes before integrating it. An ordinary photograph cannot establish individual skeletal anatomy.
 - **MacBook review** — Confirm an original M4-inspired cutaway. Accept the component layout and projected alignment at rest and at an angle before detailing or enabling it. Keep ordinary keyboard interactions available throughout.
 

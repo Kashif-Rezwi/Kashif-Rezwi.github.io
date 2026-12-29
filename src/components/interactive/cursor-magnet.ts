@@ -1,4 +1,5 @@
 import type { PortraitMagnetMode } from '@/lib/portrait-blob';
+import type { RevealSurface } from './cursor-reveal';
 
 export const CURSOR_ELIGIBLE_MEDIA =
   '(width > 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
@@ -32,6 +33,8 @@ export interface CursorMagnet {
   release(time: number): void;
   invalidate(): void;
   getHome(): CursorMagnetHome | null;
+  /** Optional typed reveal consumer bridged through the magnet (e.g., portrait inspection). */
+  getRevealSurface?(): RevealSurface | null;
 }
 
 let activeMagnet: CursorMagnet | null = null;

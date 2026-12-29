@@ -14,6 +14,7 @@ import { usePathname } from 'next/navigation';
 import { CURSOR_ELIGIBLE_MEDIA, FOCUS_ELIGIBLE_MEDIA } from './cursor-magnet';
 import { trackFocus, type FocusBridge } from './cursor-focus';
 import { trackPointer } from './cursor-pointer';
+import type { RevealClearReason } from './cursor-reveal';
 import { FLUID_BOX_SIZE } from './elastic-motion';
 import styles from './ElasticCursor.module.css';
 import {
@@ -85,6 +86,8 @@ export default function ElasticCursor() {
   const inner = useRef<HTMLDivElement>(null);
   const focus = useRef<HTMLDivElement>(null);
   const invalidateRef = useRef<(() => void) | null>(null);
+  const clearRevealRef = useRef<((reason: RevealClearReason) => void) | null>(null);
+  const prevPathnameRef = useRef(pathname);
   const labRef = useRef<LabState>(DEFAULT_LAB_STATE);
 
   useEffect(() => {
@@ -222,8 +225,8 @@ export default function ElasticCursor() {
       setGooeyPaused(!cursorMedia.matches && !focusMedia.matches);
     };
 
-    const syncCursor = () => {
-      cursorController?.stop();
+    const syncCursor = (stopReason: RevealClearReason = 'media') => {
+      cursorController?.stop(stopReason);
       wrappedPointerControl = null;
       cursorController = cursorMedia.matches
         ? trackPointer(
@@ -246,6 +249,7 @@ export default function ElasticCursor() {
       focusController?.invalidate();
       syncPaused();
     };
+    const onCursorMediaChange = () => syncCursor('media');
     const syncFocus = () => {
       focusController?.stop();
       focusController = focusMedia.matches
@@ -268,20 +272,28 @@ export default function ElasticCursor() {
       cursorController?.invalidate();
       focusController?.invalidate();
     };
+    clearRevealRef.current = reason => {
+      cursorController?.clearReveal(reason);
+    };
     syncFocus();
-    syncCursor();
-    cursorMedia.addEventListener('change', syncCursor);
+    syncCursor('media');
+    cursorMedia.addEventListener('change', onCursorMediaChange);
     focusMedia.addEventListener('change', syncFocus);
     return () => {
-      cursorMedia.removeEventListener('change', syncCursor);
+      cursorMedia.removeEventListener('change', onCursorMediaChange);
       focusMedia.removeEventListener('change', syncFocus);
       invalidateRef.current = null;
-      cursorController?.stop();
+      clearRevealRef.current = null;
+      cursorController?.stop('unmount');
       focusController?.stop();
     };
   }, []);
 
   useEffect(() => {
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname;
+      clearRevealRef.current?.('route');
+    }
     invalidateRef.current?.();
   }, [pathname, lab.open, lab.collapsed]);
 

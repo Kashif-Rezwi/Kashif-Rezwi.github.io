@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   FLUID_BASE_RADIUS,
   FLUID_BOX_ORIGIN,
+  FLUID_BOX_SIZE,
   FLUID_NODE_COUNT,
   FLUID_ORB_RADIUS,
   ORB_FLUID_PATH,
@@ -16,6 +17,34 @@ import {
   projectToRectEdge,
   projectToViewportEdge,
 } from '../src/components/interactive/elastic-motion.ts';
+import {
+  MACBOOK_REVEAL_APERTURE_PX,
+  PORTRAIT_REVEAL_APERTURE_PX,
+  REVEAL_CLOSE_LAG_PX,
+  REVEAL_COLLAPSE_MS,
+  REVEAL_CONTOUR_BOX_SIZE,
+  REVEAL_CONTOUR_ORIGIN,
+  REVEAL_DWELL_MAX_LAG_PX,
+  REVEAL_DWELL_MS,
+  REVEAL_MACBOOK_BASE_RADIUS,
+  REVEAL_OPEN_MS,
+  REVEAL_PORTRAIT_BASE_RADIUS,
+  advanceCursorForFrame,
+  computeContourScreenBounds,
+  createRevealController,
+  formatContourStrokeWidth,
+  formatContourSvgTransform,
+  formatLocalContourSvgTransform,
+  getActiveRevealSnapshot,
+  getMagnetRevealEntry,
+  hasRegisteredRevealSurfaces,
+  mapContourPointToScreen,
+  mapScreenToContourUv,
+  onRevealClearRequest,
+  registerRevealSurface,
+  resolveRevealSurface,
+  setRevealRuntime,
+} from '../src/components/interactive/cursor-reveal.ts';
 
 const frame = 1000 / 60;
 const near = (value, expected, tol = 0.0001) => assert.ok(Math.abs(value - expected) < tol, `${value} ≠ ${expected}`);
@@ -524,4 +553,541 @@ test('createFocusMotion blooms right over the first focused target, glides elast
   for (let i = 91; i <= 140; i++) moving = advance(null, t + i * frame);
   assert.equal(moving, false);
   assert.equal(pose.opacity, 0);
+});
+
+function createMockElement(name, children = []) {
+  const el = {
+    name,
+    isConnected: true,
+    children: new Set(children),
+    contains(other) {
+      if (!other) return false;
+      if (other === el) return true;
+      for (const child of el.children) {
+        if (child.contains(other)) return true;
+      }
+      return false;
+    },
+  };
+  return el;
+}
+
+function applySvgTranslateScaleTranslate(transformAttr, px, py) {
+  if (!transformAttr) return { x: px, y: py };
+  const match = transformAttr.match(
+    /^translate\((-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\) scale\((-?\d+(?:\.\d+)?)\) translate\((-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\)$/,
+  );
+  assert.ok(match, `unexpected SVG transform: ${transformAttr}`);
+  const [, tx1, ty1, s, tx2, ty2] = match.map(Number);
+  return {
+    x: tx1 + s * (px + tx2),
+    y: ty1 + s * (py + ty2),
+  };
+}
+
+test('shared reveal contour constants and rim/mask/UV transforms stay mathematically identical', () => {
+  assert.equal(REVEAL_CONTOUR_BOX_SIZE, FLUID_BOX_SIZE);
+  assert.equal(REVEAL_CONTOUR_ORIGIN, FLUID_BOX_ORIGIN);
+  assert.equal(REVEAL_PORTRAIT_BASE_RADIUS, FLUID_ORB_RADIUS);
+  assert.equal(REVEAL_MACBOOK_BASE_RADIUS, FLUID_BASE_RADIUS);
+  assert.equal(formatContourSvgTransform(1), '');
+  assert.equal(formatContourStrokeWidth(1), '');
+
+  const poseX = 912.4;
+  const poseY = 388.6;
+  const surfaceLeft = 740.25;
+  const surfaceTop = 195.5;
+  const scale = PORTRAIT_REVEAL_APERTURE_PX / (2 * FLUID_ORB_RADIUS);
+  const rimTransform = formatContourSvgTransform(scale);
+  const localTransform = formatLocalContourSvgTransform(poseX, poseY, surfaceLeft, surfaceTop, scale);
+  const strokeWidth = parseFloat(formatContourStrokeWidth(scale));
+  near(strokeWidth * scale, 2, 0.001);
+
+  const samplePoints = [
+    [130, 130],
+    [144, 130],
+    [116, 142.5],
+    [152.3, 108.7],
+    [101.2, 165.9],
+  ];
+  for (const [px, py] of samplePoints) {
+    const direct = mapContourPointToScreen(px, py, poseX, poseY, scale);
+    // Rim SVG box [0..260] is positioned by CSS translate3d(poseX, poseY) translate(-50%, -50%).
+    const rimLocal = applySvgTranslateScaleTranslate(rimTransform, px, py);
+    const rimScreenX = poseX - FLUID_BOX_ORIGIN + rimLocal.x;
+    const rimScreenY = poseY - FLUID_BOX_ORIGIN + rimLocal.y;
+    near(rimScreenX, direct.x, 0.01);
+    near(rimScreenY, direct.y, 0.01);
+
+    // Local consumer clipPath SVG is positioned at (surfaceLeft, surfaceTop).
+    const maskLocal = applySvgTranslateScaleTranslate(localTransform, px, py);
+    const maskScreenX = surfaceLeft + maskLocal.x;
+    const maskScreenY = surfaceTop + maskLocal.y;
+    near(maskScreenX, direct.x, 0.02);
+    near(maskScreenY, direct.y, 0.02);
+
+    // WebGL mask texture UV maps screen back into [0..1] local contour box.
+    const uv = mapScreenToContourUv(direct.x, direct.y, poseX, poseY, scale);
+    near(uv.u * FLUID_BOX_SIZE, px, 0.001);
+    near(uv.v * FLUID_BOX_SIZE, py, 0.001);
+  }
+
+  const bounds = computeContourScreenBounds(
+    { poseX, poseY, baseRadius: FLUID_BASE_RADIUS, scale: MACBOOK_REVEAL_APERTURE_PX / (2 * FLUID_BASE_RADIUS) },
+    6,
+  );
+  near(bounds.width, MACBOOK_REVEAL_APERTURE_PX + 12, 0.01);
+  near(bounds.height, MACBOOK_REVEAL_APERTURE_PX + 12, 0.01);
+  near(bounds.left + bounds.width / 2, poseX, 0.01);
+  near(bounds.top + bounds.height / 2, poseY, 0.01);
+});
+
+test('shared contour enforces deliberate dwell, tremor stability, fast-pass rejection, and 90 ms lag collapse', () => {
+  const portraitEl = createMockElement('portrait-photo');
+  const portraitFrames = [];
+  const portraitClears = [];
+  const portraitEntry = getMagnetRevealEntry({
+    kind: 'portrait',
+    element: portraitEl,
+    canReveal: ctx => ctx.magnetMode === 'merged',
+    onContour: snap => portraitFrames.push({ ...snap }),
+    onClear: (reason, token) => portraitClears.push({ reason, token }),
+  });
+  const mergedBias = {
+    mode: 'merged',
+    pullX: 0,
+    pullY: 0,
+    rimX: 1000,
+    rimY: 360,
+    targetRadius: FLUID_ORB_RADIUS,
+    dotScale: 0,
+    escaped: false,
+  };
+
+  // 1. Fast pass across the portrait (lag >> 8 px): never opens an accidental reveal.
+  const fastMotion = createCursorMotion(700, 360, 0);
+  const fastReveal = createRevealController();
+  for (let i = 1; i <= 18; i++) {
+    const t = i * frame;
+    const rawX = 700 + i * 32; // ~1920 px/s fast pass
+    fastMotion.advance(rawX, 360, t, null, mergedBias);
+    const out = fastReveal.step({
+      time: t,
+      rawX,
+      rawY: 360,
+      poseX: fastMotion.pose.x,
+      poseY: fastMotion.pose.y,
+      baseRadius: fastMotion.pose.radius,
+      fluidPath: fastMotion.pose.fluidPath,
+      intentAllowed: true,
+      candidate: portraitEntry,
+      hit: portraitEl,
+      magnetMode: 'merged',
+    });
+    assert.equal(out.active, false);
+    assert.equal(out.weight, 0);
+    assert.equal(out.scale, 1);
+  }
+  assert.equal(portraitFrames.length, 0);
+  assert.equal(portraitClears.length, 0);
+
+  // 2. Deliberate hover + small hand tremor (<= 2.5 px) opens smoothly after 100 ms dwell + 140 ms ramp to 48 px, then sleeps.
+  const slowMotion = createCursorMotion(1000, 360, 0);
+  slowMotion.seedPortraitOrb(1000, 360);
+  const reveal = createRevealController();
+  let t = 0;
+  for (let i = 0; i <= 5; i++) {
+    t = i * frame; // 0..83.33 ms (< 100 ms dwell)
+    const jitterX = 1000 + Math.sin(i * 1.9) * 1.8;
+    const jitterY = 360 + Math.cos(i * 1.7) * 1.5;
+    slowMotion.advance(jitterX, jitterY, t, null, mergedBias);
+    const out = reveal.step({
+      time: t,
+      rawX: jitterX,
+      rawY: jitterY,
+      poseX: slowMotion.pose.x,
+      poseY: slowMotion.pose.y,
+      baseRadius: slowMotion.pose.radius,
+      fluidPath: slowMotion.pose.fluidPath,
+      intentAllowed: true,
+      candidate: portraitEntry,
+      hit: portraitEl,
+      magnetMode: 'merged',
+    });
+    assert.equal(out.active, false, `must stay closed during dwell at t=${t.toFixed(1)}ms`);
+    assert.equal(out.phase, 'dwell');
+    assert.equal(out.needsFrame, true);
+  }
+  assert.equal(portraitFrames.length, 0);
+
+  // Continue through dwell completion and 140 ms ramp, then let the 6-node spring settle completely.
+  let openOut;
+  for (let i = 6; i <= 50; i++) {
+    t = i * frame;
+    slowMotion.advance(1000, 360, t, null, mergedBias);
+    openOut = reveal.step({
+      time: t,
+      rawX: 1000,
+      rawY: 360,
+      poseX: slowMotion.pose.x,
+      poseY: slowMotion.pose.y,
+      baseRadius: slowMotion.pose.radius,
+      fluidPath: slowMotion.pose.fluidPath,
+      intentAllowed: true,
+      candidate: portraitEntry,
+      hit: portraitEl,
+      magnetMode: 'merged',
+    });
+  }
+  assert.equal(openOut.active, true);
+  assert.equal(openOut.phase, 'open');
+  near(openOut.weight, 1, 0.001);
+  near(openOut.scale, PORTRAIT_REVEAL_APERTURE_PX / (2 * FLUID_ORB_RADIUS), 0.001);
+  assert.equal(openOut.needsFrame, false, 'settled open reveal must not keep rAF spinning');
+  const settledSnap = reveal.getSnapshot(portraitEntry.token);
+  assert.ok(settledSnap);
+  assert.equal(settledSnap.fluidPath, ORB_FLUID_PATH);
+  near(settledSnap.aperturePx, PORTRAIT_REVEAL_APERTURE_PX, 0.1);
+  const settledPathVersion = settledSnap.pathVersion;
+
+  // Additional stationary frame preserves pathVersion (zero redundant mask redraws).
+  t += frame;
+  slowMotion.advance(1000, 360, t, null, mergedBias);
+  reveal.step({
+    time: t,
+    rawX: 1000,
+    rawY: 360,
+    poseX: slowMotion.pose.x,
+    poseY: slowMotion.pose.y,
+    baseRadius: slowMotion.pose.radius,
+    fluidPath: slowMotion.pose.fluidPath,
+    intentAllowed: true,
+    candidate: portraitEntry,
+    hit: portraitEl,
+    magnetMode: 'merged',
+  });
+  assert.equal(reveal.getSnapshot(portraitEntry.token).pathVersion, settledPathVersion);
+
+  // 3. Slow tracing within lag hysteresis (<= 16 px) keeps the reveal open smoothly.
+  for (let i = 1; i <= 10; i++) {
+    t += frame;
+    const traceX = 1000 + i * 2.2; // ~132 px/s gentle trace
+    slowMotion.advance(traceX, 360, t, null, mergedBias);
+    const out = reveal.step({
+      time: t,
+      rawX: traceX,
+      rawY: 360,
+      poseX: slowMotion.pose.x,
+      poseY: slowMotion.pose.y,
+      baseRadius: slowMotion.pose.radius,
+      fluidPath: slowMotion.pose.fluidPath,
+      intentAllowed: true,
+      candidate: portraitEntry,
+      hit: portraitEl,
+      magnetMode: 'merged',
+    });
+    assert.equal(out.active, true);
+    assert.equal(out.phase, 'open');
+  }
+
+  // 4. Rapid flick (lag > 16 px) starts closing and collapses completely within ~90 ms with explicit onClear.
+  let closedAtMs = -1;
+  const flickStart = t;
+  let flickX = 1022;
+  for (let i = 1; i <= 10; i++) {
+    t += frame;
+    flickX += 40; // ~2400 px/s rapid flick
+    slowMotion.advance(flickX, 360, t, null, mergedBias);
+    const out = reveal.step({
+      time: t,
+      rawX: flickX,
+      rawY: 360,
+      poseX: slowMotion.pose.x,
+      poseY: slowMotion.pose.y,
+      baseRadius: slowMotion.pose.radius,
+      fluidPath: slowMotion.pose.fluidPath,
+      intentAllowed: true,
+      candidate: portraitEntry,
+      hit: portraitEl,
+      magnetMode: 'merged',
+    });
+    if (!out.active) {
+      closedAtMs = t - flickStart;
+      break;
+    }
+    assert.equal(out.phase, 'closing');
+  }
+  assert.ok(closedAtMs > 0 && closedAtMs <= REVEAL_COLLAPSE_MS + frame * 1.5, `expected collapse within ~90ms, got ${closedAtMs}ms`);
+  assert.deepEqual(portraitClears, [{ reason: 'disqualified', token: portraitEntry.token }]);
+});
+
+test('circular curved path keeps bending rim and local consumer masks registered within 0.02 CSS px', () => {
+  const canvasEl = createMockElement('macbook-canvas');
+  const snapshots = [];
+  const reg = registerRevealSurface({
+    kind: 'macbook',
+    element: canvasEl,
+    onContour: snap => snapshots.push({ ...snap }),
+    onClear: () => {},
+  });
+  try {
+    const entry = resolveRevealSurface(canvasEl, null);
+    assert.ok(entry && entry.token === reg.token);
+    const motion = createCursorMotion(640, 420, 0);
+    const reveal = createRevealController();
+
+    // Settle and open to full 76 px MacBook aperture.
+    let t = 0;
+    for (let i = 0; i <= 20; i++) {
+      t = i * frame;
+      motion.advance(640, 420, t, null);
+      reveal.step({
+        time: t,
+        rawX: 640,
+        rawY: 420,
+        poseX: motion.pose.x,
+        poseY: motion.pose.y,
+        baseRadius: motion.pose.radius,
+        fluidPath: motion.pose.fluidPath,
+        intentAllowed: true,
+        candidate: entry,
+        hit: canvasEl,
+        magnetMode: null,
+      });
+    }
+    const openSnap = reveal.getSnapshot(reg.token);
+    assert.ok(openSnap);
+    near(openSnap.aperturePx, MACBOOK_REVEAL_APERTURE_PX, 0.1);
+
+    // Replay a deliberate circular inspection trace (~132 px/s) so the 6-node fluid bends organically
+    // while staying inside the 16 px lag cap, verifying exact rim == local clipPath == WebGL UV alignment.
+    const surfaceLeft = 320.5;
+    const surfaceTop = 210.25;
+    const startVersions = openSnap.pathVersion;
+    let bentFramesChecked = 0;
+    let maxDriftPx = 0;
+    for (let i = 1; i <= 48; i++) {
+      t += frame;
+      const angle = (i / 120) * Math.PI * 2;
+      const rawX = 640 - 42 + 42 * Math.cos(angle);
+      const rawY = 420 + 42 * Math.sin(angle);
+      motion.advance(rawX, rawY, t, null);
+      const out = reveal.step({
+        time: t,
+        rawX,
+        rawY,
+        poseX: motion.pose.x,
+        poseY: motion.pose.y,
+        baseRadius: motion.pose.radius,
+        fluidPath: motion.pose.fluidPath,
+        intentAllowed: true,
+        candidate: entry,
+        hit: canvasEl,
+        magnetMode: null,
+      });
+      assert.equal(out.active, true);
+      assert.equal(out.phase, 'open');
+      assert.ok(motion.pose.x === snapshots.at(-1).poseX && motion.pose.y === snapshots.at(-1).poseY);
+      const snap = snapshots.at(-1);
+      assert.ok(snap.lagPx <= REVEAL_CLOSE_LAG_PX, `expected lag <= 16px during deliberate trace, got ${snap.lagPx}`);
+      if (snap.fluidPath !== REST_FLUID_PATH) {
+        bentFramesChecked++;
+        const rimTransform = formatContourSvgTransform(snap.scale);
+        const maskTransform = formatLocalContourSvgTransform(snap.poseX, snap.poseY, surfaceLeft, surfaceTop, snap.scale);
+        const nums = snap.fluidPath.match(/-?\d+\.\d+/g).map(Number);
+        for (let k = 0; k < nums.length; k += 2) {
+          const px = nums[k];
+          const py = nums[k + 1];
+          const rimLocal = applySvgTranslateScaleTranslate(rimTransform, px, py);
+          const rimX = snap.poseX - FLUID_BOX_ORIGIN + rimLocal.x;
+          const rimY = snap.poseY - FLUID_BOX_ORIGIN + rimLocal.y;
+          const maskLocal = applySvgTranslateScaleTranslate(maskTransform, px, py);
+          const maskX = surfaceLeft + maskLocal.x;
+          const maskY = surfaceTop + maskLocal.y;
+          const drift = Math.hypot(rimX - maskX, rimY - maskY);
+          if (drift > maxDriftPx) maxDriftPx = drift;
+          const uv = mapScreenToContourUv(rimX, rimY, snap.poseX, snap.poseY, snap.scale);
+          near(uv.u * FLUID_BOX_SIZE, px, 0.02);
+          near(uv.v * FLUID_BOX_SIZE, py, 0.02);
+        }
+      }
+    }
+    assert.ok(bentFramesChecked >= 30, `expected curved fluid frames during circular trace, got ${bentFramesChecked}`);
+    assert.ok(maxDriftPx < 0.02, `expected rim-to-mask drift < 0.02 CSS px, got ${maxDriftPx}`);
+    assert.ok(snapshots.at(-1).pathVersion > startVersions, 'pathVersion must increment when fluid contour bends');
+
+    // Whipping quickly around the same arc (~440 px/s, lag > 16 px) starts closing cleanly instead of trailing a detached scan.
+    let collapsedOnWhip = false;
+    for (let i = 1; i <= 14; i++) {
+      t += frame;
+      const angle = (48 / 120 + i / 36) * Math.PI * 2;
+      const rawX = 640 - 42 + 42 * Math.cos(angle);
+      const rawY = 420 + 42 * Math.sin(angle);
+      motion.advance(rawX, rawY, t, null);
+      const out = reveal.step({
+        time: t,
+        rawX,
+        rawY,
+        poseX: motion.pose.x,
+        poseY: motion.pose.y,
+        baseRadius: motion.pose.radius,
+        fluidPath: motion.pose.fluidPath,
+        intentAllowed: true,
+        candidate: entry,
+        hit: canvasEl,
+        magnetMode: null,
+      });
+      if (!out.active) {
+        collapsedOnWhip = true;
+        break;
+      }
+    }
+    assert.equal(collapsedOnWhip, true, 'high-speed circular whip must collapse reveal cleanly');
+  } finally {
+    reg.unregister();
+  }
+});
+
+test('interrupted paths enforce a single active consumer, deterministic clears, token guards, and frame ordering', () => {
+  const portraitEl = createMockElement('portrait-photo');
+  const portraitImg = createMockElement('portrait-img');
+  portraitEl.children.add(portraitImg);
+  const canvasEl = createMockElement('macbook-canvas');
+  const overlayEl = createMockElement('overlay-hud');
+
+  const log = [];
+  const activeSet = new Set();
+  const makeSurface = (kind, element, extra = {}) => ({
+    kind,
+    element,
+    onContour: snap => {
+      activeSet.add(kind);
+      assert.equal(activeSet.size, 1, `more than one active reveal consumer: ${[...activeSet].join(', ')}`);
+      log.push(`${kind}:contour:${snap.phase}`);
+    },
+    onClear: (reason, token) => {
+      activeSet.delete(kind);
+      log.push(`${kind}:clear:${reason}:${token}`);
+    },
+    ...extra,
+  });
+
+  const portraitSurface = makeSurface('portrait', portraitEl);
+  const macbookSurface = makeSurface('macbook', canvasEl);
+  const regMac = registerRevealSurface(macbookSurface);
+  const portraitEntry = getMagnetRevealEntry(portraitSurface);
+  const clearRequests = [];
+  const unsubClearReq = onRevealClearRequest((token, reason) => clearRequests.push({ token, reason }));
+
+  try {
+    assert.equal(hasRegisteredRevealSurfaces(), true);
+    assert.equal(regMac.isCurrent(), true);
+    assert.equal(resolveRevealSurface(portraitImg, portraitSurface)?.token, portraitEntry.token);
+    assert.equal(resolveRevealSurface(canvasEl, portraitSurface)?.token, regMac.token);
+    assert.equal(resolveRevealSurface(overlayEl, portraitSurface), null);
+
+    const reveal = createRevealController();
+    const openSurface = (entry, hit, baseR, startTime) => {
+      let t = startTime;
+      for (let i = 0; i <= 18; i++) {
+        t = startTime + i * frame;
+        reveal.step({
+          time: t,
+          rawX: 500,
+          rawY: 360,
+          poseX: 500,
+          poseY: 360,
+          baseRadius: baseR,
+          fluidPath: baseR === FLUID_ORB_RADIUS ? ORB_FLUID_PATH : REST_FLUID_PATH,
+          intentAllowed: true,
+          candidate: entry,
+          hit,
+          magnetMode: entry.surface.kind === 'portrait' ? 'merged' : null,
+        });
+      }
+      return t;
+    };
+
+    // 1. Open Portrait, then switch directly onto MacBook: Portrait receives explicit surface-switch clear first.
+    let t = openSurface(portraitEntry, portraitImg, FLUID_ORB_RADIUS, 0);
+    assert.equal(reveal.getActiveEntry()?.token, portraitEntry.token);
+    const macEntry = resolveRevealSurface(canvasEl, portraitSurface);
+    t = openSurface(macEntry, canvasEl, FLUID_BASE_RADIUS, t + frame);
+    assert.equal(reveal.getActiveEntry()?.token, regMac.token);
+    const portraitClearIdx = log.indexOf(`portrait:clear:surface-switch:${portraitEntry.token}`);
+    const firstMacContourIdx = log.findIndex(item => item.startsWith('macbook:contour:'));
+    assert.ok(portraitClearIdx >= 0 && firstMacContourIdx > portraitClearIdx, 'previous consumer must clear before next activates');
+
+    // 2. Hard disqualification events clear deterministically once and never duplicate.
+    for (const reason of [
+      'pointerdown', 'cancel', 'capture-lost', 'blur', 'pagehide',
+      'visibility', 'route', 'media', 'offscreen', 'hide', 'sleep', 'unmount',
+    ]) {
+      t = openSurface(macEntry, canvasEl, FLUID_BASE_RADIUS, t + frame);
+      assert.equal(reveal.getSnapshot(regMac.token)?.weight, 1);
+      log.length = 0;
+      assert.equal(reveal.clear(reason), true);
+      assert.equal(reveal.clear(reason), false);
+      assert.deepEqual(log, [`macbook:clear:${reason}:${regMac.token}`]);
+      assert.equal(reveal.getSnapshot(), null);
+      assert.equal(activeSet.size, 0);
+    }
+
+    // 3. Consumer-initiated clear & unregister invalidate registration token cleanly.
+    t = openSurface(macEntry, canvasEl, FLUID_BASE_RADIUS, t + frame);
+    regMac.clear('offscreen');
+    assert.deepEqual(clearRequests.at(-1), { token: regMac.token, reason: 'offscreen' });
+    assert.equal(reveal.clearIfToken(portraitEntry.token, 'offscreen'), false);
+    assert.equal(reveal.clearIfToken(regMac.token, 'offscreen'), true);
+    assert.equal(regMac.isCurrent(), true);
+
+    // 4. Runtime idempotent frame coordination & token-scoped snapshot reading.
+    t = openSurface(macEntry, canvasEl, FLUID_BASE_RADIUS, t + frame);
+    let advancedCount = 0;
+    let lastTime = -1;
+    const unsubRuntime = setRevealRuntime(
+      frameTime => {
+        if (frameTime === lastTime) return;
+        lastTime = frameTime;
+        advancedCount++;
+      },
+      token => reveal.getSnapshot(token),
+    );
+    try {
+      advanceCursorForFrame(t + frame);
+      advanceCursorForFrame(t + frame);
+      assert.equal(advancedCount, 1, 'same-frame advanceCursorForFrame must be idempotent');
+      assert.equal(getActiveRevealSnapshot(regMac.token)?.kind, 'macbook');
+      assert.equal(getActiveRevealSnapshot(portraitEntry.token), null);
+    } finally {
+      unsubRuntime();
+    }
+
+    // 5. Faulty consumer throwing in onContour is isolated and cleared cleanly.
+    const brokenEl = createMockElement('broken');
+    const brokenClears = [];
+    const brokenReg = registerRevealSurface({
+      kind: 'macbook',
+      element: brokenEl,
+      onContour: () => { throw new Error('simulated shader fault'); },
+      onClear: (reason, token) => brokenClears.push({ reason, token }),
+    });
+    const brokenEntry = resolveRevealSurface(brokenEl, null);
+    try {
+      const safeOut = openSurface(brokenEntry, brokenEl, FLUID_BASE_RADIUS, t + 100);
+      assert.ok(safeOut >= 0);
+      assert.equal(reveal.getSnapshot(), null);
+      assert.ok(brokenClears.some(c => c.reason === 'surface-unavailable' && c.token === brokenReg.token));
+    } finally {
+      brokenReg.unregister();
+    }
+  } finally {
+    unsubClearReq();
+    regMac.unregister();
+    assert.equal(regMac.isCurrent(), false);
+    assert.equal(hasRegisteredRevealSurfaces(), false);
+    assert.equal(REVEAL_DWELL_MS, 100);
+    assert.equal(REVEAL_DWELL_MAX_LAG_PX, 8);
+    assert.equal(REVEAL_OPEN_MS, 140);
+  }
 });
