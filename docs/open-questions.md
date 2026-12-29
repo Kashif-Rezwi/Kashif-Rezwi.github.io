@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-28 (DL-181, Skills notes verification).
+- **Last updated** — 2026-12-29 (DL-187, cursor verification).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -135,6 +135,11 @@
 **DL-184 follow-up (2026-12-28):** Headline-and-punchline polish passed static checks, root/preview webpack and live responsive inspection. Production Playwright remains blocked before assertions by localhost listen EPERM. Owner to rerun fresh default exports and standard root/preview browser gates. [Evidence](rebuild-02/36-skills-ux-audit.md#skill-note-headline-and-punchline-hierarchy--2026-12-28-dl-184).
 
 **DL-186 final Skills audit (2026-12-28):** Static checks, both webpack exports, 718 local references, 35/35 serialized notes, Live 320px all-note selections and direct 3D/mobile callouts passed. Default root Turbopack stalled in this environment and root/preview production browser web servers were denied localhost binding before assertions. Fresh default exports and standard root/companion browser gates under Node 22 remain pending owner verification; existing optional performance/WebGL/advisory and fresh GitHub deployment gates also remain open. [Audit](rebuild-02/36-skills-ux-audit.md#final-pre-production-audit-of-the-skill-note-delta--2026-12-28-dl-186).
+
+## OQ-29 — Elastic cursor device and boundary verification
+
+- **OPEN QUESTION** — How does the [live reference](https://nareshkhatri.dev/#skills) appear on a wide touch-only browser and on physical pointer exit and re-entry? Chrome verified desktop pointer behavior and the 768/769 px breakpoint. Source review covered the remaining handlers. A resized desktop window cannot establish touch behavior.
+- **Owner** — Implementer during the next approved cursor review. Test a coarse primary pointer above 768 px and move from a wrapped button into browser chrome and back. Record the reference outcome separately from the proposed portfolio policy of disabling on coarse pointers and hiding on exit. [Plan and evidence](rebuild-02/39-elastic-cursor-plan.md).
 
 ## Source safety record
 

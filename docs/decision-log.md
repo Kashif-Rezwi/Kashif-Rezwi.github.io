@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-28 (DL-186).
+- **Last updated** — 2026-12-29 (DL-187).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -1599,3 +1599,11 @@
 
 - **VERIFIED — Proof:** Shared typed note layout now has one render path; removed unused serialized category (1,007 raw JSON bytes / 11.7% of inventory), obsolete prototype checks, and repeated per-selection browser assertion calls. 35/35 live 320px selections and mobile fallback/reset; desktop direct React 3D key and live announcement; typecheck, lint, 11 unit, 48 contrast, both 14-page webpack exports, 718 static local references and all-note serialization passed. 159 root/12 companion test cases register. Default root Turbopack stalled; both actual production browser attempts blocked at localhost listen EPERM. [Proof](rebuild-02/36-skills-ux-audit.md#implementation-and-pre-production-evidence).
 - **Git boundary:** develop and local origin/develop remain d952348; original owner-staged delta preserved, audit edits unstaged. No dependency/model/design, staging, commit, push or deployment changes. Owner review and OQ-28 qualification required.
+
+## DL-187 — Inspect the elastic cursor and plan a portfolio adaptation
+
+- **Date and authority** — 2026-12-29. The owner requested live browser inspection, cross-validation and a Markdown plan only.
+- **VERIFIED** — The reference uses a GSAP-driven trailing shape and a precise dot. Both invert the backdrop. Chrome samples matched the source's stretch clamp, width interpolation and magnetic offset. The React key received a click. See the [measurements and implementation plan](rebuild-02/39-elastic-cursor-plan.md).
+- **INFERRED** — Recommend two fixed decorative siblings, one demand-driven animation loop and delegated hover detection. Keep native pointer cues, stable click targets and the existing scene input handlers. This avoids adding an animation package solely for this effect. The proposed timing and rendering optimizations need a visual and performance comparison.
+- **VERIFIED — Document checks.** Parsed five tables and six checklist items, checked 23 local links including four heading anchors, recomputed the motion samples and checked whitespace. The runtime and its dependencies are unchanged. Production performance and browser regression tests belong to the implementation gate.
+- **Boundary** — Clean starting tree on `develop` at `ca8240a`, equal to local `origin/develop`. Documentation only. Owner approval is pending before implementation. No staging, release or deployment.

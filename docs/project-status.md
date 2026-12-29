@@ -2,10 +2,16 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-28 (DL-186, final local Skills change audit; release qualification pending).
+- **Last updated** — 2026-12-29 (DL-187, elastic cursor research and plan).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — Elastic cursor research (DL-187).** [Browser findings and implementation plan](rebuild-02/39-elastic-cursor-plan.md) cover the two backdrop-inverting layers, GSAP motion, control wrapping and the 3D keyboard. Live measurements matched the public formulas. The cursor disappeared at 768 px and returned at 769 px. Physical touch and true viewport exit remain [source-only checks](open-questions.md#oq-29--elastic-cursor-device-and-boundary-verification). No implementation or release changes.
+
+**Next action** — Owner review of the proposed native animation loop and hover policy before implementation. The tree started clean at `ca8240a` on `develop`, matching local `origin/develop`. The earlier Skills changes are integrated. Historical working-tree notes below describe their respective review dates. OQ-28 remains separate.
+
+## Prior Skills and release reviews
 
 **VERIFIED — Final Skills change audit (DL-186):** Removed dead per-entry category metadata (1,007 raw JSON bytes), unified idle/selected markup and typography into a single keyed renderer and note type, and consolidated all-note browser assertions while making mobile fallback geometry explicit. No visual/content, skill mappings, GLB, dependencies, CI or release changes. Live 35/35 dark 320px selections, mobile offscreen callout/reset and light desktop direct 3D selection passed; TypeScript, lint, 11 unit, 48 contrast, both 14-page webpack exports, payload, 718 static local references, and 35/35 note serialization passed. 159 root and 12 preview cases register. Default root Turbopack stalled; both production browser attempts blocked on localhost binding. [Final evidence](rebuild-02/36-skills-ux-audit.md#final-pre-production-audit-of-the-skill-note-delta--2026-12-28-dl-186).
 
