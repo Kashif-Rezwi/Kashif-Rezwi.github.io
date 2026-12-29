@@ -42,10 +42,10 @@
 }
 
 .photo > img {
-  width: 101.802%;
-  height: 112.936%;
+  width: 111.712%;
+  height: 148.949%;
   max-width: none;
-  margin-bottom: -15.315%;
+  margin-bottom: -52.553%;
   object-fit: cover;
   object-position: center bottom;
 }
@@ -61,10 +61,10 @@
 
 .blob[data-blob-enhanced='true'] .photo {
   inset: auto;
-  left: -6.5%;
-  width: 113%;
-  top: -2.859%;
-  height: 125.359%;
+  left: -12%;
+  width: 124%;
+  top: -1.5%;
+  height: 165.333%;
   border-radius: 0;
   will-change: transform;
 }

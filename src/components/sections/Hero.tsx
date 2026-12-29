@@ -73,8 +73,8 @@ export default function Hero() {
             <Image
               src={withBase('generated/portrait.avif')}
               alt="Portrait of Kashif Rezwi"
-              width={384}
-              height={426}
+              width={480}
+              height={640}
               loading="eager"
               fetchPriority="high"
               className={styles['portrait-img']}

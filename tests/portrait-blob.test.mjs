@@ -71,6 +71,37 @@ test('single-blob ooey-gooey contour breathes smoothly without clipping head and
   for (const coord of haloCoords) {
     assert.ok(coord >= 0 && coord <= haloBox, `halo coord ${coord} overflowed [0, ${haloBox}]`);
   }
+
+  // Unified analytic metaball fusion: haloPath and photoPath must share the exact stretched bottom perimeter
+  // during bridge pulls across 5, 6, 7:30, and 12 o'clock with zero seam or SVG bleed overflow.
+  const rim = size * BLOB_BASE_RATIO;
+  for (const deg of [52, 90, 135, -90]) {
+    const rad = (deg * Math.PI) / 180;
+    const fused = buildPortraitPaths(size, 4200, {
+      lobeAmp: 10, lobeAngle: rad, rippleAmp: 0, rippleAngle: rad,
+      photoShiftX: 4 * Math.cos(rad), photoShiftY: 4 * Math.sin(rad),
+      haloShiftX: 4.6 * Math.cos(rad), haloShiftY: 4.6 * Math.sin(rad),
+      dropOffsetX: Math.cos(rad) * (rim + 40),
+      dropOffsetY: Math.sin(rad) * (rim + 40),
+      dropRadius: CURSOR_DROPLET_RADIUS,
+    });
+    assert.ok(fused.haloPath.startsWith('M ') && fused.haloPath.endsWith(' Z'));
+    assert.ok(fused.photoPath.startsWith('M ') && fused.photoPath.endsWith(' Z'));
+    assert.ok(!fused.haloPath.includes('NaN') && !fused.photoPath.includes('NaN'));
+    const fusedStartY = Number(fused.photoPath.match(/^M -?\d+\.\d+ (-?\d+\.\d+)/)?.[1]);
+    assert.ok(fusedStartY <= -size + 0.01, `expected open-top fused clip y <= -${size}, got ${fusedStartY}`);
+    const fHaloCoords = fused.haloPath.match(/-?\d+\.\d+/g).map(Number);
+    for (const coord of fHaloCoords) {
+      assert.ok(coord >= 0 && coord <= haloBox, `fused halo coord ${coord} overflowed [0, ${haloBox}]`);
+    }
+    if (deg === 90) {
+      const fHaloMaxY = Math.max(...fHaloCoords.filter((_, idx) => idx % 2 === 1)) - center;
+      const fPhotoCoords = fused.photoPath.match(/-?\d+\.\d+/g).map(Number);
+      const fPhotoMaxY = Math.max(...fPhotoCoords.filter((_, idx) => idx % 2 === 1)) - (size * PHOTO_CENTER_Y_RATIO + 0.6);
+      assert.ok(Math.abs(fHaloMaxY - fPhotoMaxY) <= 1.2, `expected synced 6-o'clock bottom (${fHaloMaxY} vs ${fPhotoMaxY})`);
+      assert.ok(fPhotoMaxY > rim + 50, `expected fused 6-o'clock clip to extend into metaball droplet, got ${fPhotoMaxY}`);
+    }
+  }
 });
 
 test('continuous metaball attraction, SVG droplet merge, viscous stretch-out escape, and recoil behave smoothly', () => {

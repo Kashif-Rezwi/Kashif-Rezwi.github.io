@@ -64,13 +64,17 @@ export interface PortraitPathState
   photoShiftY?: number;
   haloShiftX?: number;
   haloShiftY?: number;
+  /** Droplet offset relative to wrapper center `(cx, cy)` when fusing/separating in bridge mode. */
+  dropOffsetX?: number;
+  dropOffsetY?: number;
+  dropRadius?: number;
 }
 
 /** Base radius of the single solid cornflower ooey-gooey blob relative to `.portrait-wrapper` width. */
 export const BLOB_BASE_RATIO = 0.555;
-/** Wrapper center in `.photo`'s local pixel box (`left: -6.5%; top: -2.859%`). */
-export const PHOTO_CENTER_X_RATIO = 0.565;
-export const PHOTO_CENTER_Y_RATIO = 0.52859;
+/** Wrapper center in `.photo`'s local pixel box (`left: -12%; top: -1.5%`). */
+export const PHOTO_CENTER_X_RATIO = 0.62;
+export const PHOTO_CENTER_Y_RATIO = 0.515;
 export const HALO_BLEED_PX = 200;
 /** Curvature-compensated SVG circle radius so stdDeviation=10 Gaussian threshold renders exact 50px cursor diameter. */
 export const CURSOR_DROPLET_RADIUS = 27;
@@ -123,6 +127,18 @@ const INV_TWO_SIGMA_SQ = 1 / (2 * LOBE_SIGMA * LOBE_SIGMA);
 const SCRATCH_HALO: BlobPoint[] = Array.from({ length: VERTEX_COUNT }, () => ({ x: 0, y: 0 }));
 const SCRATCH_CLIP: BlobPoint[] = Array.from({ length: VERTEX_COUNT }, () => ({ x: 0, y: 0 }));
 const FRAME_HARMONICS: FrameHarmonics = { a3: 0, a4: 0, a5: 0, d2: 0, d3: 0, d4: 0, d5: 0 };
+
+// Scratch buffers for unified analytic metaball extraction during bridge mode (zero per-frame allocations).
+const FUSE_GRID = 44;
+const FUSE_MAX_RAW = 520;
+const FUSE_SMOOTH_POINTS = 48;
+const FUSE_FIELD = new Float32Array((FUSE_GRID + 1) * (FUSE_GRID + 1));
+const FUSE_RAW_X = new Float64Array(FUSE_MAX_RAW);
+const FUSE_RAW_Y = new Float64Array(FUSE_MAX_RAW);
+const FUSE_SMOOTH_X = new Float64Array(FUSE_SMOOTH_POINTS);
+const FUSE_SMOOTH_Y = new Float64Array(FUSE_SMOOTH_POINTS);
+const FUSE_RING: BlobPoint[] = Array.from({ length: FUSE_SMOOTH_POINTS }, () => ({ x: 0, y: 0 }));
+const FUSE_ANCHOR_WAVE = new Float64Array(VERTEX_COUNT);
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const fraction = (amount: number, frames: number) => 1 - (1 - amount) ** frames;
@@ -304,16 +320,307 @@ export function sampleBlobPoints(
 }
 
 /**
+ * Extract the exact smooth-minimum metaball union of the rolling ooey-gooey blob and active cursor
+ * droplet in halo-centered local coordinates `(lx, ly)` so `haloPath` and `photoPath` share the
+ * exact same razor-sharp vector contour with zero seams or photo blur.
+ */
+function extractFusedContour(
+  size: number,
+  time: number,
+  state: PortraitPathState,
+  dropRelX: number,
+  dropRelY: number,
+  dropR: number,
+): number {
+  const harmonics = updateFrameHarmonics(time);
+  const { lobeAmp, lobeAngle, rippleAmp, rippleAngle } = state;
+  for (let i = 0; i < VERTEX_COUNT; i++) {
+    FUSE_ANCHOR_WAVE[i] = 0.025 * Math.sin(ANCHOR_OMEGA[i] * time + ANCHOR_PHASE[i]);
+  }
+  const effectiveR = Math.max(1, dropR - 2);
+  const blendK = 52 * Math.min(1, effectiveR / 22);
+
+  const evalSdf = (lx: number, ly: number) => {
+    const dist = Math.hypot(lx, ly);
+    const theta = Math.atan2(ly, lx);
+    const norm = theta < 0 ? theta + 2 * Math.PI : theta;
+    const pos = (norm / (2 * Math.PI)) * VERTEX_COUNT;
+    const i0 = Math.floor(pos) % VERTEX_COUNT;
+    const i1 = (i0 + 1) % VERTEX_COUNT;
+    const mix = pos - Math.floor(pos);
+    const localWave = FUSE_ANCHOR_WAVE[i0] + (FUSE_ANCHOR_WAVE[i1] - FUSE_ANCHOR_WAVE[i0]) * mix;
+    const rHalo = evalBlobRadius(theta, size, harmonics, localWave, lobeAmp, lobeAngle, rippleAmp, rippleAngle);
+    const dHalo = dist - rHalo;
+    const dDrop = Math.hypot(lx - dropRelX, ly - dropRelY) - effectiveR;
+    const h = Math.max(blendK - Math.abs(dHalo - dDrop), 0) / (blendK || 1);
+    return Math.min(dHalo, dDrop) - h * h * blendK * 0.25;
+  };
+
+  const projectZero = (xs: Float64Array, ys: Float64Array, idx: number) => {
+    for (let iter = 0; iter < 2; iter++) {
+      const px = xs[idx];
+      const py = ys[idx];
+      const f = evalSdf(px, py);
+      if (Math.abs(f) < 0.03) break;
+      const eps = 0.5;
+      const gx = (evalSdf(px + eps, py) - evalSdf(px - eps, py)) / (2 * eps);
+      const gy = (evalSdf(px, py + eps) - evalSdf(px, py - eps)) / (2 * eps);
+      const g2 = gx * gx + gy * gy;
+      if (g2 < 1e-6) break;
+      const step = clamp(f / g2, -4, 4);
+      xs[idx] = px - step * gx;
+      ys[idx] = py - step * gy;
+    }
+  };
+
+  const haloBound = size * 0.68 + Math.max(0, lobeAmp) + Math.abs(rippleAmp) + 18;
+  const minX = Math.min(-haloBound, dropRelX - effectiveR - 20);
+  const maxX = Math.max(haloBound, dropRelX + effectiveR + 20);
+  const minY = Math.min(-haloBound, dropRelY - effectiveR - 20);
+  const maxY = Math.max(haloBound, dropRelY + effectiveR + 20);
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
+  const cell = Math.max(spanX, spanY) / (FUSE_GRID - 2);
+  const cols = Math.min(FUSE_GRID, Math.ceil(spanX / cell) + 1);
+  const rows = Math.min(FUSE_GRID, Math.ceil(spanY / cell) + 1);
+  const stride = cols + 1;
+
+  let seedIx = -1;
+  let seedIy = -1;
+  for (let iy = 0; iy <= rows; iy++) {
+    const py = minY + iy * cell;
+    const rowOff = iy * stride;
+    for (let ix = 0; ix <= cols; ix++) {
+      const val = evalSdf(minX + ix * cell, py);
+      FUSE_FIELD[rowOff + ix] = val;
+      if (seedIx < 0 && val <= 0 && ix > 0 && iy > 0) {
+        seedIx = ix;
+        seedIy = iy;
+      }
+    }
+  }
+  if (seedIx < 0) return 0;
+
+  const isoFrac = (a: number, b: number) => {
+    const denom = b - a;
+    return Math.abs(denom) > 1e-6 ? clamp(-a / denom, 0, 1) : 0.5;
+  };
+
+  const startCx = seedIx - 1;
+  const startCy = seedIy - 1;
+  const startInEdge = 2;
+  let cellX = startCx;
+  let cellY = startCy;
+  let inEdge = startInEdge;
+  let rawLen = 0;
+
+  for (let steps = 0; steps < FUSE_MAX_RAW; steps++) {
+    if (cellX < 0 || cellY < 0 || cellX >= cols || cellY >= rows) break;
+    const r0 = cellY * stride;
+    const r1 = r0 + stride;
+    const tl = FUSE_FIELD[r0 + cellX];
+    const tr = FUSE_FIELD[r0 + cellX + 1];
+    const br = FUSE_FIELD[r1 + cellX + 1];
+    const bl = FUSE_FIELD[r1 + cellX];
+    const mask =
+      (tl <= 0 ? 8 : 0) |
+      (tr <= 0 ? 4 : 0) |
+      (br <= 0 ? 2 : 0) |
+      (bl <= 0 ? 1 : 0);
+
+    let outEdge = -1;
+    switch (mask) {
+      case 1: case 9: case 13: outEdge = 2; break;
+      case 2: case 3: case 11: outEdge = 1; break;
+      case 4: case 6: case 7: outEdge = 0; break;
+      case 8: case 12: case 14: outEdge = 3; break;
+      case 5: {
+        const center = evalSdf(minX + (cellX + 0.5) * cell, minY + (cellY + 0.5) * cell);
+        outEdge = inEdge === 3 ? (center <= 0 ? 0 : 2) : (center <= 0 ? 2 : 0);
+        break;
+      }
+      case 10: {
+        const center = evalSdf(minX + (cellX + 0.5) * cell, minY + (cellY + 0.5) * cell);
+        outEdge = inEdge === 0 ? (center <= 0 ? 1 : 3) : (center <= 0 ? 3 : 1);
+        break;
+      }
+      default: break;
+    }
+    if (outEdge < 0) break;
+
+    const x0 = minX + cellX * cell;
+    const y0 = minY + cellY * cell;
+    if (outEdge === 0) {
+      FUSE_RAW_X[rawLen] = x0 + isoFrac(tl, tr) * cell;
+      FUSE_RAW_Y[rawLen] = y0;
+      cellY -= 1;
+      inEdge = 2;
+    } else if (outEdge === 1) {
+      FUSE_RAW_X[rawLen] = x0 + cell;
+      FUSE_RAW_Y[rawLen] = y0 + isoFrac(tr, br) * cell;
+      cellX += 1;
+      inEdge = 3;
+    } else if (outEdge === 2) {
+      FUSE_RAW_X[rawLen] = x0 + (1 - isoFrac(br, bl)) * cell;
+      FUSE_RAW_Y[rawLen] = y0 + cell;
+      cellY += 1;
+      inEdge = 0;
+    } else {
+      FUSE_RAW_X[rawLen] = x0;
+      FUSE_RAW_Y[rawLen] = y0 + (1 - isoFrac(bl, tl)) * cell;
+      cellX -= 1;
+      inEdge = 1;
+    }
+    rawLen++;
+    if (cellX === startCx && cellY === startCy && inEdge === startInEdge) break;
+  }
+
+  if (rawLen < 12) return 0;
+
+  // Ensure clockwise orientation in screen space (y-down: 3 o'clock -> 6 o'clock -> 9 o'clock)
+  // so `buildOpenTopFromFused` walks cleanly along the lower hemisphere.
+  let signedArea = 0;
+  for (let i = 0; i < rawLen; i++) {
+    const next = (i + 1) % rawLen;
+    signedArea += FUSE_RAW_X[i] * FUSE_RAW_Y[next] - FUSE_RAW_X[next] * FUSE_RAW_Y[i];
+  }
+  if (signedArea < 0) {
+    for (let i = 0, j = rawLen - 1; i < j; i++, j--) {
+      const tx = FUSE_RAW_X[i];
+      const ty = FUSE_RAW_Y[i];
+      FUSE_RAW_X[i] = FUSE_RAW_X[j];
+      FUSE_RAW_Y[i] = FUSE_RAW_Y[j];
+      FUSE_RAW_X[j] = tx;
+      FUSE_RAW_Y[j] = ty;
+    }
+  }
+
+  let perimeter = 0;
+  for (let i = 0; i < rawLen; i++) {
+    const next = (i + 1) % rawLen;
+    perimeter += Math.hypot(FUSE_RAW_X[next] - FUSE_RAW_X[i], FUSE_RAW_Y[next] - FUSE_RAW_Y[i]);
+  }
+  const stepDist = perimeter / FUSE_SMOOTH_POINTS;
+  let smoothLen = 0;
+  let accum = 0;
+  let nextSample = 0;
+  for (let i = 0; i < rawLen && smoothLen < FUSE_SMOOTH_POINTS; i++) {
+    const next = (i + 1) % rawLen;
+    const ax = FUSE_RAW_X[i];
+    const ay = FUSE_RAW_Y[i];
+    const dx = FUSE_RAW_X[next] - ax;
+    const dy = FUSE_RAW_Y[next] - ay;
+    const seg = Math.hypot(dx, dy);
+    while (nextSample <= accum + seg && smoothLen < FUSE_SMOOTH_POINTS) {
+      const t = seg > 1e-5 ? (nextSample - accum) / seg : 0;
+      FUSE_SMOOTH_X[smoothLen] = ax + dx * t;
+      FUSE_SMOOTH_Y[smoothLen] = ay + dy * t;
+      projectZero(FUSE_SMOOTH_X, FUSE_SMOOTH_Y, smoothLen);
+      smoothLen++;
+      nextSample += stepDist;
+    }
+    accum += seg;
+  }
+  return smoothLen;
+}
+
+/**
+ * Build an open-top clip path from the clockwise fused metaball contour, walking from the
+ * right-midline point (~3 o'clock) through the entire lower hemisphere (including any pulled
+ * metaball neck/droplet) to the left-midline point (~9 o'clock) and opening straight above the head.
+ */
+function buildOpenTopFromFused(
+  n: number,
+  centerX: number,
+  centerY: number,
+  topY: number,
+  sidePad: number,
+): string {
+  // Find right-side anchor closest to 3 o'clock (x > 0, |y| minimal) and left-side anchor closest to 9 o'clock.
+  let rightIdx = 0;
+  let leftIdx = Math.floor(n / 2);
+  let bestRight = Infinity;
+  let bestLeft = Infinity;
+  for (let i = 0; i < n; i++) {
+    const lx = FUSE_SMOOTH_X[i];
+    const ly = FUSE_SMOOTH_Y[i];
+    if (lx > 0 && Math.abs(ly) < bestRight) {
+      bestRight = Math.abs(ly);
+      rightIdx = i;
+    }
+    if (lx < 0 && Math.abs(ly) < bestLeft) {
+      bestLeft = Math.abs(ly);
+      leftIdx = i;
+    }
+  }
+  const steps = (leftIdx - rightIdx + n) % n;
+  if (steps < 4) return '';
+
+  const rx0 = centerX + FUSE_SMOOTH_X[rightIdx];
+  const ry0 = centerY + FUSE_SMOOTH_Y[rightIdx];
+  let d =
+    `M ${(rx0 + sidePad).toFixed(2)} ${topY.toFixed(2)}` +
+    ` L ${(rx0 + sidePad).toFixed(2)} ${ry0.toFixed(2)}` +
+    ` L ${rx0.toFixed(2)} ${ry0.toFixed(2)}`;
+  for (let k = 0; k < steps; k++) {
+    const i0 = (rightIdx + k - 1 + n) % n;
+    const i1 = (rightIdx + k) % n;
+    const i2 = (rightIdx + k + 1) % n;
+    const i3 = (rightIdx + k + 2) % n;
+    const p0x = centerX + FUSE_SMOOTH_X[i0];
+    const p0y = centerY + FUSE_SMOOTH_Y[i0];
+    const p1x = centerX + FUSE_SMOOTH_X[i1];
+    const p1y = centerY + FUSE_SMOOTH_Y[i1];
+    const p2x = centerX + FUSE_SMOOTH_X[i2];
+    const p2y = centerY + FUSE_SMOOTH_Y[i2];
+    const p3x = centerX + FUSE_SMOOTH_X[i3];
+    const p3y = centerY + FUSE_SMOOTH_Y[i3];
+    const c1x = p1x + (p2x - p0x) / 6;
+    const c1y = p1y + (p2y - p0y) / 6;
+    const c2x = p2x - (p3x - p1x) / 6;
+    const c2y = p2y - (p3y - p1y) / 6;
+    d += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${p2x.toFixed(2)} ${p2y.toFixed(2)}`;
+  }
+  const lxEnd = centerX + FUSE_SMOOTH_X[leftIdx];
+  const lyEnd = centerY + FUSE_SMOOTH_Y[leftIdx];
+  d +=
+    ` L ${(lxEnd - sidePad).toFixed(2)} ${lyEnd.toFixed(2)}` +
+    ` L ${(lxEnd - sidePad).toFixed(2)} ${topY.toFixed(2)} Z`;
+  return d;
+}
+
+/**
  * Build both synchronized vector paths for the single-blob portrait:
- * - `haloPath`: closed solid cornflower ooey-gooey blob in the SVG bleed box.
+ * - `haloPath`: closed solid cornflower ooey-gooey blob (or smooth metaball union when fusing).
  * - `photoPath`: open-top clip path in `.photo`'s local box (offset by `haloShift - photoShift`)
- *   whose lower half matches `haloPath` identically so Kashif's blazer tucks seamlessly inside
- *   the rolling bottom belly while his head and hair float unclipped at the top.
+ *   whose lower half matches `haloPath` identically so Kashif's extended blazer fills seamlessly
+ *   into the rolling bottom contour and pulled metaball neck with zero seam or photo blur.
  */
 export function buildPortraitPaths(size: number, time: number, state: PortraitPathState) {
   const haloCenter = size / 2 + HALO_BLEED_PX;
   const clipCenterX = size * PHOTO_CENTER_X_RATIO + ((state.haloShiftX ?? 0) - (state.photoShiftX ?? 0));
   const clipCenterY = size * PHOTO_CENTER_Y_RATIO + ((state.haloShiftY ?? 0) - (state.photoShiftY ?? 0));
+  const dropR = state.dropRadius ?? 0;
+
+  if (dropR > 2.5 && state.dropOffsetX !== undefined && state.dropOffsetY !== undefined) {
+    const dropRelX = state.dropOffsetX - (state.haloShiftX ?? 0);
+    const dropRelY = state.dropOffsetY - (state.haloShiftY ?? 0);
+    const count = extractFusedContour(size, time, state, dropRelX, dropRelY, dropR);
+    if (count >= 16) {
+      for (let i = 0; i < count; i++) {
+        FUSE_RING[i].x = haloCenter + FUSE_SMOOTH_X[i];
+        FUSE_RING[i].y = haloCenter + FUSE_SMOOTH_Y[i];
+      }
+      const photoPath = buildOpenTopFromFused(count, clipCenterX, clipCenterY, -size, 80);
+      if (photoPath) {
+        return {
+          haloPath: buildClosedBlobPath(count === FUSE_SMOOTH_POINTS ? FUSE_RING : FUSE_RING.slice(0, count)),
+          photoPath,
+        };
+      }
+    }
+  }
+
   writeAnchorRing(size, time, state, haloCenter, haloCenter, SCRATCH_HALO, clipCenterX, clipCenterY, SCRATCH_CLIP);
   return {
     haloPath: buildClosedBlobPath(SCRATCH_HALO),
