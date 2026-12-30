@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-256).
+- **Last updated:** 2026-12-30 (DL-257).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -895,3 +895,31 @@ gh run list -R Kashif-Rezwi/Kashif-Rezwi.github.io --branch develop --limit 5 \
   --json databaseId,headSha,event,status,conclusion,url,workflowName
 ```
 GitHub's [manual workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) requires workflow presence on default branch; existing CI workflow is already registered, but availability of new manual trigger on develop must be verified in GitHub rather than assumed. If CLI dispatch cannot run before main promotion, qualify native extended checks and raise the remote blocker for explicit owner decision; never promote just to expose the trigger or change default branch. Verify event `workflow_dispatch`, matching head SHA, full prefix/root runs and retained failure artifacts. No agent stage/commit/push, workflow dispatch, merge or deployment. Release remains owner-gated; no assertion that hosted CI passed yet.
+
+
+## DL-257 — Phase E5 release qualification in progress
+
+**VERIFIED — Orient / scope:** Owner approved E5. Clean intake `develop` at `ea4853b908933f084200417275a465d86f157cf0` matches local `origin/develop`; main/local origin main and merge base unchanged at `25a8dad478c320373182d5cf3ed8f663c5d037eb`. E4 committed by owner. No application sources, assets, tests, build scripts, lockfile, Playwright config or deploy workflow changed since the E3 qualified code at `2f33f47`. Objective: verify the new shared validation policy on the exact E4 commit, without further implementation, hidden exclusions, retries, or promotion to main.
+
+**VERIFIED — Local proof at E4 HEAD:** Node 22.20.0 lint, typecheck, image preparation, 74/74 unit tests, 24/24 standard contrast and 84/84 glass contrast passed. Actual Playwright discovery: gate 99, root full 178, companion 12, opt-in WebGL 15; extended-only 79 from audited E4 selection. Strict payload check against the existing root export passed (Home 197,782 gzip JS B of 203,067 budget, case 161,076 B). Default Turbopack build attempt stalled during optimization and was interrupted; this is not a fresh export. Attempted the real gate command against the existing export with two workers and zero retries; preview server failed before browser assertions with `listen EPERM 127.0.0.1:4321`. No E5 browser passes or measured browser runtime claimed. GitHub CLI run-list failed to connect to api.github.com from this execution environment; hosted status not verified. Prior E3 27/27 native targeted proof remains valid historical evidence.
+
+**Decision / alternatives:** Do not change production or test code, increase timeouts, enable retries, start repeated blocked browser sessions, or substitute model/discovery results for runtime proof. A Webpack export would not qualify the default bundler and would add duplicate build work; defer actual fresh builds and runtime to the owner's native environment. Keep live WebGL opt-in for relevant renderer/asset changes, since this delta changes only the test/CI policy. Run the native companion first and then the root export (leaves the production-root output in place); run gate and full once each on the same root artifact for a measured comparison, not as another permanent CI duplication.
+
+**OPEN QUESTION — Remaining E5 native qualification (owner):**
+
+```sh
+nvm use
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build && \
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run report:payload -- --check && \
+CI=1 PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run test:browser:preview -- \
+  --workers=2 --retries=0 --output=temp/e5-preview-results && \
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser:gate -- \
+  --workers=2 --retries=0 --output=temp/e5-gate-results && \
+CI=1 npm run test:browser -- \
+  --workers=2 --retries=0 --output=temp/e5-full-results
+```
+
+Acceptance: 14/14 routes in both fresh exports, both strict payload passes, 12/12 prefix, 99/99 gate and 178/178 full with no unexpected skips or failures; capture elapsed time for gate/full. No repeated focused stress required for already-qualified E3 absent new failures.
+
+**OPEN QUESTION — Hosted evidence (owner):** Query the exact SHA above on develop (`gh run list -R Kashif-Rezwi/Kashif-Rezwi.github.io --branch develop --limit 10 --json databaseId,headSha,event,status,conclusion,url,workflowName`). Inspect matching automatic CI run with `gh run view RUN_ID -R Kashif-Rezwi/Kashif-Rezwi.github.io --log` for one root build/payload, 99 browser executions, successful conclusion and elapsed time; confirm no production refresh/Pages publication. Once routine gate succeeds, owner may request extended CI on the same unchanged develop SHA with `gh workflow run ci.yml -R Kashif-Rezwi/Kashif-Rezwi.github.io --ref develop` (not Deploy production). Verify dispatch availability, exact head SHA/event, 12 companion + 178 root browser executions, successful conclusion, and correct skipped production-only steps. If dispatch is unavailable because main lacks the trigger, raise the blocker for owner review rather than merging just to enable it. Any failure: preserve matching log/trace and inspect before edits. Release readiness remains open until evidence is reviewed and the owner separately approves a main promotion. Documentation-only progress record; no agent stage, commit, push, dispatch, merge or deployment.

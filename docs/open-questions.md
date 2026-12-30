@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-256, E4 implemented; E5 qualification pending).
+- **Last updated** — 2026-12-30 (DL-257, E5 partial qualification; native/hosted gates open).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -182,6 +182,8 @@
 - **E3 closeout — VERIFIED / E4 OPEN QUESTION (DL-255):** Owner native 27/27 targeted in 1.5m, fresh 14/14 build, unchanged payload, marker passed and independently verified at clean owner-committed `2f33f47`. Supersedes DL-254 E3 native blocker. Owner approve E4 CI policy implementation; full suite and matching Ubuntu proof still pending. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-255--close-e3-native-qualification).
 
 - **E4 implementation — VERIFIED / E5 OPEN QUESTION (DL-256):** Gate 99 root-only routine/production and manual extended 12+178 shared validator configured; static YAML/selection checks passed, unit/contrast/payload/discovery green. Owner approve E5 fresh native gate/full/prefix, verify actual matching automatic develop and manual extended workflow logs and timings. GitHub dispatch availability before main promotion remains unverified; do not push/merge to main for trigger access. No agent deployment; [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-256--phase-e4-shared-cicd-simplification).
+
+- **E5 qualification — OPEN QUESTION (DL-257):** Owner approved; exact E4 SHA `ea4853b908933f084200417275a465d86f157cf0` on develop. Static/unit/contrast/discovery and existing-export payload green, but fresh default build stalled, gate preview denied localhost EPERM and GitHub CLI connection unavailable. Owner/implementer: complete fresh native prefix/root gate/full and matching automatic/manual CI evidence, capture elapsed times; no main promotion on partial evidence. [Qualification commands](rebuild-02/38-repository-pre-production-audit.md#dl-257--phase-e5-release-qualification-in-progress).
 
 ## OQ-31 — Adaptive navbar direction
 

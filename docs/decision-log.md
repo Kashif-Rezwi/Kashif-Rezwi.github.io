@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-256).
+- **Last updated** — 2026-12-30 (DL-257).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2256,3 +2256,11 @@
 - **Decision:** Owner approved E4. Enable `test:browser:gate` (99 essential cases) for routine CI and main production validation. CI manual dispatch selects optional extended validator mode (12 prefix + 178 full root, no double gate execution), isolate concurrency groups. Preserve app/tests/config, coverage, checks, three browsers, production-only contribution refresh/Pages artifact, main-only deploy YAML and failure trace upload. Update README and deployment model.
 - **VERIFIED — Evidence:** Intake `develop` `cbc931f` matches local origin, main `25a8dad`. Parsed workflow YAML and read-only conditional/command matrix matches three caller modes, package-only script delta, deploy byte-identical. Discovery 99/178/79/12/15; 74/74 units, 108/108 modeled contrast, strict typecheck/lint, existing root payload PASS (197,782 gzip JS B Home, 161,076 case). No fresh build/native browser/hosted Actions execution in this phase; no actionlint binary, structural audit only. Five implementation/doc files externally staged during verification; no agent index changes.
 - **OPEN QUESTION —** E5 owner approval and matching native/Ubuntu qualification; measure actual runtime, confirm manual CI dispatch availability before main promotion. No agent stage/commit/push, dispatch, merge or deploy. [Proof and next steps](rebuild-02/38-repository-pre-production-audit.md#dl-256--phase-e4-shared-cicd-simplification).
+
+
+## DL-257 — Phase E5 release qualification in progress
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved E5 qualification only. Verify E4 policy without additional app/test/workflow edits, redundant blocked runs, or relaxed assertions. Fresh companion then root export; gate and full once each for native timing comparison. Verify actual CI on matching SHA before separate release review.
+- **VERIFIED — Evidence:** Clean owner-committed develop `ea4853b` matches local origin/develop; main/local origin main unchanged `25a8dad`. Node 22 lint/typecheck/image preparation, 74/74 unit, 108/108 modeled contrast, gate/full/prefix/WebGL discovery 99/178/12/15, existing root strict payload PASS (Home 197,782 gzip JS B). Default build interrupted during optimization; gate blocked at localhost listen EPERM before assertions; GitHub CLI API inaccessible.
+- **OPEN QUESTION —** Native fresh exports, strict payloads, 12/99/178 browser results and elapsed timings; matching automatic routine and manual extended Actions results. No claim of new browser passes or runtime reduction. Documentation only; no agent stage, commit, push, dispatch, merge or deploy. [Evidence and commands](rebuild-02/38-repository-pre-production-audit.md#dl-257--phase-e5-release-qualification-in-progress).

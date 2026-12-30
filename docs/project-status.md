@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-256, E4 implemented; E5 qualification pending).
+- **Last updated** — 2026-12-30 (DL-257, E5 partial qualification; native/hosted gates open).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-257 E5 partial qualification.** Owner-approved E5 started at clean owner-committed develop `ea4853b` (matches local origin; main/local origin main unchanged `25a8dad`). Node 22 lint/typecheck/image preparation, 74/74 unit, 108/108 modeled contrast, 99 gate/178 full/12 prefix/15 WebGL discovery and existing root payload gate passed. **OPEN QUESTION —** Default build interrupted during optimization; actual gate launch denied localhost EPERM before assertions, GitHub CLI API inaccessible. Fresh native prefix 12, root gate 99/full 178 and matching automatic/extended hosted runs remain unverified. No runtime saving claimed. Owner to run the native qualification commands and inspect exact-SHA CI, then separately decide release. Documentation only, no agent staging/commit/push/dispatch/merge/deploy. [Evidence and commands](rebuild-02/38-repository-pre-production-audit.md#dl-257--phase-e5-release-qualification-in-progress).
 
 **VERIFIED — DL-256 E4 implemented.** Owner approved shared CI policy, clean intake develop `cbc931f` matches local origin; main remains `25a8dad`. New gate npm command and reusable workflow boolean selection: routine/production root-only 99 cases; manual CI prefix + full root (12+178), independent concurrency. All previous safeguards, checks, app/test/dependency config and main deploy YAML unchanged. Structural/conditional YAML audit passed for three callers, exact discovery 99/178/79/12/15, Node 22 strict typecheck/lint, 74/74 unit, 108/108 contrast and existing root payload PASS. Implementation/README/branching-doc files externally staged during verification. **OPEN QUESTION —** E5 separately owner-gated native and matching Ubuntu runs, actual timings, branch manual dispatch availability; no fresh build or hosted pass asserted. No agent staging, commit, push, dispatch, merge or deploy. [Proof](rebuild-02/38-repository-pre-production-audit.md#dl-256--phase-e4-shared-cicd-simplification).
 
