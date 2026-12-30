@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-237).
+- **Last updated** — 2026-12-30 (DL-240).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2128,3 +2128,12 @@
 - **Decision:** Replace mixed Tab/script-focus journeys with genuine native traversal from known existing adjacent controls (except deliberate script-focus regression); isolate elasticity, focus, shade, lifecycle and portrait failure cases rather than increasing test budgets. Observe actual focus target, paint geometry, media-query events, input delivery and request outcomes. Simulated blur/focus and stationary pointerover remain clearly named event-contract checks, not claims of physical OS interaction. Preserve all behavioral and numerical gates, CI config, production visuals and implementation.
 - **VERIFIED — Proof:** Node 22.20.0 typecheck, lint, 63/63 unit, 108/108 modeled contrast, 14/14 Webpack export and unchanged strict payload (Home 199,330 gzip JS B); 170 default, 59 cursor/contrast, 12 companion and 15 WebGL registered cases. Targeted CI-mode browser listener EPERM before assertions; standalone Chromium/Firefox/WebKit launch probes also failed in sandbox. No native or remote CI repair claim.
 - **OPEN QUESTION / owner gate:** Default-bundler build and native repeated two-worker cursor/contrast, full matrix and real OS-window qualification pending. Additional isolated cases should report no unexpected capability skips. Review Phase B first, then separately approve the Phase C cleanup/release qualification. No agent staging, commit, push, merge or deployment. [Plan, proof and commands](rebuild-02/38-repository-pre-production-audit.md#dl-239--real-browser-input-and-isolated-cursor-scenarios-phase-b) · [OQ-30](open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance).
+
+## DL-240 — Historical workaround cleanup and qualification (Phase C)
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved Phase C after owner-committed Phase B (`505e53b`). Target proven remaining lifecycle/coverage defects and needless scheduling, not blanket reversions; preserve trace-backed behavior and exact browser assertions.
+- **Plan:** Deterministic before/after focus controller regressions; minimal controller and anchor scheduler changes; clean native hash-navigation setup; static, build, payload and runtime qualification. [Evidence and scope](rebuild-02/38-repository-pre-production-audit.md#dl-240--historical-workaround-cleanup-and-qualification-phase-c).
+- **Boundary:** No staging, commit, push, merge or deployment; blocked native evidence must remain explicitly open.
+- **VERIFIED — Implementation and proof:** Four failing focus-controller assertions before the patch, 11/11 after; shared suspension, same-target keyboard marker preservation, immediate fallback release, correct opacity repaint, clamped-anchor scheduling guard and removal of redundant test history mutation. Node 22 strict typecheck/lint, 66/66 units, 108/108 modeled contrast, both 14/14 Webpack exports and payload checks (root Home 199,362 gzip JS B, companion 199,463 B); browser registration unchanged.
+- **OPEN QUESTION / owner gate:** Default optimization stalled and interrupted; CI-mode full browser run blocked before assertions by localhost EPERM. Owner to run native qualification per evidence, then review before committing or releasing. Do not infer CI repair from unit/static results or remove trace-backed assertions/workarounds without evidence.

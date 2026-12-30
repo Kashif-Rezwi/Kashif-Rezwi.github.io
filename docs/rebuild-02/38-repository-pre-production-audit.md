@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-239).
+- **Last updated:** 2026-12-30 (DL-240).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -481,3 +481,31 @@ npm run build && npm run report:payload -- --check
 CI=1 npm run test:browser -- tests/cursor.spec.ts tests/cursor-contrast.spec.ts --workers=2 --retries=0 --repeat-each=3
 CI=1 npm run test:browser -- --workers=2 --retries=0
 ```
+
+## DL-240 — Historical workaround cleanup and qualification (Phase C)
+
+**VERIFIED — Orient:** Owner committed Phase B at `505e53b`, clean `main` matching the local `origin/main` tracking ref; Phase A is `01d3531`. Owner approved Phase C. Revisited the latest ten commits, especially `1175bd4`, `3c14bc1` and `c5896e7`. Remote CI log access is currently blocked by invalid GitHub CLI authentication; no new native results have been supplied.
+
+**Decide / plan:** A blanket rollback of historical fixes would discard trace-backed anchor correction and cursor handoff coverage. Instead, prove residual controller defects with deterministic tests before editing, eliminate duplicated suspend logic and the clamped-anchor self-scheduling path, and remove redundant URL mutation from the navigation scenario. Preserve the approved visuals, genuine keyboard assertions, geometry tolerances, bounded anchor recovery, test registrations, CI configuration and existing long-journey budgets unless native timing evidence supports tightening them. Done when regression tests fail before and pass after the targeted fixes, static/build/payload gates pass, and native qualification is either verified or explicitly blocked. No commit, push, merge or deploy.
+
+**VERIFIED — Before/after controller evidence:** Added three deterministic tests and tightened the existing pointer-coverage handoff regression (11 focus-controller tests). Before changes, four assertions failed: (1) pointer coverage disappears while the hidden focus layer still claims exclusive coverage, (2) repeated `focusin` for the same confirmed keyboard control removes its explicit marker, (3) window blur leaves a queued frame and subsequent invalidations can wake the suspended controller, (4) hiding during bloom leaves the previous inline opacity when the layer reappears fully settled. After changes, 11/11 pass. These are actual controller/frame-clock regressions, not a claim to reproduce native WebKit event order.
+
+**VERIFIED — Build / debt removal:** Preserve same-control keyboard visibility without granting a new takeover; clear pointer coverage synchronously when lost, leaving native fallback until painted coverage returns; consolidate window blur and document visibility suspension and cancel pending frames; write opacity on reveal even if the cache matches. The header correction now self-schedules only if instant scroll actually moved its position, avoiding a frame loop at clamped scroll bounds. Preserve the bounded late-layout retry, cancellation on input and 1px native alignment contract because earlier traces showed occluded enlarged-text anchors. The balanced-navbar test uses its existing dark media emulation and a query-free URL from the start, removing the test-only history rewrite. No new sleeps, timeouts, retries, capability skips, tolerance relaxation, dependency or CI changes. Existing long-journey timeouts and cursor geometry tolerances are retained pending native timing evidence, not declared necessary for every future revision.
+
+**VERIFIED — Qualification:** Pinned Node 22.20.0; strict TypeScript including unused declarations, zero-warning lint, 66/66 units, 24/24 regular and 84/84 glass modeled contrast; root and companion Webpack export 14/14 each; both strict payload/deferred-artwork gates pass (Home root 199,362 gzip JS B, +32 B vs Phase B, 3,705 B below budget; companion 199,463 B, 3,604 B below; case study 159,697/159,776 B). Restored the root export after companion qualification. Browser discovery unchanged: 170 default, 59 cursor/contrast, 12 companion, 15 opt-in WebGL. No changes to CI configuration or visual design.
+
+**OPEN QUESTION — Native release gate:** Default Turbopack on pinned Node 22 did not progress beyond optimization and was interrupted, without a compiler error. Fresh full CI-mode Playwright run (two workers/no retries) failed before assertions because the preview server cannot bind `127.0.0.1:4321` (EPERM). Earlier Phase B direct native engine launches were also blocked. No native verification of the four regressions or navbar change is claimed; no CI pass, rendered accessibility or performance sign-off. The previous remote failures cannot be declared resolved without new native evidence. Re-run outside the restricted environment; if a failure occurs, retain the trace and investigate first failed assertion without adding waits. No agent staging, commit, push, merge or deployment.
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check
+CI=1 npm run test:browser -- tests/cursor.spec.ts tests/cursor-contrast.spec.ts --workers=2 --retries=0 --repeat-each=3
+CI=1 npm run test:browser -- tests/navbar.spec.ts --grep 'balanced 3-zone' --workers=2 --retries=0
+CI=1 npm run test:browser -- --workers=2 --retries=0
+CI=1 npm run test:browser:webgl -- --workers=2 --retries=0
+PREVIEW_BASE=/portfolio-preview npm run build
+PREVIEW_BASE=/portfolio-preview npm run report:payload -- --check
+CI=1 PREVIEW_BASE=/portfolio-preview npm run test:browser:preview -- --workers=2 --retries=0
+```
+
+Expected: 177 repeated cursor/contrast registrations, 3 targeted navbar, 170 default, 15 opt-in, 12 companion; all applicable assertions pass, no unexpected skips. Actual OS window switching, rendered contrast, foreground Safari and existing performance gates remain separate owner-reviewed checks.

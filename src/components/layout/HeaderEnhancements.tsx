@@ -180,8 +180,11 @@ export default function HeaderEnhancements() {
           // alignment error within the brief navigation window.
           const alignmentError = top - clearance;
           if (top >= 0 && Math.abs(alignmentError) > 1) {
+            const before = window.scrollY;
             window.scrollBy({ top: alignmentError, behavior: 'instant' });
-            requestSync();
+            // A clamped scroll cannot converge by repeating the same frame.
+            // Future scroll/resize events still recheck the anchor.
+            if (window.scrollY !== before) requestSync();
           }
         }
       }

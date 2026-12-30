@@ -99,7 +99,7 @@ function withController(run) {
 
   try {
     settle();
-    run({ root, body, layer, a, b, document, window, reasons, controller, emit, frame, settle, focus, key, pointer, setPointerWrapper, resize: () => resize() });
+    run({ root, body, layer, a, b, document, window, reasons, controller, emit, frame, settle, focus, key, pointer, setPointerWrapper, pendingFrames: () => frames.size, resize: () => resize() });
   } finally {
     controller.stop();
     for (const [name, descriptor] of Object.entries(original)) {
@@ -199,6 +199,7 @@ test('same-control pointer handoff suppresses fallback only when the pointer box
     settle();
     assert.equal(root.dataset.focusGoo, 'true');
     setPointerWrapper(null);
+    assert.equal(root.dataset.focusGoo, undefined, 'fallback is restored immediately when pointer coverage disappears');
     settle();
     assert.equal(layer.hidden, false);
     assert.equal(root.dataset.focusGoo, 'true');
@@ -237,6 +238,67 @@ test('scroll, window focus and visibility restore a focused control as sync, nev
     settle();
     assert.equal(root.dataset.focusGoo, 'true');
     assert.equal(reasons.filter(reason => reason === 'keyboard').length, 1);
+  });
+});
+
+test('a repeated focusin on the same keyboard-focused control preserves its indicator on window restore', () => {
+  withController(({ root, a, layer, focus, key, settle, emit, window, document, reasons }) => {
+    key('keydown');
+    focus(a);
+    key('keyup');
+    settle();
+    emit(window, 'blur');
+    emit(window, 'focus');
+    emit(document, 'focusin');
+    settle();
+    assert.equal(a.hasAttribute('data-focus-goo-keyboard'), true);
+    assert.equal(layer.hidden, false);
+    assert.equal(root.dataset.focusGoo, 'true');
+    assert.equal(reasons.filter(reason => reason === 'keyboard').length, 1);
+  });
+});
+
+test('blur cancels queued focus rendering and prevents invalidations from waking it until restoration', () => {
+  withController(({ root, a, layer, focus, key, settle, emit, window, controller, pendingFrames }) => {
+    key('keydown');
+    focus(a);
+    key('keyup');
+    settle();
+    controller.invalidate();
+    assert.equal(pendingFrames(), 1);
+    emit(window, 'blur');
+    assert.equal(pendingFrames(), 0);
+    assert.equal(layer.hidden, true);
+    assert.equal(root.dataset.focusGoo, undefined);
+    controller.invalidate();
+    key('keydown');
+    key('keyup');
+    assert.equal(pendingFrames(), 0);
+    emit(window, 'focus');
+    settle();
+    assert.equal(layer.hidden, false);
+    assert.equal(root.dataset.focusGoo, 'true');
+  });
+});
+
+test('a focus layer hidden during its bloom restores full painted opacity on reentry', () => {
+  withController(({ root, a, layer, focus, key, frame, settle, emit, document }) => {
+    key('keydown');
+    focus(a);
+    key('keyup');
+    for (let i = 0; i < 7; i++) frame();
+    assert.ok(Number(layer.style.opacity) > 0 && Number(layer.style.opacity) < 1);
+    const rect = a.rect;
+    a.rect = { ...rect, top: -400, bottom: -360 };
+    emit(document, 'scroll');
+    frame();
+    assert.equal(layer.hidden, true);
+    a.rect = rect;
+    emit(document, 'scroll');
+    settle();
+    assert.equal(layer.hidden, false);
+    assert.equal(layer.style.opacity, '');
+    assert.equal(root.dataset.focusGoo, 'true');
   });
 });
 

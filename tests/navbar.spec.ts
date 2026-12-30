@@ -123,14 +123,9 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('./?theme=dark');
+  await page.goto('./');
   const header = page.locator('#site-header');
   await expect(header).toHaveAttribute('data-enhanced', '');
-  await page.evaluate(() => {
-    const url = new URL(location.href);
-    url.searchParams.delete('theme');
-    history.replaceState(history.state, '', url);
-  });
 
   // Resume is grouped with the theme control (outside the primary link list).
   const grouping = await page.evaluate(() => {
