@@ -670,7 +670,7 @@ test('hidden cursor shade card defaults to Classic, stays absent until triggered
   }
 });
 
-test('window switches, stationary clicks, and scroll-back never strand the cursor or hijack it into stale Tab focus', async ({ page }) => {
+test('window switches, stationary clicks, and scroll-back never strand the cursor or hijack it into stale Tab focus', async ({ page, browserName }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
@@ -750,7 +750,8 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
   await expectCursorAt(outer, 290, 240);
 
   // 3. Scrolling a previously Tab-focused link out of view and back into view never steals an active mouse cursor.
-  await page.keyboard.press('Tab');
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   await heroEmail.focus();
   await expect(focus).toBeVisible();
   await page.mouse.move(320, 240);

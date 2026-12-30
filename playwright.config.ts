@@ -13,7 +13,7 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
   // Limit concurrent rendering on shared CI runners; keep local parallelism.
-  workers: process.env.CI ? 2 : 4,
+  workers: process.env.CI ? 1 : 4,
   use: { baseURL: url, trace: 'retain-on-failure' },
   webServer: {
     command: 'npm run preview',
