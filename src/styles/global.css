@@ -610,13 +610,16 @@
   .js-reveal .reveal {
     opacity: 0;
     transform: translateY(24px);
-    /* Keep glass tint transitions when the reveal rule overrides the transition shorthand. */
-    transition: opacity var(--duration-slow) ease, transform var(--duration-slow) ease, background var(--duration-slow) ease, border-color var(--duration-slow) ease;
+    /* Initial hiding is immediate; only the entrance animates. Keep glass tint transitions. */
+    transition: background var(--duration-slow) ease, border-color var(--duration-slow) ease;
   }
   .js-reveal .reveal.is-visible,
   .js-reveal .reveal:focus-within {
     opacity: 1;
     transform: translateY(0);
+  }
+  .js-reveal .reveal.is-visible {
+    transition: opacity var(--duration-slow) ease, transform var(--duration-slow) ease, background var(--duration-slow) ease, border-color var(--duration-slow) ease;
   }
   .js-reveal .reveal:focus-within:not(.is-visible) { transition: none; }
 }

@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-243, D2 native gate closed; D1/D3 pending).
+- **Last updated** — 2026-12-30 (DL-246, reveal native qualification and CI pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -167,9 +167,11 @@
 
 - **Phase C recurring cursor CI correction — OPEN QUESTION (DL-240):** Owner/implementer (Kashif): Phase B owner-committed at `505e53b`. Four deterministic controller failures reproduced and fixed; no additional sleeps/retries or assertion weakening. All 66 unit, 108 modeled contrast, strict static, both Webpack builds and payload gates pass; default build interrupted during optimization and CI-mode full Playwright blocked by local EPERM. Remote CI logs unavailable. Required: native repeated cursor/contrast, enlarged-text navbar, full default/companion/opt-in, actual window switch, existing physical/rendered contrast and performance checks. [Rerun commands](rebuild-02/38-repository-pre-production-audit.md#dl-240--historical-workaround-cleanup-and-qualification-phase-c). Owner review before any commit/release.
 
-- **D1 active animation clock — OPEN QUESTION (DL-241):** Owner native Phase C stress returned 168/177; deployment 159/170. Confirmed control-model timing discontinuity fixed and seven new regression tests pass; D2 portrait assertion separately confirmed from all nine local traces but unchanged. Owner to retrieve remote artifact into ignored `temp/`, run native 63-case D1 gate (or cover it within D3 stress) and review before release; D2 native targeted gate subsequently passed under DL-243; sandbox API/server restrictions preclude claims of CI success. [D1 proof and commands](rebuild-02/38-repository-pre-production-audit.md#dl-241--active-animation-clock-correction-d1).
+- **D1 active animation clock — VERIFIED / local targeted gate closed (DL-245):** Owner 177/177 native D3 stress includes D1 targets. Historical CI artifacts and uninterrupted Ubuntu qualification remain open; D1 run `52774845116` cancelled according to owner list (DL-246). [D1 proof](rebuild-02/38-repository-pre-production-audit.md#dl-241--active-animation-clock-correction-d1).
 
 - **D2 portrait fallback test — VERIFIED / local targeted gate closed (DL-243):** Owner supplied successful 14/14 production build, payload gate, and 9/9 cross-browser executions in 19.5s at two workers, zero retries and three repeats. Local ignored result file confirms pass/no failed tests; clean intake `5571a15` on `develop` matches local `origin/develop`. D1 native qualification (can be covered by D3 stress), full matrix and remote CI traces remain open; D3 separately owner-gated. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-243--d2-native-validation-closure).
+
+- **D3 regression qualification — OPEN QUESTION (DL-246):** Baseline stress 177/177; full 169/170 with dark Shade Lab axe (56 underlying page contrast nodes). Owner approved reveal correction; CSS initial opacity/transform transitions removed while entrance preserved, initially visible content preserved, normal and reduced-motion full-document axe variants and direct reveal regression registered. Strict static, unit, contrast and Webpack payload gates pass. Native targeted run blocked before assertions by preview localhost EPERM; direct Chromium probe also blocked, so exact trace opacity is still inferred. Owner rerun 21 targeted, 183 stress, 175 full, then uninterrupted Ubuntu CI. Owner latest D1/D2 runs both cancelled; do not infer cause or claim CI pass. No deployment until owner-approved release. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-246--immediate-reveal-initialization-and-motion-aware-accessibility).
 
 ## OQ-31 — Adaptive navbar direction
 

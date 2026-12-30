@@ -20,6 +20,34 @@ const isRepresentativePage = (path: string) => path === './' || path === './resu
   path === './work/code-review-agent/' || path === './work/unknown/';
 const widths = [320, 375, 390, 430, 640, 641, 768, 769, 820, 900, 1024, 1100, 1101, 1280, 1440];
 
+test('offscreen reveal initialization hides immediately but preserves the entrance animation', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./?theme=dark');
+  await expect(page.locator('html')).toHaveClass(/js-reveal/);
+  const target = page.locator('#work .reveal').first();
+  const initial = await target.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      belowViewport: element.getBoundingClientRect().top >= innerHeight,
+      revealed: element.classList.contains('is-visible'),
+      opacity: style.opacity,
+      transitions: style.transitionProperty.split(',').map(property => property.trim()),
+    };
+  });
+  expect(initial.belowViewport).toBe(true);
+  expect(initial.revealed).toBe(false);
+  expect(initial.opacity).toBe('0');
+  expect(initial.transitions).not.toContain('opacity');
+  expect(initial.transitions).not.toContain('transform');
+  expect(initial.transitions).not.toContain('all');
+
+  await target.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(target).toHaveClass(/is-visible/);
+  await expect(target).toHaveCSS('transition-property', /opacity.*transform/);
+  await expect(target).toHaveCSS('opacity', '1');
+});
+
 test('case-study template remains readable with motion enabled', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 320, height: 568 });

@@ -748,15 +748,21 @@ test('five real portrait knocks unlock the hidden shade card', async ({ page }) 
 });
 
 for (const scheme of ['dark', 'light'] as const) {
-  test(`hidden cursor shade card passes axe in ${scheme} theme @chromium`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: scheme });
-    await page.goto(`./?theme=${scheme}&cursor=lab&shade=cornflower`);
-    const lab = page.locator('[data-cursor-lab]');
-    await expect(lab).toBeVisible();
-    await expect(lab.getByRole('radio', { name: 'Cornflower' })).toBeChecked();
-    await expectNoAxeViolations(page, `Shade Lab ${scheme}`);
-  });
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    test(`hidden cursor shade card passes axe in ${scheme} theme (${motion}) @chromium`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.emulateMedia({ reducedMotion: motion, colorScheme: scheme });
+      await page.goto(`./?theme=${scheme}&cursor=lab&shade=cornflower`);
+      const lab = page.locator('[data-cursor-lab]');
+      await expect(lab).toBeVisible();
+      await expect(lab.getByRole('radio', { name: 'Cornflower' })).toBeChecked();
+      // Audit actual enhancement state, not pre-hydration paint. Reduced
+      // motion also audits the offscreen content without staggered reveals.
+      if (motion === 'no-preference') await expect(page.locator('html')).toHaveClass(/js-reveal/);
+      else await expect(page.locator('html')).not.toHaveClass(/js-reveal/);
+      await expectNoAxeViolations(page, `Shade Lab ${scheme} (${motion})`);
+    });
+  }
 }
 
 test('window blur/focus lifecycle signals restore focus without hijacking an active pointer', async ({ page, browserName }) => {

@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-243).
+- **Last updated** — 2026-12-30 (DL-246).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2160,3 +2160,24 @@
 - **VERIFIED — Evidence:** Owner supplied successful Node 22.20.0 production Turbopack build (14/14 static pages), payload gate (Home 197,693 gzip script B; case 160,987 B), and 9/9 D2 native browser executions in 19.5s, three engines × three repeats, two workers, no retries. Local ignored result marker confirms passed status and empty failed-tests list. Intake `develop` at `5571a15` matches local `origin/develop`; D1 `0c9f187` is its parent and `main`/local `origin/main` remain `25a8dad`.
 - **Decision / status:** Record the D2 local targeted gate as passed; retain current production/test code unchanged. Do not treat the narrow pass as full CI or D1 lifecycle qualification. [Evidence and next gate](rebuild-02/38-repository-pre-production-audit.md#dl-243--d2-native-validation-closure).
 - **OPEN QUESTION / owner gate:** D3 stress, full suite, remote CI trace analysis and release qualification remain pending. D3 needs explicit owner approval. No agent staging, commit, push, merge or deployment.
+
+## DL-244 — D3 regression qualification
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved D3. Qualify unchanged D1/D2 source using the existing owner-built root export, then stress → full suite → matching Ubuntu CI. Prefer actual repeated native browser execution over simulated timing alone; do not alter timeouts, tests, server settings or CI to bypass execution restrictions.
+- **VERIFIED — Evidence:** Clean `develop` `d51e41b`, matching local `origin/develop`; docs-only delta since D2 `5571a15`. Main/local `origin/main` `25a8dad`. Node 22.20.0 strict typecheck, zero-warning lint, 73/73 unit, 108/108 modeled contrast and current root payload gate pass. Discovery 177 stress/170 full. Stress preview startup blocked by localhost EPERM, before assertions. GitHub CLI credential verification and API connection fail in restricted session.
+- **OPEN QUESTION / owner gate:** Full native stress and full-suite results, matching source-SHA Ubuntu workflow and historical trace access required; no patch or release actions. [Commands and evidence](rebuild-02/38-repository-pre-production-audit.md#dl-244--d3-regression-qualification).
+
+## DL-245 — Record D3 native results and isolate remaining accessibility blocker
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner fresh root build/payload passed; stress 177/177 in 6.3m; full 169/170 in 3.8m; retained result markers and failing Chromium dark Shade Lab trace confirm sole `color-contrast` rule with 56 affected nodes outside picker. Intake `d51e41b` matches local `origin/develop`; existing DL-244 doc changes externally staged, no agent index edits. Main remains `25a8dad`.
+- **INFERRED — Root cause:** Phase B `505e53b` separate Shade Lab whole-document axe test explicitly enables motion and does not establish reveal paint state. Trace shows root `js-reveal` activating after initial snapshot and dark scheme retained. Reported effective colors match dark text tokens blended with dark background at ~0.685 alpha; likely reveal animation/compositing rather than wrong permanent text tokens. Trace does not record computed ancestor opacity, so exact transition phase remains unproven.
+- **Decision / owner gate:** Keep D3 open, no product/test changes yet. Propose targeted normal-motion computed-style/animation diagnostics and comparison with established reduced-motion full-document audit; choose minimal production initialization fix if verified, or stable accessibility test contract if solely an audit sampling issue, retaining separate motion behavior checks. Owner GH filtered list `[]` is no CI result; inspect unfiltered history and full SHA before requesting a non-deploy PR run. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-245--d3-native-results-and-dark-contrast-audit).
+
+## DL-246 — Immediate reveal initialization and motion-aware accessibility
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved D3 corrective audit and scoped correction. Fix actual initial hide transition rather than altering tokens, sleeping before axe or weakening audit. Mark already-in-view reveal targets before enhancement; keep existing entrance, tint, focus and reduced-motion behavior. Retain whole-document normal-motion Shade Lab audits and add reduced-motion baselines plus direct three-engine reveal regression.
+- **VERIFIED — Evidence:** `d51e41b` on develop matches local origin, main `25a8dad`; previous docs externally staged. Owner CI list shows 52774845116 (D1), 52775915021 (D2) cancelled. Parsed actual before/after CSS: hidden opacity transition true → false; entrance true → true. Strict typecheck/lint, 73/73 units, 108/108 modeled contrast, Webpack fresh 14/14/payload pass (199,553 B gzip Home). Browser registration 21 targeted, 183 stress, 175 full.
+- **OPEN QUESTION / owner gate:** Native direct Chromium launch blocked and preview localhost EPERM; no live computed-opacity or axe assertion verification. Turbopack optimization interrupted; owner rebuild and native targeted/stress/full qualification, then uninterrupted CI. Exact trace sampling phase remains inferred. [Proof and commands](rebuild-02/38-repository-pre-production-audit.md#dl-246--immediate-reveal-initialization-and-motion-aware-accessibility). No agent staging/commit/push/merge/deploy.

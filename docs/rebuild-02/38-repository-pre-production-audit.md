@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-243).
+- **Last updated:** 2026-12-30 (DL-246).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -573,3 +573,62 @@ Expected 9/9, not yet verified. D1's 63-case gate, the 177 registration stress r
 **Decide / record:** Merely rerunning the narrow test would duplicate the supplied successful evidence. Full regression qualification is more valuable, but is separately owner-gated. Record the narrow local pass now; leave production, browser tests and CI configuration untouched. No new claim about CI-specific ownership or animation failures.
 
 **OPEN QUESTION — Next gate:** On explicit D3 approval, use the 177-execution cursor/contrast stress matrix (includes D1's target cases) and full 170-case browser suite without retries or unexpected skips. Require actual Ubuntu GitHub Actions qualification before release, distinguish historical CI trace findings from current pass evidence, and review remaining companion/release checks. Do not merge/deploy without owner approval. No agent staging, commit, push, merge or deployment.
+
+## DL-244 — D3 regression qualification
+
+**VERIFIED — Orient:** Owner approved D3 after local D2 pass. Clean `develop` at `d51e41b`, matching local `origin/develop`; delta from D2 source commit `5571a15` is four canonical documentation files only. Main/local `origin/main` and merge base `25a8dad`. The current root export is the owner-built D2 Turbopack output, so avoid a redundant sandbox build; verify its payload.
+
+**Decide / plan:** Run the existing native stress matrix (covers targeted D1 cases), then full suite, then inspect GitHub's matching Ubuntu workflow. Static/model validation alone is insufficient; retrying with alternate server settings or relaxed waits would undermine comparability. Keep production/test/CI unchanged and outputs in ignored `temp/`.
+
+**VERIFIED — Static gates:** Node 22.20.0/npm 10.9.3, zero-warning lint, strict TypeScript with unused declarations, 73/73 unit tests including slow-frame controls, 24/24 regular and 84/84 glass contrast, root payload pass (Home 197,693 gzip script B / 203,067 B; case 160,987 B). Playwright discovery confirms 177 stress executions and 170 full cases.
+
+**OPEN QUESTION — Runtime:** Actual D3 stress command failed before tests at `listen EPERM 127.0.0.1:4321`. Local ignored result marker has failed status with no failed tests; this is infrastructure blockage, not a product assertion failure. Full runtime intentionally held behind stress. `gh auth status` reports invalid credentials and `gh run list` cannot connect to API in this restricted session. Owner's authenticated terminal may differ. Historical run 52768162263 traces still unavailable.
+
+**Owner native commands:**
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts tests/cursor-contrast.spec.ts \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d3-stress-results && \
+CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/d3-full-results
+```
+
+Expected 177/177 then 170/170, no unexpected skips. If stress fails, stop and inspect retained traces before changing anything. For D3 CI, `gh run list -R Kashif-Rezwi/Kashif-Rezwi.github.io --branch develop --commit 5571a15 --json databaseId,headSha,status,conclusion,url,workflowName`; docs-only `d51e41b` does not match CI push path filters. Inspect actual run using `gh run view <run-id>`; if failed, obtain logs/traces. Verify companion export and browser gates plus root validation via matching Ubuntu workflow. CI proof, final release review and owner deployment approval remain separate. No production/test/CI edits or agent staging, commit, push, merge or deploy.
+
+## DL-245 — D3 native results and dark contrast audit
+
+**VERIFIED — Orient / proof:** Owner native Node 22.20.0/npm 10.9.3, Turbopack 14/14 static pages and payload Home 197,693 gzip script B (budget 203,067 B), case 160,987 B. Stress 177/177 in 6.3m with two workers, three repeats, no retries. Full 169/170 in 3.8m with two workers/no retries. Inspected both ignored `.last-run.json` files and full-suite trace ZIP. One failing Chromium `tests/cursor.spec.ts:751` dark Shade Lab axe, 56 `color-contrast` nodes in About, Work, Experience, Education and Testimonials and related main-page content; none in Shade Lab. Current `develop` `d51e41b` equals local `origin/develop`, main/local `origin/main` `25a8dad`; existing DL-244 docs externally staged, agent preserves index.
+
+**VERIFIED — Trace/code audit:** Dark theme set throughout. First post-navigation snapshot at 33372.1ms has no `js-reveal`; at 33400.6ms root has class. Lab visible and Cornflower checked by 33772.4ms. Axe evaluation 33894.9–34147.6ms. `SiteEnhancements.tsx` registers observer then adds root class; `global.css:610–621` transitions `.reveal` opacity to zero when enhancement activates and back to one when visible/focus-within (400ms). Base dark tokens #a8a8a8, #a0a0a0, #a4a4a4; computed effective foreground reported #797979/#787878/#767676/#737373; against dark backgrounds, inferred compositing alpha 0.684–0.687 (e.g. #a8 over #10 yields #78 at 0.684). Existing axe implementation blends stacking-context opacity. Phase B commit `505e53b` creates isolated full-document lab axe test at lines 750–759 with `no-preference`; it waits only for picker/selection, unlike regular site axe tests that use reduced motion. Full 56-node result retained in local ignored trace.
+
+**INFERRED —** Common fractional opacity strongly suggests transitory reveal compositing, not static color tokens or the Cornflower palette. Initial enhancement hides unrevealed content using the same transition as showing it; this is a production design concern as well as an unstable audit setup. Trace doesn't capture computed ancestor opacity/animation timing at rule measurement, so cannot yet claim exact transition phase or whether browser/axe visibility caching contributes.
+
+**Decide / proposed next gate:** Reject globally brighter tokens, arbitrary delay, retry, disabling contrast rule, or narrowing whole-document scope. Compare normal-motion diagnostic at axe invocation (ancestor opacity, `getAnimations()`/transition, theme, reveal classes, geometry) with stable full-document audit using existing reduced-motion convention. If initialization fade-out confirmed, fix only initial hide vs intentional reveal transition, preserving normal visual reveal and glass/tint effects; prove normal-motion initialization, keyboard/reduced-motion and stable contrast. If solely measurement contract, separate settled full-document audit from existing motion interaction coverage without reducing scope. Owner approval required before code changes. Rerun targeted dark/light Axe cases repeatedly, then full matrix.
+
+**OPEN QUESTION — CI:** Owner command `gh run list ... --branch develop --commit 5571a15` returned `[]`, not a pass or failure. Query unfiltered develop history and full `5571a154f0f69f17f782869a8637eb5ced81435f`; workflow push paths apply to push range and recorded run SHA may be later than intermediate change. If no applicable workflow run, only on owner approval open/update a draft develop-to-main PR (pull_request event triggers validation; no deployment/merge). CLI API unavailable in agent session. No source edits, agent staging/commit/push/merge/deploy.
+
+## DL-246 — Immediate reveal initialization and motion-aware accessibility
+
+**VERIFIED — Orient:** Owner explicitly approved remaining accessibility correction after D3. Intake `develop` `d51e41b` matches local `origin/develop`, `main`/local `origin/main` `25a8dad`; DL-244/245 documentation externally staged, preserve index. Owner unfiltered GH list establishes D1 `0c9f187` run 52774845116 and D2 `5571a15` run 52775915021 cancelled; older results failures. The configured concurrency group uses `cancel-in-progress: true`, but cancellation cause is unverified; neither run establishes CI success.
+
+**Decide / plan:** Existing CSS transitions both opacity and transform for initial `.js-reveal .reveal` and `.is-visible`; after SSR paint, adding root class animates content toward hidden (verified declaration, matches prior trace common inferred alpha). Merely switching axe to reduced motion would hide the underlying production defect; globally brighter tokens or arbitrary delay would mask it. Split hidden initialization from animated entrance; capture current viewport targets before writes so already-painted content stays visible, and observe only outstanding targets. Keep existing glass tint transitions, 400ms entrance, focus-within and reduced-motion rules. No cursor, color, configuration or timeout changes. Preserve normal-motion Axe coverage and add independent stable reduced-motion audits, plus native regression measuring actual initial hidden opacity and transition properties then scroll-entering.
+
+**VERIFIED — Implementation:** `SiteEnhancements.tsx` reads initial viewport intersection before class writes, marks currently in-view targets visible, observes only unrevealed offscreen targets, and enables root class last. `global.css` hides without opacity/transform transitions; `.is-visible` retains previous entrance transition list. `tests/site.spec.ts` adds real three-engine initial hidden/scroll reveal regression rejecting initial opacity/transform/all transition properties and requiring final visible state. `tests/cursor.spec.ts` retains both normal-motion whole-document Axe cases and adds both reduced-motion whole-document cases; waits for actual enhancement class (or lack thereof), selected shade and visible picker. No sleeps, retries, scope narrowing, exclusions or budget changes.
+
+**VERIFIED — Prove:** Actual source parsed with PostCSS before/after: hidden opacity transition true → false, entrance true → true. Strict TypeScript including unused declarations, zero-warning lint, 73/73 unit, 24/24 regular and 84/84 glass contrast pass. Default Turbopack build stalled during optimization and was interrupted; fresh Webpack 14/14 static pages and payload pass (Home 199,553 gzip JS B vs 203,067 B; case 159,885 B). Playwright discovery: 21 targeted executions (four Shade Lab cases plus three-engine reveal regression × three repeats), 183 cursor/contrast stress, 175 default full suite.
+
+**OPEN QUESTION — Native proof:** Standalone Chromium launch blocked in session; targeted native preview server failed before assertions (`listen EPERM 127.0.0.1:4321`). Exact computed opacity at historical axe evaluation still inferred from trace, not directly sampled; corrected CSS mechanism is verified from source, so no claim full blocker resolved until native proof. Owner commands (separate ignored output preserves historical traces):
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts tests/site.spec.ts \
+  --grep 'hidden cursor shade card passes axe|offscreen reveal initialization' \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d3-reveal-targeted-results && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts tests/cursor-contrast.spec.ts \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d3-reveal-stress-results && \
+CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/d3-reveal-full-results
+```
+
+Expected 21/21, 183/183, 175/175 without unexpected skips. After local pass and owner-approved source push to develop, inspect exact new workflow run and let it finish before another source push; no CI configuration change. If failure, inspect retained trace and computed states, not retry masking. No staging/commit/push/merge/deployment by agent.
