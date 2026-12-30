@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Footer from '@/components/layout/Footer';
 import Header from '@/components/layout/Header';
+import ElasticCursor from '@/components/interactive/ElasticCursor';
 import SiteEnhancements from '@/components/interactive/SiteEnhancements';
-import { isPreview, siteOrigin, withBase } from '@/lib/paths';
+import { isPreview } from '@/lib/metadata';
+import { siteOrigin, withBase } from '@/lib/paths';
 import '@/styles/global.css';
 
 export const metadata: Metadata = {
@@ -37,13 +39,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: initializeTheme }} />
       </head>
       <body>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
         <Header />
         <main id="main">{children}</main>
         <Footer />
         <SiteEnhancements />
+        <ElasticCursor />
       </body>
     </html>
   );

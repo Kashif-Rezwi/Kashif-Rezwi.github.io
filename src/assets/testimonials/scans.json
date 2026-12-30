@@ -1,0 +1,14 @@
+{
+  "/testimonials/adithya_santhosh.jpeg": {
+    "sourceSha256": "c5aa2dcb71fc658ad116d00afceb9c4e16bd70f0fc2bff78e0713e7f18e1b6ee",
+    "scanFile": "src/assets/testimonials/adithya_santhosh-scan.png",
+    "width": 721,
+    "height": 720
+  },
+  "/testimonials/thanga_balaji_s.png": {
+    "sourceSha256": "61c94b98e4e5db490acb7cca3a1f662f8bc3801d4cae3c0f8f5e10cadee95648",
+    "scanFile": "src/assets/testimonials/thanga_balaji_s-scan.png",
+    "width": 800,
+    "height": 800
+  }
+}

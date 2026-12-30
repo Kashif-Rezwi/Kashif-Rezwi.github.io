@@ -6,7 +6,7 @@ const ACCENT_RGB = [100, 149, 237];
 const BORDER = 16; // 16px border on all sides
 
 const SIZE = 512;
-const portraitSrc = resolve(process.cwd(), 'src/assets/portrait.jpg');
+const portraitSrc = resolve(process.cwd(), 'src/assets/portrait.png');
 const outDir = resolve(process.cwd(), 'public');
 
 function circleSvg(w, h, cx, cy, r, fill) {
@@ -27,7 +27,7 @@ async function makeOne(src, size, border) {
     .toBuffer();
 
   const portrait = await sharp(src)
-    .resize(portraitSize, portraitSize, { fit: 'cover' })
+    .resize(portraitSize, portraitSize, { fit: 'cover', position: 'top' })
     .ensureAlpha(1)
     .composite([{ input: maskPng, blend: 'dest-in' }])
     .png()

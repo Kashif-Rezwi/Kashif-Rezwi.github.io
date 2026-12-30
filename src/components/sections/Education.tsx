@@ -38,21 +38,19 @@ const qualifications = [
 
 export default function Education() {
   return (
-    <section id="education" className={`section-block ${styles['education-bg']}`}>
+    <section id="education" className={`section-block ${timeline.band}`}>
       <div className="container-site">
         <SectionHeader label="Education" title="Education & training" />
 
-        <ul className={styles['education-list']} role="list">
+        <ul className={timeline.list} role="list">
           {qualifications.map((entry) => (
-            <li key={entry.institution} className={`${styles['education-item']} reveal`}>
-              <div className={timeline.marker} aria-hidden="true"></div>
-              <div className={styles['education-content']}>
-                <div className={styles['education-header']}>
-                  <div className={styles['education-heading']}>
-                    <h3 className={styles['education-title']}>{entry.qualification ?? entry.institution}</h3>
-                    {entry.qualification && (
-                      <p className={styles['education-institution']}>{entry.institution}</p>
-                    )}
+            <li key={entry.institution} className={`${timeline.item} reveal`}>
+              <div className={timeline.marker} aria-hidden="true" />
+              <div className={timeline.content}>
+                <div className={timeline.header}>
+                  <div className={timeline.heading}>
+                    <h3 className={timeline.title}>{entry.qualification}</h3>
+                    <p className={timeline.subtitle}>{entry.institution}</p>
                   </div>
                   <p className={timeline.period}>{entry.period}</p>
                 </div>

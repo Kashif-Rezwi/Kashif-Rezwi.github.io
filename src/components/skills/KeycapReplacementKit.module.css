@@ -57,7 +57,8 @@
   border-color: var(--skills-active-border);
   color: var(--color-accent-text);
 }
-.filterChip:focus-visible, .modeBtn:focus-visible {
+:global(html:not([data-focus-goo='true'])) .filterChip:focus-visible,
+:global(html:not([data-focus-goo='true'])) .modeBtn:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: var(--skills-focus-bg);
@@ -66,8 +67,8 @@
 }
 .surface:focus-visible { outline: none; }
 .artControls > span { position: relative; }
-.artwork:has(.surface:focus-visible) .artControls > span { color: var(--color-accent-text); }
-.artwork:has(.surface:focus-visible) .artControls > span::before {
+:global(html:not([data-focus-goo='true'])) .artwork:has(.surface:focus-visible) .artControls > span { color: var(--color-accent-text); }
+:global(html:not([data-focus-goo='true'])) .artwork:has(.surface:focus-visible) .artControls > span::before {
   content: "";
   position: absolute;
   inset-inline-start: -.75rem;
@@ -77,6 +78,12 @@
   background: currentColor;
 }
 .surface {
+  --cap-xray-bg: light-dark(#eaeaea, #151515);
+  --cap-xray-plate: light-dark(#dcdcdc, #222222);
+  --cap-xray-trace: light-dark(#b6b6b6, #424242);
+  --cap-xray-mid: light-dark(#767676, #7a7a7a);
+  --cap-xray-dense: light-dark(#242424, #d2d2d2);
+  --cap-xray-core: light-dark(#0d0d0d, #f0f0f0);
   position: relative;
   width: 100%;
   container-type: inline-size;
@@ -84,6 +91,23 @@
   scroll-margin-top: 1rem;
   padding: .8rem .25rem;
   touch-action: pan-y pinch-zoom;
+}
+.xrayDefs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.capXray {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
 }
 .capsLayer {
   position: relative;
@@ -100,6 +124,7 @@
   align-items: center;
   justify-content: center;
   gap: .5rem .75rem;
+  margin-top: .85rem;
   min-height: 2rem;
   color: var(--color-ink-dim-glass);
   font: .75rem/1.4 var(--font-mono);
@@ -131,7 +156,7 @@
 }
 
 .capSlot:hover,
-.capSlot:focus-within,
+:global(html:not([data-focus-goo='true'])) .capSlot:focus-within,
 .capSlot[data-active='true'],
 .capSlot[data-selected='true'],
 .capSlot[data-pulsing='true'] {
@@ -188,7 +213,7 @@
 }
 
 .capSlot:hover .capHalo,
-.capSlot:focus-within .capHalo,
+:global(html:not([data-focus-goo='true'])) .capSlot:focus-within .capHalo,
 .capSlot[data-active='true'] .capHalo,
 .capSlot[data-selected='true'] .capHalo {
   opacity: .52;
@@ -250,7 +275,7 @@
   transition: opacity 200ms ease;
 }
 .cap:hover .capUnderlight,
-.cap:focus-visible .capUnderlight,
+:global(html:not([data-focus-goo='true'])) .cap:focus-visible .capUnderlight,
 .capSlot[data-active='true'] .capUnderlight {
   opacity: .42;
 }
@@ -315,6 +340,7 @@
 .capGlare {
   position: absolute;
   inset: 0;
+  z-index: 3;
   border-radius: inherit;
   pointer-events: none;
   opacity: 0.06;
@@ -328,7 +354,7 @@
 }
 
 .cap:hover .capGlare,
-.cap:focus-visible .capGlare,
+:global(html:not([data-focus-goo='true'])) .cap:focus-visible .capGlare,
 .capSlot[data-active='true'] .capGlare {
   opacity: 0.68;
 }
@@ -338,6 +364,7 @@
   position: absolute;
   left: 50%;
   bottom: 7.5%;
+  z-index: 2;
   width: 22%;
   height: 1.4px;
   border-radius: 999px;
@@ -350,7 +377,7 @@
 /* Translucent laser-etched brand mark sized to 54% of keycap width (matching 9.0 / 16.2 mm on 3D M4) */
 .capIcon {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: 54%;
   height: 54%;
   display: inline-flex;
@@ -416,7 +443,7 @@
 
 /* Hover / focus / active-from-rail / selected lift + 3D tilt + pure backlit luminescence */
 .cap:hover,
-.cap:focus-visible,
+:global(html:not([data-focus-goo='true'])) .cap:focus-visible,
 .capSlot[data-active='true'] .cap,
 .capSlot[data-selected='true'] .cap {
   transform: translateY(-3px) scale(max(1.07, var(--category-scale, 1))) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
@@ -426,7 +453,7 @@
     0 16px 26px -6px light-dark(rgba(15, 23, 42, 0.16), rgba(0, 0, 0, 0.50));
 }
 .cap:hover .capShell,
-.cap:focus-visible .capShell,
+:global(html:not([data-focus-goo='true'])) .cap:focus-visible .capShell,
 .capSlot[data-active='true'] .capShell,
 .capSlot[data-selected='true'] .capShell {
   box-shadow:
@@ -438,7 +465,7 @@
 }
 
 .cap:hover .capIcon,
-.cap:focus-visible .capIcon,
+:global(html:not([data-focus-goo='true'])) .cap:focus-visible .capIcon,
 .capSlot[data-active='true'] .capIcon,
 .capSlot[data-selected='true'] .capIcon,
 .capSlot[data-pulsing='true'] .capIcon {
@@ -510,7 +537,7 @@
   }
 
   .capSlot:hover,
-  .capSlot:focus-within,
+  :global(html:not([data-focus-goo='true'])) .capSlot:focus-within,
   .capSlot[data-active='true'],
   .capSlot[data-selected='true'],
   .capSlot[data-dragging='true'] {

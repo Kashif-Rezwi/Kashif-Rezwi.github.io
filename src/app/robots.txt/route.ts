@@ -1,4 +1,5 @@
-import { isPreview, siteOrigin, withBase } from '@/lib/paths';
+import { isPreview } from '@/lib/metadata';
+import { siteOrigin, withBase } from '@/lib/paths';
 
 export const dynamic = 'force-static';
 

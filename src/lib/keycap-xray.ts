@@ -1,0 +1,120 @@
+// Pure coordinate & transform helpers for aligning the live gooey contour SVG path
+// into each individual All Skills keycap's local SVG viewBox (across scatter rotation,
+// hover/highlight scale, drag offsets, and Tidy/Scatter transitions).
+
+export const KEYCAP_XRAY_VIEW_W = 100;
+export const KEYCAP_XRAY_VIEW_H = 98;
+
+export type Linear2d = [number, number, number, number];
+
+/** Parse the 2x2 linear component [a, b, c, d] of a CSS `matrix(...)` or `matrix3d(...)` string. */
+export function parseCss2dLinear(transform: string | null | undefined): Linear2d {
+  if (!transform || transform === 'none') return [1, 0, 0, 1];
+  if (transform.startsWith('matrix3d(')) {
+    const body = transform.slice(9, -1).split(',');
+    if (body.length >= 6) {
+      const a = Number.parseFloat(body[0]);
+      const b = Number.parseFloat(body[1]);
+      const c = Number.parseFloat(body[4]);
+      const d = Number.parseFloat(body[5]);
+      if (Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d)) {
+        return [a, b, c, d];
+      }
+    }
+    return [1, 0, 0, 1];
+  }
+  if (transform.startsWith('matrix(')) {
+    const body = transform.slice(7, -1).split(',');
+    if (body.length >= 4) {
+      const a = Number.parseFloat(body[0]);
+      const b = Number.parseFloat(body[1]);
+      const c = Number.parseFloat(body[2]);
+      const d = Number.parseFloat(body[3]);
+      if (Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d)) {
+        return [a, b, c, d];
+      }
+    }
+  }
+  return [1, 0, 0, 1];
+}
+
+/** Multiply two column-major 2x2 linear matrices: M_parent * M_child. */
+export function multiply2dLinear(parent: Linear2d, child: Linear2d): Linear2d {
+  const [a1, b1, c1, d1] = parent;
+  const [a2, b2, c2, d2] = child;
+  return [
+    a1 * a2 + c1 * b2,
+    b1 * a2 + d1 * b2,
+    a1 * c2 + c1 * d2,
+    b1 * c2 + d1 * d2,
+  ];
+}
+
+export function rectsOverlap(
+  aLeft: number,
+  aTop: number,
+  aRight: number,
+  aBottom: number,
+  bLeft: number,
+  bTop: number,
+  bRight: number,
+  bBottom: number,
+): boolean {
+  return aRight > bLeft && aLeft < bRight && aBottom > bTop && aTop < bBottom;
+}
+
+/**
+ * Compute the SVG `matrix(ma, mb, mc, md, me, mf)` transform mapping the shared cursor-reveal
+ * `fluidPath` coordinates ([0..260], centered at `origin`, rendered at viewport `poseX, poseY`)
+ * into a rotated/scaled keycap's local SVG viewBox ([0..viewW, 0..viewH]).
+ */
+export function computeKeycapFluidMatrix(
+  rectLeft: number,
+  rectTop: number,
+  rectWidth: number,
+  rectHeight: number,
+  localW: number,
+  localH: number,
+  linear: Linear2d,
+  poseX: number,
+  poseY: number,
+  origin: number,
+  scale: number,
+  viewW = KEYCAP_XRAY_VIEW_W,
+  viewH = KEYCAP_XRAY_VIEW_H,
+): string | null {
+  if (localW <= 0 || localH <= 0 || rectWidth <= 0 || rectHeight <= 0 || scale <= 0) {
+    return null;
+  }
+  const [a, b, c, d] = linear;
+  const det = a * d - b * c;
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-5) return null;
+
+  const ia = d / det;
+  const ib = -b / det;
+  const ic = -c / det;
+  const id = a / det;
+
+  const cx = rectLeft + rectWidth * 0.5;
+  const cy = rectTop + rectHeight * 0.5;
+  const sx = viewW / localW;
+  const sy = viewH / localH;
+
+  const ma = sx * ia * scale;
+  const mb = sy * ib * scale;
+  const mc = sx * ic * scale;
+  const md = sy * id * scale;
+  const dx = poseX - cx - origin * scale;
+  const dy = poseY - cy - origin * scale;
+  const me = viewW * 0.5 + sx * (ia * dx + ic * dy);
+  const mf = viewH * 0.5 + sy * (ib * dx + id * dy);
+
+  if (
+    !Number.isFinite(ma) || !Number.isFinite(mb) ||
+    !Number.isFinite(mc) || !Number.isFinite(md) ||
+    !Number.isFinite(me) || !Number.isFinite(mf)
+  ) {
+    return null;
+  }
+  return `matrix(${ma.toFixed(4)} ${mb.toFixed(4)} ${mc.toFixed(4)} ${md.toFixed(4)} ${me.toFixed(2)} ${mf.toFixed(2)})`;
+}

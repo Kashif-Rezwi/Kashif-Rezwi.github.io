@@ -1,16 +1,43 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import KeycapReplacementKit from '@/components/skills/KeycapReplacementKit';
 import StackDirectory, { isSkillDetailHidden, SkillDetail } from '@/components/skills/StackDirectory';
+import { coreBrandPaths } from '@/lib/core-brand-paths';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
 import type { SkillEntry, SpareBucket } from '@/data/skill-inventory';
 import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import { useMacBookRenderer } from '@/components/skills/useMacBookRenderer';
 import { useSkyNotes } from '@/components/skills/useSkyNotes';
 import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode } from '@/lib/skill-keyboard';
+import { shouldSkipPrewarm } from '@/lib/skill-renderer';
+import { dispatchCursorLabUnlock } from '@/components/interactive/cursor-shades';
 import type { KeyPressEvent, SceneControls } from '@/lib/skills-scene/scene';
 import styles from './Skills.module.css';
+
+type KitComponent = typeof import('@/components/skills/KeycapReplacementKit').default;
+type SkillsView = { kind: 'core' | 'loading' | 'error' } | { kind: 'all'; Kit: KitComponent };
+let loadedKit: KitComponent | null = null;
+let kitPromise: Promise<KitComponent> | null = null;
+
+function loadKeycapKit(): Promise<KitComponent> {
+  if (!kitPromise) {
+    kitPromise = import('@/components/skills/KeycapReplacementKit').then((module) => {
+      loadedKit = module.default;
+      return loadedKit;
+    }).catch((error: unknown) => {
+      kitPromise = null;
+      throw error;
+    });
+  }
+  return kitPromise;
+}
+
+function warmKeycapKit() {
+  // Speculate only when not yet loaded, on genuine intent, and on connections that allow prewarming.
+  if (!loadedKit && !shouldSkipPrewarm()) {
+    void loadKeycapKit().catch(() => { /* A deliberate activation can retry. */ });
+  }
+}
 
 const EASTER_EGGS: Record<string, string> = {
   headless: 'Headless MacBook · 100% keyboard, 0% screen',
@@ -20,6 +47,7 @@ const EASTER_EGGS: Record<string, string> = {
   display: 'Display not found — running headless',
   lid: 'Lid removed for extra aerodynamics',
 };
+const SHADE_LAB_COMMANDS = new Set(['gooey', 'prism', 'shades']);
 const PASSIVE_CHARS: Record<string, string> = {
   Space: ' ', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
   Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
@@ -45,14 +73,17 @@ const CORE_GROUPS = [
   { label: 'Tools', ids: ['testinglibrary', 'git', 'docker'] },
 ] as const;
 
-export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
+export default function SkillDeck({ keys, inventory, allLayout, modelUrl, internalsUrl }: {
   keys: DeckKey[];
   inventory: readonly SkillEntry[];
   allLayout: readonly PlacedKeycap[];
   modelUrl: string;
+  internalsUrl?: string;
 }) {
   const hydrated = useSyncExternalStore(subscribe, inBrowser, onServer);
-  const [view, setView] = useState<'core' | 'all'>('core');
+  const [view, setView] = useState<SkillsView>({ kind: 'core' });
+  const kitRequest = useRef(0);
+  const allSkillsButton = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState<KeyId | null>(null);
   const [pressed, setPressed] = useState<KeyId | null>(null);
   const [selected, setSelected] = useState<KeyId | null>(null);
@@ -72,7 +103,9 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
   const selectedRef = useRef<KeyId | null>(null);
   const introDone = useRef(false);
   const introTimer = useRef<number | null>(null);
-  const core = view === 'core';
+  const core = view.kind !== 'all';
+  const Kit = view.kind === 'all' ? view.Kit : null;
+  useEffect(() => () => { kitRequest.current += 1; }, []);
   const keyById = useMemo(() => new Map(keys.map((key) => [key.id, key])), [keys]);
   const keyByLetter = useMemo(() => new Map(keys.map((key) => [key.letter, key])), [keys]);
   const entriesByIcon = useMemo(() => new Map(inventory.map((item) => [item.icon, item])), [inventory]);
@@ -151,7 +184,14 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
   const commitTyped = useCallback(() => {
     const value = typedRef.current.trim();
     setDraft('');
-    if (value) note(EASTER_EGGS[value.toLowerCase()] ?? value, true);
+    if (!value) return;
+    const normalized = value.toLowerCase();
+    if (SHADE_LAB_COMMANDS.has(normalized)) {
+      dispatchCursorLabUnlock();
+      note('Shades unlocked · pick a cursor shade', true);
+      return;
+    }
+    note(EASTER_EGGS[normalized] ?? value, true);
   }, [setDraft, note]);
 
   const handlePress = useCallback((event: KeyPressEvent) => {
@@ -197,7 +237,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
     setRotated(false);
   }, [clearNote, exitTyping]);
   const { engine, mountScene, retry } = useMacBookRenderer({
-    hydrated, core, keys, modelUrl, canvas, controls, onAttach: attachControls, selected: selectedRef, onPress: pressRef,
+    hydrated, core, keys, modelUrl, internalsUrl, canvas, controls, onAttach: attachControls, selected: selectedRef, onPress: pressRef,
     onChange: handleSceneChange, onTransform: setRotated, onFailure: handleSceneFailure,
   });
 
@@ -269,8 +309,12 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
     };
   }, [core, engine, cancelIntro]);
 
-  const switchView = (next: 'core' | 'all') => {
-    if (next === view) return;
+  const showAll = (component: KitComponent) => {
+    // A keyboard user may have moved into Core while the kit was downloading.
+    // Do not leave focus inside the stage that is about to become hidden.
+    if (deckRef.current?.contains(document.activeElement)) {
+      allSkillsButton.current?.focus({ preventScroll: true });
+    }
     cancelIntro();
     exitTyping();
     clearNote();
@@ -279,7 +323,27 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
     pin(null);
     setDetailOutside(false);
     controls.current?.preview(null);
-    setView(next);
+    setView({ kind: 'all', Kit: component });
+  };
+  const switchView = (next: 'core' | 'all') => {
+    if (next === 'core') {
+      kitRequest.current += 1;
+      if (view.kind !== 'core') setView({ kind: 'core' });
+      return;
+    }
+    if (!core || view.kind === 'loading') return;
+    if (loadedKit) {
+      showAll(loadedKit);
+      return;
+    }
+    // Keep the usable Core stage mounted until the optional module is ready.
+    const request = ++kitRequest.current;
+    setView({ kind: 'loading' });
+    void loadKeycapKit().then((component) => {
+      if (kitRequest.current === request) showAll(component);
+    }, () => {
+      if (kitRequest.current === request) setView({ kind: 'error' });
+    });
   };
   const handlePreview = useCallback((id: string | null) => {
     cancelIntro();
@@ -300,14 +364,17 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
     <div className={styles.toolbar} data-skill-toolbar="">
       <div className={styles.views} role="group" aria-label="Technical skills view">
         <button type="button" disabled={!hydrated} aria-pressed={core} onClick={() => switchView('core')}>Core skills</button>
-        <button type="button" disabled={!hydrated} aria-pressed={!core} onClick={() => switchView('all')}>All skills</button>
+        <button type="button" ref={allSkillsButton} disabled={!hydrated} aria-pressed={!core} aria-busy={view.kind === 'loading' || undefined}
+          onPointerEnter={(event) => { if (event.pointerType === 'mouse') warmKeycapKit(); }}
+          onFocus={warmKeycapKit} onClick={() => switchView('all')}>All skills</button>
       </div>
       <span className={styles.viewTitle}><span className={styles.viewSlash} aria-hidden="true">/</span>{core ? 'Headless MacBook' : 'Keycap Kit'}</span>
+      <span role="status" className={styles.kitStatus}>{view.kind === 'loading' ? 'Loading Keycap Kit…' : view.kind === 'error' ? 'Keycap Kit could not load. Select All skills to retry.' : ''}</span>
     </div>
     <div ref={deckRef} className={styles.deck} hidden={!core} role="group" aria-label="Core skills keyboard"
       onPointerDownCapture={cancelIntro} onPointerMoveCapture={cancelIntro} onKeyDownCapture={cancelIntro}>
       <div className={styles.stage} data-skill-stage="">
-        <StackDirectory core interactive={hydrated} groups={coreGroups} selected={entryId(selected)} preview={entryId(preview)}
+        <StackDirectory core interactive={hydrated} groups={coreGroups} iconPaths={coreBrandPaths} selected={entryId(selected)} preview={entryId(preview)}
           pressed={pressedSet}
           onPreview={handlePreview} onSelect={handleCoreSelect}/>
         <div className={styles.artwork} data-skill-art="" onBlur={(event) => {
@@ -372,16 +439,16 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
               </div>}
             </div>}
           </div>
-          {engine === 'ready' && <div className={styles.artControls}>
+          <div className={styles.artControls} inert={engine !== 'ready'}>
             <span>{typing ? 'Esc to exit' : 'Drag to tilt · Tap a key to inspect'}</span>
             <button type="button" ref={typingButton} aria-pressed={typing} onPointerDown={(event) => { if (typing) event.preventDefault(); }} onClick={toggleTyping}>{typing ? 'Exit typing' : 'Try typing'}</button>
             {rotated && !typing && <button type="button" onClick={() => controls.current?.resetView()}>Reset view</button>}
-          </div>}
+          </div>
           {detailOutside && selectedEntry && <SkillDetail entry={selectedEntry}/>}
         </div>
       </div>
     </div>
-    {!core && <KeycapReplacementKit inventory={inventory} placements={allLayout}
+    {Kit && <Kit inventory={inventory} placements={allLayout}
       category={category} onCategory={setCategory} arrangement={arrangement} onArrangement={setArrangement}/>}
   </>;
 }

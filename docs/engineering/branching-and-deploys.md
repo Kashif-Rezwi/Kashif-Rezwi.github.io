@@ -2,7 +2,7 @@
 
 - **Purpose:** The decided branch model and the preview/production deployment mechanisms for Phase 1 — the explicit deliverable audit finding F-04 assigned to Phase 1.0 ("which branch carries Phase 1 work, and what triggers preview vs production deploys").
 - **Authority:** Owner-approved 2026-08-05 (decision DL-008); subordinate to `AGENTS.md` and the roadmap's gate rules. GitHub platform facts below were verified 2026-08-05.
-- **Last updated** — 2026-12-14 (DL-148 shared export validation).
+- **Last updated** — 2026-12-28 (DL-180 streamlined shared release gate).
 - **Related:** [implementation-roadmap.md](./implementation-roadmap.md) · [architecture-and-quality.md](./architecture-and-quality.md) · [decision-log.md](../decision-log.md)
 
 ## Why a separate mechanism was needed (verified platform facts)
@@ -44,7 +44,9 @@ The migration on `migrate-nextjs` preserves the hosting model. Production builds
 
 ## CI in this repository
 
-Both CI and production use `validate.yml` for lint, content checks, both contrast suites, both builds, browser interaction, axe and local URL verification.
+Both CI and production call the same `validate.yml` job; a push to main invokes it once, through production deployment. No deploy can proceed without its successful validation.
 
-- `ci.yml` — build check on pushes/PRs touching the site or workflows on `develop` and `main` (catches breakage before preview/production work). CI runs automatically on both branches; no manual trigger needed.
-- `deploy.yml` — production build + `upload-pages-artifact` + `deploy-pages`; runs **automatically on push/merge to `main`** and is also manually dispatchable (`workflow_dispatch`, default branch `main`). Effective only after the Pages source is switched to GitHub Actions.
+- `ci.yml` — relevant pushes on `develop` and `migrate-nextjs`, plus pull requests targeting `develop`, `main` or `migrate-nextjs`. PR checks are preserved.
+- `deploy.yml` — every push/merge to `main` and manual dispatch. The validated production artifact is uploaded from `out/` and deployed by the dependent Pages job, effective when the Pages source is GitHub Actions.
+
+The shared validator installs dependencies once, runs lint, unit and both contrast suites, and builds the companion export. Its Chromium smoke suite (`--grep @preview`) checks all exported routes/fallbacks, local references and hydrated Skills URLs, robots and sitemap indexing. Production refreshes the contribution snapshot before building the root export; the validator runs typecheck, payload reporting and the complete root Chromium/Firefox/WebKit regression suite, including axe, responsive and interaction checks. WebGL-ready tests remain opt-in where supported. Browser failures retain traces and block publication. [Audit and rationale](../rebuild-02/38-repository-pre-production-audit.md#streamline-the-release-gate-and-eliminate-duplicated-test-setup--2026-12-28-dl-180).

@@ -1,10 +1,38 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import * as THREE from 'three';
+import { createCameraRig } from '../src/lib/skills-scene/camera.ts';
+import {
+  computeKeycapFluidMatrix,
+  multiply2dLinear,
+  parseCss2dLinear,
+  rectsOverlap,
+} from '../src/lib/keycap-xray.ts';
+import {
+  CUTAWAY_CONTOUR_BOX_SIZE,
+  CUTAWAY_CONTOUR_ORIGIN,
+  computeCutawayBoxTile,
+  computeCutawayMaskTransform,
+  computeCutawayTile,
+  configureOffsetTileCamera,
+  patchCutawayFragmentShader,
+} from '../src/lib/skills-scene/cutaway-math.ts';
+import {
+  REVEAL_CONTOUR_BOX_SIZE,
+  REVEAL_CONTOUR_ORIGIN,
+  getFocusRevealPose,
+  mapScreenToContourUv,
+  onFocusRevealChange,
+  publishFocusRevealPose,
+} from '../src/components/interactive/cursor-reveal.ts';
 import { advanceSwitch, travel } from '../src/lib/skills-scene/switch.ts';
 
 import { technicalSkills } from '../src/data/skills.ts';
 import { deckKeys } from '../src/data/skill-keys.ts';
+import { brandPaths } from '../src/lib/brand-paths.ts';
+import { coreBrandPaths } from '../src/lib/core-brand-paths.ts';
+import { extendedBrandPaths } from '../src/lib/extended-brand-paths.ts';
 
 const keys = deckKeys(technicalSkills);
 const file = readFileSync(new URL('../public/skills/headless-13.glb', import.meta.url));
@@ -12,6 +40,16 @@ const end = 20 + file.readUInt32LE(12);
 const gltf = JSON.parse(file.subarray(20, end).toString());
 const nodes = new Map(gltf.nodes.map((node) => [node.name, node]));
 const primitive = (node) => gltf.meshes[node.mesh].primitives[0];
+
+test('Core icon registry exactly covers the initial keyboard; optional brand marks stay separate', () => {
+  assert.deepEqual(Object.keys(coreBrandPaths).sort(), keys.map(({ id }) => id).sort());
+  assert.ok(Object.keys(extendedBrandPaths).every((name) => !Object.hasOwn(coreBrandPaths, name)));
+  assert.equal(Object.keys(brandPaths).length, 29);
+  for (const { icon } of technicalSkills.flatMap(({ items }) => items)) {
+    if (['llm', 'ai-agents', 'context', 'tool-calling', 'rag', 'prompt-eng', 'react-flow'].includes(icon)) continue;
+    assert.ok(brandPaths[icon], `Missing brand path for ${icon}`);
+  }
+});
 
 test('the 16 core logos sit on their exact physical keys, matching the directory shortcuts', () => {
   assert.deepEqual(Object.fromEntries(keys.map(({ letter, name }) => [letter, name])), {
@@ -265,4 +303,290 @@ test('scissor switches stop cleanly across frame rates and respect reduced motio
   }
   assert.equal(advanceSwitch(key, true, 1 / 60, true), false);
   assert.deepEqual(key, { lift: 0, velocity: 0 });
+});
+
+test('optional M4 MacBook internals GLB stays within budget, matches M4 orientation, and fits strictly inside unibody', () => {
+  const intFile = readFileSync(new URL('../public/skills/headless-13-internals.glb', import.meta.url));
+  const intEnd = 20 + intFile.readUInt32LE(12);
+  const intGltf = JSON.parse(intFile.subarray(20, intEnd).toString());
+  const intNodes = new Map(intGltf.nodes.map((node) => [node.name, node]));
+  const intPrim = (node) => intGltf.meshes[node.mesh].primitives[0];
+
+  assert.equal(intFile.toString('ascii', 0, 4), 'glTF');
+  assert.equal(intFile.readUInt32LE(4), 2);
+  assert.equal(intFile.readUInt32LE(8), intFile.length);
+  assert.equal(intFile.readUInt32LE(intEnd + 4), 0x004e4942);
+  assert.equal(intFile.length - intEnd - 8, intGltf.buffers[0].byteLength);
+  assert.ok(intFile.length < 500 * 1024, `expected internals GLB < 500 KiB, got ${(intFile.length / 1024).toFixed(1)} KiB`);
+  for (const image of intGltf.images) assert.ok(!image.uri && Number.isInteger(image.bufferView));
+
+  const required = [
+    'Chassis_Tray', 'Logic_Board_PCBs', 'M4_SoC_Assembly', 'EMI_Shields',
+    'Copper_Contacts', 'Battery_Cells', 'Flex_Cables', 'Speakers_Assembly', 'Fasteners',
+  ];
+  for (const name of required) assert.ok(intNodes.has(name), `missing internals node ${name}`);
+
+  // Compare strict spatial containment against exterior Unibody & Keywell floor.
+  const extShell = gltf.accessors[primitive(nodes.get('Unibody')).attributes.POSITION];
+  const extWell = gltf.accessors[primitive(nodes.get('Keywell')).attributes.POSITION];
+  const extHalfXMm = extShell.max[0] * 1000;
+  const extHalfZMm = extShell.max[2] * 1000;
+  const wellFloorYMm = extWell.min[1] * 1000;
+
+  let totalTris = 0;
+  for (const node of intGltf.nodes) {
+    const prim = intPrim(node);
+    const pos = intGltf.accessors[prim.attributes.POSITION];
+    const idx = intGltf.accessors[prim.indices];
+    totalTris += idx.count / 3;
+    assert.ok(pos.min[0] * 1000 >= -(extHalfXMm - 3.5), `${node.name} min X clips left wall`);
+    assert.ok(pos.max[0] * 1000 <= extHalfXMm - 3.5, `${node.name} max X clips right wall`);
+    assert.ok(pos.min[2] * 1000 >= -(extHalfZMm - 4.5), `${node.name} min Z clips rear hinge`);
+    assert.ok(pos.max[2] * 1000 <= extHalfZMm - 4.5, `${node.name} max Z clips front scoop`);
+    assert.ok(pos.min[1] * 1000 >= 2.2, `${node.name} min Y dips below bottom chamfer`);
+    assert.ok(pos.max[1] * 1000 < wellFloorYMm, `${node.name} max Y exceeds keywell floor (${wellFloorYMm.toFixed(2)} mm)`);
+  }
+  assert.ok(totalTris >= 2_000 && totalTris <= 20_000, `expected compact interior triangle count, got ${totalTris}`);
+
+  // Verify orientation: battery occupies lower/mid chassis (Z > -32), rear speakers are symmetric near hinge,
+  // and trackpad flex cable spans from logic board (Z < -30) into trackpad bay (Z > +30).
+  const batPos = intGltf.accessors[intPrim(intNodes.get('Battery_Cells')).attributes.POSITION];
+  const flexPos = intGltf.accessors[intPrim(intNodes.get('Flex_Cables')).attributes.POSITION];
+  const spkPos = intGltf.accessors[intPrim(intNodes.get('Speakers_Assembly')).attributes.POSITION];
+  assert.ok(batPos.max[2] * 1000 > 90 && batPos.min[2] * 1000 > -32, 'battery sits in lower palm/mid chassis');
+  assert.ok(flexPos.min[2] * 1000 < -30 && flexPos.max[2] * 1000 > 30, 'trackpad flex bridges logic board to trackpad');
+  assert.ok(Math.abs(spkPos.min[0] + spkPos.max[0]) * 1000 < 0.5, 'left/right speakers are symmetric');
+
+  // Verify watertight dual-sided geometry: BOTH upward (+Y, top front atlas v < 0.5) AND
+  // downward (-Y, backside underside atlas v > 0.5) faces exist with outward normals across main assemblies.
+  for (const name of ['Chassis_Tray', 'Battery_Cells', 'Logic_Board_PCBs', 'EMI_Shields']) {
+    const prim = intPrim(intNodes.get(name));
+    const nAcc = intGltf.accessors[prim.attributes.NORMAL];
+    const uvAcc = intGltf.accessors[prim.attributes.TEXCOORD_0];
+    const nOff = intEnd + 8 + intGltf.bufferViews[nAcc.bufferView].byteOffset;
+    const uvOff = intEnd + 8 + intGltf.bufferViews[uvAcc.bufferView].byteOffset;
+    let topVerts = 0;
+    let botVerts = 0;
+    for (let i = 0; i < nAcc.count; i++) {
+      const ny = intFile.readFloatLE(nOff + (i * 3 + 1) * 4);
+      const v = intFile.readFloatLE(uvOff + (i * 2 + 1) * 4);
+      if (ny > 0.5) {
+        topVerts++;
+        assert.ok(v <= 0.5, `${name} top vertex sampled backside atlas (v=${v})`);
+      } else if (ny < -0.5) {
+        botVerts++;
+        assert.ok(v >= 0.5, `${name} bottom vertex sampled front atlas (v=${v})`);
+      }
+    }
+    assert.ok(topVerts > 0 && botVerts > 0, `${name} must have both +Y front (${topVerts}) and -Y backside (${botVerts}) faces`);
+  }
+});
+
+test('offset cutaway tile camera matches full perspective projection within 0.001 buffer px across all edges and tilts', () => {
+  const rig = createCameraRig();
+  const tileCamera = new THREE.PerspectiveCamera();
+  const modelMatrix = new THREE.Matrix4();
+  const euler = new THREE.Euler(0, 0, 0, 'XYZ');
+  const offsetMat = new THREE.Matrix4().makeTranslation(0, -0.006, -0.004);
+  const worldPt = new THREE.Vector3();
+  const fullNdc = new THREE.Vector3();
+  const tileNdc = new THREE.Vector3();
+
+  // Sample realistic M4 internal feature points in GLB metres (M4 SoC, battery corners, trackpad Taptic, I/O ports, flex).
+  const modelPoints = [
+    [-0.014, 0.006, -0.062],
+    [-0.106, 0.006, 0.040],
+    [0.106, 0.006, 0.040],
+    [-0.036, 0.006, 0.000],
+    [0.036, 0.006, 0.000],
+    [0.000, 0.006, 0.058],
+    [0.000, 0.006, 0.005],
+    [-0.137, 0.005, -0.084],
+    [0.137, 0.005, -0.084],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+
+  const viewports = [
+    { rect: { left: 120, top: 88, width: 709.55, height: 480.59 }, bufW: 1242, bufH: 841 },
+    { rect: { left: 48, top: 64, width: 605.7, height: 400.0 }, bufW: 1060, bufH: 700 },
+  ];
+  const pitches = [-0.75, 0, 0.45, 0.65];
+  const yaws = [-0.7, -0.22, 0.22, 0.7];
+  let maxErrBufPx = 0;
+  let checked = 0;
+
+  for (const { rect, bufW, bufH } of viewports) {
+    rig.setAspect(rect.width / rect.height);
+    const tileCenters = [
+      [rect.left + rect.width * 0.5, rect.top + rect.height * 0.5], // center
+      [rect.left + 8, rect.top + rect.height * 0.5],                // left clipped edge
+      [rect.left + rect.width - 8, rect.top + rect.height * 0.5],   // right clipped edge
+      [rect.left + rect.width * 0.5, rect.top + 8],                 // top clipped edge
+      [rect.left + rect.width * 0.5, rect.top + rect.height - 8],   // bottom clipped edge
+    ];
+
+    for (const pitch of pitches) {
+      for (const yaw of yaws) {
+        rig.place(rig.requiredDistance(pitch, yaw, 0, false), 0);
+        euler.set(pitch, yaw, 0.012, 'XYZ');
+        modelMatrix.makeRotationFromEuler(euler).multiply(offsetMat);
+
+        for (const [poseX, poseY] of tileCenters) {
+          const tile = computeCutawayTile(
+            { poseX, poseY, baseRadius: 24.5, scale: 76 / 49 },
+            rect,
+            bufW,
+            bufH,
+            256,
+            256,
+            1,
+          );
+          assert.equal(tile.valid, true);
+          assert.ok(tile.drawW <= 256 && tile.drawH <= 256);
+          configureOffsetTileCamera(tileCamera, rig.camera, bufW, bufH, tile);
+
+          for (const pt of modelPoints) {
+            worldPt.copy(pt).applyMatrix4(modelMatrix);
+            fullNdc.copy(worldPt).project(rig.camera);
+            tileNdc.copy(worldPt).project(tileCamera);
+
+            const fullGlX = (fullNdc.x * 0.5 + 0.5) * bufW;
+            const fullGlY = (fullNdc.y * 0.5 + 0.5) * bufH;
+            const shaderNormX = (fullGlX - tile.x0) / tile.tileW;
+            const shaderNormY = (fullGlY - tile.glY0) / tile.tileH;
+            const tileNormX = tileNdc.x * 0.5 + 0.5;
+            const tileNormY = tileNdc.y * 0.5 + 0.5;
+
+            const errX = Math.abs(shaderNormX - tileNormX) * tile.tileW;
+            const errY = Math.abs(shaderNormY - tileNormY) * tile.tileH;
+            maxErrBufPx = Math.max(maxErrBufPx, errX, errY);
+            checked++;
+          }
+        }
+      }
+    }
+  }
+  assert.ok(checked >= 1440, `expected >= 1440 projection comparisons, ran ${checked}`);
+  assert.ok(maxErrBufPx < 0.001, `offset-tile projection mismatch exceeded 0.001 buf px: ${maxErrBufPx}`);
+});
+
+test('cutaway mask UV transform matches shared cursor-reveal mapping and guards shader markers cleanly', () => {
+  assert.equal(CUTAWAY_CONTOUR_BOX_SIZE, REVEAL_CONTOUR_BOX_SIZE);
+  assert.equal(CUTAWAY_CONTOUR_ORIGIN, REVEAL_CONTOUR_ORIGIN);
+  const rect = { left: 142.5, top: 118.25, width: 709.55, height: 480.59 };
+  const bufW = 1242;
+  const bufH = 841;
+  const sx = bufW / rect.width;
+  const sy = bufH / rect.height;
+  const snap = { poseX: 486.4, poseY: 362.8, scale: 76 / 49 };
+  const xf = computeCutawayMaskTransform(snap, rect, sx, sy);
+
+  for (const [cssX, cssY] of [[486.4, 362.8], [450.0, 330.0], [521.2, 398.5], [142.5, 118.25]]) {
+    const glX = (cssX - rect.left) * sx;
+    const glY = bufH - (cssY - rect.top) * sy;
+    const uShader = glX * xf.stepX + xf.originX;
+    const vShader = glY * xf.stepY + xf.originY;
+    const ref = mapScreenToContourUv(cssX, cssY, snap.poseX, snap.poseY, snap.scale);
+    assert.ok(Math.abs(uShader - ref.u) < 1e-6, `mask U mismatch: ${uShader} vs ${ref.u}`);
+    assert.ok(Math.abs(vShader - ref.v) < 1e-6, `mask V mismatch: ${vShader} vs ${ref.v}`);
+  }
+
+  const fakeFrag = '#include <common>\nvoid main() {\nfloat logoMask = 0.5;\n#include <opaque_fragment>\n}';
+  const patched = patchCutawayFragmentShader(fakeFrag, 'logoMask');
+  assert.ok(patched.includes('uniform sampler2D uCutawayTex;'));
+  assert.ok(patched.includes('uniform float uCutawayFocusWeight;'));
+  assert.ok(patched.includes('uniform float uCutawayMouseWeight;'));
+  assert.ok(patched.includes('cwFocusMask + cwMouseMask - 2.0 * cwFocusMask * cwMouseMask'));
+  assert.ok(patched.includes('uniform float uCutawayPolarity;'));
+  assert.ok(patched.includes('(1.0 - 0.72 * logoMask)'));
+  assert.ok(patched.indexOf('outgoingLight = mix(outgoingLight, vec3(cwLin), cwMix);') < patched.indexOf('#include <opaque_fragment>'));
+  assert.throws(() => patchCutawayFragmentShader('void main() {}'));
+  assert.throws(() => patchCutawayFragmentShader('#include <common>\n#include <opaque_fragment>', 'vLegendMask'));
+
+  // Verify Focus Gooey box tile clamping & non-stretched aspect scaling + pose change notifications.
+  const boxTile = computeCutawayBoxTile(
+    { left: 100, top: 90, right: 880, bottom: 630 },
+    rect,
+    bufW,
+    bufH,
+    1024,
+    768,
+    1,
+  );
+  assert.equal(boxTile.valid, true);
+  assert.equal(boxTile.x0, 0);
+  assert.equal(boxTile.y0, 0);
+  assert.equal(boxTile.tileW, bufW);
+  assert.equal(boxTile.tileH, bufH);
+  assert.ok(boxTile.drawW <= 1024 && boxTile.drawH <= 768);
+  assert.ok(Math.abs((boxTile.drawW / boxTile.drawH) - (bufW / bufH)) < 0.02, 'box tile preserves exact aspect ratio');
+
+  let focusNotifies = 0;
+  const unsub = onFocusRevealChange(() => { focusNotifies++; });
+  publishFocusRevealPose(true, 400, 320, 710, 528, 12, 1, null);
+  assert.equal(focusNotifies, 1);
+  assert.equal(getFocusRevealPose().active, true);
+  assert.equal(getFocusRevealPose().width, 710);
+  publishFocusRevealPose(true, 400, 320, 710, 528, 12, 1, null);
+  assert.equal(focusNotifies, 1, 'identical focus pose does not notify redundantly');
+  publishFocusRevealPose(false, 0, 0, 0, 0, 12, 0, null);
+  assert.equal(focusNotifies, 2);
+  assert.equal(getFocusRevealPose().active, false);
+  unsub();
+});
+
+test('keycap X-ray transform maps rotated and scaled fluid contours into local keycap viewBox accurately', () => {
+  assert.deepEqual(parseCss2dLinear('none'), [1, 0, 0, 1]);
+  assert.deepEqual(parseCss2dLinear('matrix(0.866, 0.5, -0.5, 0.866, 12, -8)'), [0.866, 0.5, -0.5, 0.866]);
+  assert.deepEqual(
+    parseCss2dLinear('matrix3d(1.07, 0, 0, 0, 0, 1.07, 0, 0, 0, 0, 1, 0, 0, -3, 0, 1)'),
+    [1.07, 0, 0, 1.07],
+  );
+  assert.equal(rectsOverlap(0, 0, 50, 50, 40, 40, 90, 90), true);
+  assert.equal(rectsOverlap(0, 0, 50, 50, 50, 50, 90, 90), false);
+
+  // Verify exact inverse mapping for an angled (-15 deg) & hover-scaled (1.07x) keycap.
+  const theta = (-15 * Math.PI) / 180;
+  const s = 1.07;
+  const slotLin = [Math.cos(theta), Math.sin(theta), -Math.sin(theta), Math.cos(theta)];
+  const capLin = [s, 0, 0, s];
+  const lin = multiply2dLinear(slotLin, capLin);
+  const localW = 50;
+  const localH = 49;
+  const cx = 320;
+  const cy = 240;
+  const aabbW = s * (localW * Math.abs(Math.cos(theta)) + localH * Math.abs(Math.sin(theta)));
+  const aabbH = s * (localW * Math.abs(Math.sin(theta)) + localH * Math.abs(Math.cos(theta)));
+  const poseX = 330;
+  const poseY = 232;
+  const origin = 130;
+  const scale = 1;
+  const mStr = computeKeycapFluidMatrix(
+    cx - aabbW / 2,
+    cy - aabbH / 2,
+    aabbW,
+    aabbH,
+    localW,
+    localH,
+    lin,
+    poseX,
+    poseY,
+    origin,
+    scale,
+  );
+  assert.ok(mStr && mStr.startsWith('matrix('));
+  const [ma, mb, mc, md, me, mf] = mStr.slice(7, -1).split(' ').map(Number);
+
+  // Test multiple contour points: map via SVG matrix -> convert back to viewport via forward M -> must match exact viewport coords!
+  for (const [px, py] of [[130, 130], [154.5, 130], [130, 105.5], [112, 148]]) {
+    const vxExpected = poseX + (px - origin) * scale;
+    const vyExpected = poseY + (py - origin) * scale;
+    const ux = ma * px + mc * py + me;
+    const uy = mb * px + md * py + mf;
+    const lx = (ux - 50) * (localW / 100);
+    const ly = (uy - 49) * (localH / 98);
+    const vxActual = cx + lin[0] * lx + lin[2] * ly;
+    const vyActual = cy + lin[1] * lx + lin[3] * ly;
+    assert.ok(Math.abs(vxActual - vxExpected) < 0.05, `X mismatch: ${vxActual} vs ${vxExpected}`);
+    assert.ok(Math.abs(vyActual - vyExpected) < 0.05, `Y mismatch: ${vyActual} vs ${vyExpected}`);
+  }
 });

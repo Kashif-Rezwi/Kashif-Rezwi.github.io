@@ -1,4 +1,5 @@
 import styles from './not-found.module.css';
+import ActionButton from '@/components/ui/ActionButton';
 import { withBase } from '@/lib/paths';
 
 export default function NotFound() {
@@ -14,12 +15,8 @@ export default function NotFound() {
           That URL doesn&apos;t exist. Head back home or check the selected work.
         </p>
         <div className={styles['not-found-actions']}>
-          <a href={withBase('')} className="btn">
-            ← Back home
-          </a>
-          <a href={withBase('#work')} className="btn-outline">
-            View work
-          </a>
+          <ActionButton href={withBase('')} label="Back home" variant="primary" arrow="left" />
+          <ActionButton href={withBase('#work')} label="View work" variant="outline" arrow="right" />
         </div>
       </div>
     </div>

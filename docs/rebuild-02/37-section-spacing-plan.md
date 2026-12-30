@@ -1,0 +1,48 @@
+# Portfolio section spacing — refinement plan
+
+- **Purpose:** Establish a generous, consistent responsive vertical rhythm for the portfolio's home sections.
+- **Authority:** Owner's 2026-12-28 spacing request and follow-up requiring no neighbouring content at section destinations. DL-075's one-section-per-viewport behavior is retained in the final implementation.
+- **Last updated:** 2026-12-28
+- **Related:** [Operating contract](../../AGENTS.md) · [Decision log](../decision-log.md#dl-171--section-spacing-refinement-planning) · [Project status](../project-status.md) · [Open questions](../open-questions.md#oq-27--section-spacing-vs-one-section-per-viewport)
+
+## Orientation and findings
+
+- **VERIFIED — Git truth:** Clean `develop` at `85ba7ec`, matching the local `origin/develop` ref; the updated Skills branch is fully contained in develop. Local `origin/main` is `0d57db8` and `origin/migrate-nextjs` is `9c002e9`. No remote refresh, branch change or deploy verification was performed.
+- **VERIFIED — Shared spacing:** `src/styles/global.css` sets `.section-block` to `padding-block: clamp(2rem, 3.5vh, 2.75rem)`, with a minimum height of the viewport minus the header and vertically centered content (DL-075). This applies to About, Skills, Work, Experience, Education, Testimonials, Now and Contact.
+- **VERIFIED — Exceptions:** Skills overrides padding to `clamp(1.75rem, 3.2svh, 2.5rem)` and aligns content at the start. Contact uses 80/72px top/bottom padding at the default 16px root size. Hero uses 80/64px desktop or 48/40px mobile plus its own viewport-height composition.
+- **INFERRED — Effect:** At an 844px viewport height with a 16px root font, regular section padding is 32px per side and Skills is 28px per side, while Contact is much larger. The minimum-height rule adds variable amounts of free space based on content height and centering. Equal padding alone therefore cannot guarantee an equal visual content-to-content gap.
+- **VERIFIED — Validation constraint:** An attempt to start the local static preview on port 4337 failed with `listen EPERM`. No actual rendered geometry or visuals have been measured in this planning pass.
+
+## Objective and scope
+
+Normalize the exterior vertical spacing between home sections, without changing their content, cards, internal component spacing, palette, glass surfaces, Skills interactions, fixed header or anchor IDs. Preserve the Hero introduction as a deliberately distinct composition and ensure its transition to About is visually coherent. Inner routes retain their reading-oriented layout; no general redesign, claims, dependencies or release activity.
+
+## Alternatives and recommendation
+
+| Approach | Minimum clearance | Actual content gaps | Existing nav behavior |
+|---|---|---|---|
+| A — Keep viewport-filling sections, unify and enlarge responsive padding | Consistent | Variable because of free space from min-height and centering | Preserves DL-075: neighboring content excluded when anchored |
+| B — Natural content height and a shared responsive section inset (recommended) | Consistent | Predictable at ordinary section boundaries | Neighboring content may be visible after navigation to a short section; anchors still land beneath header |
+
+**INFERRED — Recommended:** Approach B for a genuinely consistent, natural scrolling rhythm. Use a single token such as `--section-padding-block: clamp(2.5rem, 5vw, 5rem)` (40–80px per edge at a 16px root size), applied symmetrically to the eight standard sections. This is a proposed spacing scale, not a verified rendered result. Retain Hero's distinct composition and review its boundary with About. Remove Skills/Contact spacing overrides, and remove the viewport minimum for regular sections only if the owner authorizes superseding DL-075. The CSS token is preferable to identical per-component literals because it prevents future drift.
+
+## Original implementation and verification plan (historical)
+
+1. Confirm A or B (OQ-27). If B, record explicit supersession of DL-075 for ordinary home sections.
+2. Update `src/styles/global.css`, `src/components/sections/Skills.module.css` and `src/components/sections/Contact.module.css` with the shared spacing rule. Review `Hero.module.css` only if its boundary requires a targeted correction. Do not touch the 3D model or its internal layout.
+3. Add responsive regression assertions in `tests/site.spec.ts` for common computed padding, consistent content-boundary spacing (for B), no section overlap and its fixed-header anchor landing. Verify viewport widths 320–1440px and short-landscape and normal-height viewports, both themes. Visually check the Hero/About and Now/Contact/Footer transitions and Skills/Projects in both Skills states.
+4. Run typecheck, lint, unit tests, both contrast checks, build and available Playwright export/link/axe checks; review Lighthouse and screenshots if the execution environment allows. Document unrun checks rather than claiming release qualification.
+5. Record implementation evidence here and update the canonical status and decision log. Stop for owner review; nothing staged, committed, pushed, merged or deployed. Rollback consists of reverting the local spacing-only diff.
+
+**Done when:** Standard home sections use one responsive inset without competing local overrides; the chosen viewport behavior is preserved deliberately; no overflow, clipping, anchor obstruction or Skills interaction regression is introduced; and the resulting visible rhythm is reviewed at mobile, tablet and desktop sizes.
+
+
+## Implementation and corrective verification — 2026-12-28 (DL-172)
+
+- **VERIFIED — Git boundary:** At implementation start, the previously planned documentation had been committed by the owner as `a890fa6`, matching the local `origin/develop` ref. All implementation edits remain local and unstaged; no commit, push, merge or deployment by the agent.
+- **VERIFIED — Owner decision:** The owner initially approved natural content heights (called Option A in the conversation, Approach B in the original plan above). Live verification showed that the browser clamps the Contact hash scroll near the end of the page; the owner supplied screenshots and explicitly required that no neighbouring section's content be visible on arrival at any section. The final implementation therefore retains the viewport minimum (original plan's Approach A) with larger shared spacing. This is deliberate; the two requirements of exact content-to-content gaps and full-viewport isolation cannot both hold for differently sized content without clipping or otherwise changing the experience.
+- **VERIFIED — Final CSS:** `--section-padding-block: clamp(2.5rem, 6.25vw, 5rem)` supplies symmetric 40–80px clearance at the standard 16px root font. `--section-min-height: calc(100dvh - var(--header-height))` uses the unobstructed dynamic viewport. Standard sections retain flex-column centering and grow for tall content; Skills and Contact no longer override outer padding. The mobile header-height token now matches the existing 59px bar, and Hero's former 860px maximum on its minimum height is removed while retaining its 600px floor and internal composition. No scroll snapping, content clipping, changes to Skills assets or change to header navigation JavaScript.
+- **VERIFIED — Live browser geometry:** 14 combinations of dark/light themes and 320×568, 390×844, 568×320, 768×1024, 1024×768, 1440×900 and 1440×1200. All nine sections meet or exceed the visible viewport height below the fixed header. All eight standard sections use identical computed padding (40/48/64/80px); inter-content gaps are at least 80/96/128/160px respectively, with additional balanced free space for shorter sections. Zero horizontal overflow in all combinations.
+- **VERIFIED — Anchor isolation:** Direct native hash navigation to all nine section IDs at 390×844 and 1440×1200 passed (18/18); selected section start matched the header offset and section end reached or exceeded the viewport bottom within 1 CSS px. Contact also passed at 1440×1000 light and 1440×900 dark, where the preceding section ended at the header boundary and the active nav item was Contact. Mobile light and desktop dark Contact renders and dark desktop Core/All Skills renders were checked. A direct pointer toggle kept the Skills section anchored and no adjacent content was visible. No browser console errors captured.
+- **VERIFIED — Repository checks:** Final typecheck, zero-warning lint, all 11 unit tests, 24/24 contrast and 24/24 glass-contrast checks, and `git diff --check` passed. Two new Playwright regression tests are registered in Chromium, Firefox and WebKit, covering responsive minimum sizing/spacing and all home anchors. The complete automated browser suite and production export are **not qualified** in this environment: a prior normal Turbopack production build stalled during compilation and was interrupted; a webpack fallback failed on the unchanged pure-selector restriction in `Header.module.css:267`. Local shell preview startup was denied in planning (`listen EPERM`), so the responsive and anchor checks above used the existing live local development server. Final production build, full export crawl, axe, Lighthouse and cross-browser automation remain pending; the unrelated webpack selector was intentionally left untouched.
+- **Next:** Owner visual review at the running local development preview. Preserve normal unrestricted scrolling; neighbouring sections may appear while intentionally scrolling between sections, never at the settled anchored destination. Footer follows Contact and remains reachable with normal scroll.

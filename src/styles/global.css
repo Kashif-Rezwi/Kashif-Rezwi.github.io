@@ -16,9 +16,11 @@
   --color-border: light-dark(#dfdfdf, #2a2a2a);
 
   --color-ink: light-dark(#111111, #f0f0f0);
-  --color-ink-muted: light-dark(#555555, #8d8d8d);
-  --color-ink-dim: light-dark(#707070, #808080);
-  --color-ink-dim-glass: light-dark(#6a6a6a, #8b8b8b);
+  /* Secondary text must remain readable both normally and under Classic's
+     exact RGB complement (free difference, wrapped and keyboard inversion). */
+  --color-ink-muted: light-dark(#555555, #a8a8a8);
+  --color-ink-dim: light-dark(#6b6b6b, #a0a0a0);
+  --color-ink-dim-glass: light-dark(#6a6a6a, #a4a4a4);
 
   --color-accent: #6495ed;
   --color-accent-light: light-dark(#4b74d3, #89b4ff);
@@ -38,11 +40,15 @@
   --glass-primary-border: light-dark(color-mix(in srgb, var(--color-ink) 14%, transparent), color-mix(in srgb, #ffffff 17%, transparent));
   --glass-surface-bg: light-dark(color-mix(in srgb, #ffffff 94%, color-mix(in srgb, var(--color-accent) 3%, transparent)), color-mix(in srgb, var(--color-canvas) 74%, color-mix(in srgb, var(--color-accent) 5%, transparent)));
   --glass-surface-border: light-dark(color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, #ffffff 11%, transparent));
-  --glass-utility-bg: var(--glass-bg);
+  --glass-utility-rest-bg: light-dark(color-mix(in srgb, #ffffff 38%, color-mix(in srgb, var(--color-accent) 4%, transparent)), color-mix(in srgb, var(--color-canvas) 34%, color-mix(in srgb, var(--color-accent) 4%, transparent)));
+  --glass-utility-rest-border: light-dark(color-mix(in srgb, var(--color-ink) 5%, transparent), color-mix(in srgb, #ffffff 6%, transparent));
+  --glass-utility-bg: light-dark(color-mix(in srgb, #ffffff 82%, color-mix(in srgb, var(--color-accent) 4%, transparent)), color-mix(in srgb, var(--color-canvas) 68%, color-mix(in srgb, var(--color-accent) 7%, transparent)));
   --glass-utility-border: var(--glass-border);
+  --glass-utility-dense-bg: light-dark(color-mix(in srgb, #ffffff 90%, color-mix(in srgb, var(--color-accent) 4%, transparent)), color-mix(in srgb, var(--color-canvas) 82%, color-mix(in srgb, var(--color-accent) 5%, transparent)));
+  --glass-utility-dense-border: light-dark(color-mix(in srgb, var(--color-ink) 16%, transparent), color-mix(in srgb, #ffffff 18%, transparent));
 
   --reading-accent: light-dark(#2f57ad, #89b4ff);
-  --button-ink: light-dark(#ffffff, #0b1220);
+  --button-ink: light-dark(#ffffff, #000000);
   --button-fill: light-dark(#2f57ad, #6495ed);
   --button-hover: light-dark(#466dca, #89b4ff);
   --section-band: color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas));
@@ -55,8 +61,9 @@
 }
 
 :root {
-  --header-height: 65px;
-  --header-bar-height: var(--header-height);
+  --header-height: var(--header-height-measured, 65px);
+  --section-padding-block: clamp(2.5rem, 6.25vw, 5rem);
+  --section-min-height: calc(100dvh - var(--header-height));
   --nanodes-font-mono: var(--font-mono);
   --nanodes-accent-text: var(--color-accent-text);
   --nanodes-accent: var(--color-accent);
@@ -67,7 +74,12 @@
 }
 
 @media (max-width: 640px) {
-  :root { --header-bar-height: 59px; }
+  :root { --header-height: var(--header-height-measured, 59px); }
+}
+
+/* The no-script header is in normal flow, so no fixed-header clearance is needed. */
+@media (scripting: none) {
+  :root { --header-height: 0px; }
 }
 
 :root[data-theme='light'] {
@@ -116,7 +128,7 @@
     color: var(--color-accent-light);
   }
 
-  :focus-visible {
+  html:not([data-focus-goo='true']) :focus-visible {
     outline: 2px solid var(--color-accent-text);
     outline-offset: 3px;
     border-radius: var(--radius-control);
@@ -125,22 +137,9 @@
 
 @layer components {
 
-  .skip-link {
-    position: absolute;
-    left: 0.5rem;
-    top: 0.5rem;
-    z-index: 100;
-    transform: translateY(-200%);
-    transition: transform var(--duration-fast) ease;
-    background: var(--color-ink);
-    color: var(--color-canvas);
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius-control);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-  }
-  .skip-link:focus-visible {
-    transform: translateY(0);
+  /* A pulled icon or visual must never extend its parent's clickable area. */
+  [data-cursor="magnetic"] > :is(svg, [data-cursor-visual]) {
+    pointer-events: none;
   }
 
   .container-site {
@@ -182,61 +181,160 @@
     border: 0;
   }
 
+  /* Multi-line prose link: native underline survives wrapping cleanly. */
   .link-accent {
     color: var(--color-accent-text);
     text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--color-accent) 34%, transparent);
     text-underline-offset: 4px;
-    transition: color var(--duration-fast) ease, text-decoration-color var(--duration-fast) ease;
+    text-decoration-thickness: 1px;
+    transition:
+      color var(--duration-fast) ease,
+      text-decoration-color var(--duration-fast) ease,
+      text-decoration-thickness var(--duration-fast) ease;
   }
-  .link-accent:hover {
+  .link-accent:hover,
+  html:not([data-focus-goo='true']) .link-accent:focus-visible {
     color: var(--color-accent-text);
     text-decoration-color: var(--color-accent-text);
+    text-decoration-thickness: 1.5px;
   }
 
-  .btn {
+  /* #13 Magnetic actions — directional sweeping underline on short single-line links. */
+  .link-sweep {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    padding: 0.5rem 1.125rem;
-    background: var(--button-fill);
-    color: var(--button-ink);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    border-radius: var(--radius-control);
-    border: none;
-    cursor: pointer;
-    transition: background var(--duration-fast) ease, transform 0.1s ease;
     text-decoration: none;
-  }
-  .btn:hover {
-    background: var(--button-hover);
-    transform: translateY(-1px);
-  }
-  .btn:active {
-    transform: translateY(0);
-  }
-
-  .btn-outline {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.5rem 1.125rem;
-    background: transparent;
     color: var(--color-accent-text);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    border-radius: var(--radius-control);
-    border: 1px solid var(--color-accent-text);
-    cursor: pointer;
-    transition: background var(--duration-fast) ease, transform 0.1s ease;
-    text-decoration: none;
+    transition: color var(--duration-fast) ease;
   }
-  .btn-outline:hover {
-    background: var(--color-accent-soft);
-    transform: translateY(-1px);
+  .link-sweep::before,
+  .link-sweep::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -2px;
+    height: 1px;
+    pointer-events: none;
+  }
+  .link-sweep::before {
+    background: color-mix(in srgb, currentColor 28%, transparent);
+  }
+  .link-sweep::after {
+    height: 1.5px;
+    background: var(--color-accent-text);
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  .link-sweep:hover::after,
+  html:not([data-focus-goo='true']) .link-sweep:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  /* #20 Deployment link — persistent underline that retracts rightwards on hover and redraws from left. */
+  .link-retract {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    text-decoration: none;
+    transition: color var(--duration-fast) ease;
+  }
+  .link-retract::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -2px;
+    height: 1px;
+    background: color-mix(in srgb, currentColor 36%, transparent);
+    transform: scaleX(1);
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .link-retract:hover,
+  html:not([data-focus-goo='true']) .link-retract:focus-visible {
+    color: var(--color-accent-text);
+  }
+  .link-retract:hover::after,
+  html:not([data-focus-goo='true']) .link-retract:focus-visible::after {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+
+  /* #19 Impact studies — leading hairline draws in on vertical link lists. */
+  .link-rail {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    transition: color var(--duration-fast) ease;
+  }
+  .link-rail:not([aria-disabled='true'])::before {
+    content: '';
+    display: inline-block;
+    height: 1px;
+    width: 0;
+    margin-inline-end: 0;
+    background: var(--color-accent-text);
+    flex-shrink: 0;
+  }
+  .link-rail:not([aria-disabled='true']):hover,
+  html:not([data-focus-goo='true']) .link-rail:not([aria-disabled='true']):focus-visible {
+    color: var(--color-accent-text);
+  }
+  .link-rail:not([aria-disabled='true']):hover::before,
+  html:not([data-focus-goo='true']) .link-rail:not([aria-disabled='true']):focus-visible::before {
+    width: 0.875rem;
+    margin-inline-end: 0.45rem;
+  }
+
+  .link-arrow {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .link-sweep::after {
+      transition: transform 0.42s cubic-bezier(0.22, 0.8, 0.22, 1);
+    }
+    .link-retract::after {
+      transition: transform 0.34s cubic-bezier(0.22, 0.8, 0.22, 1), background-color var(--duration-fast) ease;
+    }
+    .link-rail:not([aria-disabled='true'])::before {
+      transition: width 0.26s cubic-bezier(0.16, 1, 0.3, 1), margin-inline-end 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .link-arrow {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    :is(.link-sweep, .link-retract):hover .link-arrow[data-dir='up-right'],
+    html:not([data-focus-goo='true']) :is(.link-sweep, .link-retract):focus-visible .link-arrow[data-dir='up-right'] {
+      transform: translate(2.5px, -2.5px);
+    }
+    :is(.link-sweep, .link-retract):hover .link-arrow[data-dir='right'],
+    html:not([data-focus-goo='true']) :is(.link-sweep, .link-retract):focus-visible .link-arrow[data-dir='right'] {
+      transform: translateX(3px);
+    }
+    :is(.link-sweep, .link-retract):hover .link-arrow[data-dir='left'],
+    html:not([data-focus-goo='true']) :is(.link-sweep, .link-retract):focus-visible .link-arrow[data-dir='left'] {
+      transform: translateX(-3px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .link-sweep::after {
+      transform: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .link-sweep:is(:hover, :focus-visible)::after {
+      opacity: 1;
+    }
+    .link-retract:is(:hover, :focus-visible)::after {
+      transform: none;
+      background: var(--color-accent-text);
+    }
   }
 
   .tech-tag {
@@ -344,17 +442,10 @@
     .glass-role-utility::before { display: none; }
   }
 
-  .glass-panel:focus-within,
-  .glass-card:focus-within {
+  html:not([data-focus-goo='true']) :is(.glass-panel, .glass-card, .glass-role-surface, .glass-role-utility):focus-within {
     border-color: var(--color-accent-text);
   }
-
-  .glass-role-surface:focus-within,
-  .glass-role-utility:focus-within {
-    border-color: var(--color-accent-text);
-  }
-  .glass-panel:focus-within,
-  .glass-card:focus-within {
+  html:not([data-focus-goo='true']) :is(.glass-panel, .glass-card):focus-within {
     transition:
       background-color var(--duration-fast) ease,
       border-color var(--duration-fast) ease,
@@ -362,9 +453,9 @@
   }
 
   .section-block {
-    padding-block: clamp(2rem, 3.5vh, 2.75rem);
-    /* Short home sections fill the space below the fixed header. Taller sections grow with their content. */
-    min-height: calc(100svh - var(--header-height));
+    /* Shared minimum clearance; an anchored section fills the unobstructed viewport. */
+    padding-block: var(--section-padding-block);
+    min-height: var(--section-min-height);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -538,4 +629,17 @@
     transition-duration: 0.01ms !important;
   }
   .js-reveal .reveal { opacity: 1; transform: none; }
+}
+
+/* Unlayered so it also overrides third-party focus styles (e.g. nanodes/styles.css) when Focus Gooey is active. */
+html[data-focus-goo='true'] :focus-visible {
+  outline: none;
+}
+
+html[data-focus-goo='true'] .nanodes-branding:focus-visible::before {
+  background: transparent;
+}
+
+html[data-focus-goo='true'] .nanodes-display > .nanodes-branding:focus-visible {
+  color: light-dark(#7461b6, #c5baff);
 }

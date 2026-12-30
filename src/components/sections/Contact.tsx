@@ -1,4 +1,6 @@
 import styles from './Contact.module.css';
+import ActionButton from '@/components/ui/ActionButton';
+import CopyEmailButton from '@/components/interactive/CopyEmailButton';
 import HeroDotMatrix from '@/components/interactive/HeroDotMatrix';
 import { contactLinks } from '@/data/contact';
 import SocialRail from '@/components/ui/SocialRail';
@@ -28,14 +30,20 @@ export default function Contact() {
             </p>
 
             <div className={styles['contact-ctas']}>
-              <a href={`mailto:${contactLinks.email}`} className="btn">
-                Send an email →
-              </a>
-              <span className={styles['contact-email-plain']}>{contactLinks.email}</span>
+              <ActionButton
+                href={`mailto:${contactLinks.email}`}
+                label="Send an email"
+                variant="primary"
+                arrow="right"
+              />
+              <CopyEmailButton email={contactLinks.email} />
             </div>
 
             <div className={styles['contact-extra-meta']}>
-              <a href="tel:+919883909187" className={styles['contact-meta-link']}>
+              <a
+                href="tel:+919883909187"
+                className={`${styles['contact-meta-link']} link-sweep`}
+              >
                 <Icon name="phone" size={15} />
                 +91 98839 09187
               </a>

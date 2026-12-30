@@ -29,6 +29,7 @@
 
 .footer-source {
   font-size: 0.75rem;
+  color: var(--color-accent-text);
 }
 
 .footer-socials {
@@ -48,14 +49,15 @@
 }
 
 .footer-social-link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1;
   color: var(--color-ink-dim);
-  text-decoration: none;
+  white-space: nowrap;
+  padding-block: 0.15rem;
   transition: color var(--duration-fast) ease;
 }
 .footer-icon {
@@ -70,7 +72,17 @@
   display: block;
   flex-shrink: 0;
 }
-.footer-social-link:hover {
+@media (prefers-reduced-motion: no-preference) {
+  .footer-icon svg {
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .footer-social-link:hover .footer-icon svg,
+  :global(html:not([data-focus-goo='true'])) .footer-social-link:focus-visible .footer-icon svg {
+    transform: translateY(-1.5px);
+  }
+}
+.footer-social-link:hover,
+:global(html:not([data-focus-goo='true'])) .footer-social-link:focus-visible {
   color: var(--color-accent-text);
 }
 

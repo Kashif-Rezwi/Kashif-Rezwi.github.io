@@ -113,7 +113,7 @@ Create a `.env` file in the root directory (gitignored):
 GH_CONTRIBUTIONS_TOKEN=ghp_your_token_here
 ```
 
-Run `npm run fetch:github` to refresh the snapshot. If a token is missing or the API is unavailable, the refresh retains usable cached data and the static build can continue. CI refreshes the snapshot before building.
+Run `npm run fetch:github` to refresh the snapshot. If a token is missing or the API is unavailable, the refresh retains usable cached data and the static build can continue. The production validation workflow refreshes the snapshot before its root build.
 
 ---
 
@@ -144,23 +144,26 @@ Run the same checks as CI after installing the Playwright browsers.
 
 ```bash
 npx playwright install chromium firefox webkit
-npx tsc --noEmit
 npm run lint
 npm run test:unit
 npm run check:contrast
 npm run check:glass-contrast
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build
+CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium --grep @preview
 npm run build
-npm run test:browser
+npm run typecheck
+npm run report:payload
+CI=true npm run test:browser
 ```
 
-The [verification record](docs/engineering/nextjs-hardening.md) describes the coverage and the measured payload.
+The companion export runs the base-path and indexing smoke checks; the root export runs the complete Chromium, Firefox and WebKit suite. See the [deployment model](docs/engineering/branching-and-deploys.md#ci-in-this-repository) and the [verification record](docs/rebuild-02/38-repository-pre-production-audit.md).
 
 ---
 
 ## Branching & Deployment Strategy
 
 - **`develop`**: The primary working and feature integration branch. Pull requests target `develop` and trigger the CI workflow (`.github/workflows/ci.yml`).
-- **`main`**: The production source branch. Pushes or merges to `main` trigger the GitHub Actions deployment workflow (`.github/workflows/deploy.yml`), which builds and deploys artifacts directly to GitHub Pages.
+- **`main`**: The production source branch. Pushes or merges to `main` trigger the GitHub Actions deployment workflow (`.github/workflows/deploy.yml`), which validates both exports once and deploys the verified root artifact to GitHub Pages. Pull requests targeting main still trigger CI; main pushes do not trigger a second CI run.
 - **`gh-pages`**: Historic/static artifact branch containing built distributions.
 
 ---

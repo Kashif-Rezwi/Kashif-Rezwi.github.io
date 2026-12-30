@@ -20,10 +20,15 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   pointer-events: none;
-  transition: transform 0.18s ease, background 0.18s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme-control-thumb {
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
 }
 
 .theme-choice {
+  grid-row: 1;
   position: relative;
   z-index: 1;
   display: grid;
@@ -37,13 +42,19 @@
 }
 
 .theme-input {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
+  grid-row: 1;
+  inline-size: 2rem;
+  block-size: 1.75rem;
+  margin: 0;
   opacity: 0;
 }
 
-.theme-input:focus-visible + .theme-choice {
+/* Each native radio shares its visible label's grid cell and focus rectangle. */
+.theme-input[value='system'], .choice-system { grid-column: 1; }
+.theme-input[value='light'], .choice-light { grid-column: 2; }
+.theme-input[value='dark'], .choice-dark { grid-column: 3; }
+
+:global(html:not([data-focus-goo='true'])) .theme-input:focus-visible + .theme-choice {
   outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }
@@ -66,4 +77,17 @@
 :global(html[data-theme='dark']) .choice-dark,
 :global(html:not([data-theme])) .choice-system {
   color: var(--color-accent-text);
+}
+
+/* Preserve a visible selected segment when forced colors flatten ordinary fills. */
+@media (forced-colors: active) {
+  .theme-control-thumb {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .theme-input:checked + .theme-choice {
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }

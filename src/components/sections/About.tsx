@@ -1,4 +1,5 @@
 import styles from './About.module.css';
+import ActionButton from '@/components/ui/ActionButton';
 import SectionHeader from '@/components/ui/SectionHeader';
 import { resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
 
@@ -203,19 +204,24 @@ export default function About() {
 
             <div className={styles['about-footer-row']}>
               <div className={styles['about-ctas']}>
-                <a
+                <ActionButton
                   href={resumeViewUrl}
+                  label="Download Resume (PDF)"
+                  variant="primary"
+                  size="sm"
+                  arrow="down"
                   target="_blank"
                   rel="noopener noreferrer"
                   data-resume-link=""
                   data-resume-download={resumeDownloadUrl}
-                  className={`${styles['btn']} btn`}
-                >
-                  Download Resume (PDF) ↓
-                </a>
-                <a href="#experience" className={`${styles['btn-outline']} btn-outline`}>
-                  View Experience Timeline →
-                </a>
+                />
+                <ActionButton
+                  href="#experience"
+                  label="View Experience Timeline"
+                  variant="outline"
+                  size="sm"
+                  arrow="right"
+                />
               </div>
             </div>
           </article>

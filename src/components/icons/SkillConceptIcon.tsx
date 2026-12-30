@@ -1,5 +1,10 @@
 // Lucide concept icons. See docs/engineering/third-party-notices.md for the ISC notice.
-export type SkillConceptIconName = 'llm' | 'ai-agents' | 'context' | 'tool-calling' | 'rag' | 'prompt-eng';
+const conceptIconNames = ['llm', 'ai-agents', 'context', 'tool-calling', 'rag', 'prompt-eng'] as const;
+export type SkillConceptIconName = typeof conceptIconNames[number];
+
+export function isSkillConceptIconName(name: string): name is SkillConceptIconName {
+  return conceptIconNames.some(icon => icon === name);
+}
 
 interface Props {
   name: SkillConceptIconName;

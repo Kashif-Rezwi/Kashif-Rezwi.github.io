@@ -1,4 +1,5 @@
 import type { TechIconName } from '@/components/icons/TechIcon';
+import type { SkillNote } from '@/types/skills';
 
 export type SpareBucket = 'frontend' | 'backend-data' | 'genai' | 'tooling';
 
@@ -9,18 +10,14 @@ export const SPARE_FILTERS: readonly { id: SpareBucket; label: string }[] = [
   { id: 'tooling', label: 'Tooling' },
 ];
 
-export type SkillUsage = { example: string; context: string; project?: string };
-
-export interface SkillEntry {
+export interface SkillEntry extends SkillNote {
   id: string;
   keyLabel?: string;
   name: string;
-  category: string;
   bucket: SpareBucket;
   icon: TechIconName;
   brand: string;
   brandLight: string;
-  usage?: SkillUsage;
 }
 
 export type SpareKeycapData = SkillEntry & { keyLabel: string };

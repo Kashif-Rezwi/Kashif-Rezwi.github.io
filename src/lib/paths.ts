@@ -6,7 +6,6 @@ export const basePath = (process.env.PREVIEW_BASE ?? '')
   .replace(/^\/+|\/+$/g, '')
   .replace(/^(.+)$/, '/$1');
 export const base = `${basePath}/`;
-export const isPreview = process.env.PUBLIC_PREVIEW === '1' || Boolean(basePath);
 
 export function withBase(path: string): string {
   return `${base}${path.replace(/^\/+/, '')}`;

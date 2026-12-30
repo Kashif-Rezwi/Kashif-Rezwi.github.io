@@ -8,7 +8,8 @@ export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
-  workers: 4,
+  // Limit concurrent rendering on shared CI runners; keep local parallelism.
+  workers: process.env.CI ? 2 : 4,
   use: { baseURL: url, trace: 'retain-on-failure' },
   webServer: {
     command: 'npm run preview',

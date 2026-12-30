@@ -42,7 +42,6 @@ test('spareKeycaps yields all 35 unique A–Z + 1–9 skills matching Headless M
       assert.equal(cap.keyLabel, mountedByName.get(cap.name), `${cap.name} letter must match Headless MacBook`);
     }
     assert.ok(cap.icon, `${cap.name} must have a keycap logo icon`);
-    assert.ok(cap.usage?.example || cap.name === 'React Testing Library', `${cap.name} must retain reviewed usage context`);
   }
   assert.equal(allKeys.size, 35);
 
@@ -128,7 +127,7 @@ test('computeKeycapScatter is deterministic, bounded, centered, gently tilted, a
   }
 });
 
-test('all 35 named skills retain four groups, real key mappings and usage details without proficiency qualifiers', () => {
+test('all 35 named skills retain four groups, real key mappings and unique concise notes without proficiency qualifiers', () => {
   const entries = skillInventory(technicalSkills);
   assert.equal(entries.length, 35);
   assert.ok(entries.every(entry => !['S3-compatible storage','Background jobs','Vercel AI SDK','SSE','Webhooks'].includes(entry.name)));
@@ -139,6 +138,16 @@ test('all 35 named skills retain four groups, real key mappings and usage detail
   assert.equal(entries.find(entry => entry.name === 'REST APIs').keyLabel, '8');
   assert.equal(entries.find(entry => entry.name === 'WebSockets').keyLabel, '9');
   assert.ok(entries.every(entry => !('qualifier' in entry)));
-  assert.equal(entries.find(entry => entry.name === 'React Testing Library').usage, undefined);
-  assert.ok(entries.every(entry => entry.name === 'React Testing Library' || entry.usage?.example));
+  assert.equal(new Set(entries.map(entry => entry.note)).size, 35);
+  const notesByName = new Map(technicalSkills.flatMap(group => group.items.map(item => [item.name, item])));
+  for (const entry of entries) {
+    const source = notesByName.get(entry.name);
+    assert.equal(entry.note, source.note);
+    assert.equal(entry.noteEmphasis, source.noteEmphasis);
+    assert.ok(entry.noteEmphasis && entry.note.includes(entry.noteEmphasis), `${entry.name} must have an emphasis substring`);
+    assert.equal(entry.note.indexOf(entry.noteEmphasis), entry.note.lastIndexOf(entry.noteEmphasis));
+    assert.ok(entry.note.length > 0 && entry.note.length <= 60 && entry.note === entry.note.trim(), `${entry.name} note must be concise`);
+    assert.doesNotMatch(entry.note, /\p{Extended_Pictographic}/u);
+    assert.ok(!('usage' in entry), `${entry.name} must not carry obsolete project references`);
+  }
 });

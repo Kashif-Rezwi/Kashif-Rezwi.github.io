@@ -17,6 +17,11 @@ const modelVersion = createHash('sha256')
   .digest('hex')
   .slice(0, 8);
 
+const internalsVersion = createHash('sha256')
+  .update(readFileSync(join(process.cwd(), 'public/skills/headless-13-internals.glb')))
+  .digest('hex')
+  .slice(0, 8);
+
 export default function Skills({ technicalSkills }: {
   technicalSkills: TechGroup[];
 }) {
@@ -33,6 +38,7 @@ export default function Skills({ technicalSkills }: {
           keys={coreKeys}
           allLayout={allLayout}
           modelUrl={withBase(`skills/headless-13.glb?v=${modelVersion}`)}
+          internalsUrl={withBase(`skills/headless-13-internals.glb?v=${internalsVersion}`)}
         />
         <noscript>
           <style>{'#skills [data-skill-art], #skills [data-skill-toolbar], #skills [data-skill-detail] { display: none; } #skills [data-skill-rail] { block-size: auto; } #skills [data-stack-list] { overflow: visible; }'}</style>
