@@ -80,8 +80,9 @@ header.glass-role-utility::before {
   align-items: center;
   gap: 1.5rem;
   max-width: 72rem;
+  min-height: 64px;
   margin-inline: auto;
-  padding: 1rem 1.5rem;
+  padding: 0 1.5rem;
 }
 
 .logo {
@@ -342,12 +343,17 @@ header.glass-role-utility::before {
 .mobile-menu-btn {
   display: none;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  margin-inline-end: -11px;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
-  margin-left: auto;
+  padding: 0;
 }
 
 .hamburger-line {
@@ -367,8 +373,7 @@ header.glass-role-utility::before {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border-top: 1px solid var(--glass-border);
-  border-bottom: 1px solid var(--glass-border);
+  border: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   .mobile-nav {
@@ -401,6 +406,8 @@ header.glass-role-utility::before {
   scroll-padding-block: 4px;
   overscroll-behavior: contain;
   visibility: visible;
+  border-top: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
 }
 /* WebKit does not reliably invalidate inherited visibility on descendants after attribute changes. */
 .mobile-nav[data-open='true'] * {
@@ -452,33 +459,8 @@ header.glass-role-utility::before {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* Tighten desktop link spacing before it switches to the mobile layout. */
-@media (min-width: 641px) and (max-width: 768px) {
-  .primary-nav {
-    padding-inline: 1rem;
-    gap: 0.5rem;
-  }
-  .logo {
-    font-size: 1rem;
-  }
-  .nav-links {
-    gap: 0.2rem;
-  }
-  .nav-tools {
-    gap: 0.5rem;
-  }
-  .nav-link {
-    font-size: 0.75rem;
-  }
-  .nav-link:not(.accent) {
-    padding-inline: 0.35rem;
-  }
-  .nav-link.accent {
-    padding-inline: 0.5rem;
-  }
-}
-
-@media (max-width: 640px) {
+/* Switch cleanly to the spacious drawer at tablet widths (matching the 921px 3-zone grid). */
+@media (max-width: 920px) {
   .logo {
     font-size: 1.25rem;
   }
@@ -491,6 +473,13 @@ header.glass-role-utility::before {
   }
   .mobile-nav {
     display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .primary-nav {
+    min-height: 58px;
+    padding-inline: 1rem;
   }
 }
 
@@ -507,8 +496,12 @@ header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn {
 
 @media (scripting: none) {
   header.glass-role-utility { position: static; }
+  header.glass-role-utility .primary-nav {
+    min-height: 0;
+    padding-block: 0.875rem;
+  }
 
-  @media (max-width: 640px) {
+  @media (max-width: 920px) {
     header.glass-role-utility .nav-links {
       display: flex;
       flex-wrap: wrap;

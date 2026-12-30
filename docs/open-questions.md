@@ -155,7 +155,7 @@
 
 ## OQ-31 — Adaptive navbar direction
 
-- **PARTIALLY RESOLVED / OPEN QUESTION — Owner (Kashif).** On 2026-12-30, owner approved **Option B** with **Step 1 (Adaptive Wordmark — Variant C, DL-223)**, **Step 2 (Adaptive Glass Material — 3-tier utility rail, DL-224)**, and **Step 3 (Balanced 3-zone desktop layout, DL-225)** implemented and verified locally. Open owner gates: Step 3 review, followed by Step 4 (responsive breakpoint — evaluate moving drawer breakpoint from `640px` to `~860–920px`), and Step 5 (final integration audit). [Recommendation & Step 1–3 evidence](rebuild-02/42-adaptive-navbar-recommendation.md).
+- **PARTIALLY RESOLVED / OPEN QUESTION — Owner (Kashif).** On 2026-12-30, owner approved **Option B** with **Step 1 (Adaptive Wordmark — Variant C, DL-223)**, **Step 2 (Adaptive Glass Material — 3-tier utility rail, DL-224)**, **Step 3 (Balanced 3-zone desktop layout, DL-225)**, and **Step 4 (Responsive design — unified `920px` drawer breakpoint & `44×44px` menu target, DL-226)** implemented and verified locally. Open owner gate: Step 4 review, followed by Step 5 (final integration audit). [Recommendation & Step 1–4 evidence](rebuild-02/42-adaptive-navbar-recommendation.md).
 
 ## Source safety record
 

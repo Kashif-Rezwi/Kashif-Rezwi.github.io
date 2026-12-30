@@ -39,7 +39,7 @@ function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
   header.addEventListener('focusout', (event) => {
     if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) setDrawer(false);
   }, { signal });
-  const desktop = matchMedia('(width > 640px)');
+  const desktop = matchMedia('(width > 920px)');
   desktop.addEventListener('change', () => {
     if (desktop.matches) setDrawer(false);
   }, { signal });

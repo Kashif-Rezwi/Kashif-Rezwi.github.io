@@ -138,7 +138,7 @@ test('anchored home sections never expose neighbouring sections', async ({ page 
         const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
         return Math.max(Math.abs(rect.top - headerOffset), window.innerHeight - rect.bottom);
       }, id), { message: `${id} at ${width}×${height}`, timeout: 15_000 }).toBeLessThanOrEqual(1);
-      if (width > 640 && ['home', 'about', 'skills', 'work', 'contact'].includes(id)) {
+      if (width > 920 && ['home', 'about', 'skills', 'work', 'contact'].includes(id)) {
         await expect(page.locator(`#site-header nav[aria-label="Primary"] [data-nav-section="${id}"]`)).toHaveAttribute('aria-current', 'location');
       }
     }
@@ -1433,7 +1433,7 @@ test('adaptive wordmark (Variant C) preserves header geometry, single DOM text, 
   // Exact header height lock and zero horizontal overflow across desktop & mobile widths.
   for (const [width, expectedHeight] of [[1440, 65], [1024, 65], [768, 65], [641, 65], [640, 59], [390, 59], [320, 59]] as const) {
     await page.setViewportSize({ width, height: 800 });
-    const metrics = await page.evaluate(() => {
+    await expect.poll(() => page.evaluate(() => {
       const h = document.getElementById('site-header')!;
       const nav = h.querySelector('nav[aria-label="Primary"]')!;
       const logoEl = nav.querySelector('a')!;
@@ -1454,14 +1454,15 @@ test('adaptive wordmark (Variant C) preserves header geometry, single DOM text, 
         themeClipped: !!themeRect && themeRect.right > window.innerWidth - 4,
         linksOverlapTheme: !!linksRect && !!themeRect && linksRect.right > themeRect.left - 2,
       };
+    }), { message: `header geometry at ${width}px` }).toEqual({
+      headerHeight: expectedHeight,
+      overflowX: 0,
+      logoWraps: false,
+      overlapsLinks: false,
+      overlapsMenu: false,
+      themeClipped: false,
+      linksOverlapTheme: false,
     });
-    expect(metrics.headerHeight, `header height at ${width}px`).toBe(expectedHeight);
-    expect(metrics.overflowX, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(0);
-    expect(metrics.logoWraps, `wordmark wrap at ${width}px`).toBe(false);
-    expect(metrics.overlapsLinks, `wordmark/links overlap at ${width}px`).toBe(false);
-    expect(metrics.overlapsMenu, `wordmark/menu overlap at ${width}px`).toBe(false);
-    expect(metrics.themeClipped, `theme control clipped at ${width}px`).toBe(false);
-    expect(metrics.linksOverlapTheme, `links/theme overlap at ${width}px`).toBe(false);
   }
 
   // Variant C contrast guardrail: activates crisp #111111 split-clip over an airy light seam,
@@ -1596,10 +1597,18 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
     expect(delta, `center offset at ${width}px`).toBeLessThanOrEqual(2);
   }
 
-  // Zero overlap, wrapping, or clipping across the compact desktop transition and mobile.
-  for (const [width, expectedHeight] of [[920, 65], [768, 65], [641, 65], [640, 59], [390, 59], [320, 59]] as const) {
+  // Zero overlap, wrapping, or clipping across the 920/921px drawer breakpoint and mobile.
+  for (const [width, expectedHeight, expectDrawer] of [
+    [921, 65, false],
+    [920, 65, true],
+    [768, 65, true],
+    [641, 65, true],
+    [640, 59, true],
+    [390, 59, true],
+    [320, 59, true],
+  ] as const) {
     await page.setViewportSize({ width, height: 800 });
-    const metrics = await page.evaluate(() => {
+    await expect.poll(() => page.evaluate(() => {
       const h = document.getElementById('site-header')!;
       const nav = h.querySelector('nav[aria-label="Primary"]')!;
       const logo = nav.querySelector('a')!.getBoundingClientRect();
@@ -1609,18 +1618,37 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
       const resumeRect = resume && getComputedStyle(resume.parentElement!).display !== 'none' ? resume.getBoundingClientRect() : null;
       const theme = nav.querySelector('[data-theme-group]');
       const themeRect = theme && getComputedStyle(theme.parentElement!).display !== 'none' ? theme.getBoundingClientRect() : null;
+      const menuBtn = document.getElementById('mobile-menu-btn')!;
+      const menuStyle = getComputedStyle(menuBtn);
+      const menuRect = menuStyle.display !== 'none' ? menuBtn.getBoundingClientRect() : null;
       return {
         height: Math.round(h.getBoundingClientRect().height),
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        drawerVisible: !!menuRect,
+        menuTapOk: !menuRect || Math.min(menuRect.width, menuRect.height) >= 44,
         logoOverlapsLinks: !!listRect && logo.right > listRect.left - 2,
+        logoOverlapsMenu: !!menuRect && logo.right > menuRect.left - 4,
         linksOverlapResume: !!listRect && !!resumeRect && listRect.right > resumeRect.left - 2,
         themeClipped: !!themeRect && themeRect.right > window.innerWidth - 4,
       };
+    }), { message: `layout at ${width}px` }).toEqual({
+      height: expectedHeight,
+      overflowX: 0,
+      drawerVisible: expectDrawer,
+      menuTapOk: true,
+      logoOverlapsLinks: false,
+      logoOverlapsMenu: false,
+      linksOverlapResume: false,
+      themeClipped: false,
     });
-    expect(metrics.height, `height at ${width}px`).toBe(expectedHeight);
-    expect(metrics.overflowX, `overflow at ${width}px`).toBeLessThanOrEqual(0);
-    expect(metrics.logoOverlapsLinks, `logo/links at ${width}px`).toBe(false);
-    expect(metrics.linksOverlapResume, `links/resume at ${width}px`).toBe(false);
-    expect(metrics.themeClipped, `theme clip at ${width}px`).toBe(false);
   }
+
+  // Opening the drawer at tablet width (768px) works and auto-closes across 920 -> 921px.
+  await page.setViewportSize({ width: 768, height: 800 });
+  const menuBtn = page.getByRole('button', { name: 'Open menu' });
+  await menuBtn.click();
+  await expect(page.locator('#mobile-nav')).toHaveAttribute('data-open', 'true');
+  await expect(page.locator('#mobile-nav [data-resume-link]')).toBeVisible();
+  await page.setViewportSize({ width: 921, height: 800 });
+  await expect(page.locator('#mobile-nav')).toHaveAttribute('data-open', 'false');
 });
