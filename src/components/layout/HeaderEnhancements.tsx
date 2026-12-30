@@ -153,7 +153,8 @@ export default function HeaderEnhancements() {
     let frame = 0;
     let clearanceDirty = true;
     let lastClearance = '';
-    let checkAnchor = false;
+    let pendingAnchor: { target: HTMLElement; expires: number } | undefined;
+    const cancelAnchor = () => { pendingAnchor = undefined; };
     const sync = () => {
       frame = 0;
       const rect = nav.getBoundingClientRect();
@@ -168,17 +169,18 @@ export default function HeaderEnhancements() {
           lastClearance = next;
         }
       }
-      if (checkAnchor) {
-        checkAnchor = false;
-        const target = document.getElementById(location.hash.slice(1));
-        if (target?.matches('main > section[id]')) {
-          const top = target.getBoundingClientRect().top;
+      if (pendingAnchor) {
+        if (performance.now() >= pendingAnchor.expires || location.hash.slice(1) !== pendingAnchor.target.id) {
+          cancelAnchor();
+        } else {
+          const top = pendingAnchor.target.getBoundingClientRect().top;
           const clearance = parseFloat(lastClearance);
-          // A native instant fragment jump can retain the previous clearance
-          // after text enlargement. Only correct a leading edge still under
-          // the fixed primary rail; leave other restored scroll positions alone.
+          // Native fragment positioning can be reapplied during late layout.
+          // Recheck on the existing scroll/resize scheduler, retrying only an
+          // occluded leading edge within the brief navigation window.
           if (top >= 0 && top < clearance - 1) {
             window.scrollBy({ top: top - clearance, behavior: 'instant' });
+            requestSync();
           }
         }
       }
@@ -202,11 +204,17 @@ export default function HeaderEnhancements() {
     window.addEventListener('scroll', requestSync, { passive: true, signal });
     window.addEventListener('resize', requestMeasure, { signal });
     window.addEventListener('hashchange', () => {
-      // Never interrupt a smooth native navigation or track ordinary scrolling.
-      if (getComputedStyle(root).scrollBehavior !== 'auto') return;
-      checkAnchor = true;
+      cancelAnchor();
+      const target = document.getElementById(location.hash.slice(1));
+      if (!target?.matches('main > section[id]') || getComputedStyle(root).scrollBehavior !== 'auto') return;
+      // Allow a late native landing/reflow without permanently tracking a hash.
+      pendingAnchor = { target, expires: performance.now() + 1500 };
       requestSync();
     }, { signal });
+    // Any new user input takes precedence over the pending fragment correction.
+    for (const type of ['wheel', 'pointerdown', 'keydown'] as const) {
+      window.addEventListener(type, cancelAnchor, { passive: true, capture: true, signal });
+    }
     signal.addEventListener('abort', () => {
       cancelAnimationFrame(frame);
       observer.disconnect();

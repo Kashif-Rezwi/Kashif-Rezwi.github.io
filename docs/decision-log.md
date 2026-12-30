@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-232).
+- **Last updated** — 2026-12-30 (DL-233).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2067,3 +2067,12 @@
 - **Decision —** Preserve 55 distinct unit cases and three-engine interactive checks. Consolidate representative article/viewport/axe, wordmark and skill-note/hover coverage; split site/navbar/cursor responsibilities and share fixtures. Register only applicable tests (219→135 default; 15 opt-in hardware/cache; 12 companion). Activate existing strict payload gates on both exports, drop duplicate post-build TypeScript step and cancel superseded CI without altering production deployment. Correct instant occluded section anchors once via current scheduler; test same-document selective pruning and actual reload cache availability, not guaranteed browser retention.
 - **VERIFIED — Proof:** Strict typecheck/lint, 55/55 units, 108/108 modeled contrast, exact test listings, both 14/14 Webpack exports and strict payload gates (root/companion 198,774/198,875 gzip JS B). Controlled live Chrome stale-anchor probe corrected 65→150px and preserved subsequent scroll. Git diff hygiene passes.
 - **OPEN QUESTION / owner gate —** Default Turbopack build stalled within the sandbox probe; Playwright server binding denied before assertions. Require focused 12-case, default 135-case, opt-in 15-case and companion 12-case native runs plus separate release qualifications; no new pass claimed. External staging noted; no agent staging, commit, push, merge or deployment. [Canonical evidence and native commands](rebuild-02/38-repository-pre-production-audit.md#dl-232--test-suite-and-ci-audit--2026-12-30).
+
+
+## DL-233 — Bounded WebKit instant-anchor settling correction
+
+- **Date and authority:** 2026-12-30; owner supplied latest 12-case native result in ongoing qualification. No scope expansion or deployment approval.
+- **VERIFIED — Intake:** Clean `update-skills-section` at `2a486d1` matching local origin tracking ref; native 11/12, all cache/hardware/wordmark and Chromium/Firefox balanced cases passed. Retained WebKit trace shows target remains at ~65px as scrollY changes 835→961, final clearance 149.171875px and signed delta −84.140625px despite computed padding 150px.
+- **Decision:** Preserve native hash links and exact tolerances; bounded 1.5s settling window using existing frame/scroll/resize scheduler for instant main-section hashes only, cancelled on user input or new hash. No browser exception, persistent scroll override, CI/test count change or cache rewrite. Extend existing regression with diagnostic context and wheel non-interference.
+- **VERIFIED — Proof:** Strict typecheck/lint, 55/55 unit, 108/108 modeled contrast, root/companion Webpack 14/14 and strict payload/deferred-artwork gates (198,867/198,968 gzip JS B).
+- **OPEN QUESTION / owner gate:** Local browser listener denied before assertions. Native three-engine balanced navbar regression and remaining consolidated/physical release gates required; no agent staging, commit, push, merge or deployment. [Evidence and rerun command](rebuild-02/38-repository-pre-production-audit.md#dl-233--remaining-webkit-enlarged-text-anchor-qualification).

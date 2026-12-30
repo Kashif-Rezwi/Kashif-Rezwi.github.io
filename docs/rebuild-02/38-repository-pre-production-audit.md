@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-232).
+- **Last updated:** 2026-12-30 (DL-233).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -406,3 +406,23 @@ CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser:preview
 ```
 
 Expect 135 default cases, 15 opt-in WebGL, 12 companion cases, no unplanned skips or failures. Independent physical touch/browser zoom, foreground Safari, manual rendered contrast and performance qualification remain required; see OQ-26/28/31. External staging appeared while this task was underway; the agent did not stage or modify the index and will not commit, push, merge or deploy. Owner review remains required.
+
+
+### DL-233 — Remaining WebKit enlarged-text anchor qualification
+
+**VERIFIED — Intake:** Clean owner-committed `2a486d1` on `update-skills-section`, matching local origin tracking ref; develop base `6b7e6c7`. Owner native 12-case run returned 11 passed, one failed (WebKit balanced navbar, 28.4s). All three cache tests, three hardware tests, three wordmark tests, Chromium and Firefox balanced navbar passed. The retained WebKit trace records initial target top 65px, header bottom 148.78125px, padding 149px and scrollY 835; later top 65.03125px, header bottom 149.171875px, padding 150px and scrollY 961, stable signed delta −84.140625px. This confirms an occluded native landing and late scroll/layout changes; it does not identify the exact internal WebKit event order.
+
+**Decide / plan:** Do not loosen the 1px regression, special-case WebKit, or remove native hash navigation (which would require reimplementing focus/history/smooth scrolling). Extend the existing instant hash correction from a single frame to a bounded navigation window, reusing the current header scroll/resize scheduler. Retain all test counts, cache behavior, approved design and CI configuration. Done when enlarged-text programmatic hash and activated link land within 1px in all three engines, a subsequent user scroll is not corrected, and every existing assertion including zero page errors still passes. No new dependencies or production deployment.
+
+**Build:** `HeaderEnhancements.tsx` retains the current instant section target for at most 1.5s after hashchange; existing events recheck only an occluded leading edge, and the scheduler retries a correction if necessary. Wheel, pointer and keyboard input cancel the pending state before new user scrolling; subsequent hashes replace it. No continuous idle timer, browser sniffing, normal smooth-navigation interception or added test registration. `tests/navbar.spec.ts` adds scroll behavior/hash diagnostic values and verifies a 40px wheel scroll remains below the fixed clearance during the correction window. The 1px assertion and zero-page-errors gate remain exact. This is a candidate fix for the verified native trace, not a confirmed WebKit runtime pass.
+
+**VERIFIED — Local proof:** Strict TypeScript including unused-declaration checks, zero-warning lint, 55/55 unit tests (308ms), 108/108 modeled contrast. Root and companion Webpack exports both 14/14 and strict payload/deferred-artwork checks passed (Home 198,867/198,968 gzip JS bytes, 4,200/4,099 B below 203,067 B budget). No change to model or cache code. The local three-engine navbar-only Playwright attempt could not bind `127.0.0.1:4321` (EPERM) and ran no assertions.
+
+**OPEN QUESTION — Native gate:** Rebuild with the ordinary bundler, enforce payload budget, and rerun just the modified three-engine navbar test first:
+
+```sh
+npm run build && npm run report:payload -- --check && \
+npm run test:browser -- --grep 'balanced 3-zone' --workers=2
+```
+
+Expect 3/3, then run default 135, opt-in WebGL 15 and companion 12 as documented above. The owner's earlier 11/12 and independent hardware/cache passes are evidence for the previous revision only. Full qualification and other physical/contrast/performance release checks remain open. No agent staging, commit, push, merge or deploy.

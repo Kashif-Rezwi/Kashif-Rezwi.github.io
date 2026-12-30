@@ -252,6 +252,8 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
       sectionTop: section.top,
       headerBottom: header.bottom,
       scrollPaddingTop: getComputedStyle(document.documentElement).scrollPaddingTop,
+      scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
+      hash: location.hash,
       scrollY: window.scrollY,
       delta: section.top - header.bottom,
     };
@@ -268,6 +270,14 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
   await page.evaluate(() => { location.hash = 'home'; });
   await header.locator('nav[aria-label="Primary"]').getByRole('link', { name: 'About', exact: true }).click();
   await expect.poll(async () => Math.abs((await anchorGeometry()).delta)).toBeLessThanOrEqual(1);
+
+  // User scrolling within the correction window must take precedence, even
+  // while the section's leading edge is still underneath the fixed header.
+  await page.mouse.move(900, 500);
+  await page.mouse.wheel(0, 40);
+  await expect.poll(async () => (await anchorGeometry()).delta).toBeLessThan(-15);
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect((await anchorGeometry()).delta).toBeLessThan(-15);
 
   // Narrow text enlargement must retain the whole wordmark and a usable menu target.
   await page.setViewportSize({ width: 320, height: 700 });

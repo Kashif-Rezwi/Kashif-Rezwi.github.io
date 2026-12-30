@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-232, consolidated test/CI qualification pending; separate release gates unchanged).
+- **Last updated** — 2026-12-30 (DL-233, WebKit anchor qualification pending; separate release gates unchanged).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -101,6 +101,8 @@
 
 **DL-232 follow-up — OPEN QUESTION:** Owner native targeted run at `3bbad6f` passed all three independent hardware cases; WebKit cache seeds disappeared between documents before loader response. Separate cache test now verifies the three seeds and selective pruning in the same document, requires current model persistence, and checks actual cache availability on return (network fallback only for unavailable data). Deterministic production loader test remains. Run targeted native 12 cases, then the 135 default and 15 opt-in WebGL cases and 12 companion checks; no qualification claimed from registration alone. [Audit](rebuild-02/38-repository-pre-production-audit.md#dl-232--test-suite-and-ci-audit--2026-12-30).
 
+**DL-233 native update:** All three cache and all three live independent hardware cases passed in the owner's targeted run at `2a486d1`. No cache changes needed. Full default, opt-in 15-case WebGL and companion gates still require qualification on the final revision; physical/contrast/performance checks remain open.
+
 ## OQ-27 — Section spacing vs one section per viewport
 
 - **Owner** — Kashif.
@@ -168,6 +170,8 @@
 - **DL-231 follow-up — OPEN QUESTION:** Owner native root default build/payload passed at `e09313f`; Chromium and WebKit reported 200% root-text anchor misalignment and WebKit reported ResizeObserver undelivered notifications. Local scheduler change moves the root clearance write out of observer delivery; Chrome dev smoke aligned within 0.11px but baseline dev also passed. Exact headless failure cause and fix are not verified; retain the 1 px gate, zero page errors, and native link/geometry diagnostics. Fresh default build stalled and browser launch was blocked; rerun focused and full native suites. [DL-231 evidence](rebuild-02/36-skills-ux-audit.md#targeted-browser-remediation-pass--2026-12-30-dl-231).
 
 - **DL-232 follow-up — OPEN QUESTION:** Owner native targeted run passed WebKit anchor and all three wordmark/ResizeObserver cases. Remaining Chromium trace places target 85.359375px beneath the header despite computed `151px` scroll padding. One-shot correction on instant section hash navigation uses the measured clearance; controlled live Chrome probe confirms corrected geometry and no interference with ordinary scrolling. Exact original native test and smooth navigation remain unqualified by this probe; retain the 1px gate and zero-page-error checking. [Audit and native commands](rebuild-02/38-repository-pre-production-audit.md#dl-232--test-suite-and-ci-audit--2026-12-30).
+
+- **DL-233 follow-up — OPEN QUESTION:** Owner native 11/12 at `2a486d1`; only WebKit enlarged-text anchor fails. Trace shows a stable −84.140625px error with late scroll changes, despite measured 150px padding. Pending instant hash correction now rechecks during a bounded 1.5s window and cancels on wheel/pointer/keyboard input. Existing exact 1px and zero-error assertions retained; test adds ordinary-wheel confirmation. Strict static/build/payload checks passed, local Playwright listener denied; rerun three-engine balanced navbar then the consolidated gates before approval. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-233--remaining-webkit-enlarged-text-anchor-qualification).
 
 ## Source safety record
 
