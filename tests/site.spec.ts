@@ -702,15 +702,17 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await expect(outer).toBeVisible();
     await expect(outer).toHaveAttribute('data-under-nav', 'true');
     await expect(outer).toHaveCSS('z-index', '40');
-    const navThemeBox = (await theme.boundingBox())!;
-    await page.mouse.move(navThemeBox.x + navThemeBox.width / 2, navThemeBox.y + navThemeBox.height / 2);
+    // At 769px the desktop theme pill lives in the tablet drawer, so hover the visible menu button.
+    const navTarget = (await theme.isVisible()) ? theme : page.locator('#mobile-menu-btn');
+    const navTargetBox = (await navTarget.boundingBox())!;
+    await page.mouse.move(navTargetBox.x + navTargetBox.width / 2, navTargetBox.y + navTargetBox.height / 2);
     await expect(outer).not.toHaveAttribute('data-under-nav', 'true');
     await expect(outer).toHaveCSS('z-index', '90');
     await expect.poll(async () => {
       const box = await outer.boundingBox();
-      return box && Math.abs((box.y + box.height / 2) - (navThemeBox.y + navThemeBox.height / 2));
+      return box && Math.abs((box.y + box.height / 2) - (navTargetBox.y + navTargetBox.height / 2));
     }).toBeLessThan(6);
-    await page.mouse.move(-5, navThemeBox.y + navThemeBox.height / 2);
+    await page.mouse.move(-5, navTargetBox.y + navTargetBox.height / 2);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
     await expect(outer).toHaveAttribute('data-under-nav', 'true');
     await expect(outer).toHaveCSS('z-index', '40');
@@ -1651,4 +1653,31 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
   await expect(page.locator('#mobile-nav [data-resume-link]')).toBeVisible();
   await page.setViewportSize({ width: 921, height: 800 });
   await expect(page.locator('#mobile-nav')).toHaveAttribute('data-open', 'false');
+
+  // 200% root text zoom on 1440px desktop wraps cleanly via flexbox without overlap or clipping in all engines.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => page.evaluate(() => {
+    const nav = document.querySelector('#site-header nav[aria-label="Primary"]')!;
+    const logo = nav.querySelector('a')!.getBoundingClientRect();
+    const list = nav.querySelector('ul')!.getBoundingClientRect();
+    const tools = nav.querySelector('[data-resume-link]')!.parentElement!.getBoundingClientRect();
+    const overlap = (a: DOMRect, b: DOMRect) => a.right > b.left + 1 && a.left < b.right - 1 && a.bottom > b.top + 1 && a.top < b.bottom - 1;
+    return {
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      logoToolsOverlap: overlap(logo, tools),
+      logoLinksOverlap: overlap(logo, list),
+      linksToolsOverlap: overlap(list, tools),
+      toolsTopSafe: tools.top >= 4,
+      toolsClipped: tools.right > window.innerWidth - 1,
+    };
+  })).toEqual({
+    overflowX: 0,
+    logoToolsOverlap: false,
+    logoLinksOverlap: false,
+    linksToolsOverlap: false,
+    toolsTopSafe: true,
+    toolsClipped: false,
+  });
+  await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
 });

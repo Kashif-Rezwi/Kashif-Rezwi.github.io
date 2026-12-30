@@ -85,6 +85,12 @@ header.glass-role-utility::before {
   padding: 0 1.5rem;
 }
 
+.nav-brand {
+  display: flex;
+  align-items: center;
+  min-width: max-content;
+}
+
 .logo {
   position: relative;
   display: inline-flex;
@@ -321,22 +327,29 @@ header.glass-role-utility::before {
   flex-shrink: 0;
 }
 
-/* Balanced 3-zone desktop grid once both side tracks comfortably hold wordmark & utilities. */
+/* Balanced 3-zone desktop flex layout: equal side growth centers primary links to 0px,
+   while flex-wrap + min-width: max-content wraps cleanly at 200% text zoom in all engines. */
 @media (min-width: 921px) {
   .primary-nav {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-block: 0.25rem;
   }
-  .logo {
-    justify-self: start;
+  .nav-brand {
+    flex: 1 0 0%;
+    min-width: max-content;
   }
   .nav-links {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: center;
     margin-inline: 0;
-    justify-self: center;
   }
   .nav-tools {
-    justify-self: end;
+    flex: 1 0 0%;
+    min-width: max-content;
+    justify-content: flex-end;
   }
 }
 

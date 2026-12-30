@@ -155,7 +155,7 @@
 
 ## OQ-31 — Adaptive navbar direction
 
-- **PARTIALLY RESOLVED / OPEN QUESTION — Owner (Kashif).** On 2026-12-30, owner approved **Option B** with **Step 1 (Adaptive Wordmark — Variant C, DL-223)**, **Step 2 (Adaptive Glass Material — 3-tier utility rail, DL-224)**, **Step 3 (Balanced 3-zone desktop layout, DL-225)**, and **Step 4 (Responsive design — unified `920px` drawer breakpoint & `44×44px` menu target, DL-226)** implemented and verified locally. Open owner gate: Step 4 review, followed by Step 5 (final integration audit). [Recommendation & Step 1–4 evidence](rebuild-02/42-adaptive-navbar-recommendation.md).
+- **READY FOR OWNER SIGN-OFF — Owner (Kashif).** On 2026-12-30, all 5 steps of **Option B** (`DL-223`–`DL-227`) completed and passed verification locally on `update-navbar` (`6b7e6c7..fdd3daa` + local Step 5 edits). Step 5 fixed `elastic cursor` at `769px` and replaced an initial `@container` rule (Gecko invalidation bug) with pure flexbox `.nav-brand` / `.nav-tools` centering + `flex-wrap` for `200%` text zoom across all three engines. Remaining gate: owner review and merge approval (`update-navbar` → `develop`). [Full Step 1–5 evidence](rebuild-02/42-adaptive-navbar-recommendation.md).
 
 ## Source safety record
 
