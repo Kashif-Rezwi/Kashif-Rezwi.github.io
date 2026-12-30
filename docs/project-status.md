@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-254, E3 implemented; native target and E4 gate pending).
+- **Last updated** — 2026-12-30 (DL-255, E3 qualified; E4 approval pending).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-255 E3 native qualification passed.** Clean owner-committed develop `2f33f47` matches local origin; main/local origin main `25a8dad`. Fresh owner Node 22 Turbopack 14/14 export and payload gate (197,782 gzip script B Home, case 161,076 B), targeted 27/27 in 1.5m with two workers/zero retries/three repeats, all three engines. Independently inspected passed marker/empty failed-tests list, reran matching payload and confirmed gate 99/full 178 discovery. E3 closed. **OPEN QUESTION —** E4 shared-validator changes separately owner-gated; native full and matching Ubuntu qualification remain E5. No source/test/CI edits; no agent stage, commit, push, merge or deploy. [Proof](rebuild-02/38-repository-pre-production-audit.md#dl-255--close-e3-native-qualification).
 
 **VERIFIED — DL-254 E3 test restructuring implemented.** Owner approved E3, owner committed preceding docs at `2fe3b35` (matches local origin/develop; main `25a8dad`); no agent index changes. Six test files only: split mixed cursor input/visual journey, use one bounded page-side real translation observation for both redundant SVG movement polls, add 372-combination deterministic merged motion test, apply approved tags. Exact Playwright identity audit 99 gate/79 extended/178 normal; original 175 retained plus three new split registrations; 12 prefix/15 WebGL unchanged. Node 22.20.0 strict typecheck/lint, 74/74 unit, 108/108 modeled contrast, existing root payload gate passes. **OPEN QUESTION —** Native 27-case focused run blocked before assertions by preview localhost EPERM; owner target qualification then separately approve E4. No application, npm script, Playwright config or workflow changes; CI still runs full suite/preview. No agent staging/commit/push/merge/deploy. [Proof and command](rebuild-02/38-repository-pre-production-audit.md#dl-254--phase-e3-test-restructuring-and-deterministic-roaming-coverage).
 

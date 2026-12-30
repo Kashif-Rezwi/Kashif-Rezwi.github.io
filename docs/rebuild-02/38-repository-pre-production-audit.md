@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-254).
+- **Last updated:** 2026-12-30 (DL-255).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -861,3 +861,10 @@ CI=1 npm run test:browser -- tests/cursor.spec.ts \
 ```
 
 Expected 27/27 (3 journeys × 3 engines × 3 repeats), no unexpected skips. E5 handles full mandatory/extended and companion/native/Ubuntu qualification following E4; fresh stress on corrected tests is not replaced by model proof. Review and approval before editing CI/npm scripts. No agent staging/commit/push/merge/deployment.
+
+
+## DL-255 — Close E3 native qualification
+
+**VERIFIED — Orient and proof:** Clean intake `develop` at owner-committed `2f33f471f4ed357325ac2349c64b59ae0124886c` matches local origin/develop; `main`/local origin main and merge base remain `25a8dad`. Git diff from previously qualified application SHA `f88fa55` contains no production sources, public assets, build scripts, dependencies, Playwright config or workflows. Owner supplied fresh Node 22.20.0 / npm 10.9.3 default Turbopack build with 14/14 static routes, strict payload PASS (Home 197,782 gzip script B, case 161,076 B, unchanged script payload, Home budget headroom 5,285 B), and 27/27 native targeted browser runs in 1.5m: three corrected journeys × three engines × three repeats, two workers, zero retries, no reported skips. Independently inspected ignored `temp/e3-cursor-targeted-results/.last-run.json` (passed, empty failed-tests array), reran existing root payload check against owner's fresh export with exact matching output, and verified 99 gate/178 full registrations at this HEAD. The saved marker confirms status, not individual durations/counts; those derive from owner terminal log. Prior strict/static and deterministic proof from DL-254 retained.
+
+**Decision:** E3 native target gate closed; no further test/production changes or routine reruns indicated. Next phase E4 separately owner-gated: implement DL-253 shared-validator selection (99 essential browser executions, one routine root build, manually triggered extended validation preserving full/companion suite, main-only deployment protections and artifact retention). Actual post-change runtime/Ubuntu and full-suite proof still require E5. No agent staging, commit, push, merge or deploy; documentation-only closure.

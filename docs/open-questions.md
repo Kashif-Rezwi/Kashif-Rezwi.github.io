@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-254, E3 native target pending).
+- **Last updated** — 2026-12-30 (DL-255, E3 closed; E4 approval pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -178,6 +178,8 @@
 - **D3 follow-up — VERIFIED trace diagnosis / OPEN QUESTION policy (DL-253):** Matching run 52795300497 at `f88fa55`: first SVG evaluation took 5.42s and late numerical comparison passed; moving transforms confirm no freeze. Exact scheduler/renderer/selector latency cause not profiled. Owner/implementer: approve explicit 99-case mandatory / extended test policy, implement separated coverage and verify on matching native/Ubuntu runs; actual runtime benefit and release remain unverified. This supersedes the DL-252 missing-artifact blocker. [Full evidence and plan](rebuild-02/38-repository-pre-production-audit.md#dl-253--close-idle-roaming-trace-audit-rationalize-playwright-release-gates).
 
 - **E3 follow-up — OPEN QUESTION (DL-254):** Approved E3 test-only split, deterministic roaming and gate tags implemented; exact 99/79/178 discovery and 74/74 units verified. The local native 27-case target could not start due preview localhost EPERM. Owner runs the target on the unchanged production design, then decides E4 shared workflow change; full Ubuntu qualification still pending. No deploy based on discovery alone. [Evidence and command](rebuild-02/38-repository-pre-production-audit.md#dl-254--phase-e3-test-restructuring-and-deterministic-roaming-coverage).
+
+- **E3 closeout — VERIFIED / E4 OPEN QUESTION (DL-255):** Owner native 27/27 targeted in 1.5m, fresh 14/14 build, unchanged payload, marker passed and independently verified at clean owner-committed `2f33f47`. Supersedes DL-254 E3 native blocker. Owner approve E4 CI policy implementation; full suite and matching Ubuntu proof still pending. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-255--close-e3-native-qualification).
 
 ## OQ-31 — Adaptive navbar direction
 

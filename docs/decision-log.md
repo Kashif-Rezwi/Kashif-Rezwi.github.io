@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-254).
+- **Last updated** — 2026-12-30 (DL-255).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2240,3 +2240,11 @@
 - **Decision:** Owner approved E3 only. Split mixed cursor case into essential input/preferences and separate extended visual journey. Replace both identical SVG corner movement polls with a single bounded renderer-side actual translation observation using real frames and diagnostic data, same threshold and measurement budget. Add deterministic merged portrait+fluid roaming coverage (372 combinations). Apply exactly DL-253 gate selection; keep previous scenario names and all prior engine registrations.
 - **VERIFIED — Evidence:** `develop` at owner-committed `2fe3b35` matches local origin, main `25a8dad`. Six test files changed. Exact discovery 99 gate, 79 extended, 178 normal (175 prior + 3 split), 12 preview and 15 WebGL. Gate identifiers equal approved matrix and full suite equals union; no original registration lost. Node 22.20.0 strict typecheck/lint, 74/74 unit, 108/108 modeled contrast; existing payload gate 197,782 gzip JS B Home and 161,076 case. No fresh build claimed or necessary for static test delta.
 - **OPEN QUESTION —** Three affected cursor journeys × three engines × three repeats native run blocked at preview listener EPERM before assertions; owner native target 27/27, then E4 separately approved. CI still unmodified and runs full root/preview. No production or config edits, agent staging, commit, push, merge or deploy. [Evidence and command](rebuild-02/38-repository-pre-production-audit.md#dl-254--phase-e3-test-restructuring-and-deterministic-roaming-coverage).
+
+
+## DL-255 — Close E3 native qualification
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner-committed `2f33f47` matches local origin/develop; main/local origin main `25a8dad`, no app/build/workflow delta vs `f88fa55`. Owner Node 22.20.0 fresh Turbopack 14/14, strict payload Home 197,782 gzip script B and case 161,076 B; 27/27 targeted native passes in 1.5m, three engines × three journeys × three repeats, two workers, zero retries. Ignored marker independently passed with no failed tests; current export payload independently reverified, discovery 99 gate/178 full.
+- **Decision:** E3 qualification closed; E4 shared CI validator changes separately owner-gated. Do not infer Ubuntu or full-suite success from the targeted native run.
+- **OPEN QUESTION —** Owner approve E4, then implement and qualify on develop; still no release authorization. No agent stage, commit, push, merge or deployment. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-255--close-e3-native-qualification).
