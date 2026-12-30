@@ -385,6 +385,7 @@ function startPortraitBlob(
   }
 
   function stopFrame() {
+    physics.pause();
     if (frame) {
       cancelAnimationFrame(frame);
       frame = 0;

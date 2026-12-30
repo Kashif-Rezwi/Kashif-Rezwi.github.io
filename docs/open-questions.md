@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-240, cursor Phase C runtime qualification pending; separate release gates unchanged).
+- **Last updated** — 2026-12-30 (DL-241, cursor D1 native qualification and D2 pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -166,6 +166,8 @@
 - **Phase B recurring cursor CI correction — OPEN QUESTION (DL-239):** Owner/implementer (Kashif): Phase A is owner-committed at `01d3531`; Phase B changes only browser tests, replacing ambiguous script focus with actual Tab, isolating storage/gesture/axe and lifecycle tests, and observing media/request/geometry events. Verified local static and Webpack/payload gates; 170 default registered (59 cursor/contrast), 12 preview, 15 opt-in WebGL. Two-worker CI-mode preview listener EPERM and all three standalone browser launches failed before any assertions. No evidence yet that the exact latest five failure cases are cured. In a normal Node 22 environment rebuild default output, run focused cursor/contrast `--workers=2 --retries=0 --repeat-each=3`, then full 170 + companion/WebGL suites. Treat unexpected capability skips as unresolved, verify physical OS-window switches and stationary entry manually, retain failing traces. Owner review before Phase C or release. [DL-239 evidence and commands](rebuild-02/38-repository-pre-production-audit.md#dl-239--real-browser-input-and-isolated-cursor-scenarios-phase-b).
 
 - **Phase C recurring cursor CI correction — OPEN QUESTION (DL-240):** Owner/implementer (Kashif): Phase B owner-committed at `505e53b`. Four deterministic controller failures reproduced and fixed; no additional sleeps/retries or assertion weakening. All 66 unit, 108 modeled contrast, strict static, both Webpack builds and payload gates pass; default build interrupted during optimization and CI-mode full Playwright blocked by local EPERM. Remote CI logs unavailable. Required: native repeated cursor/contrast, enlarged-text navbar, full default/companion/opt-in, actual window switch, existing physical/rendered contrast and performance checks. [Rerun commands](rebuild-02/38-repository-pre-production-audit.md#dl-240--historical-workaround-cleanup-and-qualification-phase-c). Owner review before any commit/release.
+
+- **D1 active animation clock — OPEN QUESTION (DL-241):** Owner native Phase C stress returned 168/177; deployment 159/170. Confirmed control-model timing discontinuity fixed and seven new regression tests pass; D2 portrait assertion separately confirmed from all nine local traces but unchanged. Owner to retrieve remote artifact into ignored `temp/`, run native 63-case D1 gate and review before D2/release; sandbox API/server restrictions preclude claims of CI success. [D1 proof and commands](rebuild-02/38-repository-pre-production-audit.md#dl-241--active-animation-clock-correction-d1).
 
 ## OQ-31 — Adaptive navbar direction
 

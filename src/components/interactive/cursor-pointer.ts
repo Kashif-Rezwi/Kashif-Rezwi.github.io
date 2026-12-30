@@ -1286,6 +1286,7 @@ export function trackPointer(
       wake();
     }
     if (moving || revealNeedsFrame) wake();
+    else if (!frame) motion?.pause();
   }
 
   function render(time: number) {

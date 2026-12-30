@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-240).
+- **Last updated** — 2026-12-30 (DL-241).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2137,3 +2137,11 @@
 - **Boundary:** No staging, commit, push, merge or deployment; blocked native evidence must remain explicitly open.
 - **VERIFIED — Implementation and proof:** Four failing focus-controller assertions before the patch, 11/11 after; shared suspension, same-target keyboard marker preservation, immediate fallback release, correct opacity repaint, clamped-anchor scheduling guard and removal of redundant test history mutation. Node 22 strict typecheck/lint, 66/66 units, 108/108 modeled contrast, both 14/14 Webpack exports and payload checks (root Home 199,362 gzip JS B, companion 199,463 B); browser registration unchanged.
 - **OPEN QUESTION / owner gate:** Default optimization stalled and interrupted; CI-mode full browser run blocked before assertions by localhost EPERM. Owner to run native qualification per evidence, then review before committing or releasing. Do not infer CI repair from unit/static results or remove trace-backed assertions/workarounds without evidence.
+
+## DL-241 — Distinguish active rendering lag from animation suspension (D1)
+
+- **Date:** 2026-12-30
+- **Decision:** Owner authorized D1 only. Replace the discontinuous active-frame time substitution with a bounded monotonic animation clock and explicit idle/lifecycle pause. Preserve visual spring coefficients and reveal dwell, and do not modify browser tests or CI.
+- **Plan:** Reproduce wall-clock regressions at slow/irregular cadences, then verify clock reset, integration stability, static/build/payload and native gate status. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-241--active-animation-clock-correction-d1).
+- **VERIFIED — Proof:** Four failing deterministic regressions before, seven new cases passing after; 73/73 units, strict typecheck/lint and 108 modeled contrast pass. Matched actual cursor/portrait model reaches 3px at 200ms cadence in 1.4s (12.6s before), 60Hz unchanged 1.03s; 500ms 2.5s (30.5s before). Root Webpack 14/14 and payload 199,462 gzip JS B pass. Explicit pause and bounded spring integration preserve normal cadence; reveal dwell unchanged.
+- **OPEN QUESTION / owner gate:** Default build interrupted; 63 targeted browser registrations, runtime blocked by preview listen EPERM. Owner to retrieve remote traces and run native D1 gates; D2 remains unmodified and separately owner-gated. No staging, commit, push, merge or deployment.

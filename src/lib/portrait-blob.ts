@@ -1,3 +1,5 @@
+import { ANIMATION_FRAME_MS as FRAME_MS, createAnimationClock } from './animation-clock.ts';
+
 export type PortraitMagnetMode = 'idle' | 'attract' | 'bridge' | 'merged';
 
 interface BlobPoint {
@@ -150,7 +152,6 @@ export const PRE_MERGE_DOT_MAX_SCALE = 1.15;
 /** 8 smooth independent Catmull-Rom anchors matching Erik Cruz's Ooey-Gooey Page Loading blob silhouette. */
 export const VERTEX_COUNT = 8;
 
-const FRAME_MS = 1000 / 60;
 const MAX_CURSOR_PULL_PX = 8;
 const MAX_ATTRACT_BODY_PX = 5;
 const MAX_MERGED_BODY_PX = 15;
@@ -737,7 +738,7 @@ export function buildPortraitPaths(size: number, time: number, state: PortraitPa
 export function createPortraitPhysics() {
   let mode: PortraitMagnetMode = 'idle';
   let tethered = false;
-  let lastTime = -1;
+  const clock = createAnimationClock();
 
   let photoShiftX = 0;
   let photoShiftY = 0;
@@ -781,10 +782,7 @@ export function createPortraitPhysics() {
     time: number,
     freeMode: boolean,
   ): PortraitStepResult {
-    const elapsed = lastTime < 0 ? FRAME_MS : time - lastTime;
-    const dt = elapsed > 50 ? FRAME_MS : Math.max(elapsed, 0);
-    const frames = dt / FRAME_MS;
-    lastTime = time;
+    const frames = clock.advance(time) / FRAME_MS;
 
     const hasPointer = px !== null && py !== null && freeMode;
     const dx = hasPointer ? px - cx : 0;
@@ -1001,5 +999,5 @@ export function createPortraitPhysics() {
     dropletInit = false;
   }
 
-  return { step, release };
+  return { step, release, pause: () => clock.reset() };
 }

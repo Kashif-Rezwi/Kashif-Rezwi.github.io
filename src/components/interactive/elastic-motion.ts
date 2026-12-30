@@ -1,7 +1,7 @@
 import type { CursorMagnetBias } from './cursor-magnet';
+import { ANIMATION_FRAME_MS as frameMs, boundedFrameDelta, createAnimationClock } from '../../lib/animation-clock.ts';
 
 // Fractions are specified per 60 Hz frame. Preserve the same response on faster displays.
-const frameMs = 1000 / 60;
 const subStepMs = 1000 / 120; // 120 Hz internal fluid substeps for refresh-rate-independent spring physics.
 const fraction = (amount: number, frames: number) => 1 - (1 - amount) ** frames;
 const limit = (value: number, max: number) => Math.max(-max, Math.min(value, max));
@@ -334,8 +334,8 @@ export function createCursorFluid(initialX: number, initialY: number) {
     targetRadius = FLUID_BASE_RADIUS,
     radiusSpring = false,
   ): FluidSnapshot {
-    const clampedDt = dtMs > 50 ? frameMs : Math.max(dtMs, 0);
-    const subSteps = Math.max(1, Math.min(6, Math.round(clampedDt / subStepMs)));
+    const clampedDt = boundedFrameDelta(dtMs);
+    const subSteps = Math.max(1, Math.round(clampedDt / subStepMs));
     const h = clampedDt / subSteps / frameMs;
 
     if (radiusSpring) {
@@ -507,7 +507,7 @@ export function createReturnSwim() {
   let vy = 0;
   let elapsedMs = 0;
   let speed = 0;
-  let lastTime = 0;
+  const clock = createAnimationClock();
   let waveSign = 1;
   let hasWay = false;
   let wayX = 0;
@@ -526,7 +526,7 @@ export function createReturnSwim() {
     vy = startY;
     elapsedMs = 0;
     speed = 0;
-    lastTime = now;
+    clock.reset(now);
     if (waypoint) {
       hasWay = true;
       wayX = waypoint.x;
@@ -548,9 +548,7 @@ export function createReturnSwim() {
     time: number,
     poseY?: number,
   ) {
-    const rawDt = lastTime ? time - lastTime : frameMs;
-    const dt = rawDt > 50 ? frameMs : Math.max(rawDt, 0);
-    lastTime = time;
+    const dt = clock.advance(time);
     elapsedMs += dt;
 
     if (hasWay) {
@@ -630,7 +628,7 @@ export function createCursorMotion(x: number, y: number, now: number) {
     fluidPath: REST_FLUID_PATH,
   };
   const guide = { x, y };
-  let lastTime = now - frameMs;
+  const clock = createAnimationClock(now - frameMs);
   let wrapped = false;
   let inPortrait = false;
   let traveling = false;
@@ -667,11 +665,8 @@ export function createCursorMotion(x: number, y: number, now: number) {
     magnet: CursorMagnetBias | null = null,
     radiusOverride?: number,
   ) {
-    // After sleeping, start with one frame rather than interpolating across the idle gap.
-    const elapsed = time - lastTime;
-    const dt = elapsed > 50 ? frameMs : Math.max(elapsed, 0);
+    const dt = clock.advance(time);
     const frames = dt / frameMs;
-    lastTime = time;
 
     if (traveling) {
       if (hasWay) {
@@ -995,6 +990,7 @@ export function createCursorMotion(x: number, y: number, now: number) {
     isLeavingPortrait,
     hasTravelWaypoint,
     getGuide,
+    pause: () => clock.reset(),
   };
 }
 
@@ -1018,7 +1014,7 @@ export function createFocusMotion() {
     opacity: 0,
     scale: 1,
   };
-  let lastTime = 0;
+  const clock = createAnimationClock();
   let scaleVel = 0;
 
   function pulse(strength: number) {
@@ -1027,17 +1023,18 @@ export function createFocusMotion() {
   }
 
   function advance(target: FocusTarget | null, time: number) {
-    const elapsed = lastTime ? time - lastTime : frameMs;
-    const dt = elapsed > 120 ? frameMs : Math.max(elapsed, 0);
+    const dt = clock.advance(time);
     const frames = dt / frameMs;
-    lastTime = time;
 
     if (!target) {
       scaleVel = 0;
       pose.scale = 1;
-      if (pose.opacity <= 0) return false;
+      if (pose.opacity <= 0) {
+        clock.reset();
+        return false;
+      }
       pose.opacity = approach(pose.opacity, 0, fraction(0.35, frames), 0.02);
-      if (pose.opacity === 0) lastTime = 0;
+      if (pose.opacity === 0) clock.reset();
       return pose.opacity > 0;
     }
 
@@ -1057,7 +1054,7 @@ export function createFocusMotion() {
     }
 
     if (pose.scale !== 1 || scaleVel !== 0) {
-      const subSteps = Math.max(1, Math.min(6, Math.round(dt / subStepMs)));
+      const subSteps = Math.max(1, Math.round(dt / subStepMs));
       const h = dt / subSteps / frameMs;
       for (let s = 0; s < subSteps; s++) {
         scaleVel = (scaleVel + (1 - pose.scale) * 0.24 * h) * (0.72 ** h);
@@ -1086,7 +1083,7 @@ export function createFocusMotion() {
       pose.width === width &&
       pose.height === height &&
       pose.radius === radius;
-    if (settled) lastTime = 0;
+    if (settled) clock.reset();
     return !settled;
   }
 
@@ -1094,8 +1091,8 @@ export function createFocusMotion() {
     pose.opacity = 0;
     pose.scale = 1;
     scaleVel = 0;
-    lastTime = 0;
+    clock.reset();
   }
 
-  return { pose, advance, pulse, reset };
+  return { pose, advance, pulse, reset, pause: () => clock.reset() };
 }

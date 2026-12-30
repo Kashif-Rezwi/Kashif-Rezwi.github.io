@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-240).
+- **Last updated:** 2026-12-30 (DL-241).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -509,3 +509,37 @@ CI=1 PREVIEW_BASE=/portfolio-preview npm run test:browser:preview -- --workers=2
 ```
 
 Expected: 177 repeated cursor/contrast registrations, 3 targeted navbar, 170 default, 15 opt-in, 12 companion; all applicable assertions pass, no unexpected skips. Actual OS window switching, rendered contrast, foreground Safari and existing performance gates remain separate owner-reviewed checks.
+
+## DL-241 — Active animation clock correction (D1)
+
+**VERIFIED — Orient:** Owner committed Phase C at `25a8dad` on main, merged into clean `develop` at `ebf0094` (identical tree). Owner native Node 22 default build 14/14, Home 197,605 gzip JS B, payload gate passed; local stress 168/177 (nine repeats of one portrait fallback test). Owner-provided deployment run 52768162263 logged 159/170: three portrait fallback instances, five initial-position failures before the lifecycle under test, two keyboard absorption and one idle-roaming. Nine local trace ZIPs verified scan failure precedes pointer move, with unscaled matching fill/rim paths still deforming; D2 is separately gated. Owner authorized D1 only. GitHub CLI in restricted environment still reports invalid token/API connection failure despite owner re-authentication; remote trace unavailable.
+
+**Decide / plan:** The current clock substitutes 16.7 ms whenever active frame interval exceeds 50 ms (focus 120 ms); deterministic actual cursor + magnet model reaches 3px in 1.03s at 60Hz, 3.16s at 51ms, 12.6s at 200ms, 30.5s at 500ms. Raising browser timeouts masks the production defect; removing all bounds risks unstable integration after genuine idle periods. Instead use an explicit monotonic clock with pause/reset and a bounded 250ms active elapsed budget (up to 30 nominal 120Hz substeps, contour computed once per rendered frame). Keep normal-cadence spring coefficients, gesture semantics, reveal dwell policy, keyboard ownership and all browser assertions unchanged. Prove slow/irregular active travel, return, focus and portrait convergence with deterministic regressions before/after; prove bounded real sleep/restore, run existing static/unit/build/payload gates. Native trace confirmation and D2 remain separate; no commit/push/deploy.
+
+**VERIFIED — Build:** Shared `src/lib/animation-clock.ts` retains monotonic elapsed time up to 250ms, handles equal/out-of-order timestamps without double-counting, and permits explicit reset on suspension. Cursor fluid/radius/focus springs retain nominal 120Hz integration and at most 30 substeps; single contour build per rendered frame. Use clock in cursor motion, return swim, focus motion and portrait physics; pause when the cursor becomes idle, focus is offscreen, or portrait animation stops. Keep focus ownership, reveal dwell, portrait fallback test (D2), all browser expectations, styles, CI and dependencies untouched.
+
+**VERIFIED — Proof:** Four deterministic tests failed before implementation and pass after; three additional tests verify floor/cap/monotonicity, genuine idle resume and low-cadence navbar waypoint. Existing 66 + seven new = 73/73 units, strict TypeScript with unused checks, zero-warning lint, 24/24 regular and 84/84 glass modeled contrast. Actual matched cursor/portrait physics scenario first within 3px (ms):
+
+| Active frame interval | Before | After |
+|---|---:|---:|
+| 16.667ms | 1033 | 1033 |
+| 50ms | 1150 | 1150 |
+| 51ms | 3162 | 1020 |
+| 100ms | 6200 | 1200 |
+| 200ms | 12600 | 1400 |
+| 500ms | 30500 | 2500 |
+
+The 500ms case reaches exact rest in 4.5s; the cap is a deliberate bounded-work policy, not a promise of full wall-clock convergence at arbitrarily low FPS. Fresh Webpack root export 14/14 and strict payload gate (Home 199,462 gzip JS B, +100 B vs Phase C Webpack, 3,605 B below budget; case study 159,794 B). No companion build rerun for this scoped change. Default Turbopack interrupted during optimization. CI-mode targeted seven-scenario/three-engine/three-repeat registration 63, native execution blocked by preview listener EPERM before assertions. Separate ignored output kept nine owner-provided local traces intact.
+
+**OPEN QUESTION — Owner gate:** On unrestricted terminal, retrieve existing CI artifact without committing it, then rebuild and rerun D1 targets before separately approving D2:
+
+```sh
+gh run download 52768162263 -R Kashif-Rezwi/Kashif-Rezwi.github.io -n browser-traces -D temp/ci-traces/52768162263
+nvm use
+npm run build && npm run report:payload -- --check
+CI=1 npm run test:browser -- tests/cursor.spec.ts \
+  --grep 'elastic cursor wraps controls|keyboard focus wraps hero|window blur/focus lifecycle|stationary pointerover|stationary mouse down/up|scroll-back preserves|programmatic focus transfer' \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d1-browser-results
+```
+
+Expected 63/63 D1 targeted cases (no unexpected skips), not full release qualification; known portrait fallback assertion remains D2. Remote trace data required to distinguish frame-starvation from other ownership/position issues; no claim all CI failures resolved. No agent staging, committing, pushing, merging or deployment.
