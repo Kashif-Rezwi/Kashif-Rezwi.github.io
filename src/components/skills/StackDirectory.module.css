@@ -207,14 +207,6 @@
   color: light-dark(var(--icon-light), var(--icon-dark));
 }
 
-.icon :global(.react-flow-neutral) {
-  visibility: hidden;
-}
-
-.icon :global(.react-flow-brand) {
-  visibility: visible;
-}
-
 .name {
   overflow-wrap: break-word;
   min-width: 0;

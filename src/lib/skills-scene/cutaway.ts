@@ -59,13 +59,13 @@ const CHASSIS_CORNERS = [
   [-0.15205, 0.00950, 0.1075], [0.15205, 0.00950, 0.1075],
 ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
 
-export interface CutawayMaterialTarget {
+interface CutawayMaterialTarget {
   material: THREE.MeshStandardMaterial;
   strength: number;
   preserveVar?: CutawayPreserveVar;
 }
 
-export interface CutawayUniforms {
+interface CutawayUniforms {
   uCutawayTex: { value: THREE.Texture };
   uCutawayMask: { value: THREE.Texture };
   uCutawayTileBounds: { value: THREE.Vector4 };
@@ -86,12 +86,13 @@ interface PatchedMaterialRecord {
   strengthUniform: { value: number };
 }
 
-export interface MacBookCutawayOptions {
+interface MacBookCutawayOptions {
   renderer: THREE.WebGLRenderer;
   mainScene: THREE.Scene;
   mainModel: THREE.Group;
   mainCamera: THREE.PerspectiveCamera;
   canvas: HTMLCanvasElement;
+  getCanvasRect: () => DOMRect;
   stage: HTMLElement;
   eligibleMaterials: readonly CutawayMaterialTarget[];
   internalsUrl?: string;
@@ -105,7 +106,6 @@ export interface MacBookCutawayOptions {
 export interface MacBookCutawayController {
   requestLoad: () => void;
   setTheme: (dark: boolean) => void;
-  invalidateRect: () => void;
   prepareFrame: () => void;
   clear: (reason?: RevealClearReason) => void;
   recoverFromRenderError: () => boolean;
@@ -118,6 +118,7 @@ export function createMacBookCutaway({
   mainModel,
   mainCamera,
   canvas,
+  getCanvasRect,
   stage,
   eligibleMaterials,
   internalsUrl,
@@ -138,8 +139,7 @@ export function createMacBookCutaway({
   let slowStreak = 0;
   let lastMaskPathVersion = -1;
 
-  // Cached canvas viewport rect + cached interior render signature (skips redundant offscreen draws).
-  let cachedRect: DOMRect | null = null;
+  // Cached interior render signature (skips redundant offscreen draws).
   let lastRenderedRt: THREE.WebGLRenderTarget | null = null;
   let lastRenderedX0 = -1;
   let lastRenderedGlY0 = -1;
@@ -195,18 +195,9 @@ export function createMacBookCutaway({
   const eligibleMedia = typeof window !== 'undefined' ? window.matchMedia(CURSOR_ELIGIBLE_MEDIA) : null;
   const focusMedia = typeof window !== 'undefined' ? window.matchMedia(FOCUS_ELIGIBLE_MEDIA) : null;
 
-  function invalidateRect() {
-    cachedRect = null;
-  }
-
   function invalidateRenderCache() {
     hasLastRenderedMatrix = false;
     lastRenderedRt = null;
-  }
-
-  function getCanvasRect(): DOMRect {
-    cachedRect ??= canvas.getBoundingClientRect();
-    return cachedRect;
   }
 
   function ensureFocusRenderTarget(targetW: number, targetH: number): THREE.WebGLRenderTarget {
@@ -241,8 +232,7 @@ export function createMacBookCutaway({
     ) {
       return null;
     }
-    mainModel.parent?.updateMatrixWorld(true);
-    mainModel.updateMatrixWorld(true);
+    (mainModel.parent ?? mainModel).updateMatrixWorld(true);
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -881,7 +871,6 @@ export function createMacBookCutaway({
   return {
     requestLoad,
     setTheme,
-    invalidateRect,
     prepareFrame,
     clear,
     recoverFromRenderError,

@@ -31,6 +31,7 @@ export default function WorkCard(props: Props) {
       {coverSrc && (
         <div
           className={`${styles['work-card-cover']}${cropToFrame ? ` ${styles['work-card-cover--fit']}` : ''}`}
+          data-wordmark-surface="dark"
         >
           {!cropToFrame && (
             <StaticImage

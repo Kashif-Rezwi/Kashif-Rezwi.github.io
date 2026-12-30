@@ -1,14 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CURSOR_ELIGIBLE_MEDIA, FOCUS_ELIGIBLE_MEDIA } from '@/components/interactive/cursor-magnet';
-import {
-  getActiveRevealSnapshot,
-  getFocusRevealPose,
-  onFocusRevealChange,
-  registerRevealSurface,
-  type RevealContourSnapshot,
-} from '@/components/interactive/cursor-reveal';
 import SpareKeycap from './SpareKeycap';
 import { brandPaths } from '@/lib/brand-paths';
 import StackDirectory, { isSkillDetailHidden, SkillDetail } from './StackDirectory';
@@ -19,12 +11,7 @@ import {
   SCATTER_VIEWBOX,
   type PlacedKeycap,
 } from '@/lib/keycap-scatter';
-import {
-  computeKeycapFluidMatrix,
-  multiply2dLinear,
-  parseCss2dLinear,
-  rectsOverlap,
-} from '@/lib/keycap-xray';
+import { useKeycapXray } from './useKeycapXray';
 import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode } from '@/lib/skill-keyboard';
 import styles from './KeycapReplacementKit.module.css';
 
@@ -35,22 +22,6 @@ interface Props {
   onCategory: (category: SpareBucket | null) => void;
   arrangement: boolean;
   onArrangement: (tidy: boolean) => void;
-}
-
-interface CapXrayEntry {
-  id: string;
-  slotEl: HTMLElement;
-  capEl: HTMLButtonElement;
-  svgEl: SVGSVGElement;
-  groupEl: SVGGElement;
-  clipPathEl: SVGPathElement;
-  xorPathEl: SVGPathElement;
-  clipUrl: string;
-  maskUrl: string;
-  mode: 'off' | 'full' | 'clip' | 'xor';
-  opacity: string;
-  lastPathVersion: number;
-  lastTransform: string;
 }
 
 const ZERO_OFFSET = { x: 0, y: 0 } as const;
@@ -84,21 +55,14 @@ export default function KeycapReplacementKit({
 
   const kitRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const visibleRef = useRef(false);
   const draggingIdsRef = useRef(new Set<string>());
-  const clearXrayRef = useRef<(() => void) | null>(null);
-  const syncXrayRef = useRef<(() => void) | null>(null);
   const layoutById = useMemo(() => new Map(placements.map((item) => [item.id, item])), [placements]);
   const capByLetter = useMemo(() => new Map(caps.map((cap) => [cap.keyLabel.toUpperCase(), cap])), [caps]);
   const entriesById = useMemo(() => new Map(inventory.map((entry) => [entry.id, entry])), [inventory]);
   const groups = useMemo(() => SPARE_FILTERS.filter((filter) => !category || category === filter.id)
     .map(({ id, label }) => ({ label, entries: inventory.filter((entry) => entry.bucket === id) })), [inventory, category]);
 
-  useEffect(() => {
-    visibleRef.current = visible;
-    if (!visible) clearXrayRef.current?.();
-    else syncXrayRef.current?.();
-  }, [visible]);
+  const xray = useKeycapXray(surfaceRef, visible, draggingIdsRef, xrayIdPrefix, caps);
 
   const releaseAll = useCallback(() => setKeyboardPressedIds((previous) => (previous.size ? EMPTY_PRESSED : previous)), []);
   useEffect(() => {
@@ -130,298 +94,6 @@ export default function KeycapReplacementKit({
     };
   }, [releaseAll, capByLetter]);
 
-  // Synchronize monochrome M4 scissor-switch X-ray across all 35 individual keycaps:
-  // - Mouse gooey hovering keys: clips X-ray pixel-exact to the live bending gooey contour (1-4 overlapping keys only).
-  // - Focus Gooey wrapping All Skills surface: reveals scissor-switch X-ray on all 35 keys simultaneously.
-  // - Mouse gooey hovering ON TOP of Focus Gooey: XOR masks out the mouse circle to show the outer obsidian keycaps!
-  useEffect(() => {
-    const surface = surfaceRef.current;
-    if (!surface) return;
-
-    const pointerMedia = window.matchMedia(CURSOR_ELIGIBLE_MEDIA);
-    const focusMedia = window.matchMedia(FOCUS_ELIGIBLE_MEDIA);
-    const entries: CapXrayEntry[] = [];
-    const capButtons = surface.querySelectorAll<HTMLButtonElement>('button[data-cap-id]');
-    for (const capEl of capButtons) {
-      const id = capEl.dataset.capId;
-      const slotEl = capEl.closest<HTMLElement>(`.${styles.capSlot}`);
-      const svgEl = capEl.querySelector<SVGSVGElement>('svg[data-cap-xray]');
-      const groupEl = svgEl?.querySelector<SVGGElement>('[data-cap-xray-group]');
-      const clipPathEl = svgEl?.querySelector<SVGPathElement>('[data-cap-xray-clip]');
-      const xorPathEl = svgEl?.querySelector<SVGPathElement>('[data-cap-xray-xor]');
-      if (!id || !slotEl || !svgEl || !groupEl || !clipPathEl || !xorPathEl) continue;
-      entries.push({
-        id,
-        slotEl,
-        capEl,
-        svgEl,
-        groupEl,
-        clipPathEl,
-        xorPathEl,
-        clipUrl: `url(#${xrayIdPrefix}-c-${id})`,
-        maskUrl: `url(#${xrayIdPrefix}-m-${id})`,
-        mode: 'off',
-        opacity: '0',
-        lastPathVersion: -1,
-        lastTransform: '',
-      });
-    }
-
-    const rects: Array<DOMRect | null> = new Array(entries.length).fill(null);
-
-    function setOff(entry: CapXrayEntry) {
-      if (entry.mode === 'off' && entry.opacity === '0') return;
-      entry.mode = 'off';
-      entry.opacity = '0';
-      entry.lastTransform = '';
-      entry.svgEl.style.opacity = '0';
-      entry.groupEl.removeAttribute('clip-path');
-      entry.groupEl.removeAttribute('mask');
-    }
-
-    function setFull(entry: CapXrayEntry, opacityStr: string) {
-      if (entry.mode !== 'full') {
-        entry.mode = 'full';
-        entry.lastTransform = '';
-        entry.groupEl.removeAttribute('clip-path');
-        entry.groupEl.removeAttribute('mask');
-      }
-      if (entry.opacity !== opacityStr) {
-        entry.opacity = opacityStr;
-        entry.svgEl.style.opacity = opacityStr;
-      }
-    }
-
-    let transitionRaf = 0;
-
-    function cancelTransitionRaf() {
-      if (transitionRaf) {
-        cancelAnimationFrame(transitionRaf);
-        transitionRaf = 0;
-      }
-    }
-
-    function clearAll() {
-      cancelTransitionRaf();
-      for (const entry of entries) setOff(entry);
-      delete surface!.dataset.kitXrayActive;
-      delete surface!.dataset.kitXrayMode;
-    }
-
-    clearXrayRef.current = clearAll;
-    syncXrayRef.current = () => syncXray();
-
-    function syncXray(snapOverride?: Readonly<RevealContourSnapshot> | null) {
-      if (!visibleRef.current || (!pointerMedia.matches && !focusMedia.matches)) {
-        clearAll();
-        return;
-      }
-
-      const surfaceRect = surface!.getBoundingClientRect();
-      if (
-        surfaceRect.width <= 0 ||
-        surfaceRect.height <= 0 ||
-        surfaceRect.bottom <= 0 ||
-        surfaceRect.top >= window.innerHeight
-      ) {
-        clearAll();
-        return;
-      }
-
-      const fp = getFocusRevealPose();
-      let focusActive = false;
-      if (focusMedia.matches && fp.active && fp.opacity > 0.005 && fp.width > 1 && fp.height > 1) {
-        const fLeft = fp.x - fp.width * 0.5;
-        const fTop = fp.y - fp.height * 0.5;
-        const fRight = fp.x + fp.width * 0.5;
-        const fBottom = fp.y + fp.height * 0.5;
-        focusActive =
-          fp.target === surface ||
-          rectsOverlap(fLeft, fTop, fRight, fBottom, surfaceRect.left, surfaceRect.top, surfaceRect.right, surfaceRect.bottom);
-      }
-
-      const snap = snapOverride !== undefined ? snapOverride : (reg ? getActiveRevealSnapshot(reg.token) : null);
-      const mouseActive =
-        pointerMedia.matches &&
-        draggingIdsRef.current.size === 0 &&
-        Boolean(snap && snap.weight > 0.001 && snap.shape === 'fluid' && snap.fluidPath);
-
-      if (!focusActive && !mouseActive) {
-        clearAll();
-        return;
-      }
-
-      const focusOp = focusActive ? fp.opacity.toFixed(3) : '0';
-
-      if (focusActive && !mouseActive) {
-        for (const entry of entries) setFull(entry, focusOp);
-        surface!.dataset.kitXrayActive = 'true';
-        surface!.dataset.kitXrayMode = 'focus';
-        return;
-      }
-
-      // Mouse gooey active (alone -> clip X-ray; over Focus Gooey -> XOR punch back to outer keycap).
-      const activeSnap = snap!;
-      const gooHalf = activeSnap.baseRadius * activeSnap.scale + 10;
-      const gooLeft = activeSnap.poseX - gooHalf;
-      const gooTop = activeSnap.poseY - gooHalf;
-      const gooRight = activeSnap.poseX + gooHalf;
-      const gooBottom = activeSnap.poseY + gooHalf;
-
-      // Batch all DOM geometry reads before mutating SVG clip/mask attributes.
-      for (let i = 0; i < entries.length; i++) {
-        rects[i] = entries[i].capEl.getBoundingClientRect();
-      }
-
-      const mouseOp = activeSnap.weight.toFixed(3);
-      let anyMouseHit = false;
-      let needsTransitionFrame = false;
-
-      for (let i = 0; i < entries.length; i++) {
-        const entry = entries[i];
-        const rect = rects[i];
-        const hitsMouse =
-          rect !== null &&
-          rect.width > 0 &&
-          rect.height > 0 &&
-          rectsOverlap(gooLeft, gooTop, gooRight, gooBottom, rect.left, rect.top, rect.right, rect.bottom);
-
-        if (!hitsMouse) {
-          if (focusActive) setFull(entry, focusOp);
-          else setOff(entry);
-          continue;
-        }
-
-        const slotLin = parseCss2dLinear(getComputedStyle(entry.slotEl).transform);
-        const capLin = parseCss2dLinear(getComputedStyle(entry.capEl).transform);
-        const linear = multiply2dLinear(slotLin, capLin);
-        const matrix = computeKeycapFluidMatrix(
-          rect.left,
-          rect.top,
-          rect.width,
-          rect.height,
-          entry.capEl.offsetWidth,
-          entry.capEl.offsetHeight,
-          linear,
-          activeSnap.poseX,
-          activeSnap.poseY,
-          activeSnap.origin,
-          activeSnap.scale,
-        );
-        if (!matrix) {
-          if (focusActive) setFull(entry, focusOp);
-          else setOff(entry);
-          continue;
-        }
-
-        anyMouseHit = true;
-        if (
-          !needsTransitionFrame &&
-          (entry.slotEl.getAnimations?.().some((a) => a.playState === 'running') ||
-            entry.capEl.getAnimations?.().some((a) => a.playState === 'running'))
-        ) {
-          needsTransitionFrame = true;
-        }
-        if (focusActive) {
-          if (entry.mode !== 'xor') {
-            entry.mode = 'xor';
-            entry.groupEl.removeAttribute('clip-path');
-            entry.groupEl.setAttribute('mask', entry.maskUrl);
-          }
-          if (entry.lastPathVersion !== activeSnap.pathVersion) {
-            entry.lastPathVersion = activeSnap.pathVersion;
-            entry.xorPathEl.setAttribute('d', activeSnap.fluidPath);
-          }
-          if (entry.lastTransform !== matrix) {
-            entry.lastTransform = matrix;
-            entry.xorPathEl.setAttribute('transform', matrix);
-          }
-          if (entry.opacity !== focusOp) {
-            entry.opacity = focusOp;
-            entry.svgEl.style.opacity = focusOp;
-          }
-        } else {
-          if (entry.mode !== 'clip') {
-            entry.mode = 'clip';
-            entry.groupEl.removeAttribute('mask');
-            entry.groupEl.setAttribute('clip-path', entry.clipUrl);
-          }
-          if (entry.lastPathVersion !== activeSnap.pathVersion) {
-            entry.lastPathVersion = activeSnap.pathVersion;
-            entry.clipPathEl.setAttribute('d', activeSnap.fluidPath);
-          }
-          if (entry.lastTransform !== matrix) {
-            entry.lastTransform = matrix;
-            entry.clipPathEl.setAttribute('transform', matrix);
-          }
-          if (entry.opacity !== mouseOp) {
-            entry.opacity = mouseOp;
-            entry.svgEl.style.opacity = mouseOp;
-          }
-        }
-      }
-
-      if (needsTransitionFrame) {
-        if (!transitionRaf) {
-          transitionRaf = requestAnimationFrame(() => {
-            transitionRaf = 0;
-            syncXray();
-          });
-        }
-      } else {
-        cancelTransitionRaf();
-      }
-
-      if (focusActive || anyMouseHit) {
-        surface!.dataset.kitXrayActive = 'true';
-        surface!.dataset.kitXrayMode = focusActive ? (anyMouseHit ? 'xor' : 'focus') : 'mouse';
-      } else {
-        delete surface!.dataset.kitXrayActive;
-        delete surface!.dataset.kitXrayMode;
-      }
-    }
-
-    const reg = registerRevealSurface({
-      kind: 'macbook',
-      element: surface,
-      preserveCursorAppearance: true,
-      revealOnOverlap: true,
-      instantClip: true,
-      getBounds() {
-        if (!visibleRef.current || draggingIdsRef.current.size > 0) return null;
-        const r = surface.getBoundingClientRect();
-        if (r.width <= 0 || r.height <= 0 || r.bottom <= 0 || r.top >= window.innerHeight) return null;
-        return r;
-      },
-      canReveal() {
-        return visibleRef.current && draggingIdsRef.current.size === 0 && pointerMedia.matches;
-      },
-      onContour(snapshot) {
-        syncXray(snapshot);
-      },
-      onClear() {
-        syncXray(null);
-      },
-    });
-
-    const unsubFocus = onFocusRevealChange(() => syncXray());
-    const onMediaChange = () => syncXray();
-    pointerMedia.addEventListener('change', onMediaChange);
-    focusMedia.addEventListener('change', onMediaChange);
-    syncXray();
-
-    return () => {
-      clearXrayRef.current = null;
-      syncXrayRef.current = null;
-      cancelTransitionRaf();
-      pointerMedia.removeEventListener('change', onMediaChange);
-      focusMedia.removeEventListener('change', onMediaChange);
-      unsubFocus();
-      reg.unregister();
-      clearAll();
-    };
-  }, [caps, xrayIdPrefix]);
-
   const handleDragOffset = useCallback((id: string, offset: { x: number; y: number }) => {
     setDragOffsets((previous) => {
       const current = previous[id] ?? ZERO_OFFSET;
@@ -435,11 +107,12 @@ export default function KeycapReplacementKit({
   const handleDragState = useCallback((id: string, isDragging: boolean) => {
     if (isDragging) {
       draggingIdsRef.current.add(id);
-      clearXrayRef.current?.();
+      xray.current?.clear();
     } else {
       draggingIdsRef.current.delete(id);
+      xray.current?.sync();
     }
-  }, []);
+  }, [xray]);
   const select = useCallback((id: string, fromSurface = false) => {
     const entry = entriesById.get(id);
     if (!entry) return;

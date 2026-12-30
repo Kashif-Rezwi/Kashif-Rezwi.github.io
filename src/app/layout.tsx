@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   robots: isPreview ? "noindex" : undefined,
   icons: {
-    icon: { url: withBase('favicon.ico'), type: 'image/x-icon' },
+    icon: { url: withBase('favicon.ico?v=skeleton-headshot'), type: 'image/x-icon' },
     apple: withBase('apple-touch-icon.png'),
   },
   manifest: withBase('manifest.webmanifest'),

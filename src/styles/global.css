@@ -40,8 +40,12 @@
   --glass-primary-border: light-dark(color-mix(in srgb, var(--color-ink) 14%, transparent), color-mix(in srgb, #ffffff 17%, transparent));
   --glass-surface-bg: light-dark(color-mix(in srgb, #ffffff 94%, color-mix(in srgb, var(--color-accent) 3%, transparent)), color-mix(in srgb, var(--color-canvas) 74%, color-mix(in srgb, var(--color-accent) 5%, transparent)));
   --glass-surface-border: light-dark(color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, #ffffff 11%, transparent));
-  --glass-utility-bg: var(--glass-bg);
+  --glass-utility-rest-bg: light-dark(color-mix(in srgb, #ffffff 38%, color-mix(in srgb, var(--color-accent) 4%, transparent)), color-mix(in srgb, var(--color-canvas) 34%, color-mix(in srgb, var(--color-accent) 4%, transparent)));
+  --glass-utility-rest-border: light-dark(color-mix(in srgb, var(--color-ink) 5%, transparent), color-mix(in srgb, #ffffff 6%, transparent));
+  --glass-utility-bg: light-dark(color-mix(in srgb, #ffffff 82%, color-mix(in srgb, var(--color-accent) 4%, transparent)), color-mix(in srgb, var(--color-canvas) 68%, color-mix(in srgb, var(--color-accent) 7%, transparent)));
   --glass-utility-border: var(--glass-border);
+  --glass-utility-dense-bg: light-dark(color-mix(in srgb, #ffffff 90%, color-mix(in srgb, var(--color-accent) 4%, transparent)), color-mix(in srgb, var(--color-canvas) 82%, color-mix(in srgb, var(--color-accent) 5%, transparent)));
+  --glass-utility-dense-border: light-dark(color-mix(in srgb, var(--color-ink) 16%, transparent), color-mix(in srgb, #ffffff 18%, transparent));
 
   --reading-accent: light-dark(#2f57ad, #89b4ff);
   --button-ink: light-dark(#ffffff, #000000);
@@ -57,7 +61,7 @@
 }
 
 :root {
-  --header-height: 65px;
+  --header-height: var(--header-height-measured, 65px);
   --section-padding-block: clamp(2.5rem, 6.25vw, 5rem);
   --section-min-height: calc(100dvh - var(--header-height));
   --nanodes-font-mono: var(--font-mono);
@@ -70,7 +74,7 @@
 }
 
 @media (max-width: 640px) {
-  :root { --header-height: 59px; }
+  :root { --header-height: var(--header-height-measured, 59px); }
 }
 
 /* The no-script header is in normal flow, so no fixed-header clearance is needed. */

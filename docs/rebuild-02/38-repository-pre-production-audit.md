@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-28.
+- **Last updated:** 2026-12-30 (DL-234).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -351,3 +351,87 @@ Expect 12 companion passes; 106 root passes and 50 existing skips, zero failures
 | Total | 118 | 50 | 0 | — |
 
 The results exactly match the intended streamlined registration counts. All standard local checks are qualified; the 50 existing intentional skips remain unchanged. Local `main` and `origin/main` are still at `eedfe70`, with the owner-staged workflow/test changes pending commit. This is local browser evidence, not fresh Linux GitHub Actions or Pages deployment evidence. Owner review/commit/push and successful remote validation/deployment remain required; OQ-28 retains separate opt-in WebGL, Lighthouse and dependency advisory qualification. Documentation-only follow-up; no agent staging, commit, push or deployment.
+
+
+## DL-232 — Test suite and CI audit — 2026-12-30
+
+**Orient — VERIFIED:** Clean `update-skills-section` intake at owner-committed `3bbad6f` (matching local origin tracking ref; `6b7e6c7` develop base). Review all 13 existing test files (10 unit, 3 browser), fixtures, scripts and the shared CI/deployment gate. The owner's latest native terminal output reports 14/14 Turbopack routes and passing strict payload/deferred-artwork gate (Home 196,927 gzip JS bytes, 6,140 B headroom; case study 160,221 B), followed by 10/12 targeted browser passes: all three wordmark/ResizeObserver tests, Firefox/WebKit zoom anchors, all three independent hardware cases and Chromium/Firefox cache tests. The Chromium trace records `sectionTop=65.03125`, `headerBottom=150.390625`, computed padding `151px`, signed delta `−85.359375px`. WebKit lost all three cache seed entries during navigation while the model response was still held; the loader had not pruned them.
+
+**Decide / plan:** Deleting files by count would remove fast distinct contracts, and making all browser tests Chromium-only would miss real engine bugs demonstrated by the owner's logs. Instead keep unit-level coverage, exercise engine-sensitive behavior in all three engines, consolidate duplicate template and viewport permutations, and select capability and static-export cases at discovery rather than scheduling known skips. Maintain actual production behavior and exact regression tolerances; no new dependency, retry, blanket browser exemption, deployment change or relaxed payload budget. Done when strict static checks, both builds/payload gates, test inventory and targeted/full runtime suites pass; any blocked runtime remains an explicit owner gate.
+
+**Build — test inventory:**
+
+| Area | Keep / consolidate |
+|---|---|
+| 10 unit files / 55 cases | All retained: distinct content/snapshot, interaction math, portrait/keyboard/GLB/keycap geometry, cache, contrast and payload contracts. All 55 execute in about 0.3s; no dead or redundant unit file identified. |
+| Site / exports | Move navbar and cursor into dedicated specs, keep site/route assertions, derive the published slugs from source Markdown and schema, deduplicate repeated asset/fragment requests within each crawl while checking each fragment. All ten public/fallback routes keep link, status, overflow and axe checks; full 15-width sweep for four distinct templates, six widths for other article content. Motion-enabled article regression once per engine on one representative case. |
+| Navbar | Merge duplicate wordmark layout assertions into balanced three-zone sweep; retain motion-enabled 1440→320→1440, enlarged text, 920/921 breakpoint, semantic/contrast/zero-error, forced color, no-script, theme, Escape/Resume focus and dense glass. |
+| Cursor | Preserve all distinct physics, hover/focus/XOR, pixel contrast, portrait and responsive interactions across engines. Move shared axe and Resume utilities into test-only helpers. |
+| Skills | Keep every authored note in Chromium and longest combined title/note per category in each other engine; merge brand hover into existing local focus regression (representatives from each category, both themes). Keep core/All filters, keyboard, fallback, accessibility and layout. |
+| WebGL | Five real hardware/cache scenarios across all engines, now individually tagged; no default skips and no repetition of ordinary Skills tests on opt-in run. Keep pruning distinct from hardware. |
+| Axe | Shared runner, same existing tag selections (Skills scoped rules unchanged); all 10 routes both themes at 390px, four distinct layouts also desktop (40→28 scans). |
+
+| Test discovery | Previous | Revised |
+|---|---:|---:|
+| Default root scheduled | 219 | 135 |
+| Expected routine exclusions/skips | 59 | 0 |
+| Default root expected executable | 160 | 135 |
+| Companion Chromium | 12 | 12 |
+| Separate WebGL-only gate | Previously mixed with ordinary Skills tests | 15 |
+| Unit | 55 | 55 |
+
+Root registrations decrease 38.4%; expected executed cases decrease 15.6%, before further reduction in repeated viewport/axe/note loops. These are discovery counts, not observed CI runtime savings. Device capability-dependent pixel tests may still conditionally skip. Physical browser/device and rendered contrast/performance checks remain separate. Spec count increases from three to five for domain ownership; the two helpers centralize existing setup, rather than deleting useful coverage simply to reduce file count.
+
+**Build — follow-up on the exact reported failures:** `HeaderEnhancements.tsx` uses the existing frame scheduler to inspect an instant section hash landing once: if the section's leading edge is under the current fixed-header clearance, correct the displacement. Smooth navigation, unrelated fragments and ordinary scrolling are not intercepted. The Skills cache test seeds same-document storage while its first network model response is held. It verifies all three seeds, selective deletion `[false,true,true]`, current revision persistence and reload reuse; a reload network request is only permitted when inspection confirms the model absent/unavailable, at most once. A fallback is annotated; no production storage logic changes and the deterministic shared-loader contract remains.
+
+**Build — CI:** Keep the shared validation workflow and its deployment dependency. `@chromium` static/single-engine checks and `@webgl` cases are excluded at project discovery as appropriate. New package scripts select companion/opt-in tests. Both builds enforce the existing payload and deferred-artwork policy (previously root report-only), the Next production build already typechecks the test-inclusive `tsconfig.json`, so a separate post-build `tsc` is unnecessary in CI; keep `npm run typecheck` for local use. CI concurrency is scoped to the ref and cancels only superseded CI, not production deployment. Browser traces retained on failure. No changes to required-check job name, trigger scope or production artifact workflow.
+
+**Prove — VERIFIED:** Fresh Node 22.20.0 strict typecheck and zero-warning lint, 55/55 unit, 108/108 modeled contrast, 135 default/12 companion/15 WebGL test discovery and git whitespace checks. Root and companion Webpack production exports both 14/14; strict payload/deferred-artwork gates both passed (Home 198,774 / 198,875 gzip JS B; 4,293 / 4,192 B headroom; representative case 159,109 / 159,188 B). Live Chrome controlled 200% text probe simulating trace landing: section 65px with header 149.8984375px and padding 150px; one hash correction lands at 150px, subsequent ordinary scroll reaches 50px without snapping back. The probe was removed. This controlled diagnostic does not replace the exact native headless navigation regression.
+
+**OPEN QUESTION — Remaining gate:** The fresh default Turbopack optimization did not finish within the sandbox's 35-second probe; the targeted Playwright run failed before assertions with `listen EPERM 127.0.0.1:4321`. No new browser pass or CI timing claimed. Native Mac/Linux shell qualification, in order:
+
+```sh
+npm run build && npm run report:payload -- --check && \
+TEST_SKILLS_WEBGL=1 npm run test:browser -- --grep 'adaptive wordmark|balanced 3-zone|GLB cache|live MacBook preserves' --workers=2
+```
+
+Once all 12 targeted cases pass, run the consolidated gates on the relevant exports:
+
+```sh
+npm run test:browser -- --workers=3
+npm run test:browser:webgl -- --workers=2
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build
+PREVIEW_BASE=/portfolio-preview npm run report:payload -- --check
+CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser:preview
+```
+
+Expect 135 default cases, 15 opt-in WebGL, 12 companion cases, no unplanned skips or failures. Independent physical touch/browser zoom, foreground Safari, manual rendered contrast and performance qualification remain required; see OQ-26/28/31. External staging appeared while this task was underway; the agent did not stage or modify the index and will not commit, push, merge or deploy. Owner review remains required.
+
+
+### DL-233 — Remaining WebKit enlarged-text anchor qualification
+
+**VERIFIED — Intake:** Clean owner-committed `2a486d1` on `update-skills-section`, matching local origin tracking ref; develop base `6b7e6c7`. Owner native 12-case run returned 11 passed, one failed (WebKit balanced navbar, 28.4s). All three cache tests, three hardware tests, three wordmark tests, Chromium and Firefox balanced navbar passed. The retained WebKit trace records initial target top 65px, header bottom 148.78125px, padding 149px and scrollY 835; later top 65.03125px, header bottom 149.171875px, padding 150px and scrollY 961, stable signed delta −84.140625px. This confirms an occluded native landing and late scroll/layout changes; it does not identify the exact internal WebKit event order.
+
+**Decide / plan:** Do not loosen the 1px regression, special-case WebKit, or remove native hash navigation (which would require reimplementing focus/history/smooth scrolling). Extend the existing instant hash correction from a single frame to a bounded navigation window, reusing the current header scroll/resize scheduler. Retain all test counts, cache behavior, approved design and CI configuration. Done when enlarged-text programmatic hash and activated link land within 1px in all three engines, a subsequent user scroll is not corrected, and every existing assertion including zero page errors still passes. No new dependencies or production deployment.
+
+**Build:** `HeaderEnhancements.tsx` retains the current instant section target for at most 1.5s after hashchange; existing events recheck only an occluded leading edge, and the scheduler retries a correction if necessary. Wheel, pointer and keyboard input cancel the pending state before new user scrolling; subsequent hashes replace it. No continuous idle timer, browser sniffing, normal smooth-navigation interception or added test registration. `tests/navbar.spec.ts` adds scroll behavior/hash diagnostic values and verifies a 40px wheel scroll remains below the fixed clearance during the correction window. The 1px assertion and zero-page-errors gate remain exact. This is a candidate fix for the verified native trace, not a confirmed WebKit runtime pass.
+
+**VERIFIED — Local proof:** Strict TypeScript including unused-declaration checks, zero-warning lint, 55/55 unit tests (308ms), 108/108 modeled contrast. Root and companion Webpack exports both 14/14 and strict payload/deferred-artwork checks passed (Home 198,867/198,968 gzip JS bytes, 4,200/4,099 B below 203,067 B budget). No change to model or cache code. The local three-engine navbar-only Playwright attempt could not bind `127.0.0.1:4321` (EPERM) and ran no assertions.
+
+**OPEN QUESTION — Native gate:** Rebuild with the ordinary bundler, enforce payload budget, and rerun just the modified three-engine navbar test first:
+
+```sh
+npm run build && npm run report:payload -- --check && \
+npm run test:browser -- --grep 'balanced 3-zone' --workers=2
+```
+
+Expect 3/3, then run default 135, opt-in WebGL 15 and companion 12 as documented above. The owner's earlier 11/12 and independent hardware/cache passes are evidence for the previous revision only. Full qualification and other physical/contrast/performance release checks remain open. No agent staging, commit, push, merge or deploy.
+
+
+### DL-234 — Browser tab identity and inverted skeleton favicon
+
+**VERIFIED — Intake:** Clean `update-skills-section` at `1175bd4`, matching local origin tracking ref; develop merge base `6b7e6c7`. Owner explicitly requested a final browser-tab title/portrait change, provided current job-board positioning and title candidates. DL-233 is owner-committed; no additional native browser qualification results supplied.
+
+**Decide / plan:** Choose the owner's clean/classic `Kashif Rezwi — Full Stack Developer` rather than the full-length availability/stack headline, retaining the existing metadata description and individual page titles. The initial tight skull crop was visually clear at tiny sizes, but the owner requested the hero portrait’s head-and-shoulders framing and explicitly confirmed retaining the inverted skeleton. After reviewing the wider framing, the owner requested no lower body. Use a tighter 580px square crop showing the head, neck and shoulder/clavicle line without the lower rib cage, exact RGB negation (alpha preserved), a pale contrasting disk and the existing cornflower-blue circular rim. The tighter framing improves skull legibility at 16px while retaining the portrait silhouette. No new image source, generated career claim, runtime JS, on-page portrait, OG artwork or navigation change. Regenerate the four existing tracked browser/install assets from one 512px master, keep relative manifest paths, and version the icon link to refresh caches. Extend the existing indexing smoke, not the number of cases.
+
+**VERIFIED — Proof:** Inspected tight skull, wider head-and-shoulders and five tighter collarbone framing alternatives at 16px and/or 180px, then verified the final shoulder-only framing and regenerated all four assets. Repeated generation produced byte-identical output; ICO has both transparent 16×16 and 32×32 PNG frames, 180/192/512 PNGs have expected dimensions. Strict typecheck, lint, 55/55 units, both 14/14 Webpack exports, strict payload gates (Home 198,867/198,968 gzip JS B, unchanged from matching DL-233 exports). Independently parsed root and companion HTML head/manifest and verified exact title, matching OG title, versioned base-correct icon URL, all four byte-identical copied public icons, and unchanged OG artwork. README generator/build instructions reflect tracked assets. Test discovery remains 135 default and 12 companion; indexing runtime attempt blocked by local preview listener EPERM. Existing production/default-bundler and browser release gates remain open. No staging, commit, push, merge or deploy.

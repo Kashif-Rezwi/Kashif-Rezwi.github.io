@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { createAdaptiveHeaderSync } from './adaptive-header';
 
 function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
   const button = header.querySelector<HTMLButtonElement>('#mobile-menu-btn');
@@ -30,7 +31,7 @@ function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
   header.addEventListener('focusout', (event) => {
     if (event.relatedTarget instanceof Node && !header.contains(event.relatedTarget)) setDrawer(false);
   }, { signal });
-  const desktop = matchMedia('(width > 640px)');
+  const desktop = matchMedia('(width > 920px)');
   desktop.addEventListener('change', () => {
     if (desktop.matches) setDrawer(false);
   }, { signal });
@@ -46,10 +47,14 @@ function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>('a');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = link.hash && document.getElementById(link.hash.slice(1));
+      const samePage = link.origin === location.origin && link.pathname === location.pathname && link.search === location.search;
+      const anchor = samePage && link.hash && document.getElementById(link.hash.slice(1));
       if (anchor) {
         anchor.tabIndex = -1;
         anchor.focus({ preventScroll: true });
+      } else {
+        // In particular, Resume opens a new tab; don't strand focus in an inert drawer.
+        button.focus({ preventScroll: true });
       }
       setDrawer(false);
     },
@@ -57,9 +62,12 @@ function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
   );
 }
 
-function enhanceSectionNavigation(header: HTMLElement, signal: AbortSignal) {
+function createSectionNavigationSync(header: HTMLElement, signal: AbortSignal) {
   const links = header.querySelectorAll<HTMLAnchorElement>('[data-nav-section]');
+  const sectionIds = new Set(Array.from(links, (link) => link.dataset.navSection));
+  const sections = document.querySelectorAll<HTMLElement>('main > section[id]');
   let activeSection: string | undefined;
+
   function setActiveSection(sectionId?: string) {
     if (sectionId === activeSection) return;
     activeSection = sectionId;
@@ -69,44 +77,30 @@ function enhanceSectionNavigation(header: HTMLElement, signal: AbortSignal) {
     }
   }
 
-  const sectionIds = new Set(Array.from(links, (link) => link.dataset.navSection));
-  const sections = document.querySelectorAll<HTMLElement>('main > section[id]');
-  const nav = header.querySelector('nav');
-  let scrollFrame = 0;
+  const syncHash = () => {
+    const hash = window.location.hash.slice(1);
+    if (hash && sectionIds.has(hash)) setActiveSection(hash);
+  };
+
   if (sections.length) {
-    const syncHash = () => {
-      const hash = window.location.hash.slice(1);
-      if (hash && sectionIds.has(hash)) setActiveSection(hash);
-    };
-    const syncScrollPosition = () => {
-      const readingLine = (nav?.getBoundingClientRect().height ?? 0) + window.innerHeight * 0.25;
-      let current = sections[0]?.id;
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top > readingLine) break;
-        current = section.id;
-      }
-      setActiveSection(sectionIds.has(current) ? current : undefined);
-    };
-    const requestSync = () => {
-      if (scrollFrame) return;
-      scrollFrame = requestAnimationFrame(() => {
-        scrollFrame = 0;
-        syncScrollPosition();
-      });
-    };
     syncHash();
-    syncScrollPosition();
-    window.addEventListener('scroll', requestSync, { passive: true, signal });
-    window.addEventListener('resize', requestSync, { signal });
     window.addEventListener('hashchange', syncHash, { signal });
   } else if (document.querySelector('main [data-case-study]')) {
     setActiveSection('work');
   }
 
-  signal.addEventListener('abort', () => {
-    cancelAnimationFrame(scrollFrame);
-    setActiveSection(undefined);
-  }, { once: true });
+  signal.addEventListener('abort', () => setActiveSection(undefined), { once: true });
+
+  return (navRect: DOMRect) => {
+    if (!sections.length) return;
+    const readingLine = navRect.bottom + window.innerHeight * 0.25;
+    let current = sections[0]?.id;
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top > readingLine) break;
+      current = section.id;
+    }
+    setActiveSection(sectionIds.has(current) ? current : undefined);
+  };
 }
 
 function enhanceTheme(header: HTMLElement, signal: AbortSignal) {
@@ -117,45 +111,116 @@ function enhanceTheme(header: HTMLElement, signal: AbortSignal) {
   }
 
   syncThemeControls(root.dataset.theme ?? 'system');
-  for (const radio of radios) {
-    radio.addEventListener(
-      'change',
-      () => {
-        if (!radio.checked) return;
-        const theme = radio.value;
-        const url = new URL(location.href);
-        if (url.searchParams.has('theme')) {
-          url.searchParams.delete('theme');
-          history.replaceState(history.state, '', url);
-        }
-        try {
-          localStorage.setItem('portfolio-theme', theme);
-        } catch {
-          // The preference remains active for this document.
-        }
-        if (theme === 'light' || theme === 'dark') {
-          root.dataset.theme = theme;
-          root.style.colorScheme = theme;
-        } else {
-          delete root.dataset.theme;
-          root.style.removeProperty('color-scheme');
-        }
-        syncThemeControls(theme);
-        window.dispatchEvent(new CustomEvent('portfolio-theme-change', { detail: theme }));
-      },
-      { signal },
-    );
-  }
+  header.addEventListener('change', (event) => {
+    const radio = event.target;
+    if (!(radio instanceof HTMLInputElement) || !radio.matches('[data-theme-control]') || !radio.checked) return;
+    const theme = radio.value;
+    const url = new URL(location.href);
+    if (url.searchParams.has('theme')) {
+      url.searchParams.delete('theme');
+      history.replaceState(history.state, '', url);
+    }
+    try {
+      localStorage.setItem('portfolio-theme', theme);
+    } catch {
+      // The preference remains active for this document.
+    }
+    if (theme === 'light' || theme === 'dark') {
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme;
+    } else {
+      delete root.dataset.theme;
+      root.style.removeProperty('color-scheme');
+    }
+    syncThemeControls(theme);
+    window.dispatchEvent(new CustomEvent('portfolio-theme-change', { detail: theme }));
+  }, { signal });
 }
 
 export default function HeaderEnhancements() {
   useEffect(() => {
     const header = document.getElementById('site-header');
-    if (!header) return;
+    const nav = header?.querySelector<HTMLElement>('nav[aria-label="Primary"]');
+    if (!header || !nav) return;
     const controller = new AbortController();
-    enhanceDrawer(header, controller.signal);
-    enhanceSectionNavigation(header, controller.signal);
-    enhanceTheme(header, controller.signal);
+    const { signal } = controller;
+    const root = document.documentElement;
+
+    enhanceDrawer(header, signal);
+    enhanceTheme(header, signal);
+    const syncSection = createSectionNavigationSync(header, signal);
+
+    let frame = 0;
+    let clearanceDirty = true;
+    let lastClearance = '';
+    let pendingAnchor: { target: HTMLElement; expires: number } | undefined;
+    const cancelAnchor = () => { pendingAnchor = undefined; };
+    const sync = () => {
+      frame = 0;
+      const rect = nav.getBoundingClientRect();
+      // Only remeasure clearance on size changes. Apply the root layout write
+      // outside ResizeObserver delivery, before sampling page/wordmark geometry.
+      if (clearanceDirty) {
+        clearanceDirty = false;
+        const height = rect.height + parseFloat(getComputedStyle(header).borderBottomWidth);
+        const next = `${Math.ceil(height)}px`;
+        if (next !== lastClearance) {
+          root.style.setProperty('--header-height-measured', next);
+          lastClearance = next;
+        }
+      }
+      if (pendingAnchor) {
+        if (performance.now() >= pendingAnchor.expires || location.hash.slice(1) !== pendingAnchor.target.id) {
+          cancelAnchor();
+        } else {
+          const top = pendingAnchor.target.getBoundingClientRect().top;
+          const clearance = parseFloat(lastClearance);
+          // Native fragment positioning can be reapplied during late layout.
+          // Recheck on the existing scroll/resize scheduler, retrying only an
+          // occluded leading edge within the brief navigation window.
+          if (top >= 0 && top < clearance - 1) {
+            window.scrollBy({ top: top - clearance, behavior: 'instant' });
+            requestSync();
+          }
+        }
+      }
+      syncSection(rect);
+      syncAdaptive(rect);
+    };
+    const requestSync = () => {
+      if (!frame) frame = requestAnimationFrame(sync);
+    };
+    const syncAdaptive = createAdaptiveHeaderSync(header, requestSync, signal);
+
+    // Only the primary rail affects clearance, never the expandable drawer.
+    // ResizeObserver must not write layout-affecting styles during delivery.
+    const requestMeasure = () => {
+      clearanceDirty = true;
+      requestSync();
+    };
+    const observer = new ResizeObserver(requestMeasure);
+    observer.observe(nav, { box: 'border-box' });
+    sync();
+    window.addEventListener('scroll', requestSync, { passive: true, signal });
+    window.addEventListener('resize', requestMeasure, { signal });
+    window.addEventListener('hashchange', () => {
+      cancelAnchor();
+      const target = document.getElementById(location.hash.slice(1));
+      if (!target?.matches('main > section[id]') || getComputedStyle(root).scrollBehavior !== 'auto') return;
+      // Allow a late native landing/reflow without permanently tracking a hash.
+      pendingAnchor = { target, expires: performance.now() + 1500 };
+      requestSync();
+    }, { signal });
+    // Any new user input takes precedence over the pending fragment correction.
+    for (const type of ['wheel', 'pointerdown', 'keydown'] as const) {
+      window.addEventListener(type, cancelAnchor, { passive: true, capture: true, signal });
+    }
+    signal.addEventListener('abort', () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      root.style.removeProperty('--header-height-measured');
+    }, { once: true });
+
     return () => controller.abort();
   }, []);
 

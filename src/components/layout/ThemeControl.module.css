@@ -20,7 +20,11 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   pointer-events: none;
-  transition: transform 0.18s ease, background 0.18s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme-control-thumb {
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
 }
 
 .theme-choice {
@@ -73,4 +77,17 @@
 :global(html[data-theme='dark']) .choice-dark,
 :global(html:not([data-theme])) .choice-system {
   color: var(--color-accent-text);
+}
+
+/* Preserve a visible selected segment when forced colors flatten ordinary fills. */
+@media (forced-colors: active) {
+  .theme-control-thumb {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .theme-input:checked + .theme-choice {
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }
