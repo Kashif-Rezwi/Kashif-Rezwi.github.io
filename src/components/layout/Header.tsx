@@ -11,6 +11,39 @@ const sectionLinks = [
   ['contact', 'Contact'],
 ] as const;
 
+function ResumeLink({ className, mobile = false }: { className: string; mobile?: boolean }) {
+  return (
+    <a
+      href={resumeViewUrl}
+      className={mobile ? `${className} ${styles.accent} link-rail` : `${className} ${styles.accent}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-resume-link=""
+      data-resume-download={resumeDownloadUrl}
+      aria-label="Resume (PDF, opens in a new tab)"
+    >
+      <span>Resume</span>
+      {!mobile && (
+        <svg
+          className={styles['resume-arrow']}
+          width="12"
+          height="12"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M4.5 11.5 11.5 4.5M5 4.5h6.5V11" />
+        </svg>
+      )}
+    </a>
+  );
+}
+
 function NavigationItems({ className, mobile = false }: { className: string; mobile?: boolean }) {
   return (
     <>
@@ -25,36 +58,11 @@ function NavigationItems({ className, mobile = false }: { className: string; mob
           </a>
         </li>
       ))}
-      <li>
-        <a
-          href={resumeViewUrl}
-          className={mobile ? `${className} ${styles.accent} link-rail` : `${className} ${styles.accent}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-resume-link=""
-          data-resume-download={resumeDownloadUrl}
-          aria-label="Resume (PDF, opens in a new tab)"
-        >
-          <span>Resume</span>
-          {!mobile && (
-            <svg
-              className={styles['resume-arrow']}
-              width="12"
-              height="12"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M4.5 11.5 11.5 4.5M5 4.5h6.5V11" />
-            </svg>
-          )}
-        </a>
-      </li>
+      {mobile && (
+        <li>
+          <ResumeLink className={className} mobile />
+        </li>
+      )}
     </>
   );
 }
@@ -76,6 +84,7 @@ export default function Header() {
           <NavigationItems className={styles['nav-link']} />
         </ul>
         <div className={styles['nav-tools']}>
+          <ResumeLink className={styles['nav-link']} />
           <ThemeControl />
         </div>
         <button

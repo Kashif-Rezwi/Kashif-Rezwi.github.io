@@ -2,7 +2,7 @@
 
 - **Purpose:** Compare the local adaptive-wordmark study with the existing portfolio header; recommend a bounded design direction before production changes.
 - **Authority:** Owner request on 2026-12-30 for brainstorming and recommendation only, under [AGENTS.md](../../AGENTS.md) and the [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-224, Step 2 Adaptive Glass Material implemented & verified locally).
+- **Last updated:** 2026-12-30 (DL-225, Step 3 Balanced 3-zone desktop layout implemented & verified locally).
 - **Related:** [Project status](../project-status.md) · [Decision log](../decision-log.md) · [Open questions](../open-questions.md) · [R5 header glass plan](14-r5-2-header-hero-glass-plan.md) · [Elastic cursor plan](39-elastic-cursor-plan.md).
 
 ## 1. Scope and verified baseline
@@ -64,3 +64,14 @@
 - **Contrast math note:** Initial light `scrolled` (`76%`) failed `check:glass-contrast` on `light accent-text on glass-utility-bg (dark-cover)` at `4.14:1`. Raised light `scrolled` to `82%` (`4.72:1`) and `dense` to `90%` (`5.36:1` accent / `5.88:1` muted over dark covers). Every utility glass tier now passes `>= 4.5:1` across all tested backdrops in both themes.
 - **VERIFIED — Proof:** Default Turbopack export (`14/14` routes), `report:payload -- --check` (Home `196,822` gzip JS B, `6,245 B` below `203,067 B` budget; Code Review Agent `160,201` gzip JS B), `tsc --noEmit`, `eslint . --max-warnings=0`, `52/52` unit tests, `109/109` contrast checks (`24` ordinary + `85` glass/utility across dark & light), `git diff --check`, 3-engine Playwright (`adaptive header glass` + `adaptive wordmark`: `6/6` passed across Chromium/Firefox/WebKit), and 2× Chromium visual captures across `rest`, `scrolled`, `dense`, and portrait-blob intersection in both themes.
 - **Next owner gate:** Review Step 2 adaptive glass locally before proceeding to **Step 3 (Balanced 3-zone desktop layout)**.
+
+## 7. Step 3 implementation & verification (Balanced 3-Zone Desktop Layout, DL-225)
+
+- **Authority & git truth:** Owner approved Step 3 ("yes") on 2026-12-30. Built locally on `update-navbar` (`6b7e6c7`) on top of Steps 1–2 (`DL-223`, `DL-224`). Mobile drawer breakpoint remains `640px` until Step 4.
+- **3-zone architecture (`Header.tsx`, `Header.module.css`):**
+  1. Extracted reusable `ResumeLink` inside `Header.tsx`; `NavigationItems` renders only the 5 primary section links (`Home`, `About`, `Skills`, `Projects`, `Contact`) inside `<ul>` on desktop (keeping `Resume` inside the drawer `<ul>` on mobile).
+  2. Moved desktop `Resume ↗` into `.nav-tools` immediately before `<ThemeControl />` (`gap: 0.75rem`, reset `margin-inline-start: 0`), preserving exact left-to-right visual and Tab order.
+  3. At `>= 921px`, `.primary-nav` switches to `display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)` so primary links sit pixel-centered on the `72rem` container axis (`<= 2px` offset). Between `641px` and `920px`, `.primary-nav` stays flex with `margin-inline: auto` on `.nav-links` so compact desktop widths never clip or overlap.
+  4. **Pre-hydration & no-JS fixes:** Narrowed `:not([data-enhanced])` `visibility: hidden` strictly to `.nav-tools [data-theme-group]` (so `Resume ↗` renders immediately on SSR) and updated `@media (scripting: none)` mobile rules so `Resume ↗` stays visible alongside section links when JS is disabled.
+- **VERIFIED — Proof:** Default Turbopack export (`14/14` routes), `report:payload -- --check` (Home `196,822` gzip JS B — zero extra JS bytes vs Step 2; Code Review Agent `160,201` gzip JS B), `tsc --noEmit`, `eslint . --max-warnings=0`, `52/52` unit tests, `109/109` contrast checks, `git diff --check`, 3-engine Playwright (`22 passed, 2 intentional skips, 0 failures` covering `balanced 3-zone`, `adaptive header glass`, `adaptive wordmark`, `Tab keyboard focus`, `no-script`, `mobile drawer`, `anchored home sections`, and `axe`), and 2× Chromium visual captures (`1440px` dark/light, `921px`, `768px`, `641px`, and `390px` no-JS).
+- **Next owner gate:** Review Step 3 locally before proceeding to **Step 4 (Responsive design — evaluate raising the mobile drawer breakpoint from `640px` to `~860–920px` so tablets get the drawer instead of the compact bar)**.

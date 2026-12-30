@@ -247,6 +247,7 @@ test('no-script mobile links and resume download have usable fallbacks', async (
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(new URL('./', baseURL).href);
     await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Projects' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: /Resume/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
     await expect(page.locator('#site-header')).toHaveCSS('position', 'static');
     await expect(page.locator('body')).toHaveCSS('padding-top', '0px');
@@ -1555,4 +1556,71 @@ test('adaptive header glass transitions rest -> scrolled -> dense and respects f
   await expect(header).toHaveCSS('backdrop-filter', 'none');
   const forcedBg = await header.evaluate(el => getComputedStyle(el).backgroundColor);
   expect(alphaOf(forcedBg)).toBe(1);
+});
+
+test('balanced 3-zone desktop navbar centers primary links and groups Resume with theme controls', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./?theme=dark');
+  const header = page.locator('#site-header');
+  await expect(header).toHaveAttribute('data-enhanced', '');
+
+  // Resume is grouped with the theme control (outside the primary link list).
+  const grouping = await page.evaluate(() => {
+    const nav = document.querySelector('#site-header nav[aria-label="Primary"]')!;
+    const list = nav.querySelector('ul')!;
+    const resume = nav.querySelector('[data-resume-link]')!;
+    const theme = nav.querySelector('[data-theme-group]')!;
+    return {
+      listCount: list.querySelectorAll('a').length,
+      resumeInList: list.contains(resume),
+      sharedParent: resume.parentElement === theme.parentElement,
+      resumeBeforeTheme: Boolean(resume.compareDocumentPosition(theme) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
+  });
+  expect(grouping).toEqual({
+    listCount: 5,
+    resumeInList: false,
+    sharedParent: true,
+    resumeBeforeTheme: true,
+  });
+
+  // Primary navigation sits dead-center on the container axis at >= 921px.
+  for (const width of [1440, 1152, 960, 921]) {
+    await page.setViewportSize({ width, height: 800 });
+    const delta = await page.evaluate(() => {
+      const nav = document.querySelector('#site-header nav[aria-label="Primary"]')!.getBoundingClientRect();
+      const list = document.querySelector('#site-header nav[aria-label="Primary"] ul')!.getBoundingClientRect();
+      return Math.abs((nav.left + nav.width / 2) - (list.left + list.width / 2));
+    });
+    expect(delta, `center offset at ${width}px`).toBeLessThanOrEqual(2);
+  }
+
+  // Zero overlap, wrapping, or clipping across the compact desktop transition and mobile.
+  for (const [width, expectedHeight] of [[920, 65], [768, 65], [641, 65], [640, 59], [390, 59], [320, 59]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const metrics = await page.evaluate(() => {
+      const h = document.getElementById('site-header')!;
+      const nav = h.querySelector('nav[aria-label="Primary"]')!;
+      const logo = nav.querySelector('a')!.getBoundingClientRect();
+      const list = nav.querySelector('ul');
+      const listRect = list && getComputedStyle(list).display !== 'none' ? list.getBoundingClientRect() : null;
+      const resume = nav.querySelector('[data-resume-link]');
+      const resumeRect = resume && getComputedStyle(resume.parentElement!).display !== 'none' ? resume.getBoundingClientRect() : null;
+      const theme = nav.querySelector('[data-theme-group]');
+      const themeRect = theme && getComputedStyle(theme.parentElement!).display !== 'none' ? theme.getBoundingClientRect() : null;
+      return {
+        height: Math.round(h.getBoundingClientRect().height),
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        logoOverlapsLinks: !!listRect && logo.right > listRect.left - 2,
+        linksOverlapResume: !!listRect && !!resumeRect && listRect.right > resumeRect.left - 2,
+        themeClipped: !!themeRect && themeRect.right > window.innerWidth - 4,
+      };
+    });
+    expect(metrics.height, `height at ${width}px`).toBe(expectedHeight);
+    expect(metrics.overflowX, `overflow at ${width}px`).toBeLessThanOrEqual(0);
+    expect(metrics.logoOverlapsLinks, `logo/links at ${width}px`).toBe(false);
+    expect(metrics.linksOverlapResume, `links/resume at ${width}px`).toBe(false);
+    expect(metrics.themeClipped, `theme clip at ${width}px`).toBe(false);
+  }
 });
