@@ -20,7 +20,18 @@ export default function SiteEnhancements() {
         { rootMargin: '0px 0px -40px 0px' },
       );
 
-      for (const element of document.querySelectorAll('.reveal')) observer.observe(element);
+      // Preserve content already in view when enhancement starts (including
+      // after restored scroll or anchor navigation). Read before writing.
+      const targets = [...document.querySelectorAll('.reveal:not(.is-visible)')];
+      const { clientWidth: width, clientHeight: height } = root;
+      const visible = new Set(targets.filter(element => {
+        const { top, bottom, left, right } = element.getBoundingClientRect();
+        return bottom > 0 && top < height && right > 0 && left < width;
+      }));
+      for (const element of targets) {
+        if (visible.has(element)) element.classList.add('is-visible');
+        else observer.observe(element);
+      }
       root.classList.add('js-reveal');
     }
 

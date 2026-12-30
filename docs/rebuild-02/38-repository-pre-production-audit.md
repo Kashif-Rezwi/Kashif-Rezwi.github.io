@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-240).
+- **Last updated:** 2026-12-30 (DL-261).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -509,3 +509,499 @@ CI=1 PREVIEW_BASE=/portfolio-preview npm run test:browser:preview -- --workers=2
 ```
 
 Expected: 177 repeated cursor/contrast registrations, 3 targeted navbar, 170 default, 15 opt-in, 12 companion; all applicable assertions pass, no unexpected skips. Actual OS window switching, rendered contrast, foreground Safari and existing performance gates remain separate owner-reviewed checks.
+
+## DL-241 — Active animation clock correction (D1)
+
+**VERIFIED — Orient:** Owner committed Phase C at `25a8dad` on main, merged into clean `develop` at `ebf0094` (identical tree). Owner native Node 22 default build 14/14, Home 197,605 gzip JS B, payload gate passed; local stress 168/177 (nine repeats of one portrait fallback test). Owner-provided deployment run 52768162263 logged 159/170: three portrait fallback instances, five initial-position failures before the lifecycle under test, two keyboard absorption and one idle-roaming. Nine local trace ZIPs verified scan failure precedes pointer move, with unscaled matching fill/rim paths still deforming; D2 is separately gated. Owner authorized D1 only. GitHub CLI in restricted environment still reports invalid token/API connection failure despite owner re-authentication; remote trace unavailable.
+
+**Decide / plan:** The current clock substitutes 16.7 ms whenever active frame interval exceeds 50 ms (focus 120 ms); deterministic actual cursor + magnet model reaches 3px in 1.03s at 60Hz, 3.16s at 51ms, 12.6s at 200ms, 30.5s at 500ms. Raising browser timeouts masks the production defect; removing all bounds risks unstable integration after genuine idle periods. Instead use an explicit monotonic clock with pause/reset and a bounded 250ms active elapsed budget (up to 30 nominal 120Hz substeps, contour computed once per rendered frame). Keep normal-cadence spring coefficients, gesture semantics, reveal dwell policy, keyboard ownership and all browser assertions unchanged. Prove slow/irregular active travel, return, focus and portrait convergence with deterministic regressions before/after; prove bounded real sleep/restore, run existing static/unit/build/payload gates. Native trace confirmation and D2 remain separate; no commit/push/deploy.
+
+**VERIFIED — Build:** Shared `src/lib/animation-clock.ts` retains monotonic elapsed time up to 250ms, handles equal/out-of-order timestamps without double-counting, and permits explicit reset on suspension. Cursor fluid/radius/focus springs retain nominal 120Hz integration and at most 30 substeps; single contour build per rendered frame. Use clock in cursor motion, return swim, focus motion and portrait physics; pause when the cursor becomes idle, focus is offscreen, or portrait animation stops. Keep focus ownership, reveal dwell, portrait fallback test (D2), all browser expectations, styles, CI and dependencies untouched.
+
+**VERIFIED — Proof:** Four deterministic tests failed before implementation and pass after; three additional tests verify floor/cap/monotonicity, genuine idle resume and low-cadence navbar waypoint. Existing 66 + seven new = 73/73 units, strict TypeScript with unused checks, zero-warning lint, 24/24 regular and 84/84 glass modeled contrast. Actual matched cursor/portrait physics scenario first within 3px (ms):
+
+| Active frame interval | Before | After |
+|---|---:|---:|
+| 16.667ms | 1033 | 1033 |
+| 50ms | 1150 | 1150 |
+| 51ms | 3162 | 1020 |
+| 100ms | 6200 | 1200 |
+| 200ms | 12600 | 1400 |
+| 500ms | 30500 | 2500 |
+
+The 500ms case reaches exact rest in 4.5s; the cap is a deliberate bounded-work policy, not a promise of full wall-clock convergence at arbitrarily low FPS. Fresh Webpack root export 14/14 and strict payload gate (Home 199,462 gzip JS B, +100 B vs Phase C Webpack, 3,605 B below budget; case study 159,794 B). No companion build rerun for this scoped change. Default Turbopack interrupted during optimization. CI-mode targeted seven-scenario/three-engine/three-repeat registration 63, native execution blocked by preview listener EPERM before assertions. Separate ignored output kept nine owner-provided local traces intact.
+
+**OPEN QUESTION — Owner gate:** On unrestricted terminal, retrieve existing CI artifact without committing it, then rebuild and rerun D1 targets before separately approving D2:
+
+```sh
+gh run download 52768162263 -R Kashif-Rezwi/Kashif-Rezwi.github.io -n browser-traces -D temp/ci-traces/52768162263
+nvm use
+npm run build && npm run report:payload -- --check
+CI=1 npm run test:browser -- tests/cursor.spec.ts \
+  --grep 'elastic cursor wraps controls|keyboard focus wraps hero|window blur/focus lifecycle|stationary pointerover|stationary mouse down/up|scroll-back preserves|programmatic focus transfer' \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d1-browser-results
+```
+
+Expected 63/63 D1 targeted cases (no unexpected skips), not full release qualification; known portrait fallback assertion remains D2. Remote trace data required to distinguish frame-starvation from other ownership/position issues; no claim all CI failures resolved. No agent staging, committing, pushing, merging or deployment.
+
+## DL-242 — Portrait failure fallback contract (D2)
+
+**VERIFIED — Orient:** Owner approved D2 after D1 implementation. Clean unstaged intake at `ebf0094` on develop (owner staged the complete D1 delta; index preserved, `origin/main` still `25a8dad`). Nine owner-provided local trace ZIPs remain available. DL-241 native D1 and remote CI trace qualification remain open; no fresh native result supplied. As documented in DL-241, the scan request was already failed before hover in all nine local traces; the 38px one-shot bbox assertion sampled genuine fluid deformation. The previous fixed 300ms delay was also not an animation settlement contract.
+
+**Decide / plan:** Do not add sleeps, increase timeouts, enlarge the 38px threshold, or alter production behavior. Wait for an atomic actual settled-orb sample (canonical rest contour, independent 28px diameter checks, matching fill/rim geometry and pointer center, full opacity, unscaled 2px stroke and no active reveal). Retain the real failed request, visible loaded base portrait, hidden scan, no page errors; additionally assert scan layer actually exists and contains no image. Reuse existing cursor scenario and default Playwright polling budget; no new browser registrations or skips. Validate static checks, deterministic controller tests, discovery of nine fault cases, native attempt with separate ignored output. Preserve staged D1, no commit/push/deploy.
+
+**VERIFIED — Build / proof:** Only browser test source `tests/cursor.spec.ts` changed in D2. The test polls a single browser-side geometry sample of the canonical settled path and independent rendered 28px-by-28px size (nearest CSS pixel, excluding stroke), matching fill/rim, 3px pointer-centering and 1px fill/rim alignment, no path transform, full fill/rim opacity and original 2px stroke. Retains real aborted scan request, merged portrait, loaded base photograph and zero page errors; additionally requires hidden dot, difference blend, reveal attributes absent, scan layer present/hidden/empty and visible base image. No arbitrary wait, additional timeout, retry, tolerance relaxation or new registration. All nine retained trace samples had matching paths and no transform but did NOT match the canonical rest path, confirming the new assertion rejects the actual transient state. D1 actual physics simulation of the trace-like (1184,503) → (1142,475) motion reaches centered rest path in 1167ms at 60Hz, 1173ms at 51ms, 1200ms at 100/200ms and 2500ms at 500ms; model evidence only, not a browser pass.
+
+**VERIFIED — Static qualification:** Strict TypeScript including unused declarations, zero-warning lint, 73/73 units, 24/24 regular and 84/84 glass contrast, existing D1 root payload gate unchanged (Home 199,462 gzip JS B; case 159,794 B). Nine target registrations (three browsers × three repeats), 59 cursor/contrast and 170 default unchanged. Test-only delta; no fresh production build needed for this local gate. D1 owner-staged index untouched by agent; owner committed D1 during D2 at `0c9f187` on develop, matching local `origin/develop`. External staging of D2 was subsequently observed; agent did not stage. Existing nine trace ZIPs retained.
+
+**OPEN QUESTION — Native gate:** D2 attempted at two workers/no retries/three repeats against the D1 export, separate ignored output; preview listener EPERM stopped before assertions. In a normal terminal rebuild once, then run D2 independently:
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check
+CI=1 npm run test:browser -- tests/cursor.spec.ts \
+  --grep 'failed portrait scan request' \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d2-browser-results
+```
+
+Expected 9/9, not yet verified. D1's 63-case gate, the 177 registration stress run, full 170 case suite, CI artifact analysis and remaining release checks are still open; no commit, push, merge or deployment.
+
+## DL-243 — D2 native validation closure
+
+**VERIFIED — Orient and proof:** Clean intake on `develop` at `5571a15` (matching local `origin/develop`; includes D1 at `0c9f187`); `main` and local `origin/main` at `25a8dad` (merge base). Owner reported the DL-242 command completed normally using Node 22.20.0/npm 10.9.3: Turbopack build generated 14/14 static pages, payload gate passed (Home 197,693 gzip script bytes vs 203,067 B limit, case study 160,987 B), and the exact D2 test passed 9/9 in 19.5s (three browser projects × three repeats, two workers, zero retries). Independently inspected ignored `temp/d2-browser-results/.last-run.json`: `status: passed`, `failedTests: []`. This closes the native local D2 gate that previously failed before assertions due to sandbox EPERM.
+
+**Decide / record:** Merely rerunning the narrow test would duplicate the supplied successful evidence. Full regression qualification is more valuable, but is separately owner-gated. Record the narrow local pass now; leave production, browser tests and CI configuration untouched. No new claim about CI-specific ownership or animation failures.
+
+**OPEN QUESTION — Next gate:** On explicit D3 approval, use the 177-execution cursor/contrast stress matrix (includes D1's target cases) and full 170-case browser suite without retries or unexpected skips. Require actual Ubuntu GitHub Actions qualification before release, distinguish historical CI trace findings from current pass evidence, and review remaining companion/release checks. Do not merge/deploy without owner approval. No agent staging, commit, push, merge or deployment.
+
+## DL-244 — D3 regression qualification
+
+**VERIFIED — Orient:** Owner approved D3 after local D2 pass. Clean `develop` at `d51e41b`, matching local `origin/develop`; delta from D2 source commit `5571a15` is four canonical documentation files only. Main/local `origin/main` and merge base `25a8dad`. The current root export is the owner-built D2 Turbopack output, so avoid a redundant sandbox build; verify its payload.
+
+**Decide / plan:** Run the existing native stress matrix (covers targeted D1 cases), then full suite, then inspect GitHub's matching Ubuntu workflow. Static/model validation alone is insufficient; retrying with alternate server settings or relaxed waits would undermine comparability. Keep production/test/CI unchanged and outputs in ignored `temp/`.
+
+**VERIFIED — Static gates:** Node 22.20.0/npm 10.9.3, zero-warning lint, strict TypeScript with unused declarations, 73/73 unit tests including slow-frame controls, 24/24 regular and 84/84 glass contrast, root payload pass (Home 197,693 gzip script B / 203,067 B; case 160,987 B). Playwright discovery confirms 177 stress executions and 170 full cases.
+
+**OPEN QUESTION — Runtime:** Actual D3 stress command failed before tests at `listen EPERM 127.0.0.1:4321`. Local ignored result marker has failed status with no failed tests; this is infrastructure blockage, not a product assertion failure. Full runtime intentionally held behind stress. `gh auth status` reports invalid credentials and `gh run list` cannot connect to API in this restricted session. Owner's authenticated terminal may differ. Historical run 52768162263 traces still unavailable.
+
+**Owner native commands:**
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts tests/cursor-contrast.spec.ts \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d3-stress-results && \
+CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/d3-full-results
+```
+
+Expected 177/177 then 170/170, no unexpected skips. If stress fails, stop and inspect retained traces before changing anything. For D3 CI, `gh run list -R Kashif-Rezwi/Kashif-Rezwi.github.io --branch develop --commit 5571a15 --json databaseId,headSha,status,conclusion,url,workflowName`; docs-only `d51e41b` does not match CI push path filters. Inspect actual run using `gh run view <run-id>`; if failed, obtain logs/traces. Verify companion export and browser gates plus root validation via matching Ubuntu workflow. CI proof, final release review and owner deployment approval remain separate. No production/test/CI edits or agent staging, commit, push, merge or deploy.
+
+## DL-245 — D3 native results and dark contrast audit
+
+**VERIFIED — Orient / proof:** Owner native Node 22.20.0/npm 10.9.3, Turbopack 14/14 static pages and payload Home 197,693 gzip script B (budget 203,067 B), case 160,987 B. Stress 177/177 in 6.3m with two workers, three repeats, no retries. Full 169/170 in 3.8m with two workers/no retries. Inspected both ignored `.last-run.json` files and full-suite trace ZIP. One failing Chromium `tests/cursor.spec.ts:751` dark Shade Lab axe, 56 `color-contrast` nodes in About, Work, Experience, Education and Testimonials and related main-page content; none in Shade Lab. Current `develop` `d51e41b` equals local `origin/develop`, main/local `origin/main` `25a8dad`; existing DL-244 docs externally staged, agent preserves index.
+
+**VERIFIED — Trace/code audit:** Dark theme set throughout. First post-navigation snapshot at 33372.1ms has no `js-reveal`; at 33400.6ms root has class. Lab visible and Cornflower checked by 33772.4ms. Axe evaluation 33894.9–34147.6ms. `SiteEnhancements.tsx` registers observer then adds root class; `global.css:610–621` transitions `.reveal` opacity to zero when enhancement activates and back to one when visible/focus-within (400ms). Base dark tokens #a8a8a8, #a0a0a0, #a4a4a4; computed effective foreground reported #797979/#787878/#767676/#737373; against dark backgrounds, inferred compositing alpha 0.684–0.687 (e.g. #a8 over #10 yields #78 at 0.684). Existing axe implementation blends stacking-context opacity. Phase B commit `505e53b` creates isolated full-document lab axe test at lines 750–759 with `no-preference`; it waits only for picker/selection, unlike regular site axe tests that use reduced motion. Full 56-node result retained in local ignored trace.
+
+**INFERRED —** Common fractional opacity strongly suggests transitory reveal compositing, not static color tokens or the Cornflower palette. Initial enhancement hides unrevealed content using the same transition as showing it; this is a production design concern as well as an unstable audit setup. Trace doesn't capture computed ancestor opacity/animation timing at rule measurement, so cannot yet claim exact transition phase or whether browser/axe visibility caching contributes.
+
+**Decide / proposed next gate:** Reject globally brighter tokens, arbitrary delay, retry, disabling contrast rule, or narrowing whole-document scope. Compare normal-motion diagnostic at axe invocation (ancestor opacity, `getAnimations()`/transition, theme, reveal classes, geometry) with stable full-document audit using existing reduced-motion convention. If initialization fade-out confirmed, fix only initial hide vs intentional reveal transition, preserving normal visual reveal and glass/tint effects; prove normal-motion initialization, keyboard/reduced-motion and stable contrast. If solely measurement contract, separate settled full-document audit from existing motion interaction coverage without reducing scope. Owner approval required before code changes. Rerun targeted dark/light Axe cases repeatedly, then full matrix.
+
+**OPEN QUESTION — CI:** Owner command `gh run list ... --branch develop --commit 5571a15` returned `[]`, not a pass or failure. Query unfiltered develop history and full `5571a154f0f69f17f782869a8637eb5ced81435f`; workflow push paths apply to push range and recorded run SHA may be later than intermediate change. If no applicable workflow run, only on owner approval open/update a draft develop-to-main PR (pull_request event triggers validation; no deployment/merge). CLI API unavailable in agent session. No source edits, agent staging/commit/push/merge/deploy.
+
+## DL-246 — Immediate reveal initialization and motion-aware accessibility
+
+**VERIFIED — Orient:** Owner explicitly approved remaining accessibility correction after D3. Intake `develop` `d51e41b` matches local `origin/develop`, `main`/local `origin/main` `25a8dad`; DL-244/245 documentation externally staged, preserve index. Owner unfiltered GH list establishes D1 `0c9f187` run 52774845116 and D2 `5571a15` run 52775915021 cancelled; older results failures. The configured concurrency group uses `cancel-in-progress: true`, but cancellation cause is unverified; neither run establishes CI success.
+
+**Decide / plan:** Existing CSS transitions both opacity and transform for initial `.js-reveal .reveal` and `.is-visible`; after SSR paint, adding root class animates content toward hidden (verified declaration, matches prior trace common inferred alpha). Merely switching axe to reduced motion would hide the underlying production defect; globally brighter tokens or arbitrary delay would mask it. Split hidden initialization from animated entrance; capture current viewport targets before writes so already-painted content stays visible, and observe only outstanding targets. Keep existing glass tint transitions, 400ms entrance, focus-within and reduced-motion rules. No cursor, color, configuration or timeout changes. Preserve normal-motion Axe coverage and add independent stable reduced-motion audits, plus native regression measuring actual initial hidden opacity and transition properties then scroll-entering.
+
+**VERIFIED — Implementation:** `SiteEnhancements.tsx` reads initial viewport intersection before class writes, marks currently in-view targets visible, observes only unrevealed offscreen targets, and enables root class last. `global.css` hides without opacity/transform transitions; `.is-visible` retains previous entrance transition list. `tests/site.spec.ts` adds real three-engine initial hidden/scroll reveal regression rejecting initial opacity/transform/all transition properties and requiring final visible state. `tests/cursor.spec.ts` retains both normal-motion whole-document Axe cases and adds both reduced-motion whole-document cases; waits for actual enhancement class (or lack thereof), selected shade and visible picker. No sleeps, retries, scope narrowing, exclusions or budget changes.
+
+**VERIFIED — Prove:** Actual source parsed with PostCSS before/after: hidden opacity transition true → false, entrance true → true. Strict TypeScript including unused declarations, zero-warning lint, 73/73 unit, 24/24 regular and 84/84 glass contrast pass. Default Turbopack build stalled during optimization and was interrupted; fresh Webpack 14/14 static pages and payload pass (Home 199,553 gzip JS B vs 203,067 B; case 159,885 B). Playwright discovery: 21 targeted executions (four Shade Lab cases plus three-engine reveal regression × three repeats), 183 cursor/contrast stress, 175 default full suite.
+
+**OPEN QUESTION — Native proof:** Standalone Chromium launch blocked in session; targeted native preview server failed before assertions (`listen EPERM 127.0.0.1:4321`). Exact computed opacity at historical axe evaluation still inferred from trace, not directly sampled; corrected CSS mechanism is verified from source, so no claim full blocker resolved until native proof. Owner commands (separate ignored output preserves historical traces):
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts tests/site.spec.ts \
+  --grep 'hidden cursor shade card passes axe|offscreen reveal initialization' \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d3-reveal-targeted-results && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts tests/cursor-contrast.spec.ts \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d3-reveal-stress-results && \
+CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/d3-reveal-full-results
+```
+
+Expected 21/21, 183/183, 175/175 without unexpected skips. After local pass and owner-approved source push to develop, inspect exact new workflow run and let it finish before another source push; no CI configuration change. If failure, inspect retained trace and computed states, not retry masking. No staging/commit/push/merge/deployment by agent.
+
+## DL-247 — Close D3 local qualification
+
+**VERIFIED — Orient / proof:** Owner supplied fresh Node 22.20.0/npm 10.9.3 Turbopack optimized production export (14/14 static pages); Home 197,782 gzip script B (5,285 B budget headroom), case 161,076 B. Native 21/21 targeted in 29.3s, 183/183 stress in 6.3m, 175/175 full suite in 3.7m; two workers, no retries, three repeats targeted/stress. Independently inspected ignored `temp/d3-reveal-targeted-results/.last-run.json`, `temp/d3-reveal-stress-results/.last-run.json`, and `temp/d3-reveal-full-results/.last-run.json`: all passed, empty failed-tests arrays. Local test executions 379/379 (overlapping suites, not distinct tests). Clean `develop` intake at owner-committed `fe922a27b7d3680b992e6c364358e5a8b864d4d5` matching local `origin/develop`, `main` and local `origin/main` at `25a8dad`.
+
+**Decide:** Close local corrective and D3 stress/full gates. No further code or test changes indicated by these results. Repeating local runs instead of checking Ubuntu would not close original environment-specific risk; retain current thresholds and test matrix. Exact historical axe opacity phase remains inferred, not directly measured.
+
+**OPEN QUESTION — D3.3:** Agent attempt to list GitHub Actions for exact full SHA failed to connect to API. Owner authenticated terminal should list develop runs and identify matching `fe922a2` run, then watch to completion. Prior D1/D2 runs cancelled; do not confuse with current CI status. If matching run was cancelled, owner may rerun the non-deploy develop CI workflow and allow it to finish; if failed, inspect logs/traces rather than retry masking. Successful Ubuntu validation including companion preview and root test suite required before owner review and separate merge/deployment approval. No production/test changes or agent staging, commit, push, merge or deploy.
+
+## DL-248 — Matching Ubuntu CI failed; evidence required
+
+**VERIFIED — Orient:** Owner-supplied GitHub CLI lists completed CI run [52788241286](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52788241286), `conclusion: failure`, exact `headSha: fe922a27b7d3680b992e6c364358e5a8b864d4d5`. Local `develop` and local `origin/develop` match; `main` and local `origin/main`/merge base remain `25a8dad`; prior DL-247 docs externally staged, agent index unchanged. Local DL-247 gates remain verified. CI validates npm install, lint, units, contrast, browser installation, companion preview build/payload/browser, root build/payload/browser; failure could occur before browser assertions.
+
+**Decide / next evidence gate:** Prefer exact failed-step/log/trace over speculation or repeat local stress. Attempted `gh run view` metadata and `--log-failed` in agent session; both API connection failures. No matching artifact found under ignored `temp/`. Do not patch or rerun without reviewing actual failure. Owner terminal:
+
+```sh
+mkdir -p temp/ci-traces/52788241286
+gh run view 52788241286 -R Kashif-Rezwi/Kashif-Rezwi.github.io
+gh run view 52788241286 -R Kashif-Rezwi/Kashif-Rezwi.github.io --log-failed | tee temp/ci-traces/52788241286/failed.log
+gh run download 52788241286 -R Kashif-Rezwi/Kashif-Rezwi.github.io -n browser-traces -D temp/ci-traces/52788241286
+```
+
+**OPEN QUESTION —** Failed step and cause unknown. Artifact download may report absent if run failed outside browser tests. Preserve evidence locally; no production/test/CI edits, no agent staging, commit, push, merge or deploy.
+
+## DL-249 — Nanodes focus paint handoff audit
+
+**VERIFIED — Orient / CI evidence:** Owner downloaded `temp/ci-traces/52788241286/failed.log` and sole failed trace ZIP. Clean `develop` at `3c5e78c` matching local `origin/develop` (only four canonical docs changed since CI-tested `fe922a2`); main/local origin main/merge base `25a8dad`. CI Ubuntu run 52788241286 used Node 22.24.0 versus owner 22.20.0. Lint, 73/73 units, modeled contrast, installation, companion export/payload and 12/12 preview, root export/payload (Home 197,782 gzip script B), root browser 174/175 in 6.3m at two workers. Only WebKit `tests/cursor.spec.ts:615`, final Nanodes branding `::before` background value `rgba(197, 186, 255, 0.675)` vs `rgba(0, 0, 0, 0)`. No other original movement/focus/portrait or reveal-axe failures in this CI run.
+
+**VERIFIED — Trace:** Actual `Alt+Tab` at 285202.5ms, branding focus assertion succeeds 285259.0ms, marker assertion 285273.9ms, focus layer visible 285288.6ms. Root `data-focus-goo` absent in snapshot 285304.7ms, present by 285344.6ms; coverage assertion succeeds 285334.8ms; outline none 285361.1ms; final immediate background assertion fails at 285385.3ms. Branding keyboard marker present. Coverage is correctly gated by `cursor-focus.ts` geometry/full opacity; no evidence of stranded focus, pointer ownership or lost cursor clock in this run.
+
+**VERIFIED — CSS source/history:** Actual CSS from trace ZIP contains `.nanodes-branding:before{...transition:background-color .155s;...}`, vendor focus background dark #c5baff (197,186,255), app `html[data-focus-goo=true] .nanodes-branding:focus-visible:before{background:0 0}` without transition override. Locked `nanodes` 0.1.3 local CSS confirms `155ms ease`, with normal hover behavior and reduced-motion override. `cbd416f` added Nanodes-specific coverage styling; `01d3531` expanded general focus outline selectors to native `:focus-visible` OR `[data-focus-goo-keyboard]:focus`, but did not align Nanodes background/text selectors. No evidence native selector mismatch caused this particular failure; matching hue and partial alpha indicate vendor transition. Under CSS ease, a full-alpha-to-transparent 155ms transition reaches 0.675 about 33ms into animation (illustrative model, not measured frame time).
+
+**INFERRED — Root cause:** A true paint handoff mismatch: fallback pill may legally appear before custom coverage, but once coverage is true it must disappear immediately; inherited vendor transition keeps it partly visible. Slower/different WebKit command/frame cadence exposes this race. Test one-shot immediate assertion is valid given the stated no-double-inversion contract; changing to eventual polling would mask the actual overlap. Exact animation start/opacity sequence not directly instrumented in trace. No reason to change Ubuntu image/Node version, clock, retries or timeouts based on this evidence.
+
+**Proposed minimal correction (owner-gated):** In `src/styles/global.css` disable only the Nanodes pseudo-element background transition while keyboard-focused (native `:focus-visible` OR `[data-focus-goo-keyboard]:focus`), not global animations or unfocused hover. This ensures both fallback restoration and coverage suppression are immediate while focussed. Align the two covered Nanodes selectors with the same marker-aware predicate; preserve colors, capsule size, label/width animation, forced-colors/reduced-motion fallback and dependency. In `tests/cursor.spec.ts` retain existing immediate exact transparent assertion and add deterministic computed transition contract plus coverage-loss/native fallback verification, preserving focus/geometry assertions; no sleeps/polling to hide double paint. First rerun targeted test on Chromium/Firefox/WebKit (three repeats, no retries: 9 executions), then full native suite and matching uninterrupted Ubuntu CI; verify hover/uncovered fallback remains functional. No files changed except documentation in audit; no agent staging/commit/push/merge/deploy. Await approval.
+
+## DL-250 — Immediate Nanodes focus paint handoff
+
+**VERIFIED — Orient / approved scope:** Owner approved DL-249 correction. `develop` intake `3c5e78c`, local `origin/develop` matches; `main`/local origin main and merge base `25a8dad`; prior DL-249 documentation externally staged, preserve index. Owner CI trace and log remain intact in ignored temp.
+
+**Decide / build:** Polling for eventual transparency would conceal the overlap; disabling a transition only in the covered rule would leave a fade-in on coverage loss. Instead use unlayered `.nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus)::before { transition: none; }` independent of coverage, and align both covered background/foreground rules with same predicate. Vendor focus background/forced colors, motion of width/label and all unfocused hover transitions retained. No dependency, cursor controller/clock, timeout, CI or unrelated design edits. In existing `tests/cursor.spec.ts` case retain first-sample exact transparent assertion and require pseudo transition `none`. Synthetic lifecycle blur (existing helper, DOM focus unchanged) checks hidden custom layer, absent coverage, retained keyboard marker, immediate native dark pill if native focus-visible or ordinary outline if marker-only. Window focus re-sync checks immediate transparency again; trusted reverse Tab checks unfocused pseudo transition property returns to `background-color`. Existing test registration count unchanged.
+
+**VERIFIED — Proof:** PostCSS read before/after source, dependency style and new exported CSS confirms previous rule only changed background, new focus-only `transition:none` and marker-aware transparent/text rules emitted in build. Strict TypeScript including unused declarations, zero-warning lint, 73/73 units, 24/24 standard, 84/84 glass contrast. Fresh Node 22.20.0 Webpack (selected due prior default sandbox stalls) 14/14 export; payload Home 199,553 gzip script B (3,514 B budget headroom), case 159,885 B; unchanged script payload compared to DL-246 Webpack. Test discovery 9 targeted, 183 cursor stress, 175 full. Native target attempted against fresh export, listener EPERM before any assertion. No claim of native success; actual historical transition phase remains inferred.
+
+**OPEN QUESTION — Owner native qualification:**
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts \
+  --grep 'keyboard focus wraps hero controls' \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d3-nanodes-targeted-results && \
+CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/d3-nanodes-full-results
+```
+
+Expected 9/9 targeted then 175/175 full, no unexpected skips. Previous 183/183 stress gate was passed at previous source SHA; optional same 183 matrix after this localized CSS change. After native results, owner-approved source push on develop and uninterrupted exact-sha Ubuntu workflow. Do not merge or deploy without owner gate. No agent staging/commit/push/merge/deploy.
+
+## DL-251 — Close Nanodes local corrective gate
+
+**VERIFIED — Orient / proof:** Owner terminal Node 22.20.0/npm 10.9.3, fresh default Turbopack 14/14 static pages and payload gate (Home 197,782 gzip script B, case 161,076 B, identical script payload to DL-247; 5,285 B headroom). Native targeted 9/9 in 26.3s (three browser engines × three repeats), full 175/175 in 3.5m, two workers/no retries/no skips. Independently inspected ignored `temp/d3-nanodes-targeted-results/.last-run.json` and `temp/d3-nanodes-full-results/.last-run.json`: both passed, empty failed-tests arrays. Intake `develop` at `3c5e78c6c465753a9c874394e86250935552e96f` equals local `origin/develop`; staged DL-249/250 docs and corrective CSS/test changes not yet committed; main/local origin main/merge base `25a8dad`. No agent index changes.
+
+**Decide:** Local DL-250 correction gate closed; no additional source edits indicated. Previous 183/183 stress passed at earlier source SHA, not rerun for this specific CSS delta; further local repeats cannot replace environment-specific CI. Owner review, commit/push to develop only, then verify exact new full SHA in completed Ubuntu CI. Let workflow run uninterrupted; if failure, inspect actual logs and traces before considering additional changes. No merge/deploy without separate owner gate; no agent staging/commit/push/merge/deploy.
+
+
+## DL-252 — Remaining idle-roaming CI failure before test rationalization
+
+**VERIFIED — Orient:** Owner requested the final failure be investigated before the approved Playwright rationalization audit. Clean intake `develop` at `f88fa557c6aafbdc57fda99e4f3ef39cb5508661`, matching local `origin/develop`; main/local origin main and merge base `25a8dad`. Owner screenshot/log reports root browser step 174/175 (7.3m, two workers), only Chromium `cursor.spec.ts:45` fails at line 75: default 5,000ms predicate timeout in initial autonomous portrait movement. This also failed in historical run 52768162263. Exact latest run ID/SHA not yet confirmed from remote metadata; no matching trace in ignored temp (only prior Nanodes WebKit trace). Agent GitHub CLI API connection unavailable; owner terminal previously authenticated. Do not equate develop validation with a Pages deployment or promote to main.
+
+**VERIFIED — Code and test audit:** The failing check is before first `page.mouse.move`; merged portrait, visible outer under nav, z-index, blend mode, hidden dot, small orb size and horizontal containment have passed. `orbFillRect` performs locator evaluation, SVG `getBBox` and `getBoundingClientRect`; poll compares upper-left viewport path bounds at two arbitrary times, not actual cursor center, and mixes translation/deformation/reveal effects. The predicate originates in `2a486d1`; `505e53b` extracted the helper. `cursor-pointer.ts` `syncSanctuary`/ `enterRoaming` wakes the loop; `stepRoaming` samples `home.sampleRoam(time)`, advances the real motion against the portrait magnet, paints path/translation, then unconditionally wakes while home is in view. Active motion settling does not stop this roaming loop; hidden/offscreen/no-home branches legitimately suspend or hide. `advanceForFrame` also coordinates reveal-driven frame calls. No demonstrated current clock or focus regression. Bare predicate timeout does not establish that a numeric sample was returned or a stationary pose observed; local Playwright matcher formats a returned failed comparison differently. Actual trace is needed to distinguish frame/predicate starvation, stalled scheduling, or geometry measurement.
+
+**VERIFIED — Focused proof:** On Node 22.20.0, `node --test tests/portrait-blob.test.mjs tests/animation-clock.test.mjs tests/elastic-cursor.test.mjs` passed 29/29. Read-only fixed-clock simulation of production `samplePortraitRoam`, `createPortraitPhysics`, and `createCursorMotion` seeded at 301 phases (0–30s every 100ms, illustrative 280px portrait) measured minimum across each phase's maximum center displacement over five seconds: 27.83px at 16.7ms cadence, 27.77 at 100ms, 27.85 at 250ms, 29.74 at 500ms, 30.58 at 1000ms. This demonstrates ordinary slow-frame model progression in the sampled conditions, not real browser scheduling, DOM bounds or CI reproduction. Existing deterministic portrait coverage already verifies interior trajectory and merged orb radius.
+
+**INFERRED — Test design assessment:** Sampling live SVG bounds with cross-process polling is a poor primary release contract for decorative organic motion. But this observation alone does not justify removing the test or declaring the failure harmless: real animation starvation remains possible. Preserve meaningful initial state, input/non-interception, hover, preference, focus and fallback coverage. During rationalization consider deterministic seeded full roaming+fluid motion tests plus a separately classified browser integration check measuring actual translation (rather than path bounds) with diagnostics and no arbitrary additional sleeps/timeouts. If trace shows genuine scheduling failure, correct and regression-test that production cause first. If trace shows predicate/measurement starvation, correct or rationalize the assertion on evidence.
+
+**OPEN QUESTION — Owner/implementer gate:** Retrieve latest failing CI run metadata, failed log and `browser-traces` artifact into ignored `temp/ci-traces/<run-id>/`. Inspect test trace timestamps/results for locator evaluations, page visibility, screenshots and outer layer style/path snapshots (and any console errors), compare against prior successful state and distinguish command timeout from render freeze. No further full-suite reruns requested until trace audit; no retries, timeout, app/test/workflow edits or weakening assertions. After evidence, present focused recommendation and proceed to separate test rationalization audit, considering mandatory smoke vs extended visual/cross-browser checks. No agent stage, commit, push, merge or deploy.
+
+
+## DL-253 — Close idle-roaming trace audit; rationalize Playwright release gates
+
+**VERIFIED — Orient:** Owner approved the recommended sequence. At intake the DL-252 docs were staged externally; during the read-only audit the owner committed them at `a78efd12f4fb3367c08fc0349fd5d8d10a055467`, matching local origin/develop, clean before this record. Diff from `f88fa55` is only the four DL-252 documents. Main/local origin main and merge base remain `25a8dad`. No agent index changes. Scope: confirm latest failure, inventory existing checks, propose a smaller shared release gate and preserve non-gating coverage. No production design changes, dependency changes or deployment.
+
+### D3 final failure — resolved diagnosis, not a green CI result
+
+**VERIFIED — Actual matching CI run:** The owner downloaded `temp/ci-traces/52795300497/` with failed log, error context and trace ZIP. GitHub log confirms the validator ref and checkout are exactly `f88fa557c6aafbdc57fda99e4f3ef39cb5508661` on develop, Ubuntu Linux/Playwright 1.65.1, two workers. 73 unit checks passed, both builds/payload gates passed and 12/12 companion browser checks passed. Root browser 174/175 in 7.3m; the sole failure is `cursor.spec.ts:75`. No deploy job on develop.
+
+**VERIFIED — Trace (monotonic times in ms):**
+
+| Event | Start | Finish | Evidence |
+|---|---:|---:|---|
+| Initial SVG bounds sample | 6258.755 | 7311.620 | 1052.865ms, valid initial geometry |
+| Poll (5s budget) | 7313.094 | 12312.722 | Deadline expired |
+| First predicate locator evaluation | 7320.110 | 12738.598 | 5418.488ms; returned 425.876ms after deadline |
+| Inner numerical matcher | 12738.886 | 12738.993 | `toBeGreaterThan(2)` succeeded, no error in trace |
+
+Library-side locator resolution span 7320.4–11728.5ms (~4.41s) also consumes most of the budget. DOM snapshots show outer translate3d (1173.72, 472.4) at 6340.6ms, (1169.78, 441.954) at 9532.6ms, and (1105.6, 425.895) at 12199.1ms. The latter two endpoints of the sampled interval are ~82.48 CSS px apart relative to the 6340.6ms starting position. No mouse input in the trace. Combined with late successful matcher, this establishes that the orb moved and the assertion failed on delivery of the sample, not on failure to move. The exact per-process cause of selector/evaluation latency (CPU contention, browser operation/trace cost, renderer load) remains **OPEN QUESTION**; the trace is not a CPU profile. No evidence justifies changes to animation time, focus ownership, CSS, or increasing deadlines.
+
+### Current inventory — verified by actual Playwright discovery
+
+Node 22.20.0 `CI=1 npm run test:browser -- --list` yields 77 distinct normal scenario instances, 175 browser executions across five files. Separate `test:browser:preview -- --list` = 12 Chromium executions from two files (subset of normal scenarios, run against a second export); `test:browser:webgl -- --list` = 15 (five opt-in cases × three engines). Normal CI schedules 187 browser executions and two exports, before any opt-in WebGL. Current workflow uses one shared validator, root build also typechecks, lint/73 unit/108 modeled contrast checks, strict payload budgets; all useful and retained. No active companion deployment (see branching-and-deploys); the path-prefix build is a test-only contract. The current default `test:browser` covers Chromium/Firefox/WebKit; existing `@chromium` exemptions apply to static crawl/axe/CLS. No retries configured; 2 CI workers / 4 local. Prior DL-232 consolidation already removed duplicate tests; no wholesale file deletion warranted. 73 inexpensive units completed in ~1.3s in this runner log; keep all. Cursor and contrast comprise 61/175 executions, ~35%, including decorative and essential accessibility contracts. The observed worst failure was a single predicate RPC >5s inside a long omnibus test.
+
+### Classification / recommended first-stage gate
+
+**INFERRED — Recommended policy, owner approval required:** Keep deterministic assertions mandatory. Retain critical real-browser flows across the same three engines, and retain all route/axe/contrast coverage (including hidden Shade Lab axe) using already-existing browser restrictions. Move only exhaustive decoration, precision sweeps, fault permutations and redundant combinations into a manually run extended matrix; don't erase cases or soften assertions. One exception is the mixed line-45 case: split essential behavior from visual choreography, and replace the proven-fragile live SVG roam predicate by deterministic full portrait+fluid clock coverage plus an extended browser-side translation sanity check with diagnostic evidence. Do not merely move the same known timeout to another workflow.
+
+The table uses original file line references for all 77 normal scenario instances; group counts include generated cases and current engines. G = tag `@gate`; E = retained extended (ordinary full suite remains runnable); S = split into G + E. For tagged cases, existing `@chromium` is kept, not added to engine-sensitive tests. The split adds one new extended scenario (three executions) while preserving original contracts. No new permanent browser-specific skips.
+
+| File / original line(s) | Scenario | Tier | Rationale |
+|---|---|---|---|
+| cursor.spec.ts:45 | Elastic wraps, input, preferences and initial portrait | S | G: real click, non-interception, themes, pointer eligibility/viewport and reduced-motion restore. E: initial small orb placement, depth/shape, organic motion, exact dimensions and icon morph, sanctuary return and non-focus key visual continuity. Existing 2px directionless SVG poll replaced as described below. |
+| :154 | Keyboard merge and portrait detach at 769px | E | Multi-step transition choreography; real keyboard and preference boundaries still G. |
+| :270 | Content wraps/offscreen sanctuary at 769px | E | Exhaustive travel/geometry; G continues pointer and scroll coverage. |
+| :377 | Secondary route sanctuary navigation | E | Decorative return choreography; secondary route native fallback G. |
+| :502 | Real Tab navbar focus | G | Native keyboard access and focus coverage. |
+| :550 | Hero, stack, Nanodes keyboard/no double paint | G | Actual historical accessibility regression; exact handoff retained. |
+| :653 | Secondary native outline under reduced motion | G | Accessibility fallback. |
+| :675 | Hidden shade card/persistence | E | Optional hidden personalization; preserve behavior and persistence check. |
+| :743 | Five real knocks | E | Hidden discovery gesture, timing-sensitive; not core site access. |
+| :787 (4) | Shade Lab axe both themes/motion | G | Preserve full accessibility for exposed picker. |
+| :803 | Window blur/focus | G | Prevent active pointer from being hijacked. |
+| :829 | Stationary pointerover | E | Lifecycle edge variant, preserve this distinct signal regression. |
+| :854 | Stationary mouse down/up | E | Lifecycle edge variant, preserve distinct regression. |
+| :872 | Scroll-back ownership | G | Prevent stale Tab focus on normal scrolling. |
+| :894 | Programmatic focus ownership | G | Protect keyboard indication during active pointer. |
+| :922 | Portrait/teammate skeleton + shape/paint | E | Visual reveal matrix; expensive, fault/geometry details retained. |
+| :1093 | Portrait Save-Data scan | E | Optional artwork networking; unit gating retained. |
+| :1120 | Scan request failure | E | Optional artwork fallback, previously corrected test kept for targeted release qualification. |
+| cursor-contrast.spec.ts:69 (2) | Classic rendered contrast both themes | G | Real compositor verification plus geometry in other engines; cannot replace with modeled contrast or axe alone. |
+| navbar.spec.ts:7 | Wordmark split-clip and exact visual geometry | E | Unit contrast/clip and G responsive nav retain safety; detailed art direction is extended. |
+| :81 | Header glass state and forced colors | G | Forced-color and opaque fallback (keep whole existing test initially). |
+| :121 | Desktop navbar, zoom and responsive anchor geometry | G | Preserves previously caught real overlap/zoom/anchor bug; keep whole test initially rather than weaken 1px check. |
+| :316 | Mobile drawer and Resume focus return | G | Common navigation and accessibility. |
+| :351 | Short drawer/theme/Escape focus | G | Small-screen keyboard accessibility. |
+| :377 | No-script links/Resume | G | Progressive enhancement. |
+| :401 | Theme override persistence | G | Visitor preference. |
+| site.spec.ts:23 | Reveal initialization | G | Real axe/visibility regression; not just decoration. |
+| :51 | Case study readability with motion | G | Content accessibility. |
+| :69 (10) | All exported route/link/status/overflow | G | Every public route and 404; no sampling reduction initially. |
+| :105 | Exact spacing and viewport geometry matrix | E | Detailed design constants; route overflow remains G. |
+| :160 | Every section isolation/anchor geometry | E | All-section precise framing repeated across browsers; desktop normal/zoom nav and mobile deep link remain G. |
+| :187 | Mobile Contact deep link | G | Essential navigation. |
+| :200 | Narrow project tag wrapping | E | Fine layout; global overflow and real links G. |
+| :218 | Contribution calendar scroll affordance | E | Secondary widget; preserve independent keyboard/scroll check. |
+| :232 | Dot matrix canvas lifecycle | E | Decorative performance and bitmap detail. |
+| :254 | Contact ASCII interactive widget | E | Optional display, not contact action; keyboard semantics remain tested in extended. |
+| :267 | Indexing/robots/sitemap/base | G | Search discovery/export correctness. |
+| :291 (10) | Axe every route/both themes | G | Do not downscope accessibility. |
+| :303 | Resume download/view actions | G | Essential recruiter action. |
+| :311 | Contact mount CLS | E | Extended perf measurement; payload and layout gates remain. |
+| :330 | Contact copy/status | G | Essential contact action/accessibility. |
+| skill-deck.spec.ts:22 | Lazy All intent/delay/cancel | E | Exhaustive network state permutation; budgets and Core usability G. |
+| :65 | All chunk error/retry | G | Usability on optional asset failure. |
+| :89 | All Save-Data/delayed focus | E | Distinct network/accessibility edge case preserved in extended. |
+| :161 | Core inspection/WebGL failure/All fallback | G | Skills content remains accessible when graphics fail. |
+| :188 | Skills paths and notes | G | Root asset correctness; also in prefix matrix. |
+| :203 | All 35 entries/caps/filter/inspection | E | Detailed interaction matrix; unit catalog & core/All behavior G. |
+| :360 | All notes and clear state | E | Repeated content permutations. |
+| :425 | Exact section height/tabs/detail changes | E | Visual stability geometry. |
+| :489 (2) | Both Skills views extensive responsive matrix | E | Full viewport design matrix, root overflow G. |
+| :524 | No-JS skill disclosure | G | Core/All content without enhancement. |
+| :534 | Skills axe both themes/views | G | Actual rendered accessibility. |
+| :549 | Skills local focus cues | G | Protect real keyboard focus. |
+| :639,656,728,793,951 (5 opt-in) | WebGL live renderer/cache/hardware/cutaway | E (opt-in) | Already only explicitly selected; retain 15 separate executions and require on relevant change. |
+| :1067 | Dense header over lazy All artwork | E | Expanded decorative glass integration. |
+
+**VERIFIED — Candidate counts:** Matched proposed G/S original lines against actual listing (read-only, not yet implemented). Baseline allocation below is exact, estimated final full count includes one additional extended split. No other planned test additions except one deterministic unit.
+
+| File | Current | Proposed mandatory | Existing deferred |
+|---|---:|---:|---:|
+| Cursor | 55 | 25 | 30 |
+| Cursor contrast | 6 | 6 | 0 |
+| Navbar | 21 | 18 | 3 |
+| Site | 55 | 36 | 19 |
+| Skills | 38 | 14 | 24 |
+| Total | 175 | 99 | 76 |
+
+After split: G 99; ordinary full 178; E-only 79; WebGL-only 15; test-only prefix 12. Normal CI 187 → 99 browser executions (47.1% fewer; root-only 43.4% fewer); unit 73 → 74. One production export instead of two per routine validation. These are discovery projections, not measured post-change runtime. Keep 99 as conservative initial gate rather than chase a smaller arbitrary count; review timing/risk later. No promise of a particular deployment duration.
+
+### Competing approaches and workflow proposal (owner-gated)
+
+- Remove Playwright entirely: fastest but loses real link/keyboard/contact/Resume/accessibility/runtime evidence; reject.
+- Run everything in Chromium alone or increase retries/timeouts: simpler on paper but hides known WebKit/Firefox regressions or masks measurement failure; reject.
+- Tier shared validation: retain actual risk-based release tests in every relevant engine; full graphics/lifecycle matrices available separately. Best balance. A non-gating extended failure is still a tracked defect requiring evaluation; severe findings stop promotion.
+
+**Implementation plan (pending explicit next-phase approval):**
+
+1. **Test-only correction and tagging.** Add one deterministic unit to `tests/animation-clock.test.mjs` using real seeded `samplePortraitRoam`, portrait physics and fluid motion over fixed numerical times/cadences; check finite geometry, merged mode, no escape, displacement/containment under regular/slow/irregular frames. Split line-45 existing regression into essential G and extended decorative case using real DOM and app. In E, measure actual outer translation rather than path bounding corner; sample via a single page-side observation of changing inline transforms on real animation frames, return timestamps/initial-final positions and visibility in failure diagnostics; do not add test-only app hooks, arbitrary waits, new deadline increases or retries. Compare center displacement; require actual movement in an observable active page, keep idle static geometry and existing exact style assertions, no reduction in physics coverage. Move remaining decorative assertions as table specifies, preserving the input/preferences gate with actual user action. Tag eligible scenarios across five existing specs with `@gate` using supported test options and preserve `@preview`, `@chromium`, `@webgl`. Audit exact discovery membership (no accidental omission/duplicate registration); add no new dependencies. No production code expected.
+
+2. **CI architecture.** In `package.json` add `test:browser:gate` with `playwright test --grep @gate`; keep `test:browser` (full suite), existing preview/WebGL commands unchanged; optionally expose extended-only via grep-invert @gate only if needed (not necessary to ship). In shared `.github/workflows/validate.yml` add boolean `extended` default false, run the companion build/payload/12 tests only for extended mode; root build, payload, lint, generated asset prep, unit, modeled contrast and artifact upload retained. For root use gate by default, full suite for extended (not gate plus full in same run). In `.github/workflows/ci.yml` allow manual `workflow_dispatch` to request extended branch validation, pass true only for manual CI dispatch, use separate concurrency group so automatic pushes don't cancel a requested extended investigation. Keep production deploy main-only, same gate on CI + deployment, no new publishing permissions or new workflow file. Existing browser install all three remains because gate still includes all three; keep traces on failures. WebGL retains existing opt-in script; run when renderer/asset changes. Companion preview currently has no active endpoint, so no everyday deployment dependency; run on path/indexing changes and before changes to base/export behavior. Keep preview capability, do not remove code or weaken noindex checks.
+
+3. **Prove before releasing.** With pinned Node 22: lint, typecheck, units (expected 74), both contrast scripts, fresh root export 14/14, strict payload; list G 99, full 178, E 79, preview 12, WebGL 15; verify no expected engine omitted, every prior scenario maps to retained scope, no unintended gate skip. Run focused corrected cursor scenario on all engines (three repeats, zero retries, two workers; inspect any trace), native gate, full normal once, preview once, real WebGL for relevant change (no false claims of GPU qualification). Verify same SHA uninterrupted develop automatic gate and manual extended run before main promotion; compare actual step durations to 7.3m previous root, report measured result and any remaining failures. No timeout/retry increase or tolerance relaxation to force a pass. If environment prevents local launch, owner runs native commands; no commit/push/merge/deploy without their separate approval. Update existing `docs/engineering/branching-and-deploys.md` as implementation changes actual policy; no doc/code drift.
+
+**OPEN QUESTION — Owner gate:** Approve this explicit risk-based change to mandatory-vs-extended validation before editing tests/scripts/workflows. Trace proves the remaining historical test failed on measurement delivery; not proof of a future pass, and genuine page rendering latency deserves monitoring. No code/test/workflow files edited in this audit; only the four canonical audit documents. No agent staging, commit, push, merge or deployment.
+
+
+## DL-254 — Phase E3 test restructuring and deterministic roaming coverage
+
+**VERIFIED — Orient / scope:** Owner explicitly approved E3 only after DL-253 audit. At intake DL-253 docs were unstaged; the owner externally committed them during intake at `2fe3b35` (matches local origin/develop; docs-only delta from `a78efd1`); main/local origin main and merge base remain `25a8dad`. No agent index changes. Objective: implement the agreed 99-case candidate release selection and preserve all extended coverage, with a deterministic motion check replacing CI-dependent idle SVG displacement sampling. No application source, CSS, dependencies, Playwright config, npm scripts or workflow edits; E4 remains separately owner-gated.
+
+**VERIFIED — Build:** Six test files changed. The original cursor input/preferences title remains, now tagged `@gate`, with real mouse positioning, actual theme hover/click and checked state, wrapper activation, non-interception/aria-hidden checks, width boundary and reduced-motion disable/restore. Separate extended test `elastic cursor roams inside the portrait and preserves its visual choreography through hover and return` retains initial merged/small portrait geometry, exact z-index/contour/size/inversion, icon translation and stable control geometry, color/theme transition, viewport departure/portrait sanctuary and non-focus keyboard continuity. Existing capability-specific conditions retained (extended case uses existing fine-pointer scenario helper; mandatory theme/preference test still runs on ineligible engines). The two exact duplicate live SVG displacement predicates (initial idle and 769px portrait return) are replaced with one shared test-only `expectPortraitRoaming` observation. It reads actual inline translate3d coordinates (not deforming SVG bounds), samples on real rAF in one browser evaluation and reports positions, sample count, peak displacement, elapsed time, page visibility and layer state in assertion diagnostics. Same 2px positive movement requirement and five-second observation budget, with timer only to bound an inactive/stalled observation, no extended deadline, sleeps/retries, artificial motion or test-only app hooks. Existing `getBBox` reads retained where actually measuring shape. No performance claim about unprofiled CI latency.
+
+One new deterministic test in `tests/animation-clock.test.mjs` drives the real portrait magnet + sampled wander + seeded fluid model at 220px and 260px (actual eligible portrait widths), 31 start phases over 0–30s, and six regular/slow/irregular cadences (16.7, 100, 250, 500, 1000ms and mixed). 372 combinations check real center displacement >2px over the fixed 5s timeline, finite valid contour/coordinates, merged mode, no escape, 14px radius, hidden dot, containment inside live halo. Existing units unchanged. New regression passes (~0.49s when run alone). It proves deterministic model progression, not live browser scheduling.
+
+**VERIFIED — Exact test discovery:** Compared before/after Playwright lists by browser, file and unchanged full test title. Every previous 175 normal registrations remains, exactly three new registrations from split, no unexpected gate inclusion/omission compared to DL-253 approved line map. Gate and extended identities are disjoint and together equal entire normal suite; tags preserve prior `@chromium`, `@preview`, `@webgl` behavior.
+
+| File | Gate (Chromium / Firefox / WebKit) | Extended | Full |
+|---|---:|---:|---:|
+| Cursor | 25 (11/7/7) | 33 | 58 |
+| Cursor contrast | 6 (2/2/2) | 0 | 6 |
+| Navbar | 18 (6/6/6) | 3 | 21 |
+| Site | 36 (26/5/5) | 19 | 55 |
+| Skills | 14 (6/4/4) | 24 | 38 |
+| Total | 99 (51/24/24) | 79 | 178 |
+
+Prefix discovery 12, opt-in WebGL 15 unchanged. The current mandatory CI still runs the full 178 root + 12 companion cases until separately approved E4 changes the selection; `--grep @gate` is available locally now.
+
+**VERIFIED — Proof:** Node 22.20.0, targeted animation-clock 8/8, all units 74/74 in 0.71s, strict TypeScript and lint passed (also rerun after final observation cleanup), 24/24 standard + 84/84 glass contrast, existing owner-built root export payload PASS Home 197,782 gzip script B / 203,067 budget, case 161,076 B. Existing production export reused because no application source or build config changed; not a fresh build. Fresh browser qualification attempted for the three changed cursor journeys (27 registrations selected by grep × repeat); static preview server denied listen 127.0.0.1:4321 EPERM before any assertion. No native browser success claimed. Test discovery confirms exact expected counts; runtime evidence remains required.
+
+**OPEN QUESTION — Owner native target qualification before E4 review:**
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts \
+  --grep 'elastic cursor wraps controls|elastic cursor roams inside|elastic cursor merges genuine Tab' \
+  --workers=2 --retries=0 --repeat-each=3 \
+  --output=temp/e3-cursor-targeted-results
+```
+
+Expected 27/27 (3 journeys × 3 engines × 3 repeats), no unexpected skips. E5 handles full mandatory/extended and companion/native/Ubuntu qualification following E4; fresh stress on corrected tests is not replaced by model proof. Review and approval before editing CI/npm scripts. No agent staging/commit/push/merge/deployment.
+
+
+## DL-255 — Close E3 native qualification
+
+**VERIFIED — Orient and proof:** Clean intake `develop` at owner-committed `2f33f471f4ed357325ac2349c64b59ae0124886c` matches local origin/develop; `main`/local origin main and merge base remain `25a8dad`. Git diff from previously qualified application SHA `f88fa55` contains no production sources, public assets, build scripts, dependencies, Playwright config or workflows. Owner supplied fresh Node 22.20.0 / npm 10.9.3 default Turbopack build with 14/14 static routes, strict payload PASS (Home 197,782 gzip script B, case 161,076 B, unchanged script payload, Home budget headroom 5,285 B), and 27/27 native targeted browser runs in 1.5m: three corrected journeys × three engines × three repeats, two workers, zero retries, no reported skips. Independently inspected ignored `temp/e3-cursor-targeted-results/.last-run.json` (passed, empty failed-tests array), reran existing root payload check against owner's fresh export with exact matching output, and verified 99 gate/178 full registrations at this HEAD. The saved marker confirms status, not individual durations/counts; those derive from owner terminal log. Prior strict/static and deterministic proof from DL-254 retained.
+
+**Decision:** E3 native target gate closed; no further test/production changes or routine reruns indicated. Next phase E4 separately owner-gated: implement DL-253 shared-validator selection (99 essential browser executions, one routine root build, manually triggered extended validation preserving full/companion suite, main-only deployment protections and artifact retention). Actual post-change runtime/Ubuntu and full-suite proof still require E5. No agent staging, commit, push, merge or deploy; documentation-only closure.
+
+
+## DL-256 — Phase E4 shared CI/CD simplification
+
+**VERIFIED — Orient / owner scope:** Owner approved E4 after DL-255. Clean intake `develop` at owner-committed `cbc931f` (matches local origin/develop; previous qualification record only), main/local origin main and merge base `25a8dad`. E3 targeted native 27/27 remains historical evidence. Implement only agreed DL-253 CI selection and corresponding docs; E5 remains separately gated. No application source, test assertion, timeout, browser configuration, dependencies or deploy workflow edits.
+
+**VERIFIED — Implementation:** `package.json` adds `test:browser:gate` = `playwright test --grep @gate`, with existing full/preview/WebGL commands unchanged. `.github/workflows/ci.yml` preserves exact push/path filters and PR triggers, adds `workflow_dispatch`, passes boolean `extended` true only for that event and keeps supersession cancellation in distinct gate/extended concurrency groups per ref. `validate.yml` adds optional boolean `extended: false`; the prefix build/payload/12 cases run only for extended validation, followed by root build/payload and full 178 cases. Routine validation instead builds root once and runs 99 gate cases. Full contains gate; extended does not run the gate twice. Shared npm install, lint, generated image preparation, 74-unit suite, both contrast checks and all three Playwright installs preserved. Contribution refresh and Pages artifact upload still production-only. Existing failure-only browser traces retained. No new workflow file, publishing permission, retries or failure exemption. `deploy.yml`, job names/dependency/main guard and Pages permissions/environment byte-identical to intake; production receives default extended=false, and manual CI receives default production-artifact=false. Update README commands and canonical [branching/deployment model](../engineering/branching-and-deploys.md#ci-in-this-repository).
+
+| Caller / selected event | Extended | Production artifact | Exports and payload gates | Browser registrations |
+|---|---|---|---|---:|
+| Push/PR CI | false | false | Root once | 99 |
+| Manual CI | true | false | Prefix + root | 12 + 178 = 190 |
+| Main deploy (push or manual on main) | false | true | Root once, refresh then validate/upload | 99 |
+
+Compared with original 187 routine checks before E3, new selection reduces registration count by 47.1% and export builds by half (2→1); immediately after E3 the old CI would have registered 190, so 91 fewer per routine run. No runtime saving claimed until matching hosted timings. None of the prior tests removed.
+
+**VERIFIED — Proof:** Parsed actual three workflow files with existing local `js-yaml` and executed a read-only assertion matrix against original YAML and package JSON. All three caller selections produce correct build/payload counts and browser commands; normal/manual CI cannot reach refresh or Pages upload, main production selection retains gate before upload and dependent deploy; exact existing triggers/permissions, reusable defaults, common steps, failure trace and Pages upload definitions preserved. Checked concurrency expression isolates manual and gate groups; deploy YAML byte-identical. All package fields/scripts except the new gate command unchanged; lockfile untouched. No `actionlint` installed, so this is structural/conditional verification rather than a full Actions schema validator or hosted execution.
+
+Node 22.20.0 actual discovery via new npm script: gate 99, full 178, extended-only 79, preview 12, WebGL 15. Node strict lint and typecheck, units 74/74 (0.71s), 24/24 standard + 84/84 glass contrast, existing fresh owner root export payload gate PASS (Home 197,782 gzip script B, case 161,076 B; 5,285 B headroom). No fresh build or native browser repeat performed in config-only E4; E5 handles fresh root/prefix exports, full browser qualification and exact commit Ubuntu results. Git diff check passed. Owner externally staged the five E4 implementation/README/branching-doc files during verification; preserve index, no agent staging.
+
+**OPEN QUESTION — E5 qualification (separate owner approval):** Native fresh root build and strict payload, timed 99 gate/178 full (same root export), separate prefix build/payload and 12 preview cases, no retries/two workers; perform existing 15 live WebGL checks on capable hardware if relevant. Owner commit and push E4 on develop only, inspect actual matching workflow logs to prove routine build once, 99 executions and success (even when full extended has been qualified separately). Then manually request extended **CI**, not Deploy production, for same develop SHA:
+```sh
+gh workflow run ci.yml -R Kashif-Rezwi/Kashif-Rezwi.github.io --ref develop
+gh run list -R Kashif-Rezwi/Kashif-Rezwi.github.io --branch develop --limit 5 \
+  --json databaseId,headSha,event,status,conclusion,url,workflowName
+```
+GitHub's [manual workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) requires workflow presence on default branch; existing CI workflow is already registered, but availability of new manual trigger on develop must be verified in GitHub rather than assumed. If CLI dispatch cannot run before main promotion, qualify native extended checks and raise the remote blocker for explicit owner decision; never promote just to expose the trigger or change default branch. Verify event `workflow_dispatch`, matching head SHA, full prefix/root runs and retained failure artifacts. No agent stage/commit/push, workflow dispatch, merge or deployment. Release remains owner-gated; no assertion that hosted CI passed yet.
+
+
+## DL-257 — Phase E5 release qualification in progress
+
+**VERIFIED — Orient / scope:** Owner approved E5. Clean intake `develop` at `ea4853b908933f084200417275a465d86f157cf0` matches local `origin/develop`; main/local origin main and merge base unchanged at `25a8dad478c320373182d5cf3ed8f663c5d037eb`. E4 committed by owner. No application sources, assets, tests, build scripts, lockfile, Playwright config or deploy workflow changed since the E3 qualified code at `2f33f47`. Objective: verify the new shared validation policy on the exact E4 commit, without further implementation, hidden exclusions, retries, or promotion to main.
+
+**VERIFIED — Local proof at E4 HEAD:** Node 22.20.0 lint, typecheck, image preparation, 74/74 unit tests, 24/24 standard contrast and 84/84 glass contrast passed. Actual Playwright discovery: gate 99, root full 178, companion 12, opt-in WebGL 15; extended-only 79 from audited E4 selection. Strict payload check against the existing root export passed (Home 197,782 gzip JS B of 203,067 budget, case 161,076 B). Default Turbopack build attempt stalled during optimization and was interrupted; this is not a fresh export. Attempted the real gate command against the existing export with two workers and zero retries; preview server failed before browser assertions with `listen EPERM 127.0.0.1:4321`. No E5 browser passes or measured browser runtime claimed. GitHub CLI run-list failed to connect to api.github.com from this execution environment; hosted status not verified. Prior E3 27/27 native targeted proof remains valid historical evidence.
+
+**Decision / alternatives:** Do not change production or test code, increase timeouts, enable retries, start repeated blocked browser sessions, or substitute model/discovery results for runtime proof. A Webpack export would not qualify the default bundler and would add duplicate build work; defer actual fresh builds and runtime to the owner's native environment. Keep live WebGL opt-in for relevant renderer/asset changes, since this delta changes only the test/CI policy. Run the native companion first and then the root export (leaves the production-root output in place); run gate and full once each on the same root artifact for a measured comparison, not as another permanent CI duplication.
+
+**OPEN QUESTION — Remaining E5 native qualification (owner):**
+
+```sh
+nvm use
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build && \
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run report:payload -- --check && \
+CI=1 PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run test:browser:preview -- \
+  --workers=2 --retries=0 --output=temp/e5-preview-results && \
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser:gate -- \
+  --workers=2 --retries=0 --output=temp/e5-gate-results && \
+CI=1 npm run test:browser -- \
+  --workers=2 --retries=0 --output=temp/e5-full-results
+```
+
+Acceptance: 14/14 routes in both fresh exports, both strict payload passes, 12/12 prefix, 99/99 gate and 178/178 full with no unexpected skips or failures; capture elapsed time for gate/full. No repeated focused stress required for already-qualified E3 absent new failures.
+
+**OPEN QUESTION — Hosted evidence (owner):** Query the exact SHA above on develop (`gh run list -R Kashif-Rezwi/Kashif-Rezwi.github.io --branch develop --limit 10 --json databaseId,headSha,event,status,conclusion,url,workflowName`). Inspect matching automatic CI run with `gh run view RUN_ID -R Kashif-Rezwi/Kashif-Rezwi.github.io --log` for one root build/payload, 99 browser executions, successful conclusion and elapsed time; confirm no production refresh/Pages publication. Once routine gate succeeds, owner may request extended CI on the same unchanged develop SHA with `gh workflow run ci.yml -R Kashif-Rezwi/Kashif-Rezwi.github.io --ref develop` (not Deploy production). Verify dispatch availability, exact head SHA/event, 12 companion + 178 root browser executions, successful conclusion, and correct skipped production-only steps. If dispatch is unavailable because main lacks the trigger, raise the blocker for owner review rather than merging just to enable it. Any failure: preserve matching log/trace and inspect before edits. Release readiness remains open until evidence is reviewed and the owner separately approves a main promotion. Documentation-only progress record; no agent stage, commit, push, dispatch, merge or deployment.
+
+
+## DL-258 — E5.1 native qualification and E5.2 automatic CI success
+
+**VERIFIED — Orient / scope:** Clean intake `develop` at owner-committed `7c2f76d7157ead08e0b8bc2dad9987cb0ac61093` matches local origin/develop. The only delta since tested E4 SHA `ea4853b908933f084200417275a465d86f157cf0` is the four DL-257 documentation files. Main/local origin main and merge base remain `25a8dad478c320373182d5cf3ed8f663c5d037eb`. No app, test, dependency or workflow changes authorized in this follow-up.
+
+**VERIFIED — Native E5.1 closed:** Owner terminal output shows pinned Node 22.20.0 / npm 10.9.3, fresh default Turbopack 14/14 static routes for each base, strict payload passes, two workers, zero retries, and all three qualified suites completed without reported failures or skips. Independently read ignored `temp/e5-{preview,gate,full}-results/.last-run.json`; each reports passed and an empty failedTests list. Independently reran strict payload against the current root export; exact script byte totals match owner log. The saved markers establish outcome, not individual test counts/timings; those are from the owner's terminal output.
+
+| Qualification | Result | Owner-reported browser runtime |
+|---|---|---:|
+| Companion prefix | 12/12 passed | 4.5s |
+| Root release gate | 99/99 passed | 1.5m |
+| Root full suite (includes gate) | 178/178 passed | 3.9m |
+
+Native gate vs full root: approximately 90s vs 234s, 144s saved, 61.5% shorter browser runtime (2.6x speed ratio), based on rounded reported times on the same machine and root export. This is a measured native comparison, not an Ubuntu or end-to-end deploy time guarantee. Routine registration reduction remains 187 to 99 (47.1%, including the companion), and exports 2 to 1. Owner native Home initial gzip scripts: prefix 197,869 B (5,198 B budget headroom); root 197,782 B (5,285 B headroom). Case study prefix 161,141 B / root 161,076 B. Home budget 203,067 B. Prior 74/74 units and 108/108 modeled contrast remain valid. WebGL remains opt-in; no renderer/asset changes in E3/E4.
+
+**VERIFIED — E5.2 automatic CI conclusion:** Owner CLI lists completed push CI success at exact E4 SHA `ea4853b908933f084200417275a465d86f157cf0`, run [52802700636](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52802700636). Also completed push CI success at E3 SHA `2f33f471f4ed357325ac2349c64b59ae0124886c`, run [52801288637](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52801288637). These supersede prior failed run 52795300497 on older tests. Verified the historical E3 validator directly from git: normal CI unconditionally runs prefix build/payload/browser preview, then root build/payload/full browser; E4 push selection instead runs root gate only. No app/test/source/lockfile/Playwright config delta between E3 and E4; E4 package delta only adds script. Therefore the E3 green run is useful prior hosted full-suite evidence for unchanged test/application code, subject to step-log proof of counts and durations. Direct GitHub CLI inspection still failed to connect from this session; detailed job logs have not yet been verified. Neither run is a production deployment.
+
+**Decision / alternatives:** E5.1 closed, automatic CI overall success confirmed, manual extended-mode qualification and exact hosted timing/step audit still open. Do not run native suites again or change tests/config just because of missing logs. Compare both green runs directly from owner CLI, then attempt the manual CI dispatch on current docs-only develop HEAD `7c2f76d` or later documentation-only equivalent. Main's existing CI workflow lacks `workflow_dispatch` (verified locally), so dispatch may be unavailable until promotion; confirm through owner CLI. If rejected, preserve that result and use the earlier E3 hosted full-plus-prefix logs, E4 automatic gate logs, current native full/prefix results and existing structural proof for a separate owner decision on whether to defer the hosted manual-mode invocation. Do not merge merely to enable dispatch. If accepted, require same E4 implementation (exact SHA or verified docs-only successor), event workflow_dispatch, 12 prefix + 178 root cases and no production-only steps.
+
+**OPEN QUESTION — Owner hosted closeout:** Inspect both runs' job summaries and logs for correct commands, counts, step times and skipped production-only steps; verify manual dispatch outcome. If accepted, inspect new run then E5.3 release review; if rejected, return with the CLI error and decide on evidence-based deferral before release approval. No agent stage, commit, push, dispatch, merge or deployment; documentation only.
+
+
+## DL-259 — E5.2A hosted timing proof and accepted extended dispatch
+
+**VERIFIED — Orient:** Clean local develop `328592806193ffe69c4371316652029928ff20b9` is one owner documentation commit ahead of the local tracking ref `origin/develop` at `7c2f76d7157ead08e0b8bc2dad9987cb0ac61093`. Both differ from qualified E4 `ea4853b` only in the four canonical documentation files. Local main, origin/main and main merge base remain `25a8dad478c320373182d5cf3ed8f663c5d037eb`. This is local tracking evidence, not a fresh remote ref fetch. No change to app, tests, workflows or dependencies; no staging, push or release authorized.
+
+**VERIFIED — E5.2A hosted counts and timing:** Owner supplied CLI job summaries and filtered complete-run log excerpts confirming both exact previously identified successful push runs. Both used two workers. E3 executed two payload gates, 12/12 prefix and 178/178 full root; E4 executed one payload gate and 99/99 root essential. No reported browser skips or failures. This verifies that the full suite was green on Ubuntu before the change to the mandatory selection and that the new routine selection actually ran successfully. Full step status details (including skipped production-only steps) are not in the supplied filtered logs; prior workflow conditional audit is retained.
+
+| Hosted measure | E3 (52801288637, job 163439140548) | E4 (52802700636, job 163444026120) | Change |
+|---|---:|---:|---:|
+| Validation job duration | 8m 9s (489s) | 4m 11s (251s) | 3m 58s saved; 48.7% shorter |
+| Root Playwright | 178 passed, 6.4m | 99 passed, 2.8m | ~3m 36s saved; 56.3% shorter |
+| Companion browser | 12 passed, 5.5s | Not selected | Moved to extended |
+| Routine registered browser cases | 190 | 99 | 91 fewer, 47.9% |
+| Payload gate passes | 2 | 1 | 50% fewer |
+
+Timings are observed for these two hosted jobs, not a universal guarantee or actual Pages deployment duration. Compared to the pre-E3 187 registration baseline, routine reduction remains 47.1%; E3 full comparison has 190 registrations after the new split.
+
+**VERIFIED — E5.2B accepted dispatch:** Owner CLI explicitly returned `Created workflow_dispatch event for ci.yml at develop`; this resolves the pre-promotion dispatch availability concern. The new run ID, actual head SHA, completion/result and logs are not yet supplied. Agent query to list manual runs still failed to connect to api.github.com. Do not infer a successful run from accepted dispatch.
+
+**OPEN QUESTION — Final extended result:** Owner list already-created CI manual runs without dispatching again; select most recent matching event/branch and inspect `gh run view RUN_ID -R Kashif-Rezwi/Kashif-Rezwi.github.io --json headSha,event,status,conclusion,jobs,url`, watch if still active, and inspect test and payload lines from `--log`. Verify E4-equivalent SHA (docs-only successor acceptable), successful completed status, 12 prefix + 178 root with both payload gates, essential-only step skipped and production refresh/Pages artifact steps skipped. Once observed, E5.2 closes and E5.3 release-readiness review may proceed without new native testing.
+
+**OPEN QUESTION — Maintenance warning:** Both successful job summaries annotate that actions/checkout@v4 and actions/setup-node@v4 target deprecated Node 20 and are being forced to Node 24 by GitHub's runner. This does not represent failure of the project's pinned Node 22 runtime. Record as a separate CI action-version maintenance item; assess official compatible versions and prove any upgrade in a separately approved change rather than introducing unqualified workflow edits into the just-qualified release. No promotion solely to activate manual CI, no application/test/CI changes, and no agent stage/commit/push/dispatch/merge/deploy.
+
+
+## DL-260 — E5.2B extended CI passed; qualification complete
+
+**VERIFIED — Orient:** Local develop `328592806193ffe69c4371316652029928ff20b9` now matches local origin/develop; main/local origin main and merge base remain `25a8dad478c320373182d5cf3ed8f663c5d037eb`, an ancestor of develop. The four DL-259 documentation changes are already staged by the owner; preserve the index. Git name-status comparison of E4 SHA `ea4853b`, manually tested SHA `7c2f76d` and current HEAD establishes documentation-only deltas; the source and test tree IDs are identical between manual run SHA and current HEAD. No new application/test/workflow/dependency code in this closeout.
+
+**VERIFIED — E5.2B passed:** Owner complete job watch, JSON and log excerpts for [run 52805152751](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52805152751), job 163452394358, report `event: workflow_dispatch`, `headSha: 7c2f76d7157ead08e0b8bc2dad9987cb0ac61093`, completed/success, validation duration 7m55s (17:43:00–17:50:55 UTC). Correct manual CI implementation-equivalent SHA verified by local git. Both payload gates passed, companion 12/12 in 5.9s and root full 178/178 in 6.2m, two workers, no reported browser failure or skip. All common setup, lint, units, contrast, browser install and cleanup steps succeeded. JSON explicitly records essential-only browser step, contribution refresh, failure-only browser trace upload, and Pages artifact upload as skipped. There was no redundant 99-case gate execution and no deployment. This closes both manual dispatch availability and extended CI result gates. Hosted evidence derives from owner-provided CLI output; direct API has been restricted during the audit.
+
+| Evidence | Run / status | Browser executions | Validation job duration |
+|---|---|---|---:|
+| E3 full automatic CI | 52801288637 success | 12 + 178 | 8m9s |
+| E4 routine automatic CI | 52802700636 success | 99 | 4m11s |
+| E5 manual extended CI | 52805152751 success | 12 + 178 | 7m55s |
+
+Native E5.1 remains verified (latest saved markers independently still passed), 12/99/178, fresh default root and prefix outputs, both payload budgets, 74 units and 108 contrast checks. E4's automatic validation job is 48.7% shorter than the E3 full routine job; E5 manual full validation confirms preservation of extended tests. Root browser runtime reduction in E3 vs E4 is about 56.3% (6.4m → 2.8m). These are validation timings, not deployment duration.
+
+**Decision:** Close E5.1 and E5.2A/B. No new local stress runs, repeat workflow dispatch, or speculative fixes required for the unchanged implementation. Keep the Node 20 action deprecation annotation (also observed in this successful extended run) as separate maintenance scope; do not change qualified workflows now. The previous DL-257–259 pending native/hosted qualification blockers are superseded.
+
+**OPEN QUESTION — E5.3 separate release-readiness review / owner approval:** Confirm complete main-to-develop release diff, current branch/ref and merge eligibility, owner-staged documentation, remaining explicit non-blocking maintenance/known limitations, and main-only deployment workflow's required runtime/payload/99-browser gate before artifact upload/dependent Pages publish. Preliminary git check: main is an ancestor of develop and `deploy.yml` has no delta against main (only CI/reusable validator changed). Production mode requests contribution refresh and Pages upload, unlike either qualified develop mode; actual production run and post-publish smoke checks not yet performed. No assertion that deployment succeeded; await explicit owner decision before promotion. Documentation-only progress; preserve existing staged files and add this record unstaged. No agent staging, commit, push, dispatch, merge or deploy.
+
+
+## DL-261 — E5.3 final release-readiness review
+
+**VERIFIED — Owner scope / branch integrity:** Owner approved E5.3 read-only release review, not production promotion. Intake develop `3285928` matched local origin/develop with the four owner-staged DL-260 documentation files. During review owner committed/pushed these at `469eefedcbbcd9da23c4e15cd6c2536abf12a1ac`, matching local origin/develop, clean before this record. Main/local origin main and merge base `25a8dad478c320373182d5cf3ed8f663c5d037eb`; main is a direct ancestor of develop (no committed divergent main changes in local refs). `ea4853b` routine CI, manual CI `7c2f76d` and current HEAD differ only in four canonical audit documentation files. The latest application, tests, workflow configuration and dependencies are the exact qualified implementation. These are local tracking refs, not independently fetched live refs; GitHub Pages API request failed to connect. No agent index/stage changes.
+
+**VERIFIED — Complete release delta versus main:** 23 files: eight app/library/style files (bounded active animation clock with deliberate idle pause, portrait/focus/pointer scheduler integration; initial reveal intersection/paint correction, Nanodes keyboard/fallback paint handoff), six test files (deterministic animation model, moving geometry observation, portrait failure, reveal/axe/focus regressions and explicit risk tags), two workflow files (CI dispatch and shared validation selection), one package script addition, six documentation/README files. No changes to public assets, Next/Playwright configuration, scripts including contribution fetcher, dependency lockfile, or production deploy YAML. No new tracked env/key/temp paths in the release diff. No global timeout/retry changes or new skipped/fixme cases; the split extended test inherits the original long journey's 60-second test budget, and a bounded renderer-side observation timer replaces the fragile repeated SVG-measurement poll without raising the five-second movement threshold deadline. This is a scoped test/animation/accessibility correction, not a broad redesign.
+
+**VERIFIED — Review evidence:** Fresh lightweight discovery at current HEAD 99 gate, 178 full, 12 prefix, 15 opt-in WebGL; strict payload recheck against owner's qualified root export Home 197,782 gzip JS B < 203,067 budget (5,285 B headroom), case 161,076 B. Cached contribution snapshot independently validates against its schema and is usable. Existing native markers all successful; no new expensive builds/stress runs because E5 already qualified the identical implementation. Git diff check for main-to-HEAD and documentation changes clean. Hosted reference runs 52801288637 (E3 full 190 browser cases, 8m9s), 52802700636 (E4 99 gate cases, 4m11s), 52805152751 (manual 190 cases, 7m55s) all green and properly separated. Native default builds/payloads, 12/99/178 browser cases, 74 units, 108 modeled contrast checks already proved. Runtime warning on checkout/setup-node v4 Node 20 action runtime is unchanged operational maintenance, tracked separately; WebGL-only remains opt-in, not newly exercised for this delta (no renderer/asset change), and full suite retains decorative regression. No production deployment success, Lighthouse rerun, or live smoke claim.
+
+**VERIFIED — Deployment safeguards:** Current production workflow matches main byte-for-byte. Both reusable validate and deploy jobs have explicit main-only guards; validation requests production-artifact true and defaults extended false (one root build/payload and 99 cases); production contribution refresh precedes the build; upload Pages artifact from out is after gate, and deploy depends on successful validation with only Pages/OIDC write permissions on deploy job. Production workflow does not use continue-on-error/failure-exempt browser steps; CI calls do not request production artifact. The unchanged fetcher uses a ten-second network deadline and retains valid cached snapshot on missing token or remote error; validated cache lowers risk but live production refresh remains untested on candidate. Review logs for refresh/fallback and resulting strict budget; ensure no preview-prefix upload. Neither qualified develop run could publish.
+
+**Decision / alternatives:** Recommend conditional GO for promotion of the qualified implementation, not immediate deployment. Preferred owner-approved PR from develop to main (normal merge, retain history and existing branch protections); direct fast-forward is technically possible given observed ancestry but bypasses normal PR review/status controls, so not recommended. Do not merge to main until the owner intentionally authorizes release; main push/merge triggers deploy automatically. No re-run of unchanged browser suites solely for reassurance; required PR gate and production validator still run normally. No Node action version migration in the qualified release. Do not roll back by blindly resetting main or reverting to the previously failed main HEAD; last successful live deployment may be older.
+
+**OPEN QUESTION — Owner pre-promotion remote checks:** Commit/push only the current documentation record if desired; verify a clean candidate, fetch origin, confirm origin/main still `25a8dad` and origin/develop is `469eefe` or a verified documentation-only descendant of qualified E4 `ea4853b`. Confirm GitHub repository Pages source = GitHub Actions, main permitted by github-pages environment, branch protection/required checks, no active incompatible production deploy, and contribution secret availability or explicit acceptance of valid cached fallback; inspect only secret metadata, never print token. Record the last *successful actual production Pages deployment* SHA and live URL before promoting (not merely latest main commit; previous main deployments failed). Remote Pages/source/branch rules/last successful deploy cannot be verified in restricted agent session. If any implementation/remote divergence or missing production configuration is found, stop for review.
+
+**Owner execution checklist (future, not authorized yet):** After explicit production approval open PR develop → main and check changed files and required checks; merge only if green (no force push, no change of default branch). Monitor the automatic Deploy production run for exact merged main SHA; confirm setup/lint/unit/contrast, contribution refresh or documented cache fallback, one root export, budget, 99 browser passes (two workers; no manual extended companion), Pages upload and dependent publish success. Do not trigger another manual deployment simply because merge starts auto deploy. If failure before publish, retain current live site, inspect exact run logs/trace and stop; confirm actual live version rather than assuming. If publish succeeds, smoke HTTPS root, Resume page/PDF and visible downloads/contact links; featured and other case-study navigation/back/home anchors, keyboard Tab/focus and cursor/mouse across scroll, touch/mobile navbar and 200% zoom, reduced-motion/theme, core/all Skills, contribution card, robots/sitemaps/root canonical and console/network errors/assets. Check known Chrome/Safari or Firefox desktop and mobile responsive screen; no GPU or Lighthouse claim from this smoke. Report actual main workflow/publish duration separately from CI timings.
+
+**Rollback checklist (owner gate if needed):** Before promotion identify last verified healthy published SHA and how it was built; retain its deployment reference. If the new release goes live but fails critical smoke, stop further releases, choose owner-approved revert of release merge if its parent is the known-good publish (normal revert PR, then validation/deploy), otherwise assemble a reviewed rollback PR restoring the known-good implementation while keeping a valid production workflow; confirm its build and gate rather than assuming a failed previous main is safe. Do not hard reset/force-push, deploy an unverified snapshot, or switch to historical gh-pages unless owner explicitly chooses and verifies that branch actually contains acceptable rollback content. If publication failed before replacing site, investigate and keep existing healthy site. Post-rollback smoke and record outcome. Owner retains final merge/release decision. Documentation-only final review; no agent stage/commit/push/merge/deploy.

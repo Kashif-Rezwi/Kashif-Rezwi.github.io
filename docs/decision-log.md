@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-240).
+- **Last updated** — 2026-12-30 (DL-261).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2137,3 +2137,162 @@
 - **Boundary:** No staging, commit, push, merge or deployment; blocked native evidence must remain explicitly open.
 - **VERIFIED — Implementation and proof:** Four failing focus-controller assertions before the patch, 11/11 after; shared suspension, same-target keyboard marker preservation, immediate fallback release, correct opacity repaint, clamped-anchor scheduling guard and removal of redundant test history mutation. Node 22 strict typecheck/lint, 66/66 units, 108/108 modeled contrast, both 14/14 Webpack exports and payload checks (root Home 199,362 gzip JS B, companion 199,463 B); browser registration unchanged.
 - **OPEN QUESTION / owner gate:** Default optimization stalled and interrupted; CI-mode full browser run blocked before assertions by localhost EPERM. Owner to run native qualification per evidence, then review before committing or releasing. Do not infer CI repair from unit/static results or remove trace-backed assertions/workarounds without evidence.
+
+## DL-241 — Distinguish active rendering lag from animation suspension (D1)
+
+- **Date:** 2026-12-30
+- **Decision:** Owner authorized D1 only. Replace the discontinuous active-frame time substitution with a bounded monotonic animation clock and explicit idle/lifecycle pause. Preserve visual spring coefficients and reveal dwell, and do not modify browser tests or CI.
+- **Plan:** Reproduce wall-clock regressions at slow/irregular cadences, then verify clock reset, integration stability, static/build/payload and native gate status. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-241--active-animation-clock-correction-d1).
+- **VERIFIED — Proof:** Four failing deterministic regressions before, seven new cases passing after; 73/73 units, strict typecheck/lint and 108 modeled contrast pass. Matched actual cursor/portrait model reaches 3px at 200ms cadence in 1.4s (12.6s before), 60Hz unchanged 1.03s; 500ms 2.5s (30.5s before). Root Webpack 14/14 and payload 199,462 gzip JS B pass. Explicit pause and bounded spring integration preserve normal cadence; reveal dwell unchanged.
+- **OPEN QUESTION / owner gate:** Default build interrupted; 63 targeted browser registrations, runtime blocked by preview listen EPERM. Owner to retrieve remote traces and run native D1 gates; D2 remains unmodified and separately owner-gated. No staging, commit, push, merge or deployment.
+
+## DL-242 — Assert settled portrait fallback rather than transient fluid size (D2)
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved D2. Replace the prematurely sampled rim dimension with an atomic rendered settled-orb contract; retain the failed-request/photo/no-error checks and strengthen reveal absence/paint assertions. Do not alter production source, timing budgets, CI or skips.
+- **Plan:** [Trace-backed scope and proof](rebuild-02/38-repository-pre-production-audit.md#dl-242--portrait-failure-fallback-contract-d2). Existing owner-staged D1 index remains untouched; native D1/D2 and D3 qualification remain open.
+- **VERIFIED — Implementation and proof:** D2 only changes `tests/cursor.spec.ts`: canonical settled path and independent 28px two-axis extent, fill/rim alignment and pointer center, original 2px stroke/full opacity/no transform, absent reveal and visible base photo, hidden empty scan layer. All nine prior trace samples are non-rest paths despite matching unscaled fill/rim. D1 actual model reaches centered rest at 200ms cadence in 1.2s and 500ms cadence in 2.5s. Strict static, 73/73 units, 108/108 modeled contrast and existing root payload pass; nine target registrations, default 170 unchanged.
+- **OPEN QUESTION / owner gate:** Native D2 test blocked before assertions by localhost EPERM, D1 native qualification still open. Owner committed D1 during D2 at `0c9f187` (matching local `origin/develop`); agent did not stage or commit. External staging of D2 observed; no agent index writes. Rerun nine fault cases, then D1/D3 gates. No commit, push, merge or deployment.
+
+## DL-243 — Close the D2 native targeted gate
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner supplied successful Node 22.20.0 production Turbopack build (14/14 static pages), payload gate (Home 197,693 gzip script B; case 160,987 B), and 9/9 D2 native browser executions in 19.5s, three engines × three repeats, two workers, no retries. Local ignored result marker confirms passed status and empty failed-tests list. Intake `develop` at `5571a15` matches local `origin/develop`; D1 `0c9f187` is its parent and `main`/local `origin/main` remain `25a8dad`.
+- **Decision / status:** Record the D2 local targeted gate as passed; retain current production/test code unchanged. Do not treat the narrow pass as full CI or D1 lifecycle qualification. [Evidence and next gate](rebuild-02/38-repository-pre-production-audit.md#dl-243--d2-native-validation-closure).
+- **OPEN QUESTION / owner gate:** D3 stress, full suite, remote CI trace analysis and release qualification remain pending. D3 needs explicit owner approval. No agent staging, commit, push, merge or deployment.
+
+## DL-244 — D3 regression qualification
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved D3. Qualify unchanged D1/D2 source using the existing owner-built root export, then stress → full suite → matching Ubuntu CI. Prefer actual repeated native browser execution over simulated timing alone; do not alter timeouts, tests, server settings or CI to bypass execution restrictions.
+- **VERIFIED — Evidence:** Clean `develop` `d51e41b`, matching local `origin/develop`; docs-only delta since D2 `5571a15`. Main/local `origin/main` `25a8dad`. Node 22.20.0 strict typecheck, zero-warning lint, 73/73 unit, 108/108 modeled contrast and current root payload gate pass. Discovery 177 stress/170 full. Stress preview startup blocked by localhost EPERM, before assertions. GitHub CLI credential verification and API connection fail in restricted session.
+- **OPEN QUESTION / owner gate:** Full native stress and full-suite results, matching source-SHA Ubuntu workflow and historical trace access required; no patch or release actions. [Commands and evidence](rebuild-02/38-repository-pre-production-audit.md#dl-244--d3-regression-qualification).
+
+## DL-245 — Record D3 native results and isolate remaining accessibility blocker
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner fresh root build/payload passed; stress 177/177 in 6.3m; full 169/170 in 3.8m; retained result markers and failing Chromium dark Shade Lab trace confirm sole `color-contrast` rule with 56 affected nodes outside picker. Intake `d51e41b` matches local `origin/develop`; existing DL-244 doc changes externally staged, no agent index edits. Main remains `25a8dad`.
+- **INFERRED — Root cause:** Phase B `505e53b` separate Shade Lab whole-document axe test explicitly enables motion and does not establish reveal paint state. Trace shows root `js-reveal` activating after initial snapshot and dark scheme retained. Reported effective colors match dark text tokens blended with dark background at ~0.685 alpha; likely reveal animation/compositing rather than wrong permanent text tokens. Trace does not record computed ancestor opacity, so exact transition phase remains unproven.
+- **Decision / owner gate:** Keep D3 open, no product/test changes yet. Propose targeted normal-motion computed-style/animation diagnostics and comparison with established reduced-motion full-document audit; choose minimal production initialization fix if verified, or stable accessibility test contract if solely an audit sampling issue, retaining separate motion behavior checks. Owner GH filtered list `[]` is no CI result; inspect unfiltered history and full SHA before requesting a non-deploy PR run. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-245--d3-native-results-and-dark-contrast-audit).
+
+## DL-246 — Immediate reveal initialization and motion-aware accessibility
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved D3 corrective audit and scoped correction. Fix actual initial hide transition rather than altering tokens, sleeping before axe or weakening audit. Mark already-in-view reveal targets before enhancement; keep existing entrance, tint, focus and reduced-motion behavior. Retain whole-document normal-motion Shade Lab audits and add reduced-motion baselines plus direct three-engine reveal regression.
+- **VERIFIED — Evidence:** `d51e41b` on develop matches local origin, main `25a8dad`; previous docs externally staged. Owner CI list shows 52774845116 (D1), 52775915021 (D2) cancelled. Parsed actual before/after CSS: hidden opacity transition true → false; entrance true → true. Strict typecheck/lint, 73/73 units, 108/108 modeled contrast, Webpack fresh 14/14/payload pass (199,553 B gzip Home). Browser registration 21 targeted, 183 stress, 175 full.
+- **OPEN QUESTION / owner gate:** Native direct Chromium launch blocked and preview localhost EPERM; no live computed-opacity or axe assertion verification. Turbopack optimization interrupted; owner rebuild and native targeted/stress/full qualification, then uninterrupted CI. Exact trace sampling phase remains inferred. [Proof and commands](rebuild-02/38-repository-pre-production-audit.md#dl-246--immediate-reveal-initialization-and-motion-aware-accessibility). No agent staging/commit/push/merge/deploy.
+
+## DL-247 — Close D3 local qualification
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner Node 22.20.0 fresh Turbopack 14/14, Home 197,782 gzip script B (203,067 B budget), case 161,076 B; 21/21 targeted in 29.3s, 183/183 stress in 6.3m, 175/175 full in 3.7m. Two workers, zero retries; targeted/stress three repetitions. All three ignored result markers independently passed with empty failed-tests arrays. Clean intake `develop` `fe922a2` matching local `origin/develop`, main/local `origin/main` `25a8dad`.
+- **Decision:** Close local D3.1/D3.2 and corrective gate; retain source and tests unchanged. Historical precise axe opacity sampling remains inferred, not claimed directly measured.
+- **OPEN QUESTION / owner gate:** Get actual Ubuntu CI conclusion for full SHA `fe922a27b7d3680b992e6c364358e5a8b864d4d5`. Agent `gh run list` failed to connect; no CI verdict. Let matching workflow finish uninterrupted; if failed inspect retained traces. No agent staging, commit, push, merge/deploy. [Proof](rebuild-02/38-repository-pre-production-audit.md#dl-247--close-d3-local-qualification).
+
+## DL-248 — Matching Ubuntu CI failure requires evidence
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner CLI shows completed CI run 52788241286 conclusion `failure`, exact head `fe922a27b7d3680b992e6c364358e5a8b864d4d5`. Develop/local origin develop match; main/local origin main `25a8dad`; previous DL-247 docs externally staged, no agent index writes. Local D3 gates passed.
+- **Decision:** Keep deployment blocked. Inspect failed job/step/log and retained trace before any new source or test change; do not infer failure category from overall workflow conclusion or blindly rerun.
+- **OPEN QUESTION —** Agent `gh run view` metadata and `--log-failed` unable to connect to API; no matching local artifact. Owner authenticated terminal retrieval required. [Commands](rebuild-02/38-repository-pre-production-audit.md#dl-248--matching-ubuntu-ci-failed-evidence-required). No agent staging, commit, push, merge, deploy.
+
+## DL-249 — Audit Nanodes focus paint handoff
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Clean develop `3c5e78c` matches local origin; docs-only since `fe922a2`, main `25a8dad`. Owner run 52788241286 log + retained sole WebKit trace confirm companion 12/12 and root 174/175. One immediate pseudo-background assertion fails with violet alpha 0.675 after actual focus, marker, coverage and outline checks passed. Trace CSS contains vendor 155ms background-color transition and coverage transparent override retaining it, Phase A marker selector omission in Nanodes-specific rules.
+- **INFERRED — Cause:** Fractional alpha is consistent with native focus pill fading while Gooey coverage already enabled. Exact transition clock not captured, but actual exported CSS transition conflict is verified.
+- **Proposed decision / owner gate:** Scope corrective change to focused Nanodes pseudo-background transition and covered selectors, no dependency or cursor clock changes. Keep original immediate transparent assertion and add zero-transition contract plus fallback verification; no test sleeps, timeouts or retries. Await owner approval before source edits. [Audit and plan](rebuild-02/38-repository-pre-production-audit.md#dl-249--nanodes-focus-paint-handoff-audit).
+
+## DL-250 — Immediate Nanodes focus paint handoff
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved DL-249 minimal correction. Remove the focused pseudo-element transition independently of coverage, so fallback both appears and disappears synchronously while focused; preserve unfocused hover and native vendor fallback colors. Align the two covered selectors with controller marker/native focus predicate. Keep exact immediate assertion and add focused transition property, fallback/restoration on lifecycle signals, unfocused transition contract; no new tests, sleeps, retries or CI changes.
+- **VERIFIED — Evidence:** `develop` `3c5e78c` matches local origin, main `25a8dad`; DL-249 docs externally staged, no agent index edits. Parsed actual before/after CSS and exported compiled CSS preserve targeted focus-only rule, vendor 155ms original. Strict typecheck/lint, 73/73 unit, 108/108 modeled contrast, fresh Webpack 14/14 and payload Home 199,553 gzip JS B unchanged vs prior Webpack. Discovery 9 targeted, 183 stress, 175 full.
+- **OPEN QUESTION / owner gate:** Native target stopped before assertions at preview localhost EPERM. Default Turbopack not attempted after previous stalls; owner fresh default build and target/full validation then actual matching Ubuntu CI. No production physics, dependency or CI changes, no agent staging/commit/push/merge/deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-250--immediate-nanodes-focus-paint-handoff).
+
+## DL-251 — Close Nanodes local corrective gate
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner fresh Node 22.20.0 Turbopack 14/14, payload 197,782 gzip script B Home (5,285 B headroom), case 161,076 B, unchanged vs prior owner export. Targeted 9/9 in 26.3s, full 175/175 in 3.5m, two workers, zero retries and no skips; both ignored result markers passed, no failed tests. `develop` intake `3c5e78c` matches local `origin/develop`, corrected CSS/test and prior docs externally staged, main/local origin main `25a8dad`.
+- **Decision:** Close local corrective gate. Do not further change source/tests or repeat previous stress gate as a substitute for Ubuntu. Owner review and commit/push to develop, let matching CI finish.
+- **OPEN QUESTION —** New corrected-source CI result pending. No agent staging, commit, push, merge or deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-251--close-nanodes-local-corrective-gate).
+
+
+## DL-252 — Investigate single remaining idle-roaming CI failure before rationalization
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Clean `develop` `f88fa55` matches local origin, main `25a8dad`. Owner root CI log 174/175, only Chromium idle portrait movement predicate (line 75), before any mouse movement, fails; previous Nanodes and other assertions no longer reported failing in this run. Exact remote run ID/SHA and trace unavailable. Focused Node 22.20.0 units 29/29; sampled production motion models advance at 16.7–1000ms fixed cadences. Live SVG bounds predicate conflates translation and contour changes; bare timeout does not prove zero movement.
+- **Decision:** Per owner's request, investigate this failure before rationalizing tests. Retain existing gate/coverage for now; obtain exact CI evidence and distinguish runtime regression from predicate measurement/scheduling. No repeated full suite, speculative fixes, increased timeouts, retries or removal of a failing assertion just to pass CI.
+- **OPEN QUESTION —** Owner download matching failed run metadata/log/trace; audit then present targeted solution and complete separate test rationalization proposal. No production/test/workflow edits, agent staging, commit, push, merge or deployment. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-252--remaining-idle-roaming-ci-failure-before-test-rationalization).
+
+
+## DL-253 — Trace-backed diagnosis and risk-based Playwright rationalization proposal
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Run 52795300497 log confirms `f88fa55` checkout on develop, root 174/175. First SVG poll evaluation 5,418.488ms exceeded five-second predicate; inner matcher succeeded ~426ms after deadline. DOM transforms changed by ~82.48px during captured interval, proving roaming proceeded. Exact command latency cause not profiled. Owner committed DL-252 docs at `a78efd1` during intake, local origin matches, main remains `25a8dad`. Playwright discovery 175 normal/12 prefix/15 WebGL; 73 units passed CI.
+- **Recommendation (pending owner approval):** Preserve unit, all export/payload, modeled/rendered contrast and axe plus cross-engine functional flows; isolate decorative SVG predicate from mixed cursor test and prove motion deterministically plus meaningful extended browser sanity check. Proposed mandatory 99/175 existing executions, extended ordinary full 178 after split, 12 prefix moved to manual extended validation; routine total 187→99. Keep shared validator, main-only deployment, trace retention, no added retries/deadlines/production changes. Explicit per-scenario classification and implementation/verification plan recorded.
+- **OPEN QUESTION —** Owner approve changed release-gate policy; then implement test-only and workflow changes on develop, confirm exact discovery and native/Ubuntu proof before release. No source/test/workflow edits, staging, commit, push, merge or deploy in this audit. [Evidence and full inventory](rebuild-02/38-repository-pre-production-audit.md#dl-253--close-idle-roaming-trace-audit-rationalize-playwright-release-gates).
+
+
+## DL-254 — Phase E3 test restructuring
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved E3 only. Split mixed cursor case into essential input/preferences and separate extended visual journey. Replace both identical SVG corner movement polls with a single bounded renderer-side actual translation observation using real frames and diagnostic data, same threshold and measurement budget. Add deterministic merged portrait+fluid roaming coverage (372 combinations). Apply exactly DL-253 gate selection; keep previous scenario names and all prior engine registrations.
+- **VERIFIED — Evidence:** `develop` at owner-committed `2fe3b35` matches local origin, main `25a8dad`. Six test files changed. Exact discovery 99 gate, 79 extended, 178 normal (175 prior + 3 split), 12 preview and 15 WebGL. Gate identifiers equal approved matrix and full suite equals union; no original registration lost. Node 22.20.0 strict typecheck/lint, 74/74 unit, 108/108 modeled contrast; existing payload gate 197,782 gzip JS B Home and 161,076 case. No fresh build claimed or necessary for static test delta.
+- **OPEN QUESTION —** Three affected cursor journeys × three engines × three repeats native run blocked at preview listener EPERM before assertions; owner native target 27/27, then E4 separately approved. CI still unmodified and runs full root/preview. No production or config edits, agent staging, commit, push, merge or deploy. [Evidence and command](rebuild-02/38-repository-pre-production-audit.md#dl-254--phase-e3-test-restructuring-and-deterministic-roaming-coverage).
+
+
+## DL-255 — Close E3 native qualification
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner-committed `2f33f47` matches local origin/develop; main/local origin main `25a8dad`, no app/build/workflow delta vs `f88fa55`. Owner Node 22.20.0 fresh Turbopack 14/14, strict payload Home 197,782 gzip script B and case 161,076 B; 27/27 targeted native passes in 1.5m, three engines × three journeys × three repeats, two workers, zero retries. Ignored marker independently passed with no failed tests; current export payload independently reverified, discovery 99 gate/178 full.
+- **Decision:** E3 qualification closed; E4 shared CI validator changes separately owner-gated. Do not infer Ubuntu or full-suite success from the targeted native run.
+- **OPEN QUESTION —** Owner approve E4, then implement and qualify on develop; still no release authorization. No agent stage, commit, push, merge or deployment. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-255--close-e3-native-qualification).
+
+
+## DL-256 — Phase E4 shared CI/CD simplification
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved E4. Enable `test:browser:gate` (99 essential cases) for routine CI and main production validation. CI manual dispatch selects optional extended validator mode (12 prefix + 178 full root, no double gate execution), isolate concurrency groups. Preserve app/tests/config, coverage, checks, three browsers, production-only contribution refresh/Pages artifact, main-only deploy YAML and failure trace upload. Update README and deployment model.
+- **VERIFIED — Evidence:** Intake `develop` `cbc931f` matches local origin, main `25a8dad`. Parsed workflow YAML and read-only conditional/command matrix matches three caller modes, package-only script delta, deploy byte-identical. Discovery 99/178/79/12/15; 74/74 units, 108/108 modeled contrast, strict typecheck/lint, existing root payload PASS (197,782 gzip JS B Home, 161,076 case). No fresh build/native browser/hosted Actions execution in this phase; no actionlint binary, structural audit only. Five implementation/doc files externally staged during verification; no agent index changes.
+- **OPEN QUESTION —** E5 owner approval and matching native/Ubuntu qualification; measure actual runtime, confirm manual CI dispatch availability before main promotion. No agent stage/commit/push, dispatch, merge or deploy. [Proof and next steps](rebuild-02/38-repository-pre-production-audit.md#dl-256--phase-e4-shared-cicd-simplification).
+
+
+## DL-257 — Phase E5 release qualification in progress
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved E5 qualification only. Verify E4 policy without additional app/test/workflow edits, redundant blocked runs, or relaxed assertions. Fresh companion then root export; gate and full once each for native timing comparison. Verify actual CI on matching SHA before separate release review.
+- **VERIFIED — Evidence:** Clean owner-committed develop `ea4853b` matches local origin/develop; main/local origin main unchanged `25a8dad`. Node 22 lint/typecheck/image preparation, 74/74 unit, 108/108 modeled contrast, gate/full/prefix/WebGL discovery 99/178/12/15, existing root strict payload PASS (Home 197,782 gzip JS B). Default build interrupted during optimization; gate blocked at localhost listen EPERM before assertions; GitHub CLI API inaccessible.
+- **OPEN QUESTION —** Native fresh exports, strict payloads, 12/99/178 browser results and elapsed timings; matching automatic routine and manual extended Actions results. No claim of new browser passes or runtime reduction. Documentation only; no agent stage, commit, push, dispatch, merge or deploy. [Evidence and commands](rebuild-02/38-repository-pre-production-audit.md#dl-257--phase-e5-release-qualification-in-progress).
+
+
+## DL-258 — E5.1 native qualification and E5.2 automatic CI success
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Clean owner-committed develop `7c2f76d` matches local origin, docs-only delta from E4 `ea4853b`; main `25a8dad` unchanged. Owner pinned Node 22 fresh default prefix/root 14/14 builds and payloads passed (Home 197,869/197,782 gzip script B); 12/12 preview in 4.5s, 99/99 gate in 1.5m, 178/178 full in 3.9m, two workers and zero retries. Independently inspected three ignored saved pass markers and root payload. Approximate native root-browser runtime reduction 61.5%, not hosted/deploy duration. Owner CLI reports completed push CI success at E4 SHA/run 52802700636 and E3 SHA/run 52801288637. Historical E3 validator unconditionally executes preview plus full suite, and application/tests are unchanged at E4; detailed logs pending, agent API unreachable.
+- **Decision:** Close E5.1 and automatic CI conclusion check. Do not repeat native qualification or modify app/test/workflow. Verify hosted step evidence for both green runs and try manual extended CI on E4-equivalent develop. If dispatch unavailable before main (main lacks trigger), raise explicit owner decision on deferring that invocation given prior full CI and current native full coverage; never merge simply to enable dispatch.
+- **OPEN QUESTION —** Hosted timings/counts/step logs, manual invocation or owner-reviewed deferral, then separate E5.3 release-readiness approval. Documentation only; no agent stage, commit, push, dispatch, merge or deployment. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-258--e51-native-qualification-and-e52-automatic-ci-success).
+
+
+## DL-259 — E5.2A hosted timing proof and accepted extended dispatch
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Clean owner-committed local develop `3285928` one docs-only commit ahead of local origin `7c2f76d`; both equivalent in implementation to E4 `ea4853b`; main `25a8dad` unchanged. Owner filtered hosted logs confirm E3 run 52801288637 prefix 12/12 (5.5s), root 178/178 (6.4m), two payload passes, 8m9s job; E4 run 52802700636 gate 99/99 (2.8m), one payload pass, 4m11s job. Measured job improvement 3m58s or 48.7%, root browser ~56.3% shorter. Owner CLI accepted manual CI dispatch on develop; no result yet; agent direct API still inaccessible.
+- **Decision:** Close E5.2A; accepted dispatch resolves trigger availability. Await completion of the existing run without another dispatch or native stress test. Treat successful-run Node 20 action runtime annotation (checkout/setup-node v4 forced to Node 24) as separately scoped maintenance, not a reason to change qualified workflow now.
+- **OPEN QUESTION —** Manual run exact/equivalent SHA, 12+178 counts, two payload gates, successful conclusion and skipped production-only steps; then E5.3 review and separate owner release approval. Documentation only; no agent stage, commit, push, dispatch, merge or deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-259--e52a-hosted-timing-proof-and-accepted-extended-dispatch).
+
+
+## DL-260 — E5.2B extended CI passed; qualification complete
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** develop `3285928` matches local origin; tested E4 `ea4853b` and manual `7c2f76d` documentation-only predecessors, identical app/test trees; main `25a8dad` unchanged and ancestor. Owner manual CI run 52805152751, job 163452394358 completed success on `7c2f76d` with workflow_dispatch, 7m55s validation, 12/12 prefix (5.9s), 178/178 root (6.2m), both strict payload passes, all common checks passed; essential-only, contribution refresh, failure traces and Pages artifact steps skipped. Prior native markers still passed. E3 full and E4 automatic routine both green; E4 job duration down 48.7% (8m9s to 4m11s).
+- **Decision:** Close E5.1, E5.2A and E5.2B; no additional native stress or dispatch required on unchanged implementation. Keep action runtime warning as separate maintenance.
+- **OPEN QUESTION —** E5.3 release-readiness review, explicit owner promotion decision, actual production-only contribution refresh/Pages publish validation and post-publish smoke. No production result claim. Documentation only; previous owner-staged docs preserved, new record unstaged, no agent stage/commit/push/dispatch/merge/deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-260--e52b-extended-ci-passed-qualification-complete).
+
+
+## DL-261 — E5.3 final release-readiness review
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner approved review only. Owner externally committed/pushed preceding docs at `469eefedcbbcd9da23c4e15cd6c2536abf12a1ac` matching local origin/develop; main `25a8dad` ancestor, docs-only successors to qualified E4/manual SHA. Reviewed all 23 changed paths and scoped app/tests/CI diffs, no deploy YAML/assets/lockfile/Next or Playwright configuration delta. Fresh discovery 99/178/12/15, existing qualified root payload 197,782 gzip JS B, valid cached contribution schema, git diff checks. Main-only guard, root gate and dependent Pages publication preserved. Prior native/hosted qualification complete. Remote Pages API unavailable; no production execution.
+- **Decision:** Conditional GO for owner-approved PR promotion after remote preflight, prefer normal reviewed merge over direct push, no redundant stress or unrelated action update. Treat production refresh/cache, required gate/artifact/publish and live smoke as release execution gates, not established successes. Use last actually healthy deployed SHA as rollback target; earlier main may have failed deployments. Never blindly reset/force-push or change Pages source.
+- **OPEN QUESTION —** Owner confirm current remote refs and Pages source/environment/required checks, contribution credential metadata/cache fallback and last healthy published SHA; explicitly authorize merge and monitor actual production run plus live smoke. Documentation only; no agent stage, commit, push, dispatch, merge or deploy. [Review and runbook](rebuild-02/38-repository-pre-production-audit.md#dl-261--e53-final-release-readiness-review).

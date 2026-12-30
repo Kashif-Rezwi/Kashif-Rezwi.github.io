@@ -610,13 +610,16 @@
   .js-reveal .reveal {
     opacity: 0;
     transform: translateY(24px);
-    /* Keep glass tint transitions when the reveal rule overrides the transition shorthand. */
-    transition: opacity var(--duration-slow) ease, transform var(--duration-slow) ease, background var(--duration-slow) ease, border-color var(--duration-slow) ease;
+    /* Initial hiding is immediate; only the entrance animates. Keep glass tint transitions. */
+    transition: background var(--duration-slow) ease, border-color var(--duration-slow) ease;
   }
   .js-reveal .reveal.is-visible,
   .js-reveal .reveal:focus-within {
     opacity: 1;
     transform: translateY(0);
+  }
+  .js-reveal .reveal.is-visible {
+    transition: opacity var(--duration-slow) ease, transform var(--duration-slow) ease, background var(--duration-slow) ease, border-color var(--duration-slow) ease;
   }
   .js-reveal .reveal:focus-within:not(.is-visible) { transition: none; }
 }
@@ -636,10 +639,16 @@ html[data-focus-goo='true'] :is(:focus-visible, [data-focus-goo-keyboard]:focus)
   outline: none;
 }
 
-html[data-focus-goo='true'] .nanodes-branding:focus-visible::before {
+/* Keyboard fallback and custom coverage must exchange paint immediately.
+   Leave the dependency's background transition intact for unfocused hover. */
+.nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus)::before {
+  transition: none;
+}
+
+html[data-focus-goo='true'] .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus)::before {
   background: transparent;
 }
 
-html[data-focus-goo='true'] .nanodes-display > .nanodes-branding:focus-visible {
+html[data-focus-goo='true'] .nanodes-display > .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus) {
   color: light-dark(#7461b6, #c5baff);
 }

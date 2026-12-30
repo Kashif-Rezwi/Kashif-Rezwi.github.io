@@ -2,7 +2,7 @@
 
 - **Purpose:** The decided branch model and the preview/production deployment mechanisms for Phase 1 — the explicit deliverable audit finding F-04 assigned to Phase 1.0 ("which branch carries Phase 1 work, and what triggers preview vs production deploys").
 - **Authority:** Owner-approved 2026-08-05 (decision DL-008); subordinate to `AGENTS.md` and the roadmap's gate rules. GitHub platform facts below were verified 2026-08-05.
-- **Last updated** — 2026-12-30 (DL-237 main-only production deployment).
+- **Last updated** — 2026-12-30 (DL-256 risk-based CI validation).
 - **Related:** [implementation-roadmap.md](./implementation-roadmap.md) · [architecture-and-quality.md](./architecture-and-quality.md) · [decision-log.md](../decision-log.md)
 
 ## Why a separate mechanism was needed (verified platform facts)
@@ -25,7 +25,7 @@ The owner reviews pending changes before any promotion. Confirm the production P
 
 ## Next.js artifact paths
 
-Production builds export `out/`. The shared validator still builds a path-prefixed, `noindex` artifact with `PREVIEW_BASE=/portfolio-preview` and `PUBLIC_PREVIEW=1` to test preview-path behavior; this artifact is test-only and is not published. See the [migration evidence](nextjs-migration.md).
+Production builds export `out/`. Extended validation also builds a path-prefixed, `noindex` artifact with `PREVIEW_BASE=/portfolio-preview` and `PUBLIC_PREVIEW=1` to test preview-path behavior; this artifact is test-only and is not published. See the [migration evidence](nextjs-migration.md).
 
 ## Retired companion preview
 
@@ -44,7 +44,17 @@ Production builds export `out/`. The shared validator still builds a path-prefix
 
 Both CI and production call the same `validate.yml` job; a push to main invokes it once, through production deployment. No deploy can proceed without its successful validation.
 
-- `ci.yml` — pushes on `develop` and `migrate-nextjs`, plus pull requests targeting `develop`, `main` or `migrate-nextjs`; these runs validate but do not deploy. PR checks are preserved; newer CI runs cancel superseded runs on the same ref, without affecting production deployment concurrency.
+- `ci.yml` — pushes on `develop` and `migrate-nextjs`, plus pull requests targeting `develop`, `main` or `migrate-nextjs`, use essential validation. Manual dispatch of **CI** selects extended validation. These runs validate but do not deploy. PR checks are preserved; superseded runs cancel within their own gate/extended ref group, so routine CI does not cancel an extended run on the same ref.
 - `deploy.yml` — every push/merge to `main` and manual dispatch. The validated production artifact is uploaded from `out/` and deployed by the dependent Pages job, effective when the Pages source is GitHub Actions.
 
-The shared validator installs dependencies once, runs lint, prepares generated image assets, then runs unit and both contrast suites. Preparing assets before unit tests creates the ignored image manifest and AVIFs that the generated-image regressions inspect in clean CI checkouts. It also builds the test-only preview-mode export. Its strict payload gate and Chromium smoke suite (`npm run test:browser:preview`) checks all exported routes/fallbacks, local references and hydrated Skills URLs, robots and sitemap indexing; it does not publish that export. Production refreshes the contribution snapshot before building the root export; the build checks TypeScript, and the validator enforces the root payload budget and runs the default Chromium/Firefox/WebKit regressions. Static route/link/axe checks run once in Chromium, while engine-sensitive interaction, responsive, and accessibility semantics remain cross-browser. The separate `npm run test:browser:webgl` suite is required for WebGL-capable release qualification; it does not rerun ordinary regressions. Browser failures retain traces and block publication. [Audit and rationale](../rebuild-02/38-repository-pre-production-audit.md#dl-232--test-suite-and-ci-audit--2026-12-30).
+The shared validator installs dependencies once, runs lint, prepares generated image assets, then runs unit and both contrast suites. Preparing assets before unit tests creates the ignored image manifest and AVIFs that the generated-image regressions inspect in clean CI checkouts. Both modes install Chromium, Firefox and WebKit, build the root export (including TypeScript), and enforce its strict payload budget.
+
+| Validation mode | Selected browser checks | Exports |
+|---|---|---|
+| Automatic CI, production deploy | `npm run test:browser:gate` (99 current executions) | Root only |
+| Manual extended CI | `npm run test:browser:preview` (12), then `npm run test:browser` (178, including the gate) | Test-only prefix, then root |
+| WebGL-capable local qualification | `npm run test:browser:webgl` (15 opt-in executions) | Root |
+
+Static route/link/axe checks remain in Chromium, with engine-sensitive interaction, responsive and accessibility tests across all applicable engines. Extended CI also checks the prefix export's payload, local references, hydrated Skills URLs, robots and sitemap indexing. It replaces the gate with the complete suite rather than running both. Only production validation refreshes the contribution snapshot and uploads the validated root Pages artifact. Browser failures remain hard failures and retain traces; production cannot publish without its essential gate passing.
+
+For a change affecting extended scenarios or before a broader release, run extended validation using **Actions → CI → Run workflow** on the intended ref, or `gh workflow run ci.yml --ref develop`. GitHub's [manual dispatch requirements](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) govern availability; check that the run resolves the requested commit. If the new trigger is not yet available before promotion, do not alter `main` just to enable it: qualify the extended commands locally and raise the remote verification blocker for owner review. Run the existing WebGL-only suite on capable hardware for renderer/asset changes. Extended failure is still a tracked defect, not permission to promote a broken release. [Audit and rationale](../rebuild-02/38-repository-pre-production-audit.md#dl-253--close-idle-roaming-trace-audit-rationalize-playwright-release-gates).

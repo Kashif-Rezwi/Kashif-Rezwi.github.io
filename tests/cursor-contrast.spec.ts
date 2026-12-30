@@ -66,7 +66,7 @@ async function expectLayerCoversTarget(layer: Locator, target: Locator) {
 }
 
 for (const theme of ['dark', 'light']) {
-  test(`Classic rendered contrast: ${theme} free, mouse wrap and keyboard wrap`, async ({ page, browserName }) => {
+  test(`Classic rendered contrast: ${theme} free, mouse wrap and keyboard wrap`, { tag: '@gate' }, async ({ page, browserName }) => {
     test.setTimeout(60000);
     // Playwright's Firefox/WebKit screenshot capture omits CSS backdrop-filter
     // compositing (while still capturing mix-blend-mode: difference). Assert

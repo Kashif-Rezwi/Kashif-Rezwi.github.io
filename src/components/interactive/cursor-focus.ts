@@ -282,6 +282,7 @@ export function trackFocus(
     }
 
     if (current && !current.inView) {
+      motion.pause();
       hide();
       notifyIfChanged(current);
       return;

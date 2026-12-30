@@ -62,7 +62,7 @@ test('All Skills loads only on intent; Core remains usable during a delayed down
   }
 });
 
-test('All Skills chunk failure keeps Core accessible and offers a retry', async ({ page }) => {
+test('All Skills chunk failure keeps Core accessible and offers a retry', { tag: '@gate' }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/skills/headless-13.glb*', route => route.abort());
   const { promise: gate, resolve: fail } = Promise.withResolvers<void>();
@@ -158,7 +158,7 @@ async function expectDirectoryAlignment(rail: Locator, keyed: number) {
 }
 
 
-test('Core names and inspection work during loading and after WebGL failure; All is still available', async ({ page }) => {
+test('Core names and inspection work during loading and after WebGL failure; All is still available', { tag: '@gate' }, async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
@@ -185,7 +185,7 @@ test('Core names and inspection work during loading and after WebGL failure; All
   await expect(skills.locator('[data-kit-rail] [data-skill-id]')).toHaveCount(35);
 });
 
-test('hydrated Skills assets respect the export base and notes need no project links', { tag: ['@preview', '@chromium'] }, async ({ page, request, baseURL }) => {
+test('hydrated Skills assets respect the export base and notes need no project links', { tag: ['@preview', '@chromium', '@gate'] }, async ({ page, request, baseURL }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/skills/headless-13.glb*', route => route.abort());
   await page.goto('./#skills');
@@ -521,7 +521,7 @@ for (const theme of ['dark','light']) {
 
 test.describe('without JavaScript',()=>{
   test.use({javaScriptEnabled:false});
-  test('Core names and complete static disclosure remain readable',async({page})=>{
+  test('Core names and complete static disclosure remain readable', { tag: '@gate' }, async ({page})=>{
     await page.goto('./#skills');
     const section=page.locator('#skills');
     await expect(section.locator('[data-skill-rail] [data-skill-id]')).toHaveCount(16);
@@ -531,7 +531,7 @@ test.describe('without JavaScript',()=>{
   });
 });
 
-test('keyboard focus and contrast pass axe in Skills in both themes and views', { tag: '@chromium' }, async ({ page }) => {
+test('keyboard focus and contrast pass axe in Skills in both themes and views', { tag: ['@chromium', '@gate'] }, async ({ page }) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.route('**/skills/headless-13.glb*',route=>route.abort());
   for (const theme of ['dark','light']) {
@@ -546,7 +546,7 @@ test('keyboard focus and contrast pass axe in Skills in both themes and views', 
   }
 });
 
-test('Skills uses local focus cues instead of nested or full-surface outlines', async ({page, browserName})=>{
+test('Skills uses local focus cues instead of nested or full-surface outlines', { tag: '@gate' }, async ({page, browserName})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.setViewportSize({width:1440,height:900});
   await page.route('**/skills/headless-13.glb*',route=>route.abort());

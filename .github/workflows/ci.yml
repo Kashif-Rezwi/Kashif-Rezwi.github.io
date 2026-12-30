@@ -16,14 +16,18 @@ on:
       - '.github/workflows/**'
   pull_request:
     branches: [develop, main, migrate-nextjs]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A routine push must not cancel a manually requested extended run.
+  group: ci-${{ github.event_name == 'workflow_dispatch' && 'extended' || 'gate' }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
     uses: ./.github/workflows/validate.yml
+    with:
+      extended: ${{ github.event_name == 'workflow_dispatch' }}

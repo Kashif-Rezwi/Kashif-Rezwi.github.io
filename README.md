@@ -127,7 +127,8 @@ Run `npm run fetch:github` to refresh the snapshot. If a token is missing or the
 | `npm run lint` | Runs ESLint with zero warnings allowed |
 | `npm run test:unit` | Checks content, geometry, interaction math, cache, contrast and payload contracts |
 | `npm run report:payload -- --check` | Enforces export payload and deferred-artwork budgets |
-| `npm run test:browser` | Runs the default three-engine export and interaction suite after building |
+| `npm run test:browser:gate` | Runs essential three-engine release checks after building |
+| `npm run test:browser` | Runs the complete three-engine regression suite after building |
 | `npm run test:browser:preview` | Runs the companion base-path and indexing smoke suite after building |
 | `npm run test:browser:webgl` | Runs only the opt-in hardware/cache regressions across the three engines |
 | `npm run typecheck` | Checks strict TypeScript types locally (also checked by the production build) |
@@ -138,7 +139,7 @@ Run `npm run fetch:github` to refresh the snapshot. If a token is missing or the
 
 ---
 
-For a preview export, run `PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build` and `PREVIEW_BASE=/portfolio-preview npm run preview`. The preview build writes to `dist/` for compatibility with the companion Pages workflow.
+For a preview export, run `PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build` and `PREVIEW_BASE=/portfolio-preview npm run preview`. The preview build writes to `dist/` for test-only path and indexing validation.
 
 ## Testing & Quality Gates
 
@@ -147,9 +148,18 @@ Run the same checks as CI after installing the Playwright browsers.
 ```bash
 npx playwright install chromium firefox webkit
 npm run lint
+npm run prepare:images
 npm run test:unit
 npm run check:contrast
 npm run check:glass-contrast
+npm run build
+npm run report:payload -- --check
+CI=true npm run test:browser:gate
+```
+
+For comprehensive regression qualification or changes affecting the preview export, run the extended checks separately:
+
+```bash
 PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build
 PREVIEW_BASE=/portfolio-preview npm run report:payload -- --check
 CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser:preview
@@ -158,14 +168,14 @@ npm run report:payload -- --check
 CI=true npm run test:browser
 ```
 
-The companion export runs the base-path and indexing smoke checks; the root export runs browser-specific interaction regressions on Chromium, Firefox and WebKit, with shared export/axe checks on Chromium. Both exports must pass the strict payload gate. Separately run `npm run test:browser:webgl` against the root export on a WebGL-capable machine for release qualification; it selects only the hardware and cache regressions, not the default suite. See the [deployment model](docs/engineering/branching-and-deploys.md#ci-in-this-repository) and the [verification record](docs/rebuild-02/38-repository-pre-production-audit.md).
+The root release gate covers Chromium, Firefox and WebKit, with shared export/axe checks on Chromium. The complete regression suite includes the gate, plus extended visual, lifecycle and network scenarios. The test-only companion export checks base paths and indexing. Both exports use the strict payload gate whenever built. On GitHub Actions, a manual **CI** run selects extended validation; automatic CI and production deployment select the essential gate. Separately run `npm run test:browser:webgl` against the root export on a WebGL-capable machine for renderer and asset release qualification; it selects only the hardware and cache regressions. See the [deployment model](docs/engineering/branching-and-deploys.md#ci-in-this-repository) and the [verification record](docs/rebuild-02/38-repository-pre-production-audit.md).
 
 ---
 
 ## Branching & Deployment Strategy
 
 - **`develop`**: The primary working and feature integration branch. Pull requests target `develop` and trigger the CI workflow (`.github/workflows/ci.yml`).
-- **`main`**: The production source branch. Pushes or merges to `main` trigger the GitHub Actions deployment workflow (`.github/workflows/deploy.yml`), which validates both exports once and deploys the verified root artifact to GitHub Pages. Pull requests targeting main still trigger CI; main pushes do not trigger a second CI run.
+- **`main`**: The production source branch. Pushes or merges to `main` trigger the GitHub Actions deployment workflow (`.github/workflows/deploy.yml`), which runs essential release validation and deploys the verified root artifact to GitHub Pages. Pull requests targeting main still trigger CI; main pushes do not trigger a second CI run.
 - **`gh-pages`**: Historic/static artifact branch containing built distributions.
 
 ---

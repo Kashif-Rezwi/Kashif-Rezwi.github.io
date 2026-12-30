@@ -78,7 +78,7 @@ test('adaptive wordmark (Variant C) preserves header geometry, single DOM text, 
   expect(pageErrors).toEqual([]);
 });
 
-test('adaptive header glass transitions rest -> scrolled -> dense and respects forced colors', async ({ page }) => {
+test('adaptive header glass transitions rest -> scrolled -> dense and respects forced colors', { tag: '@gate' }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./?theme=dark');
@@ -118,7 +118,7 @@ test('adaptive header glass transitions rest -> scrolled -> dense and respects f
   expect(alphaOf(forcedBg)).toBe(1);
 });
 
-test('balanced 3-zone desktop navbar centers primary links and groups Resume with theme controls', async ({ page }) => {
+test('balanced 3-zone desktop navbar centers primary links and groups Resume with theme controls', { tag: '@gate' }, async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
@@ -313,7 +313,7 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
   expect(pageErrors).toEqual([]);
 });
 
-test('mobile drawer uses dense glass without shifting clearance and restores focus after Resume', async ({ page }) => {
+test('mobile drawer uses dense glass without shifting clearance and restores focus after Resume', { tag: '@gate' }, async ({ page }) => {
   await recordResumeActions(page);
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -348,7 +348,7 @@ test('mobile drawer uses dense glass without shifting clearance and restores foc
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('short mobile drawer scrolls to the theme control and Escape restores focus', async ({ page }) => {
+test('short mobile drawer scrolls to the theme control and Escape restores focus', { tag: '@gate' }, async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
@@ -374,7 +374,7 @@ test('short mobile drawer scrolls to the theme control and Escape restores focus
   await expect(page.locator('#mobile-nav')).toHaveAttribute('inert', '');
 });
 
-test('no-script mobile links and resume download have usable fallbacks', async ({ browser, baseURL }) => {
+test('no-script mobile links and resume download have usable fallbacks', { tag: '@gate' }, async ({ browser, baseURL }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -398,7 +398,7 @@ test('no-script mobile links and resume download have usable fallbacks', async (
   }
 });
 
-test('theme overrides give way to a saved selection', async ({ page }) => {
+test('theme overrides give way to a saved selection', { tag: '@gate' }, async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('./?theme=dark');
