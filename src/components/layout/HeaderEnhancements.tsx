@@ -151,9 +151,22 @@ export default function HeaderEnhancements() {
     const syncSection = createSectionNavigationSync(header, signal);
 
     let frame = 0;
+    let clearanceDirty = true;
+    let lastClearance = '';
     const sync = () => {
       frame = 0;
       const rect = nav.getBoundingClientRect();
+      // Only remeasure clearance on size changes. Apply the root layout write
+      // outside ResizeObserver delivery, before sampling page/wordmark geometry.
+      if (clearanceDirty) {
+        clearanceDirty = false;
+        const height = rect.height + parseFloat(getComputedStyle(header).borderBottomWidth);
+        const next = `${Math.ceil(height)}px`;
+        if (next !== lastClearance) {
+          root.style.setProperty('--header-height-measured', next);
+          lastClearance = next;
+        }
+      }
       syncSection(rect);
       syncAdaptive(rect);
     };
@@ -162,26 +175,17 @@ export default function HeaderEnhancements() {
     };
     const syncAdaptive = createAdaptiveHeaderSync(header, requestSync, signal);
 
-    // The fixed header can grow when text is enlarged. Measure only the primary row,
-    // never the expandable drawer, so opening the menu cannot shift page content.
-    let lastClearance = '';
-    const syncClearance = () => {
-      const height = nav.getBoundingClientRect().height + parseFloat(getComputedStyle(header).borderBottomWidth);
-      const next = `${Math.ceil(height)}px`;
-      if (next !== lastClearance) {
-        root.style.setProperty('--header-height-measured', next);
-        lastClearance = next;
-      }
-    };
-    const observer = new ResizeObserver(() => {
-      syncClearance();
+    // Only the primary rail affects clearance, never the expandable drawer.
+    // ResizeObserver must not write layout-affecting styles during delivery.
+    const requestMeasure = () => {
+      clearanceDirty = true;
       requestSync();
-    });
+    };
+    const observer = new ResizeObserver(requestMeasure);
     observer.observe(nav, { box: 'border-box' });
-    syncClearance();
     sync();
     window.addEventListener('scroll', requestSync, { passive: true, signal });
-    window.addEventListener('resize', requestSync, { signal });
+    window.addEventListener('resize', requestMeasure, { signal });
     signal.addEventListener('abort', () => {
       cancelAnimationFrame(frame);
       observer.disconnect();

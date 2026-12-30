@@ -1562,6 +1562,8 @@ test('adaptive header glass transitions rest -> scrolled -> dense and respects f
 });
 
 test('balanced 3-zone desktop navbar centers primary links and groups Resume with theme controls', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./?theme=dark');
@@ -1684,11 +1686,29 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
 
   // Native hash navigation must honor the now taller primary row, not the original 65 px token.
   await page.evaluate(() => { location.hash = 'about'; });
-  await expect.poll(() => page.evaluate(() => {
+  const anchorGeometry = () => page.evaluate(() => {
     const header = document.getElementById('site-header')!.getBoundingClientRect();
     const section = document.getElementById('about')!.getBoundingClientRect();
-    return Math.abs(section.top - header.bottom);
-  })).toBeLessThanOrEqual(1);
+    return {
+      sectionTop: section.top,
+      headerBottom: header.bottom,
+      scrollPaddingTop: getComputedStyle(document.documentElement).scrollPaddingTop,
+      scrollY: window.scrollY,
+      delta: section.top - header.bottom,
+    };
+  });
+  try {
+    await expect.poll(async () => Math.abs((await anchorGeometry()).delta)).toBeLessThanOrEqual(1);
+  } catch (error) {
+    // Keep the exact 1px gate, but expose the signed discrepancy on failure.
+    await test.info().attach('zoomed-anchor-geometry', { body: JSON.stringify(await anchorGeometry()), contentType: 'application/json' });
+    throw error;
+  }
+
+  // A user-activated native link must land at the same clearance after text resize.
+  await page.evaluate(() => { location.hash = 'home'; });
+  await header.locator('nav[aria-label="Primary"]').getByRole('link', { name: 'About', exact: true }).click();
+  await expect.poll(async () => Math.abs((await anchorGeometry()).delta)).toBeLessThanOrEqual(1);
 
   // Narrow text enlargement must retain the whole wordmark and a usable menu target.
   await page.setViewportSize({ width: 320, height: 700 });
@@ -1707,6 +1727,7 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
     height: Math.round(document.getElementById('site-header')!.getBoundingClientRect().height),
     clearance: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
   }))).toEqual({ height: 59, clearance: 59 });
+  expect(pageErrors).toEqual([]);
 });
 
 test('mobile drawer uses dense glass without shifting clearance and restores focus after Resume', async ({ page }) => {

@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-230).
+- **Last updated** — 2026-12-30 (DL-231).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2049,3 +2049,12 @@
 - **Decision —** Targeted fixes rather than cosmetic-only cleanup or a new renderer: isolate DOM-only Keycap Kit X-ray lifecycle, reset path/matrix cache when clip/XOR target changes, batch overlapping-cap geometry reads including floating wrappers, cancel obsolete frames and remove redundant DOM writes; guard inherited typing-command properties; unify cutaway/picking bounds cache and eliminate duplicate world-matrix traversal; include the lazy Kit in adaptive glass; remove unreachable React Flow CSS and unnecessary exported types/parameters. Preserve model geometry, all 35/16 entries and notes, lazy artwork boundaries, themes, cursor and approved interactions.
 - **VERIFIED — Proof:** Strict typecheck/lint, 54/54 unit, 108/108 modeled contrast, 58 CSS classes with no unreferenced candidates, byte-identical GLBs, both 14/14 Webpack production exports and strict payload gates (root Home 198,681 gzip JS B, 4,386 B headroom; companion 198,782 B). Live Chrome confirmed literal typing, All 35 caps/Focus X-rays, mouse clip and XOR path/matrix, dense Kit/header overlap, and ready Core renderer/X-ray return.
 - **OPEN QUESTION —** Default Turbopack optimization stalled; WebGL-enabled Playwright preview launch returned listen EPERM before assertions. Full current default-bundler plus three-engine browser/axe and live WebGL proof remain pending; retain separate physical-touch/zoom/foreground Safari, rendered contrast and performance gates. Local unstaged edits only; no commit, push, merge or deploy. [Detailed audit and rerun commands](rebuild-02/36-skills-ux-audit.md#integrated-skills-pre-production-audit--2026-12-30-dl-230).
+
+
+## DL-231 — Targeted navbar resize and Skills cache qualification remediation
+
+- **Date and authority** — 2026-12-30. Owner provided native-shell validation from DL-230 and approved the targeted follow-up; no merge/deploy authorization.
+- **VERIFIED — Git truth and intake:** Clean `update-skills-section` at `e09313f` (local tracking ref match), DL-230 owner-committed. Owner native Turbopack 14/14 and payload gate passed (Home 196,921 gzip JS B); full suite 157 passed/56 expected skips/3 failed (Chromium and WebKit enlarged-text anchor, WebKit ResizeObserver), opt-in Skills 51 passed/2 skips/1 WebKit cache-seed failure. Retained trace shows the model loaded, not why the two protected seeds disappeared.
+- **Decision —** Reuse the header frame scheduler instead of writing root layout during ResizeObserver delivery or replacing native navigation. Preserve exact anchor and zero-error gates, add signed geometry and user-activated link coverage. Separate cache persistence from hardware assertions; use same-origin HTML, serialized seed writes and pre-response cross-navigation check, preserve selective pruning and require real reload reuse. Add a deterministic unit test of the actual shared loader; no speculative production cache rewrite.
+- **VERIFIED — Proof:** Strict typecheck/lint, 55/55 unit, 108/108 modeled contrast, root/companion Webpack export (14/14 each) and strict payload/deferred-artwork gates (198,688/198,789 gzip JS B). Chrome dev resize/zoom/hash smoke measured 0.1015625 px anchor delta and 59 px mobile reset; baseline dev also passed, so it is not a reproduction of the original failures.
+- **OPEN QUESTION —** Fresh default build stalled in sandbox; live Playwright server/listener and browser launch blocked. The anchor/ResizeObserver root cause and WebKit cache persistence remain unqualified until the focused 12-case native run and remaining full suites pass. No hidden skips, relaxed tolerances, agent commit, push, merge or deployment. [Remediation evidence and commands](rebuild-02/36-skills-ux-audit.md#targeted-browser-remediation-pass--2026-12-30-dl-231).

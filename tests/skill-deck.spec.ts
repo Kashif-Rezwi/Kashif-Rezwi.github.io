@@ -723,6 +723,66 @@ test('MacBook initializes with background animation frames suspended and draws w
   await expect(skills.getByRole('button', { name: 'Retry 3D' })).toHaveCount(0);
 });
 
+test('GLB cache persists across navigation and prunes only stale revisions', async ({ page }) => {
+  test.skip(process.env.TEST_SKILLS_WEBGL !== '1', 'Requires WebGL2 support');
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Seed in a same-origin HTML document, not a browser-generated text viewer.
+  // Verify persistence across navigation separately from the loader's pruning.
+  await page.route('**/__skill-cache-seed__.html', route => route.fulfill({
+    contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>Skills cache seed</title>',
+  }));
+  await page.goto('./__skill-cache-seed__.html');
+  const cacheSeeds = await page.evaluate(async () => {
+    const stale = new URL('skills/headless-13.glb?v=dl174-stale', location.href).href;
+    const unversioned = new URL('skills/headless-13.glb?probe=dl174', location.href).href;
+    const other = new URL('/other-preview/skills/headless-13.glb?v=dl174-stale', location.href).href;
+    const cache = await caches.open('skills-3d-v1');
+    for (const url of [stale, unversioned, other]) await cache.put(url, new Response('test seed'));
+    return { stale, unversioned, other };
+  });
+  const readSeeds = () => page.evaluate(async ({ stale, unversioned, other }) => {
+    const cache = await caches.open('skills-3d-v1');
+    return [
+      Boolean(await cache.match(stale)),
+      Boolean(await cache.match(unversioned)),
+      Boolean(await cache.match(other)),
+    ];
+  }, cacheSeeds);
+  expect(await readSeeds(), 'all seed entries must exist before navigation').toEqual([true, true, true]);
+
+  // Hold the actual model response until we have proved the seeds survived navigation.
+  // The application cannot persist/prune anything while its network response is held.
+  const modelPattern = '**/skills/headless-13.glb*';
+  const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+  await page.route(modelPattern, async route => { await gate; await route.continue(); });
+  let modelUrl: string;
+  try {
+    const [requested] = await Promise.all([
+      page.waitForRequest(req => /\/skills\/headless-13\.glb\?v=/.test(req.url())),
+      page.goto('./#skills'),
+    ]);
+    modelUrl = requested.url();
+    expect(await readSeeds(), 'seed entries must survive navigation before model persistence').toEqual([true, true, true]);
+  } finally {
+    release();
+  }
+  await expect(page.locator('#skills [data-ready=true] canvas')).toBeVisible({ timeout: 25000 });
+  await expect.poll(readSeeds, { message: 'only stale versions of the same model may be pruned' }).toEqual([false, true, true]);
+  await expect.poll(() => page.evaluate(async (url) => {
+    const cache = await caches.open('skills-3d-v1');
+    return (await cache.match(url))?.ok ?? false;
+  }, modelUrl), { message: 'the current model must also persist' }).toBe(true);
+  await page.unroute(modelPattern);
+
+  // A fresh document must reuse the persisted revision, not just the module's memory cache.
+  let returnVisitFetches = 0;
+  page.on('request', request => { if (request.url() === modelUrl) returnVisitFetches += 1; });
+  await page.reload();
+  await expect(page.locator('#skills [data-ready=true] canvas')).toBeVisible({ timeout: 25000 });
+  expect(returnVisitFetches, 'return visit should read the model from Cache Storage').toBe(0);
+});
+
 test('live MacBook preserves hardware, cache, direct inspection, typing, tilt and failure recovery', async ({page})=>{
   test.skip(process.env.TEST_SKILLS_WEBGL!=='1','Requires WebGL2 support');
   await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
@@ -738,30 +798,12 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
     };
     Object.defineProperty(navigator,'getBattery',{configurable:true,value:()=>Promise.resolve(battery)});
   });
-  // Seed this isolated test context before the app can prewarm the model.
-  await page.goto('./robots.txt');
-  const cacheSeeds = await page.evaluate(async () => {
-    const stale = new URL('skills/headless-13.glb?v=dl174-stale', location.href).href;
-    const unversioned = new URL('skills/headless-13.glb?probe=dl174', location.href).href;
-    const other = new URL('/other-preview/skills/headless-13.glb?v=dl174-stale', location.href).href;
-    const cache = await caches.open('skills-3d-v1');
-    await Promise.all([stale, unversioned, other].map(url => cache.put(url, new Response('test seed'))));
-    return { stale, unversioned, other };
-  });
   await page.goto('./#skills');
   const skills=page.locator('#skills');
   const rail=skills.locator('[data-skill-rail]');
   const canvas=skills.locator('canvas');
   const stage=skills.locator('[data-skill-stage]');
   await expect(skills.locator('[data-ready=true] canvas')).toBeVisible({timeout:25000});
-  await expect.poll(() => page.evaluate(async ({ stale, unversioned, other }) => {
-    const cache = await caches.open('skills-3d-v1');
-    return [
-      Boolean(await cache.match(stale)),
-      Boolean(await cache.match(unversioned)),
-      Boolean(await cache.match(other)),
-    ];
-  }, cacheSeeds)).toEqual([false, true, true]);
   const beforeSwitch=fetches;
   await skills.getByRole('button',{name:'All skills',exact:true}).click();
   await skills.getByRole('button',{name:'Core skills',exact:true}).click();

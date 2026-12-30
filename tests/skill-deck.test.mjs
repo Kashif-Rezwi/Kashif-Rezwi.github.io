@@ -34,6 +34,7 @@ import { deckKeys } from '../src/data/skill-keys.ts';
 import { brandPaths } from '../src/lib/brand-paths.ts';
 import { coreBrandPaths } from '../src/lib/core-brand-paths.ts';
 import { extendedBrandPaths } from '../src/lib/extended-brand-paths.ts';
+import { loadSkillInternals } from '../src/lib/skill-renderer.ts';
 
 const keys = deckKeys(technicalSkills);
 const file = readFileSync(new URL('../public/skills/headless-13.glb', import.meta.url));
@@ -41,6 +42,45 @@ const end = 20 + file.readUInt32LE(12);
 const gltf = JSON.parse(file.subarray(20, end).toString());
 const nodes = new Map(gltf.nodes.map((node) => [node.name, node]));
 const primitive = (node) => gltf.meshes[node.mesh].primitives[0];
+
+test('the shared GLB loader persists the current revision and deletes only stale versions of the same path', async (t) => {
+  const origin = 'https://skills-cache.test';
+  const current = `${origin}/preview/skills/model.glb?v=current`;
+  const stale = `${origin}/preview/skills/model.glb?v=stale`;
+  const unversioned = `${origin}/preview/skills/model.glb?probe=1`;
+  const anotherPreview = `${origin}/other/skills/model.glb?v=stale`;
+  const anotherOrigin = 'https://other-cache.test/preview/skills/model.glb?v=stale';
+  const entries = new Map([stale, unversioned, anotherPreview, anotherOrigin].map(url => [url, new Response('seed')]));
+  const cache = {
+    match: async url => entries.get(url)?.clone(),
+    put: async (url, response) => { entries.set(url, response); },
+    keys: async () => [...entries.keys()].map(url => new Request(url)),
+    delete: async request => entries.delete(request.url),
+  };
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(url, current);
+    return new Response('model');
+  });
+  // Node has no browser Cache Storage; exercise the actual shared loader with a
+  // minimal deterministic store, leaving cross-document persistence to Playwright.
+  const savedWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const savedLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  t.after(() => {
+    if (savedWindow) Object.defineProperty(globalThis, 'window', savedWindow);
+    else delete globalThis.window;
+    if (savedLocation) Object.defineProperty(globalThis, 'location', savedLocation);
+    else delete globalThis.location;
+  });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { caches: { open: async () => cache } } });
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL(origin) });
+
+  assert.equal(new TextDecoder().decode(await loadSkillInternals(current)), 'model');
+  // The loader intentionally persists/prunes in the background. The mock's
+  // promise-only operations settle by the next event-loop turn.
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual([...entries.keys()].sort(), [current, unversioned, anotherPreview, anotherOrigin].sort());
+  assert.equal(await entries.get(current).text(), 'model');
+});
 
 test('Core icon registry exactly covers the initial keyboard; optional brand marks stay separate', () => {
   assert.deepEqual(Object.keys(coreBrandPaths).sort(), keys.map(({ id }) => id).sort());
