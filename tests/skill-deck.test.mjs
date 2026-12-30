@@ -30,6 +30,9 @@ import { advanceSwitch, travel } from '../src/lib/skills-scene/switch.ts';
 
 import { technicalSkills } from '../src/data/skills.ts';
 import { deckKeys } from '../src/data/skill-keys.ts';
+import { brandPaths } from '../src/lib/brand-paths.ts';
+import { coreBrandPaths } from '../src/lib/core-brand-paths.ts';
+import { extendedBrandPaths } from '../src/lib/extended-brand-paths.ts';
 
 const keys = deckKeys(technicalSkills);
 const file = readFileSync(new URL('../public/skills/headless-13.glb', import.meta.url));
@@ -37,6 +40,16 @@ const end = 20 + file.readUInt32LE(12);
 const gltf = JSON.parse(file.subarray(20, end).toString());
 const nodes = new Map(gltf.nodes.map((node) => [node.name, node]));
 const primitive = (node) => gltf.meshes[node.mesh].primitives[0];
+
+test('Core icon registry exactly covers the initial keyboard; optional brand marks stay separate', () => {
+  assert.deepEqual(Object.keys(coreBrandPaths).sort(), keys.map(({ id }) => id).sort());
+  assert.ok(Object.keys(extendedBrandPaths).every((name) => !Object.hasOwn(coreBrandPaths, name)));
+  assert.equal(Object.keys(brandPaths).length, 29);
+  for (const { icon } of technicalSkills.flatMap(({ items }) => items)) {
+    if (['llm', 'ai-agents', 'context', 'tool-calling', 'rag', 'prompt-eng', 'react-flow'].includes(icon)) continue;
+    assert.ok(brandPaths[icon], `Missing brand path for ${icon}`);
+  }
+});
 
 test('the 16 core logos sit on their exact physical keys, matching the directory shortcuts', () => {
   assert.deepEqual(Object.fromEntries(keys.map(({ letter, name }) => [letter, name])), {

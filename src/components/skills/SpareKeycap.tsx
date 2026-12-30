@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import TechIcon from '@/components/icons/TechIcon';
+import { brandPaths } from '@/lib/brand-paths';
 import type { SpareKeycapData } from '@/data/skill-inventory';
 import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import styles from './KeycapReplacementKit.module.css';
@@ -290,7 +291,7 @@ function SpareKeycap({
               </svg>
               <span className={styles.capGlare} aria-hidden="true" />
               <span className={styles.capIcon} data-cap-icon={cap.icon} aria-hidden="true">
-                <TechIcon name={cap.icon} size={26} />
+                <TechIcon name={cap.icon} paths={brandPaths} size={26} />
               </span>
               {hasHomingBar && <span className={styles.capHoming} aria-hidden="true" />}
             </span>

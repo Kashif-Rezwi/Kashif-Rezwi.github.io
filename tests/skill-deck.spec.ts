@@ -1,4 +1,6 @@
 import { createRequire } from 'node:module';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { expect, test, type Locator } from '@playwright/test';
 import type { AxeResults, RunOptions } from 'axe-core';
 import sharp from 'sharp';
@@ -8,6 +10,117 @@ import { skillInventory } from '../src/data/spare-keycaps';
 const axeScript = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const skillEntries = skillInventory(technicalSkills);
 const sizes = [[320,568],[375,667],[390,844],[768,1024],[912,700],[1024,768],[1280,720],[1440,900]] as const;
+
+// Match the actual hashed chunk regardless of the export base or bundler.
+function keycapChunkMatcher() {
+  const root = join(process.env.PREVIEW_BASE?.replace(/^\/+|\/+$/g, '') ? 'dist' : 'out', '_next/static/chunks');
+  const paths = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((file) =>
+    file.endsWith('.js') && readFileSync(join(root, file), 'utf8').includes('data-cap-xray-group'));
+  expect(paths.length).toBeGreaterThan(0);
+  return (url: URL) => paths.some((file) => url.pathname.endsWith(`/_next/static/chunks/${file.split(sep).join('/')}`));
+}
+
+test('All Skills loads only on intent; Core remains usable during a delayed download and cancellation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
+  const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+  let requests = 0;
+  const matcher = keycapChunkMatcher();
+  await page.route(matcher, async route => {
+    requests += 1;
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto('./#skills');
+    const skills = page.locator('#skills');
+    const core = skills.getByRole('button', { name: 'Core skills', exact: true });
+    const all = skills.getByRole('button', { name: 'All skills', exact: true });
+    await expect(core).toBeEnabled();
+    expect(requests).toBe(0);
+    await all.focus();
+    await expect.poll(() => requests).toBeGreaterThan(0);
+    await all.press('Enter');
+    await expect(all).toHaveAttribute('aria-busy', 'true');
+    await expect(core).toHaveAttribute('aria-pressed', 'true');
+    await expect(skills.getByText('Loading Keycap Kit…')).toBeVisible();
+    const react = skills.locator('[data-skill-rail]').getByRole('button', { name: 'React', exact: true });
+    await react.click();
+    await expect(react).toHaveAttribute('aria-pressed', 'true');
+    await core.click();
+    const received = page.waitForResponse(response => matcher(new URL(response.url())));
+    release();
+    await (await received).finished();
+    await expect(all).not.toHaveAttribute('aria-busy', 'true');
+    await expect(core).toHaveAttribute('aria-pressed', 'true');
+    await expect(skills.locator('[data-kit-surface]')).toHaveCount(0);
+    await all.click();
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+    await expect(skills.locator('[data-kit-rail] [data-skill-id]')).toHaveCount(35);
+    await expect(skills.locator('[data-kit-surface] [data-cap-xray-group]')).toHaveCount(35);
+  } finally {
+    release();
+  }
+});
+
+test('All Skills chunk failure keeps Core accessible and offers a retry', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
+  const { promise: gate, resolve: fail } = Promise.withResolvers<void>();
+  const matcher = keycapChunkMatcher();
+  await page.route(matcher, async route => { await gate; await route.abort(); });
+  try {
+    await page.goto('./#skills');
+    const skills = page.locator('#skills');
+    const all = skills.getByRole('button', { name: 'All skills', exact: true });
+    await all.click();
+    await expect(all).toHaveAttribute('aria-busy', 'true');
+    fail();
+    await expect(skills.getByText('Keycap Kit could not load. Select All skills to retry.')).toBeVisible();
+    await expect(skills.getByRole('button', { name: 'Core skills', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(skills.locator('[data-skill-rail] [data-skill-id]')).toHaveCount(16);
+    await page.unroute(matcher);
+    await all.click();
+    await expect(skills.locator('[data-kit-rail] [data-skill-id]')).toHaveCount(35);
+  } finally {
+    fail();
+  }
+});
+
+test('All Skills respects Save-Data before activation and restores focus after a delayed download', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } });
+  });
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
+  const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+  const matcher = keycapChunkMatcher();
+  await page.route(matcher, async route => { await gate; await route.continue(); });
+  try {
+    await page.goto('./#skills');
+    const skills = page.locator('#skills');
+    const all = skills.getByRole('button', { name: 'All skills', exact: true });
+    await expect(all).toBeEnabled();
+    const unsolicited = page.waitForRequest(request => matcher(new URL(request.url())), { timeout: 1000 }).then(() => true, () => false);
+    await all.hover();
+    await all.focus();
+    expect(await unsolicited, 'Save-Data must suppress hover/focus prewarm').toBe(false);
+
+    // Deliberate activation still loads the module. Moving focus into the
+    // available Core directory must not leave it hidden when loading finishes.
+    await all.press('Enter');
+    await expect(all).toHaveAttribute('aria-busy', 'true');
+    const react = skills.locator('[data-skill-rail]').getByRole('button', { name: 'React', exact: true });
+    await react.focus();
+    await expect(react).toBeFocused();
+    release();
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+    await expect(all).toBeFocused();
+    await expect(skills.locator('[data-kit-rail] [data-skill-id]')).toHaveCount(35);
+  } finally {
+    release();
+  }
+});
 
 async function expectDirectoryAlignment(rail: Locator, keyed: number) {
   const geometry = await rail.locator('[data-skill-id]').evaluateAll(rows => {
@@ -535,6 +648,79 @@ test('mobile core artwork reserves its control row through renderer loading and 
   await expect(section.getByRole('button', { name: 'Try typing', exact: true })).toBeVisible({ timeout: 25000 });
   const after = await section.evaluate(node => node.getBoundingClientRect().height);
   expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+});
+
+test('MacBook initializes with background animation frames suspended and draws when visible again', async ({ page }) => {
+  test.skip(process.env.TEST_SKILLS_WEBGL !== '1', 'Requires WebGL2 support');
+  test.setTimeout(45000);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Reproduce the native Safari failure deterministically, independent of whether
+  // the test runner's browser actually throttles background tabs.
+  await page.addInitScript(() => {
+    let hidden = true;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' });
+    const request = window.requestAnimationFrame.bind(window);
+    const cancel = window.cancelAnimationFrame.bind(window);
+    const deferred = new Map<number, FrameRequestCallback>();
+    const resumed = new Map<number, number>();
+    let nextId = -1;
+    window.requestAnimationFrame = (callback) => {
+      if (!hidden) return request(callback);
+      const id = nextId--;
+      deferred.set(id, callback);
+      return id;
+    };
+    window.cancelAnimationFrame = (id) => {
+      if (id >= 0) return cancel(id);
+      deferred.delete(id);
+      const nativeId = resumed.get(id);
+      if (nativeId !== undefined) cancel(nativeId);
+      resumed.delete(id);
+    };
+    window.addEventListener('skills-test-visible', () => {
+      hidden = false;
+      for (const [id, callback] of deferred) {
+        resumed.set(id, request(time => {
+          resumed.delete(id);
+          callback(time);
+        }));
+      }
+      deferred.clear();
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, { once: true });
+  });
+  await page.goto('./#skills');
+  const skills = page.locator('#skills');
+  const canvas = skills.locator('canvas');
+
+  // No animation callbacks are permitted to run during this assertion. The
+  // previous implementation could not become ready until two such callbacks.
+  await expect.poll(() => page.evaluate(() => ({
+    hidden: document.hidden,
+    ready: document.querySelector('#skills canvas')?.parentElement?.getAttribute('data-ready'),
+  })), { timeout: 25000 }).toEqual({ hidden: true, ready: 'true' });
+  await expect(skills.getByRole('button', { name: 'Retry 3D' })).toHaveCount(0);
+
+  await page.evaluate(() => window.dispatchEvent(new Event('skills-test-visible')));
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(canvas).toHaveCSS('opacity', '1');
+  // Verify actual pixels, not just a ready flag, once painting is available.
+  await expect.poll(async () => {
+    const { data, info } = await sharp(await canvas.screenshot()).resize(40, 30).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let distinct = 0;
+    for (let i = 0; i < data.length; i += info.channels) {
+      if (Math.max(...Array.from(data.subarray(i, i + 3), (v, channel) => Math.abs(v - data[channel]))) > 20) distinct++;
+    }
+    return distinct;
+  }).toBeGreaterThan(30);
+  await canvas.press('ArrowRight');
+  await expect(skills.getByRole('button', { name: 'Reset view', exact: true })).toBeVisible();
+  await skills.getByRole('button', { name: 'All skills', exact: true }).click();
+  await skills.getByRole('button', { name: 'Core skills', exact: true }).click();
+  await expect(canvas).toBeVisible();
+  await expect(skills.getByRole('button', { name: 'Retry 3D' })).toHaveCount(0);
 });
 
 test('live MacBook preserves hardware, cache, direct inspection, typing, tilt and failure recovery', async ({page})=>{

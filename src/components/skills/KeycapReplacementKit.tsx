@@ -10,6 +10,7 @@ import {
   type RevealContourSnapshot,
 } from '@/components/interactive/cursor-reveal';
 import SpareKeycap from './SpareKeycap';
+import { brandPaths } from '@/lib/brand-paths';
 import StackDirectory, { isSkillDetailHidden, SkillDetail } from './StackDirectory';
 import { SPARE_FILTERS, spareKeycaps, type SkillEntry, type SpareBucket } from '@/data/skill-inventory';
 import {
@@ -474,7 +475,7 @@ export default function KeycapReplacementKit({
   return (
     <div ref={kitRef} className={styles.kit} data-keycap-kit="">
       <div className={styles.stage}>
-        <StackDirectory groups={groups} totalCount={inventory.length}
+        <StackDirectory groups={groups} totalCount={inventory.length} iconPaths={brandPaths}
           selected={selectedId} preview={inspectedId} pressed={keyboardPressedIds}
           previewBucket={hoveredFilter ?? null}
           onPreview={setInspectedId} onSelect={select}

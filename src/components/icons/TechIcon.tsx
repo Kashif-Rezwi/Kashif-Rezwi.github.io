@@ -1,14 +1,12 @@
-import SkillConceptIcon, { type SkillConceptIconName } from '@/components/icons/SkillConceptIcon';
+import SkillConceptIcon, { isSkillConceptIconName, type SkillConceptIconName } from '@/components/icons/SkillConceptIcon';
 import { withBase } from '@/lib/paths';
-import { brandPaths } from '@/lib/brand-paths';
+import type { brandPaths } from '@/lib/brand-paths';
 
-export type TechIconName = keyof typeof brandPaths | SkillConceptIconName | 'react-flow';
+type BrandIconName = keyof typeof brandPaths;
+export type TechIconName = BrandIconName | SkillConceptIconName | 'react-flow';
+export type BrandPathLookup = Partial<Record<BrandIconName, string>>;
 
-function isBrandIcon(name: TechIconName): name is keyof typeof brandPaths {
-  return Object.hasOwn(brandPaths, name);
-}
-
-export default function TechIcon({ name, size = 14 }: { name: TechIconName; size?: number }) {
+export default function TechIcon({ name, paths, size = 14 }: { name: TechIconName; paths: BrandPathLookup; size?: number }) {
   if (name === 'react-flow') {
     return (
       <svg
@@ -24,21 +22,21 @@ export default function TechIcon({ name, size = 14 }: { name: TechIconName; size
     );
   }
 
-  if (isBrandIcon(name)) {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox={name === 'bullmq' ? '38 80 179 95' : '0 0 24 24'}
-        fill="currentColor"
-        role="img"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d={brandPaths[name]} />
-      </svg>
-    );
-  }
+  if (isSkillConceptIconName(name)) return <SkillConceptIcon name={name} size={size} />;
 
-  return <SkillConceptIcon name={name} size={size} />;
+  const path = paths[name];
+  if (!path) return null;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={name === 'bullmq' ? '38 80 179 95' : '0 0 24 24'}
+      fill="currentColor"
+      role="img"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={path} />
+    </svg>
+  );
 }

@@ -53,7 +53,6 @@ interface MountOptions {
   signal: AbortSignal;
   modelBytes: Promise<ArrayBuffer>;
   internalsUrl?: string;
-  ready: () => void;
   change: (active: KeyId | null, pressed: KeyId | null) => void;
   transform: (rotated: boolean) => void;
   keyPress: (event: KeyPressEvent) => void;
@@ -108,7 +107,7 @@ function sameTarget(a: HitTarget | null, b: HitTarget | null): boolean {
 export async function mount(
   canvas: HTMLCanvasElement,
   keys: DeckKey[],
-  { signal, modelBytes, internalsUrl, change, transform, keyPress, ready, fail }: MountOptions,
+  { signal, modelBytes, internalsUrl, change, transform, keyPress, fail }: MountOptions,
 ): Promise<SceneControls> {
   // Clone the cached ArrayBuffer so GLTFLoader never mutates or detaches the shared buffer.
   const bytes = (await modelBytes).slice(0);
@@ -161,13 +160,15 @@ export async function mount(
   let rafId = 0;
   let disposed = false;
 
+  function cancelFrame() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+
   function dispose() {
     if (disposed) return;
     disposed = true;
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
+    cancelFrame();
     cutaway?.dispose();
     cutaway = null;
     for (const stop of cleanups) stop();
@@ -265,6 +266,7 @@ export async function mount(
     } | null = null;
 
     const stage = (frame.closest('[data-skill-stage]') ?? frame) as HTMLElement;
+    let frameWidth = 0;
     let frameHeight = 0;
 
     let lastPickX = Number.NaN;
@@ -309,15 +311,19 @@ export async function mount(
       return obj !== null && inspectableSurfaces.has(obj);
     }
 
+    function canDraw(): boolean {
+      return !disposed && !paused && !document.hidden;
+    }
+
     function canAcceptReveal(): boolean {
-      return !disposed && !paused && inView && !document.hidden && !typingMode && drag === null;
+      return canDraw() && inView && !typingMode && drag === null;
     }
 
     let inRenderFrame = false;
     let wakePending = false;
 
     function wake() {
-      if (disposed || paused || rafId) return;
+      if (!canDraw() || rafId) return;
       if (inRenderFrame) {
         wakePending = true;
         return;
@@ -328,7 +334,7 @@ export async function mount(
 
     function renderFrame(now: number) {
       rafId = 0;
-      if (disposed || paused) return;
+      if (!canDraw()) return;
       const dt = Math.min(Math.max((now - lastFrameTime) / 1000, 0), 0.05);
       lastFrameTime = now;
       inRenderFrame = true;
@@ -348,7 +354,7 @@ export async function mount(
             throw renderError;
           }
         }
-        if ((keepRunning || wakePending) && !disposed && !paused && !rafId) {
+        if ((keepRunning || wakePending) && canDraw() && !rafId) {
           rafId = requestAnimationFrame(renderFrame);
         }
       } catch {
@@ -619,10 +625,7 @@ export async function mount(
       if (paused === nextPaused) return;
       paused = nextPaused;
       if (paused) {
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
+        cancelFrame();
         cutaway?.clear('surface-unavailable');
         releaseDrag();
         releaseAllHeld();
@@ -955,8 +958,15 @@ export async function mount(
     canvas.addEventListener('lostpointercapture', cancelPointer, { signal });
 
     const onVisibility = () => {
-      if (document.hidden) cutaway?.clear('visibility');
-      else wake();
+      if (document.hidden) {
+        // A hidden page may suspend rAF indefinitely. Drop pending work and resume
+        // with a fresh frame rather than keeping a stale animation-frame handle.
+        cancelFrame();
+        cutaway?.clear('visibility');
+      } else if (!paused) {
+        syncSize();
+        wake();
+      }
     };
     window.addEventListener('scroll', invalidateGeometryCache, { passive: true, signal });
     window.addEventListener('resize', invalidateGeometryCache, { passive: true, signal });
@@ -993,10 +1003,14 @@ export async function mount(
       const width = frame.clientWidth;
       const height = frame.clientHeight;
       if (!width || !height) return;
-      frameHeight = height;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-      renderer.setSize(width, height, false);
-      cameraRig.setAspect(width / height);
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+      if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
+      if (frameWidth !== width || frameHeight !== height) {
+        frameWidth = width;
+        frameHeight = height;
+        renderer.setSize(width, height, false);
+        cameraRig.setAspect(width / height);
+      }
       cameraRig.place(Math.max(cameraRig.getDist(), cameraRig.requiredDistance(pitch, yaw, lookY, typingMode)), lookY);
       invalidateGeometryCache();
     }
@@ -1046,22 +1060,12 @@ export async function mount(
       },
     );
 
-    // Paint the first lit frame synchronously before signaling ready so the fade-in reveals a finished scene.
+    // Submit the first lit frame before returning controls. Readiness must not
+    // depend on rAF: Safari and other browsers can suspend it for hidden pages.
+    // The visibility listener schedules a fresh draw when the page returns.
     tick(0);
     renderer.render(scene, camera);
-    let innerFrame = 0;
-    const outerFrame = requestAnimationFrame(() => {
-      innerFrame = requestAnimationFrame(() => {
-        if (!signal.aborted && !disposed) {
-          ready();
-          wake();
-        }
-      });
-    });
-    cleanups.push(() => {
-      cancelAnimationFrame(outerFrame);
-      cancelAnimationFrame(innerFrame);
-    });
+    wake();
 
     return {
       preview,

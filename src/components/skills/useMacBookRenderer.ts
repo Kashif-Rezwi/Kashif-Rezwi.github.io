@@ -86,9 +86,6 @@ export function useMacBookRenderer({
         fail,
         modelBytes: assets.model,
         internalsUrl,
-        ready() {
-          if (!signal.aborted) { clearTimeout(timer); setEngine('ready'); }
-        },
         change(hover, held) { if (!signal.aborted) onChange(hover, held); },
         transform(value) { if (!signal.aborted) onTransform(value); },
         keyPress(event) { if (!signal.aborted) onPress.current(event); },
@@ -98,6 +95,10 @@ export function useMacBookRenderer({
         mounted = scene;
         onAttach(scene);
         scene.select(selected.current);
+        // mount() has already submitted the first frame; waiting for a paint
+        // callback here can time out when the browser suspends background rAF.
+        clearTimeout(timer);
+        setEngine('ready');
       }
     }
     start(element).catch(fail);

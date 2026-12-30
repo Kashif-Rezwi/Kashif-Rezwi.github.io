@@ -1,7 +1,7 @@
 # Context-aware cursor · surface, portrait and MacBook
 
 - **Purpose** — Explain what the current cursor paints, compare alternatives and specify how one moving contour can reveal detail without hiding content.
-- **Authority** — Owner request for review, research and planning under [AGENTS.md](../../AGENTS.md). [DL-210](../decision-log.md#dl-210--context-aware-cursor-plan) records the proposal; [DL-211](../decision-log.md#dl-211--shared-gooey-contour-engine-and-reveal-surface-adapter-sequence-2) records Step 2 implementation. Portrait artwork (Step 3), MacBook internals (Step 4), commits and release remain owner-gated.
+- **Authority** — Owner request for review, research and planning under [AGENTS.md](../../AGENTS.md). [DL-210](../decision-log.md#dl-210--context-aware-cursor-plan) records the proposal; [DL-211](../decision-log.md#dl-211--shared-gooey-contour-engine-and-reveal-surface-adapter-sequence-2) records Step 2 implementation. Steps 1–4 are implemented; owner authorized Step 5 validation on 2026-12-30 (DL-216). Owner approved targeted Safari lifecycle (DL-217), Classic contrast (DL-218), and initial JavaScript payload (DL-219) remediation; other remediation, commits and release remain owner-gated.
 - **Last updated** — 2026-12-30
 - **Related** — [Original cursor](39-elastic-cursor-plan.md) · [Portrait history](40-gooey-portrait-plan.md) · [Skills audit](36-skills-ux-audit.md) · [Status](../project-status.md) · [Review decisions](../open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance) · [Workflow](../engineering/engineering-workflow.md)
 
@@ -217,3 +217,231 @@
 - Visual & GPU inspection: 7 2× WebGL captures (`v2-01`..`v2-07` in scratch) verified side-by-side against dbrand Light & Dark X-ray references across mouse gooey (M4 logic board, battery pouch, 3-coil Taptic Engine) and Focus Gooey (full straight-on Dark & Light + 3/4 tilted) with `0` console/page errors; GPU-composited Chromium sweep measured flat `60.1 fps` (`p50 = 16.7 ms`, `p95 = 16.7 ms`, `0` frames `> 20 ms`).
 
 **Next gate.** Owner review of Step 4 (and the local Step 3 optimization edits) on `develop` (`681c47d`) before Step 5 cross-browser/accessibility/performance sign-off or any commit.
+
+### Step 4 refinements — Dual-sided 3D X-ray, XOR portal, 60 fps fix & All Skills keys — 2026-12-30 (DL-215)
+
+**VERIFIED — Owner follow-ups & orientation validation.**
+- Validated the uploaded dbrand X-ray reference via 4 independent physical landmarks (un-mirrored Apple logo bite on right, inverted-T arrows at top-left, Touch ID + 3.5 mm jack at bottom-left, MagSafe 3 + 2× TB4 + Main Logic Board at bottom-right): it is a **top-lid X-ray rotated 180° in-plane**, confirming our front keyboard-side orientation is physically exact.
+- Diagnosed the broken flipped backside (`media_1798594902513_6a0a6eef.jpg`) as open-bottomed interior meshes (zero `-Y` faces, zero underside lights) and upgraded `public/skills/headless-13-internals.glb` (`387.1 KiB <= 500 KiB`, `7,540` triangles, single `1280 × 1810` `140.8 KiB` dual-sided monochrome atlas) to **watertight dual-sided 3D solids** with balanced top/bottom lighting: top `+Y` faces (`v ≤ 0.5`) show the Front Keyboard-Side X-ray (all 78 scissor switches + logic board + trackpad + batteries) while bottom `-Y` faces (`v ≥ 0.5`) show the Backside Underside Teardown X-ray (4 sculpted Li-Poly battery cells, central BMS PCB + T3 lock-arm shield, fanless graphite M4 thermal spreader, Torx T3/T5 connector shields, modular MagSafe 3 / TB4 / Audio boards, Trackpad/Taptic underside + central IPD flex ribbon, rear speaker chambers, hinge clutches, 4 rubber-foot mounting bosses, zero scissor switches).
+- Fixed a re-entrant `requestAnimationFrame` fork bomb in `src/lib/skills-scene/scene.ts` (`1,378+` WebGL renders in `1.5 s` -> exact `60 Hz`), converted `interiorScene` from PBR+PMREM to a single lightweight `MeshLambertMaterial` shader, switched offscreen targets to `UnsignedByteType` (`samples: 0`), halved `maskCanvas` to `130 × 130`, added dirty-frame render caching, cached viewport rects, and async `renderer.compileAsync()`.
+- Added smooth **XOR portal mode** (`uCutawayFocusWeight` + `uCutawayMouseWeight` -> `cwFocusMask + cwMouseMask - 2.0 * cwFocusMask * cwMouseMask`) so hovering the mouse gooey over a Tab-focused X-ray MacBook punches a live portal back to the normal outer MacBook layer (restoring exact outer colors via double-inversion cancellation).
+- Extended the same monochrome M4 scissor-switch X-ray (with Focus Gooey full-kit reveal and mouse-over-Focus XOR portal) to all 35 individual keys in **All skills** (`src/lib/keycap-xray.ts`, `KeycapReplacementKit.tsx`, `SpareKeycap.tsx`, `KeycapReplacementKit.module.css`) via a shared zero-fetch inline SVG `<defs>` and per-key inverse 2D contour matrix mapping on only the 1–4 overlapping keys.
+
+**VERIFIED — Proof (Node `v22.20.0`).** `headless-13.glb` byte-identical (`0eaea7c7779d74a1abcb4f779537f73c38c89c9c728c61756098e69be502c685`); `headless-13-internals.glb` `387.1 KiB` (`106275ae3eae1ae16636345513ec6df2369113d0be0acb43984f7066dfc608c2`); `typecheck`, `lint` (`0` warnings), `43/43` unit tests, `48/48` contrast checks, `git diff --check`, preview export (`14/14` + `12/12` `@preview`, `4.2s`), root build (`14/14`, Home `65,195` gzip HTML / `210,326` gzip JS; Code Review Agent `20,455` gzip HTML / `158,428` gzip JS), live WebGL Skills (`13/13`, `25.0s`), three-engine Playwright (`130/130` active cases passed across Chromium, Firefox, WebKit; `53` intentional skips), flat `60.0 fps` GPU sweeps on both mouse (`p50 = 16.7 ms, p95 = 16.7 ms, 0` >20 ms) and Focus-XOR (`p50 = 16.7 ms, p95 = 16.7 ms, 0` >20 ms), and 2× visual inspection across Front/Backside MacBook and All Skills 35-key states passed with `0` console/page errors.
+
+**Next gate.** Owner review of the complete local Sequence 4 work (DL-214 + DL-215) on `develop` (`681c47d`) before Sequence 5 or any commit.
+
+
+### Step 5 — Cross-browser, accessibility and performance qualification — 2026-12-30 (DL-216)
+
+**VERIFIED — Git truth and scope.** Owner confirmed Sequence 4 complete and authorized the validation-only Sequence 5. Start: `develop` = local `origin/develop` = `d5c69a34c9ae6ccb6308f9249072599bb936d00e`; local `origin/main` = `4e9ce32`; merge base `ca8240a` (16 develop-only, 1 main-only commits). All Sequence 4 and the five Sequence 3 follow-up source changes are included in `d5c69a3`. The four existing staged DL-215 documentation edits were preserved. No fresh remote fetch, staging, commit, push, merge, deployment, or production source changes. Scope is regression, accessibility, payload and runtime qualification of the owner-approved existing inversion/geometry/art, not the earlier superseded clear-rim proposal.
+
+**INFERRED — Approaches and decision.** (A) Run the full release matrix on fresh production exports, then compare with an isolated pre-Sequence-1 baseline; strongest reproducible evidence but requires unrestricted local server and browser launches. (B) Smoke-test the already-running development preview and perform an offline export/link/chunk/contrast audit; useful fallback, but cannot qualify runtime production performance, automated cross-engine behavior or composed-pixel accessibility. Choose A first; if blocked, B supplies explicitly limited evidence. Preserve current design and do not change production code without approval. Use the existing plan's ≤3 KiB additional initial gzip JS, ≤100 KiB optional portrait, ≤500 KiB optional interior, ≤1 CSS px registration, 4.5:1 normal-text and ≤2 ms added p95 frame-cost targets as evaluation criteria, not claims of conformance.
+
+**VERIFIED — Fresh results (Node 22.20.0, Next 16.5.1).**
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Typecheck, ESLint, unit, token/glass contrast | PASS | 43/43 unit; 48/48 contrast; working and staged diff checks passed before documentation edits |
+| Default Turbopack companion export | BLOCKED | Stalled at optimized production build; interrupted after approximately 5 minutes; no new default-export pass claimed |
+| Fresh Webpack production exports | PASS | Root and `/portfolio-preview`: 14/14 generation each; 12 HTML files per export, 269 checked local HTML references/fragments each, no missing or out-of-base targets |
+| Initial chunk boundary | PASS (static marker audit) | No Three.js WebGLRenderer/cutaway shader markers in HTML-referenced initial script chunks. Portrait/avatar markers are confined to Home; no matching media markers on secondary routes. Does not prove all runtime fetches or every possible module boundary. |
+| MacBook exterior and internal assets | PASS | SHA-256 in both exports equals public source; exterior `0eaea7c7779d74a1abcb4f779537f73c38c89c9c728c61756098e69be502c685`; interior `106275ae3eae1ae16636345513ec6df2369113d0be0acb43984f7066dfc608c2`, 396,392 B (387.1 KiB); all five scan variants total 60,907 B (59.5 KiB, includes both 48/96 px avatars; hero 53,180 B). Both asset-size targets met. |
+| Companion @preview, root three-engine suite, Chromium WebGL suite | BLOCKED before assertions | All three commands failed to bind localhost (`listen EPERM` on ports 4327/4328); standalone Playwright Chromium Mach-port permission denial, Firefox SIGABRT and WebKit abort. No test assertion failure or fresh suite pass claimed. |
+| Live Chrome development smoke (1470 × 745 CSS px) | PASS for sampled states | Dark mouse Core and All, keyboard Tab from Docker/Python to canvas/kit, focus and XOR in both themes, all 35 All Skills caps, dark/light portrait hover, aria-hidden scan, identical path and one settled mask-to-rim drift of 0.0054 CSS px; no captured warning/error logs. Restored original System theme. Not a production export or complete matrix. |
+| Native Safari development smoke | PARTIAL / investigate | Fresh localhost Skills entry showed loading then Core fallback (“3D MacBook is unavailable”); Retry returned to loading and then fallback again. React selection displayed its note; All Skills showed 35 skills and visible tiles. Cause not diagnosed (running dev server, WebGL capability, shader or asset issue); reproduce on fresh production export with console/GPU diagnostics before calling a product regression. |
+| Motion-enabled axe, emulated devices, print, focus/contrast pixels, failure recovery across all engines | OPEN | Existing suite and supplementary probe need a working browser environment. Unit/token checks and Chrome smoke cannot replace these. |
+| Lighthouse / LCP / GPU comparative sweeps / repeated mount-dispose resource audit | OPEN | No new measured timing or Lighthouse result. DL-215's 60 fps is historical evidence only. |
+
+**VERIFIED — Same-bundler payload delta.** Created an isolated git archive of `2fc3816` (pre-Sequence-1) in ignored scratch space, used the same Node 22 and installed dependencies, and built it with Webpack. Compare like-for-like root exports using `report:payload` (gzip byte sums; not a network waterfall):
+
+| Initial JS | Baseline | Current | Delta |
+|---|---:|---:|---:|
+| Home | 199,995 B | 214,573 B | +14,578 B (+14.24 KiB, +7.29%) |
+| Code Review Agent | 149,503 B | 157,144 B | +7,641 B (+7.46 KiB, +5.11%) |
+
+**VERIFIED — Budget finding.** The earlier proposed Home +3 KiB budget is exceeded by 11,506 B on this measure. This is an aggregate delta across all four sequences, not proof of a specific module's contribution or slower LCP. The hidden `CursorShadeLab` panel itself is already lazy; investigate the shared cursor/reveal runtime, route-level imports and duplicated geometry before proposing structural splitting. Optional assets remain within their budgets. Historical Turbopack root export (present before fresh builds): Home 210,326 B, Code Review Agent 158,428 B; not compared against the Webpack baseline.
+
+**VERIFIED — Contrast model finding.** Modelled 416 combinations of theme, opaque canvas/surface, four foreground tokens, 13 shade presets and two paint modes, including interpolated gradient stops with the CSS difference/invert/brightness/contrast/tint formulas. Eight sampled combinations fall below 4.5:1, all from dark Classic pure inversion (four foreground/surface pairs in both fluid and wrap). Worst is `ink-dim` on `surface` (4.58:1 plain → 3.30:1 inverted). All other sampled combinations meet 4.5:1 in this simplified model. This is not a composed-pixel or formal WCAG conformance result: includes neither glass, anti-aliasing, overlap nor actual control geometry. Classic inversion is an explicit owner preference, so no paint/default, focus border, motion, artwork or 3D change was made. An owner-approved contrast-safe remedy (e.g., contextual pigment only on text surfaces while preserving media inversion, or a more contrast-safe default) should be evaluated against actual screenshots, especially focused controls and shade interactions.
+
+**OPEN QUESTION — Remaining exit gate ([OQ-30](../open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance)).** Owner must approve any production remediation and decide whether to optimize to the original JS budget or revise it using runtime performance evidence. Reproduce the Safari renderer fallback on the static export, identify the actual error path, and run the full fresh production matrix, including Firefox/WebKit opt-in live X-ray, motion-enabled axe and actual pixel/focus review. Then measure Lighthouse/LCP and three paired 10-second GPU sweeps (effect enabled versus interior-fetch-blocked baseline; separate focus/XOR and repeated-mount resource checks still required). Do not mark Sequence 5/release qualified until the required evidence and decisions exist.
+
+Run in a local terminal with Node 22, available browsers and no localhost restriction from the repository root:
+
+```sh
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run test:browser -- --project=chromium --grep @preview --workers=2
+npm run build
+npm run report:payload
+npm run test:browser -- --workers=2
+TEST_SKILLS_WEBGL=1 npm run test:browser -- --project=chromium tests/skill-deck.spec.ts --workers=1
+TEST_SKILLS_WEBGL=1 npm run test:browser -- --project=firefox --project=webkit tests/skill-deck.spec.ts --grep 'MacBook internals cutaway' --workers=1
+```
+
+If default build stalls, use `npm run build -- --webpack` only as a labelled fallback. Scratch scripts/logs under ignored `temp/sequence5-qa/`: `static.log`, `*-webpack.log`, `*-browser.log`, `export-audit.json`, `contrast-probe.json`; optional `probe.mjs` and `perf.mjs` are supplemental runners (syntax-checked only, runtime not qualified). Start `PORT=4328 npm run preview` in a separate terminal; run `node temp/sequence5-qa/probe.mjs` and then `node temp/sequence5-qa/perf.mjs` (installed Chrome, foreground window, no parallel jobs). Inspect errors and JSON rather than relying on the script exit code alone. Lighthouse must run on production with a fresh matched baseline; do not substitute dev timings.
+
+
+### Step 5A — Safari/background renderer lifecycle remediation — 2026-12-30 (DL-217)
+
+**VERIFIED — Authority and scope.** Owner approved the Safari-first fix after DL-216. Start: `develop` = local `origin/develop` = `d5c69a34c9ae6ccb6308f9249072599bb936d00e`; local `origin/main` = `4e9ce32`; merge base `ca8240a`. Four already-staged documentation changes were preserved. In scope: renderer readiness, suspension/resume and a targeted regression; out of scope: cursor colors/physics, portrait art, model geometry, shaders, contrast/payload remediation, navbar and release.
+
+**VERIFIED — Native Safari diagnosis (development server, localhost:3000).** Temporary, subsequently removed, stage diagnostics traced successful module load, GLB fetch/parse, WebGLRenderer initialization, PMREM, scene setup and first synchronous render. Safari reported `first render complete / hidden / focus=true` and then `first render complete / hidden / focus=true: watchdog` with the fallback/Retry button. Neither of the two nested presentation callbacks (`requestAnimationFrame`) executed while the document was hidden. The watchdog was treating a successful renderer initialization as a failure because readiness depended on suspended animation frames. This verifies the failure path in the tested hidden-document state, not every possible Safari/WebGL failure.
+
+**INFERRED — Decision and acceptance plan.**
+
+| Approach | Trade-off | Decision |
+|---|---|---|
+| Extend the watchdog or add a Safari-specific timer | Easy but still treats browser scheduling as initialization; longer delays and UA-specific false positives | Reject |
+| Keep the two-frame handshake with a separate visibility/fallback latch | Preserves delayed UI readiness but introduces competing completion paths, cancellation and race complexity | Reject |
+| Treat successful scene mount/first draw submission as ready; manage presentation independently | No new timeout or browser sniffing; ordinary fade remains, hidden work stops and the renderer wakes on visibility return | Select |
+
+- Change `src/components/skills/useMacBookRenderer.ts` to attach scene controls, apply the selected skill, clear the existing watchdog and set ready only after successful mount. Real loading, context loss, and render failures retain the existing failure/retry path.
+- Change `src/lib/skills-scene/scene.ts` to return controls after the synchronous first lit frame, not a two-rAF callback. Guard wake/frame scheduling while hidden; cancel the pending frame on visibility loss, clear the optional cutaway as before, and resynchronize size/wake on return (unless Core is paused). Retain the existing canvas opacity transition, shared contour, materials, X-ray meshes and frame-coalescing guard.
+- Add an opt-in cross-engine Playwright regression in `tests/skill-deck.spec.ts`: suspend rAF while simulating hidden-document visibility, require successful ready state before releasing callbacks, then assert actual canvas pixel variation, keyboard tilt, Core→All→Core and no false Retry.
+- Acceptance: no watchdog fallback after successful startup in the hidden-document reproduction; ordinary Chrome rendering and focus reveal work; static checks and exports pass. Foreground Safari pixels and full production 3-engine/GPU qualification remain separate gates. Rollback is limited to the two renderer files and the added test; no dependencies/assets/migrations.
+
+**VERIFIED — Implementation and proof.**
+
+| Gate | Result |
+|---|---|
+| Native Safari, fresh development reload | Renderer controls (canvas, Drag to tilt, Try typing) reached ready and remained ready beyond the previous 20-second watchdog. React note displayed; All Skills showed 35, then Core returned without Retry. |
+| Chrome, live development preview | Visible document, ready canvas opacity 1, exterior rendered; lazy mouse mode became active; keyboard focus mode active with visible full X-ray screenshot; no captured console warnings/errors. Original Home view restored. |
+| TypeScript/lint/unit/static contrast | Pass; 43/43 unit and 48/48 static contrast checks (Node 22.20.0). |
+| Production and companion exports | 14/14 each with Webpack; root Home 214,566 gzip JS bytes vs DL-216 214,573 (−7 B); Code Review Agent 157,143 gzip JS bytes. The broader initial payload budget remains open. |
+| Assets | Both existing GLB SHA-256 hashes unchanged: exterior `0eaea7c7779d74a1abcb4f779537f73c38c89c9c728c61756098e69be502c685`, internals `106275ae3eae1ae16636345513ec6df2369113d0be0acb43984f7066dfc608c2`. |
+| Targeted new Playwright case | Listed for all 3 engines, blocked before assertions by preview server `listen EPERM 127.0.0.1:4321`. |
+
+**OPEN QUESTION — Remaining verification.** The native Safari automation window was backgrounded/occluded (reported hidden); its canvas remained visually blank in the captured window even though startup and controls succeeded. Do not claim foreground native Safari pixel accuracy, X-ray, or performance has passed. Confirm by opening the local production preview in foreground Safari, switching away during load and returning, verifying both themes plus mouse/focus/XOR, and running:
+
+```sh
+npm run build -- --webpack
+TEST_SKILLS_WEBGL=1 npm run test:browser -- --project=chromium --project=firefox --project=webkit --grep 'MacBook initializes with background' --workers=1
+```
+
+The previous static contrast model finding (+ Classic paint accessibility), initial JS delta, and full Sequence 5 production browser/accessibility/performance gates remain open. Logs in ignored `temp/sequence5-qa/safari-*-webpack.log` and `safari-regression-browser.log`. No temporary diagnostics remain in production source. No staging, commit, push, merge or deploy; await owner review before the next remediation.
+
+
+### Step 5B — Classic dual-polarity contrast remediation — 2026-12-30 (DL-218)
+
+**VERIFIED — Authority and scope.** Owner approved the Classic contrast remediation following DL-217. Start: `develop` = local `origin/develop` = `d5c69a34c9ae6ccb6308f9249072599bb936d00e`, local `origin/main` = `4e9ce32`, merge base `ca8240a`. Seven previously staged docs/Safari implementation/test files were preserved. Scope is improving legibility in normal and Classic inverted states, not altering the approved Gooey contours, inversion algorithm, creative shade pigments, X-ray materials, asset payload budget, navbar or release.
+
+**VERIFIED — Root cause.** The original dark neutral text tokens were just above the required ratio in normal polarity, but pure RGB complement changed luminance nonlinearly: dim on surface 4.58:1 normal → 3.30:1 inverted; muted on surface 5.45:1 → 3.96:1. The original unit suite allowed a 3:1 exception for dark secondary and button text; a full normal-text threshold also exposes dark filled-button ink (4.04:1 inverted) and the raised `surface-2` dim pair (3.12:1 inverted). No change to the pure inversion is needed.
+
+**INFERRED — Alternatives and decision.**
+
+| Approach | Visual and engineering trade-off | Decision |
+|---|---|---|
+| Modify Classic's white difference pigment and wrap filter | Changes inversion appearance, potentially changes Focus-XOR parity, requires coordinated portrait and WebGL validation | Reject |
+| Contextually recolor text under the moving cursor or add a second composited filter | Extra hit-testing/painting, potential flicker at text edges, more GPU work, complex browser-specific layering | Reject |
+| Calibrate shared text tokens for both normal and inverted polarity | Slightly brighter dark secondary text, darker light dim and dark CTA label even outside cursor; preserves all pigments, background colors, artistic X-ray, exact double inversion and motion without adding client JS | Select |
+
+**VERIFIED — Implementation.** Only production change is `src/styles/global.css`: dark muted `#8d8d8d → #a8a8a8`, dim `#808080 → #a0a0a0`, glass dim `#8b8b8b → #a4a4a4`, button text `#0b1220 → #000000`; light dim `#707070 → #6b6b6b` to cover the existing raised theme switch. Retains dark hierarchy (dim < glass-dim < muted < primary) and light hierarchy. No change to any cursor or focus CSS, pigment, JS animation, GLB, portrait or backdrop/blue button fill. The tests enforce strict 4.5:1 for all 13 presets on the original canonical text/button pairs, and normal/Classic inversion across the three opaque surfaces, glass recipes over those surfaces, selected accent-soft text and both button fills. New `tests/cursor-contrast.spec.ts` samples actual composited opaque foreground/background patches using the production cursor in free, mouse wrap and keyboard wrap for both themes and three engines; screenshot color tolerance is separate from the minimum contrast requirement. Rollback is restricted to the five token substitutions and the two contrast tests.
+
+**VERIFIED — Numerical results (opaque-token model and representative glass composites).**
+
+| Pair | Inverted before | Inverted after |
+|---|---:|---:|
+| Dark dim / surface | 3.30:1 | 5.26:1 |
+| Dark muted / surface | 3.96:1 | 5.95:1 |
+| Dark dim / raised surface | 3.12:1 | 4.98:1 |
+| Dark glass dim / primary glass over raised surface | 3.66:1 | 5.32:1 |
+| Dark filled CTA label | 4.04:1 | 4.70:1 |
+| Light dim / raised surface | 5.93:1 | 6.32:1 |
+
+Normal dark dim / surface 4.58 → 6.92:1; light dim / raised surface 4.35 → 4.68:1. DL-216 416 modeled theme/surface/ink/shade/mode combinations: 8 failures → 0. The original 13-preset suite is strict for buttons as well, and the new Classic-specific suite covers 130 paired theme/material/text contexts in normal and inverted polarity (260 assertions). In a supplemental, broader 3,380-case model crossing all 13 presets with those 130 contexts and both paint modes, 159 prior sub-threshold cases → 80; none newly failed and zero Classic failures remain. The remaining 80 concern non-Classic palettes on expanded surfaces (e.g. Glacier/Botanical dark primary text on accent-soft over surface-2 at ~3.76:1). This is an exploratory opaque/composited-token matrix, not proof all those combinations appear on actual pages.
+
+**VERIFIED — Live Chrome development smoke.** Temporary local-only fixture used the production RootLayout, real cursor, and unchanged theme styles; observed free `mix-blend-mode: difference` and settled mouse wrap `invert(1)`. The capture operation cleared the pointer layer, so do not claim mouse-mode pixels passed. Keyboard Focus Gooey remained visible and four independently sampled rendered foreground/background patches (JPEG captured, converted to sRGB) passed the 4.5:1 minimum: dark dim/raised 4.98:1, dark CTA 4.84:1, light dim/raised 6.32:1, light CTA 9.16:1. Neutral pixels matched RGB complements exactly; saturated JPEG/display-profile pixels are approximate. No captured Chrome warnings/errors. Test fixture route removed before builds, tab closed, original Chrome tab untouched. Scratch: `temp/sequence5-qa/contrast-focus-measured.json`, `contrast-focus-*.jpg`, `contrast-probe-dl218.json` (original DL-216 baseline restored).
+
+**VERIFIED — Fresh static gates.** Node 22.20.0 typecheck, lint (0 warnings), 44/44 unit, 48/48 static contrast, `git diff --check`, root and companion Webpack export 14/14 each, identical exterior/internals GLB hashes. Root initial gzip JS Home 214,566 B and Code Review Agent 157,143 B, unchanged from DL-217 (no new JS). The targeted browser regression enumerates 6 tests (two themes × Chromium/Firefox/WebKit). Attempt blocked before assertions by preview server `listen EPERM 127.0.0.1:4321`. Logs: `contrast-dl218-static.log`, `contrast-*-webpack.log`, `contrast-browser.log`.
+
+**OPEN QUESTION — Exit criteria.** Classic modeled text/CTA/representative glass contrasts pass; qualify actual composed edge and text pixels on real surfaces including glass over imagery, and free/mouse/focus/XOR in the production three-engine run. Owner to decide separately whether expanded non-Classic model findings justify changes after actual rendered review (do not silently retune the approved pigments). Foreground Safari visual/visibility recovery and full motion-enabled axe, Lighthouse/LCP, GPU and payload budget gates remain open.
+
+```sh
+npm run build -- --webpack
+npm run test:browser -- tests/cursor-contrast.spec.ts --workers=1
+```
+
+No staging, commit, push, merge or deploy by agent. Owner review of the local token changes and authorization for the next bounded implementation (initial JS payload optimization).
+
+### Step 5C — Intent-loaded All Skills bundle — 2026-12-30 (DL-219)
+
+**Objective / scope.** Reduce initial exported Home JavaScript to at most 203,067 gzip bytes (fresh matched Webpack pre-sequence baseline 199,995 + 3 KiB). Preserve the Core keyboard, 35-key kit, portrait, cursor physics/paint, X-ray renderers, no-JS directory, and previously approved interactions. No redesign, dependency changes, commits or release.
+
+**VERIFIED — Git truth and baseline.** `develop` = local `origin/develop` = `d5c69a3`; local `origin/main` = `4e9ce32`; merge base `ca8240a`. Ten pre-existing staged DL-216–218 files must remain staged unchanged. DL-218 Home initial script references 214,566 gzip bytes; case study 157,143. Inspecting the compiled Home chunk found eager Keycap Kit and full brand SVG path registry (the full registry alone is ~20.8 KB gzip, Core subset ~9.6 KB). The shared layout still owns the cursor controller.
+
+**Alternatives and decision.** Deferring the global cursor/portrait would impair automatic roaming, early keyboard focus, and above-fold effects; replacing SVG marks with separately fetched images would change loading and potentially compositing. Instead separate the optional All Skills implementation and its non-Core icon paths into intent-loaded chunks, retaining the original paths and markup. Keep Core fully available when the network is slow; use a shared, retryable import promise on All Skills hover/focus/click and only switch views once the module is available. Returning to Core during a pending load cancels the view switch; failed loads provide a status and leave Core functional. The loading status is polite/live, and if focus has moved into Core before the switch completes, focus returns to the All Skills control before the Core stage becomes hidden. This is real deferral, not an idle import at page boot. Contact's existing viewport-gated loader and model asset loading remain unchanged.
+
+**File-level plan / gates.** Separate Core and extended SVG registries with one source per path; inject the relevant registry into the existing icon renderer/directory. `SkillDeck.tsx` owns intent loading and status; `KeycapReplacementKit.tsx` and `SpareKeycap.tsx` continue to render exactly as before. Verify source path identity, icon completeness, root/companion export script and preload boundaries, first-load gzip vs budget, route isolation, and retry/cancel behavior with browser regressions. Re-run all static gates and targeted production browser tests; report environment blockers rather than claiming success. Rollback is confined to the loader, registry split, associated props/status, and tests/reporting; no texture, model or motion changes.
+
+**VERIFIED — Final matched Webpack export results (Node 22.20.0).**
+
+| Route / measurement | DL-218 root | DL-219 root | DL-219 companion |
+|---|---:|---:|---:|
+| Home initial JS, gzip B | 214,566 | **196,804** | 196,904 |
+| Code Review Agent initial JS, gzip B | 157,143 | 157,210 | 157,289 |
+| Home budget (matched baseline + 3 KiB) | 203,067 | PASS (6,263 B headroom) | PASS (6,163 B headroom) |
+
+Home −17,762 bytes (−8.28%) from DL-218 and −3,191 bytes (−1.60%) from matched pre-sequence baseline 199,995. The case-study route has +67 B from DL-218 and remains +7,707 B vs pre-sequence baseline (shared cursor/runtime work); no portrait, avatar, Keycap Kit or Three/cutaway renderer marker in its initial external JS. These numbers are the sum of deduplicated gzip sizes of HTML script refs plus any script/module preloads, not actual network timing, inline RSC, parse/execute cost or LCP. Both exports contain the separate kit and extended SVG chunk; the latter also serves the existing viewport-gated Contact display. No initial preload-only bytes were found. `report-payload.mjs --check` now verifies budget and deferred marker presence/isolation for both base paths; standard CI report remains non-enforcing until the default bundler is freshly qualified.
+
+**VERIFIED — Identity and interaction.** All 29 original brand paths compared byte-for-byte against a pre-edit copy. Core registry contains exactly 16 keyboard brands; complete 35-skill icon coverage asserted by a new unit test. Both GLB SHA-256 hashes unchanged (`0eaea7c7…`, `106275ae…`); no changes to cursor, portrait or renderer source in this delta. Chrome live development smoke (before final focus-safety guard): ready Core with 16 paths and no mounted kit; All activated with 35 names, SVG marks, caps and X-ray groups; keyboard focus set `data-kit-xray-mode=focus`, pointer over the focused key set `xor`, Gen AI filter retained seven entries, returning Core remained ready and unmounted kit. No captured warnings/errors. Temporary test tab closed; original tab untouched. No claim of fresh GPU timing, production pixel qualification, or slow/error-path runtime proof.
+
+**VERIFIED — Static gates.** Typecheck, zero-warning ESLint, 45/45 unit, 48/48 contrast, `git diff --check`, root/companion 14/14 Webpack builds, 538 checked local refs/fragments across 24 HTML files (zero missing), both payload checks and original staged-index SHA-256 unchanged. New production regression scenarios: delayed chunk and cancelled transition with available Core, plus network failure and retry; three engines × two cases = six tests enumerated. Attempt blocked before assertions by preview server `listen EPERM 127.0.0.1:4321`; actual failure recovery across bundler runtimes remains unverified. See ignored `temp/sequence5-qa/payload-{root,preview}-{webpack,report}.log`, `payload-unit.log`, `payload-contrast.log`, `payload-export-audit.json`, `payload-browser.log`.
+
+```sh
+npm run build -- --webpack
+npm run report:payload -- --check
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build -- --webpack
+PREVIEW_BASE=/portfolio-preview npm run report:payload -- --check
+npm run test:browser -- tests/skill-deck.spec.ts --grep 'All Skills (loads only on intent|chunk failure)' --workers=1
+```
+
+**OPEN QUESTION — Release gate.** Owner review of local optimization and pending foreground Safari, full production three-engine/browser/axe/pixel contrast, default-bundler payload and measured Lighthouse/LCP/GPU checks. Do not infer the 8.28% compressed JS reduction equals a loading-time improvement. No staging, commit, push, merge or deployment by agent.
+
+
+### Step 5D — Resume final qualification: default bundler and partial runtime evidence — 2026-12-30 (DL-220)
+
+**Objective / gate.** Resume the interrupted qualification of DL-217–219 after the owner requested continuation. No design, production source, test or release changes. Done when the default-bundler budget, fresh static checks, production browser matrix, foreground Safari, rendered contrast, and comparative frame/resource and Lighthouse checks are proven; record partial evidence if the environment prevents completion.
+
+**VERIFIED — Git truth.** `develop` = local `origin/develop` = `d5c69a3`; local `origin/main` = `4e9ce32`; merge base `ca8240a`. The 22 staged files at entry match the `final/index-before.sha` staged-diff checksum (`b5dbeb62259ca06347d035d528310df102ce7b29d1d2573e6c8248a40e07a4b9`); no production changes, no agent staging. This confirms the interrupted run evaluated the current staged delta. Both GLBs retain their DL-215 SHA-256 values.
+
+**Decision / alternatives.** Prefer the complete existing production matrix, not weaker replacement tests. If blocked, reconcile the saved interrupted-run evidence against the unchanged index and rerun available offline checks; native development smoke alone cannot prove production fault paths or browser parity. No loosening of checks, modified artwork, or workaround of environment permissions.
+
+**VERIFIED — Default Turbopack export (saved interrupted-run logs, rechecked files and reports on resume).** Both root and companion logs show `14/14` static pages generated with the default bundler, as does the isolated pre-sequence baseline build. Fresh payload reports on those existing binaries and export audit passed:
+
+| Route / gzip script bytes | Pre-sequence Turbopack baseline (`2fc3816`) | Current root | Current companion |
+|---|---:|---:|---:|
+| Home | 197,876 | **195,008** | 195,096 |
+| Code Review Agent | 151,538 | 158,428 | 158,493 |
+
+Home root is 2,868 B smaller (1.45%) than the same-bundler baseline; 8,059 B below the existing 203,067 B reporter budget and 5,940 B below the matched Turbopack baseline +3 KiB target (200,948 B). Case study root +6,890 B relative to baseline; no initial optional artwork markers. In total 564 local references/fragments checked across 24 HTML files, zero missing, and both export marker/budget checks passed. Fresh Node 22.20.0 typecheck, zero-warning lint, 45/45 unit, ordinary contrast 24/24 and glass contrast 24/24, staged and unstaged `git diff --check` passed. No fresh build was run during the resume itself; the interrupted default-bundler logs and matching staged index are the build record.
+
+**VERIFIED — Interrupted-run runtime observations (not a fresh run on resume).** Native Chrome instrumentation on the exported Home recorded eight intended axe snapshots: dark/light desktop 1470×801, dark/light mobile 390×844, each Core and All, motion preference `no-preference`; zero reported violations in those snapshots, but axe color-contrast was incomplete on 52–123 nodes per snapshot. An additional desktop-size All snapshot had zero violations and 141 incomplete color-contrast nodes. One sampled baseline and one current navigation recorded LCP 100 ms and 144 ms, CLS 0 on both, no captured JS errors; these unthrottled one-off local timings are not a matched multi-run Lighthouse or performance pass. No fresh paired GPU/resource measurements, Safari foreground confirmation, or fault-retry result was present in the saved reports.
+
+**OPEN QUESTION — Runtime blockers.** The interrupted targeted production Playwright attempt reached engine launch but all three engines failed before assertions (Chromium MachPort permission denied, Firefox abort, WebKit launch failure); do not misclassify these as three test logic failures. On resume, starting the existing ignored scratch delay/failure server again returned `listen EPERM 127.0.0.1:4331`. The only existing local listener was a development server; no new production browser results obtained. Actual delayed/cancel/failure/retry, foreground Safari/WebGL, keyboard/mouse/XOR composed contrast, no-JS/reduced-motion/forced-colors/print and full route/axe matrix, Lighthouse and matched GPU/resource/long-task sweeps remain open. Retain non-Classic creative pigments pending real-surface evidence and an explicit owner decision.
+
+**Next action in a normal local terminal (Node 22):** Run the already-defined companion and root browser suites on the default exports, plus opt-in WebGL and rendered contrast. For an actual release decision, follow the paired performance and foreground Safari checks in Step 5 and the remaining OQ-30 criteria.
+
+```sh
+PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium --grep @preview
+npm run test:browser
+TEST_SKILLS_WEBGL=1 npm run test:browser -- tests/skill-deck.spec.ts --project=chromium
+```
+
+Evidence: ignored `temp/sequence5-qa/final/{root-build,preview-build,baseline-turbopack,root-payload,preview-payload,playwright-root,engine-launch,static}.log`, `runtime.ndjson`, `export-audit.json`, and `resume-{unit,contrast,glass-contrast}.log`. No dependencies, staging, commit, push, merge or deployment. Release gate remains open; existing staged changes preserved.
+
+
+### Step 5E — Pre-production maintainability audit — 2026-12-30 (DL-221)
+
+**Objective / scope.** Owner authorized cleanup of the current 22-file staged Sequence 5 delta. Preserve all approved visuals, pigments, GLBs, geometry, content and interaction contracts, and the existing staged index. No unrelated redesign, dependencies, release or commits. Git truth: `develop` = local `origin/develop` = `d5c69a3`; local `origin/main` = `4e9ce32`; merge base `ca8240a`; staged checksum `193829e927dbb70f6560e73a6f00489fb5ac90fd310b56bbc3d3f040d2c323be`.
+
+**Decision / plan.** A wholesale architecture rewrite would create new regressions in already qualified behavior; doing only lint misses redundant state and lifecycle paths. Select narrow source-level cleanup: use one discriminated view state for the intent-loaded kit, preserve shared single-flight loading and cancellation plus focus handoff, honor existing prewarm network policy; consolidate renderer frame cancellation and attachment ownership, avoid resizing identical buffers; eliminate unchecked icon-name casts and audit all optional brand markers with one gzip calculation per file. Strengthen tests of intent, cancellation, focus, Save-Data and payload deduplication without weakening existing contrast or pixel assertions. Done when strict static gates, both exports/payload checks and local refs pass, assets/paths remain identical, and regressions run or any environment blockers are stated explicitly. Rollback is the unstaged audit delta only.
+
+**VERIFIED — Audit implementation.** `SkillDeck.tsx` replaces three independent view/status/component states with one discriminated union: the All state necessarily owns its component; Core remains available for pending/error states. Retain the shared resolved module and in-flight promise because a warmed kit must switch synchronously and concurrent intent must share one retryable import. Existing cancellation token and focus handoff retained; hover/focus prewarm now honors the existing Save-Data/2G policy while deliberate activation always loads. `TechIcon` narrows concept icons via a typed catalogue guard and accepts only brand keys for injected paths; missing marks cannot produce an incorrectly cast empty concept icon. `scene.ts` centralizes frame eligibility and cancellation (dispose, pause, visibility) and skips dimension-identical WebGL buffer resizing, retaining the synchronous first draw, resize/visibility wake, DPR updates and geometry invalidation. Keep the renderer hook's original ref-owner callback: directly mutating a passed ref would violate the React Hooks immutability lint rule. No changes to pigments, physics, shader, model, brand paths, CSS or layout.
+
+**VERIFIED — Tooling and test cleanup.** `report-payload.mjs` now calculates gzip once per initial file per route, skips optional marker inspection in report-only mode, checks all 13 complete extended brand-path strings plus the kit marker, and scans optional chunks incrementally instead of reading every chunk into memory at once. Added independent temporary-fixture regression: duplicate script/preload references count once, preload-only bytes count, non-HTML5 leak and missing export both fail. Simplified two browser fault gates to `Promise.withResolvers`; added Save-Data and delayed-focus restoration test. The original contrast, hidden-renderer and cancellation/error checks remain intact.
+
+**VERIFIED — Proof.** Node 22.20.0 typecheck, lint (zero warnings), **46/46 unit**, 24/24 ordinary and 24/24 glass contrast, both `git diff --check` checks. Default Turbopack build stalled at optimized compilation; stopped the attempt, then fresh root and companion Webpack exports generated 14/14 routes each. Root Home initial gzip JS 196,855 B (DL-219 Webpack 196,804 B, +51 B), companion 196,954 B; case-study root 157,210 B unchanged and companion 157,289 B. Both stricter payload checks pass; Home root retains 6,212 B headroom below 203,067 B and 3,140 B reduction against matched pre-sequence Webpack baseline (199,995 B). All 538 local refs checked across 24 HTML files, zero missing. Byte-for-byte identity of all 29 brand paths versus HEAD and exterior/internals GLB SHA-256 unchanged.
+
+**VERIFIED — Live development smoke (in-app browser).** Core ready, actual rendered light-theme MacBook after All→Core (screenshot), 16 directory brand SVGs, 35 All directory entries/cap icons/X-ray groups, Gen AI filter seven entries and icons, keyboard ArrowRight exposes Reset view, Home reset, Core returns ready and kit unmounts; zero captured warning/error logs. Temporary tab closed. This is not fresh production mouse/Focus-XOR, performance or Safari qualification.
+
+**OPEN QUESTION — Production runtime.** Enumerated 18 targeted cases (both theme pixel tests; three intent/fault tests; hidden renderer test × three engines, WebGL opt-in). Attempt with `TEST_SKILLS_WEBGL=1` blocked before assertions by preview server `listen EPERM 127.0.0.1:4321`. The new Save-Data, fault/retry and focus tests are not yet runtime-proven. Fresh Turbopack qualification of this audit delta, full production browser/pixel checks, foreground Safari, Lighthouse and comparative GPU/resources remain open. Prior DL-220 default build is historical, not proof of this delta. No changes outside the requested maintainability scope. Logs in ignored `temp/sequence5-qa/audit/` (`unit.log`, contrast logs, `root-turbopack.log`, root/preview Webpack build logs, `export-audit.json`, `browser.log`). The 22 originally staged files' checksum stayed identical; audit changes are unstaged, a new unit test untracked. Nothing committed, pushed, merged or deployed. Owner review before release.

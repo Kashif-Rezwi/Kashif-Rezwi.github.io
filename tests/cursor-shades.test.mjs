@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ratio, token } from '../scripts/contrast-palette.mjs';
+import { mixOverBackdrop, ratio, token, translucentColorOver } from '../scripts/contrast-palette.mjs';
 import {
   CURSOR_SHADE_STORAGE_KEY,
   CURSOR_SHADES,
@@ -138,7 +138,7 @@ const pairs = [
   ['button-ink', 'button-fill'], ['button-ink', 'button-hover'],
 ];
 
-test('every curated shade preserves 4.5:1 and Classic matches the original pure-invert baseline', () => {
+test('all 13 shades maintain 4.5:1 for the canonical text and button pairs', () => {
   for (const shade of CURSOR_SHADES) {
     if (shade.pureInvert) {
       for (const theme of ['dark', 'light']) {
@@ -146,8 +146,7 @@ test('every curated shade preserves 4.5:1 and Classic matches the original pure-
           const [fg, bg] = pair.map(name => rgb(token(name.startsWith('button-') ? name : 'color-' + name, theme)));
           const inv = color => color.map(v => 255 - v);
           const contrast = ratio(inv(fg), inv(bg));
-          const min = theme === 'light' || pair[0] === 'ink' || pair[0] === 'accent-text' ? 4.5 : 3.0;
-          assert.ok(contrast >= min, `classic ${theme} ${pair.join('/')}: ${contrast.toFixed(3)}:1`);
+          assert.ok(contrast >= 4.5, `classic ${theme} ${pair.join('/')}: ${contrast.toFixed(3)}:1`);
         }
       }
       continue;
@@ -176,6 +175,49 @@ test('every curated shade preserves 4.5:1 and Classic matches the original pure-
         }
       }
       assert.ok(worst >= 4.5, `${shade.id} ${theme} ${pass} ${pairName}: ${worst.toFixed(3)}:1`);
+    }
+  }
+});
+
+
+test('Classic retains 4.5:1 in normal and inverted polarity on opaque, glass, and tinted text surfaces', () => {
+  const complement = color => (typeof color === 'string' ? rgb(color) : color).map(value => 255 - value);
+  const surfaces = ['canvas', 'surface', 'surface-2'];
+  const inks = ['ink', 'ink-muted', 'ink-dim', 'ink-dim-glass', 'accent-text'];
+  for (const theme of ['dark', 'light']) {
+    const color = name => token(name, theme);
+    const assertPair = (label, foreground, background) => {
+      // Single inversion is shared by the white difference fill and pure
+      // backdrop inversion. A double inversion returns the normal colors.
+      for (const [pass, fg, bg] of [
+        ['normal / double', foreground, background],
+        ['Classic', complement(foreground), complement(background)],
+      ]) {
+        const contrast = ratio(fg, bg);
+        assert.ok(contrast >= 4.5, `${theme} ${pass} ${label}: ${contrast.toFixed(3)}:1`);
+      }
+    };
+    // Opaque controls include the theme switch's surface-2.
+    for (const surface of surfaces) {
+      for (const ink of inks) {
+        assertPair(`${ink}/${surface}`, color('color-' + ink), color('color-' + surface));
+      }
+      // Glass backdrops here are composited against the page's three opaque surfaces;
+      // arbitrary photography or other translucent layers still require pixel checks.
+      for (const material of ['glass-bg', 'glass-surface-bg', 'glass-primary-bg']) {
+        const background = mixOverBackdrop(color(material), theme, color('color-' + surface));
+        for (const ink of ['ink', 'ink-muted', 'ink-dim-glass', 'accent-text']) {
+          assertPair(`${ink}/${material} on ${surface}`, color('color-' + ink), background);
+        }
+      }
+      const tinted = translucentColorOver(color('color-accent-soft'), color('color-' + surface));
+      for (const ink of ['ink', 'ink-muted', 'accent-text']) {
+        assertPair(`${ink}/accent-soft on ${surface}`, color('color-' + ink), tinted);
+      }
+      assertPair(`reading-accent/accent-soft on ${surface}`, color('reading-accent'), tinted);
+    }
+    for (const fill of ['button-fill', 'button-hover']) {
+      assertPair(`button-ink/${fill}`, color('button-ink'), color(fill));
     }
   }
 });

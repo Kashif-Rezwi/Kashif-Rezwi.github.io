@@ -16,9 +16,11 @@
   --color-border: light-dark(#dfdfdf, #2a2a2a);
 
   --color-ink: light-dark(#111111, #f0f0f0);
-  --color-ink-muted: light-dark(#555555, #8d8d8d);
-  --color-ink-dim: light-dark(#707070, #808080);
-  --color-ink-dim-glass: light-dark(#6a6a6a, #8b8b8b);
+  /* Secondary text must remain readable both normally and under Classic's
+     exact RGB complement (free difference, wrapped and keyboard inversion). */
+  --color-ink-muted: light-dark(#555555, #a8a8a8);
+  --color-ink-dim: light-dark(#6b6b6b, #a0a0a0);
+  --color-ink-dim-glass: light-dark(#6a6a6a, #a4a4a4);
 
   --color-accent: #6495ed;
   --color-accent-light: light-dark(#4b74d3, #89b4ff);
@@ -42,7 +44,7 @@
   --glass-utility-border: var(--glass-border);
 
   --reading-accent: light-dark(#2f57ad, #89b4ff);
-  --button-ink: light-dark(#ffffff, #0b1220);
+  --button-ink: light-dark(#ffffff, #000000);
   --button-fill: light-dark(#2f57ad, #6495ed);
   --button-hover: light-dark(#466dca, #89b4ff);
   --section-band: color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas));

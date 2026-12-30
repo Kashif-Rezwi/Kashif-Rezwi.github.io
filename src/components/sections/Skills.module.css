@@ -76,6 +76,8 @@
   color: var(--color-ink-dim-glass);
 }
 .viewSlash { opacity: .65; }
+.kitStatus { font: .75rem/1.4 var(--font-mono); color: var(--color-ink-muted); }
+.kitStatus:empty { position: absolute; }
 .deck { width: 100%; }
 .deck[hidden] { display: none; }
 .stage {
