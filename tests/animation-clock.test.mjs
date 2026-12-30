@@ -5,9 +5,54 @@ import {
   createCursorFluid, createCursorMotion, createFocusMotion, createReturnSwim,
   FLUID_BASE_RADIUS, REST_FLUID_PATH,
 } from '../src/components/interactive/elastic-motion.ts';
-import { createPortraitPhysics, samplePortraitRoam } from '../src/lib/portrait-blob.ts';
+import { createPortraitPhysics, PORTRAIT_ORB_RADIUS, sampleHaloRadius, samplePortraitRoam } from '../src/lib/portrait-blob.ts';
 
 const frame = 1000 / 60;
+
+// Idle roaming must keep advancing the actual fluid pose, not just its target
+// trajectory. Drive both production models with deterministic frame timestamps.
+test('portrait roaming travels within the merged halo under regular, slow and irregular active frames', () => {
+  const cx = 1142, cy = 475;
+  const cadences = [[frame], [100], [250], [500], [1000], [frame, 190, 33, 80, 500]];
+  for (const size of [220, 260]) {
+    for (const cadence of cadences) {
+      // Sample many phases of the non-periodic wander, including slow turns.
+      for (let start = 0; start <= 30000; start += 1000) {
+        const origin = samplePortraitRoam(cx, cy, size, start);
+        const motion = createCursorMotion(origin.x, origin.y, start);
+        motion.seedPortraitOrb(origin.x, origin.y);
+        const portrait = createPortraitPhysics();
+        let maxDisplacement = 0;
+        let elapsed = 0;
+        for (let i = 0; elapsed <= 5000; i++) {
+          const time = start + elapsed;
+          const point = samplePortraitRoam(cx, cy, size, time);
+          const result = portrait.step(cx, cy, size, point.x, point.y, time, true);
+          const context = `size ${size}, cadence ${cadence}, start ${start}, elapsed ${elapsed}`;
+          assert.equal(result.mode, 'merged', context);
+          assert.equal(result.escaped, false, context);
+          motion.advance(point.x, point.y, time, null, {
+            mode: result.mode, targetRadius: result.targetRadius, dotScale: result.dotScale,
+            pullX: result.cursorPullX, pullY: result.cursorPullY, rimX: result.rimX, rimY: result.rimY,
+            escaped: result.escaped,
+          });
+          const { x, y, radius, fluidActive, fluidPath, dotOpacity } = motion.pose;
+          assert.ok(Number.isFinite(x) && Number.isFinite(y), context);
+          assert.equal(radius, PORTRAIT_ORB_RADIUS, context);
+          assert.equal(fluidActive, true, context);
+          assert.equal(dotOpacity, 0, context);
+          assert.match(fluidPath, /^M .+ C .+ Z$/, context);
+          assert.doesNotMatch(fluidPath, /NaN|Infinity/, context);
+          const rim = sampleHaloRadius(size, Math.atan2(y - cy, x - cx), time, result);
+          assert.ok(Math.hypot(x - cx, y - cy) + radius < rim, `orb leaves halo: ${context}`);
+          maxDisplacement = Math.max(maxDisplacement, Math.hypot(x - origin.x, y - origin.y));
+          elapsed += cadence[i % cadence.length];
+        }
+        assert.ok(maxDisplacement > 2, `roaming stalled: size ${size}, cadence ${cadence}, start ${start}, displacement ${maxDisplacement}`);
+      }
+    }
+  }
+});
 
 // Exercise the real magnet and fluid models on a fixed wall-clock timeline.
 // The same journey must not take three times longer at 51ms than at 50ms.

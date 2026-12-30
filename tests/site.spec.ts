@@ -20,7 +20,7 @@ const isRepresentativePage = (path: string) => path === './' || path === './resu
   path === './work/code-review-agent/' || path === './work/unknown/';
 const widths = [320, 375, 390, 430, 640, 641, 768, 769, 820, 900, 1024, 1100, 1101, 1280, 1440];
 
-test('offscreen reveal initialization hides immediately but preserves the entrance animation', async ({ page }) => {
+test('offscreen reveal initialization hides immediately but preserves the entrance animation', { tag: '@gate' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./?theme=dark');
@@ -48,7 +48,7 @@ test('offscreen reveal initialization hides immediately but preserves the entran
   await expect(target).toHaveCSS('opacity', '1');
 });
 
-test('case-study template remains readable with motion enabled', async ({ page }) => {
+test('case-study template remains readable with motion enabled', { tag: '@gate' }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 320, height: 568 });
   const response = await page.goto('./work/code-review-agent/');
@@ -66,7 +66,7 @@ test('case-study template remains readable with motion enabled', async ({ page }
 });
 
 for (const path of pages) {
-  test(`exported layout fits and links resolve on ${path}`, { tag: ['@preview', '@chromium'] }, async ({ page, request, baseURL }) => {
+  test(`exported layout fits and links resolve on ${path}`, { tag: ['@preview', '@chromium', '@gate'] }, async ({ page, request, baseURL }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const response = await page.goto(path);
     expect(response?.status()).toBe(path.includes('unknown') ? 404 : 200);
@@ -184,7 +184,7 @@ test('anchored home sections never expose neighbouring sections', async ({ page 
   }
 });
 
-test('a fresh mobile Contact deep link stays isolated through hydration', async ({ page }) => {
+test('a fresh mobile Contact deep link stays isolated through hydration', { tag: '@gate' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./#contact');
@@ -264,7 +264,7 @@ test('Contact mounts near view and responds to keyboard activation', async ({ pa
   await expect(glyph).toHaveAccessibleName(/TYPESCRIPT/);
 });
 
-test('indexing metadata and both sitemap files match the export base', { tag: ['@preview', '@chromium'] }, async ({ page, request, baseURL }) => {
+test('indexing metadata and both sitemap files match the export base', { tag: ['@preview', '@chromium', '@gate'] }, async ({ page, request, baseURL }) => {
   const preview = new URL(baseURL!).pathname !== '/';
   const path = new URL(baseURL!).pathname;
   await page.goto('./');
@@ -288,7 +288,7 @@ test('indexing metadata and both sitemap files match the export base', { tag: ['
 });
 
 for (const path of pages) {
-  test(`axe on ${path} in both themes`, { tag: '@chromium' }, async ({ page }) => {
+  test(`axe on ${path} in both themes`, { tag: ['@chromium', '@gate'] }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const scheme of ['light', 'dark']) {
       await page.goto(`${path}?theme=${scheme}`);
@@ -300,7 +300,7 @@ for (const path of pages) {
   });
 }
 
-test('resume enhancement keeps viewer and download actions separate', async ({ page }) => {
+test('resume enhancement keeps viewer and download actions separate', { tag: '@gate' }, async ({ page }) => {
   await recordResumeActions(page);
   await page.goto('./resume/');
   await expect(page.locator('html')).toHaveAttribute('data-resume-ready', '');
@@ -327,7 +327,7 @@ test('initial render has no unexpected layout shift when the Contact display mou
   expect(Number(await page.locator('html').getAttribute('data-layout-shift') ?? 0)).toBeLessThan(0.01);
 });
 
-test('Contact email copy button announces status without shifting layout', async ({ page }) => {
+test('Contact email copy button announces status without shifting layout', { tag: '@gate' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#contact');

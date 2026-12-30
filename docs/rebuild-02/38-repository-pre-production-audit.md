@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-253).
+- **Last updated:** 2026-12-30 (DL-254).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -824,3 +824,40 @@ After split: G 99; ordinary full 178; E-only 79; WebGL-only 15; test-only prefix
 3. **Prove before releasing.** With pinned Node 22: lint, typecheck, units (expected 74), both contrast scripts, fresh root export 14/14, strict payload; list G 99, full 178, E 79, preview 12, WebGL 15; verify no expected engine omitted, every prior scenario maps to retained scope, no unintended gate skip. Run focused corrected cursor scenario on all engines (three repeats, zero retries, two workers; inspect any trace), native gate, full normal once, preview once, real WebGL for relevant change (no false claims of GPU qualification). Verify same SHA uninterrupted develop automatic gate and manual extended run before main promotion; compare actual step durations to 7.3m previous root, report measured result and any remaining failures. No timeout/retry increase or tolerance relaxation to force a pass. If environment prevents local launch, owner runs native commands; no commit/push/merge/deploy without their separate approval. Update existing `docs/engineering/branching-and-deploys.md` as implementation changes actual policy; no doc/code drift.
 
 **OPEN QUESTION — Owner gate:** Approve this explicit risk-based change to mandatory-vs-extended validation before editing tests/scripts/workflows. Trace proves the remaining historical test failed on measurement delivery; not proof of a future pass, and genuine page rendering latency deserves monitoring. No code/test/workflow files edited in this audit; only the four canonical audit documents. No agent staging, commit, push, merge or deployment.
+
+
+## DL-254 — Phase E3 test restructuring and deterministic roaming coverage
+
+**VERIFIED — Orient / scope:** Owner explicitly approved E3 only after DL-253 audit. At intake DL-253 docs were unstaged; the owner externally committed them during intake at `2fe3b35` (matches local origin/develop; docs-only delta from `a78efd1`); main/local origin main and merge base remain `25a8dad`. No agent index changes. Objective: implement the agreed 99-case candidate release selection and preserve all extended coverage, with a deterministic motion check replacing CI-dependent idle SVG displacement sampling. No application source, CSS, dependencies, Playwright config, npm scripts or workflow edits; E4 remains separately owner-gated.
+
+**VERIFIED — Build:** Six test files changed. The original cursor input/preferences title remains, now tagged `@gate`, with real mouse positioning, actual theme hover/click and checked state, wrapper activation, non-interception/aria-hidden checks, width boundary and reduced-motion disable/restore. Separate extended test `elastic cursor roams inside the portrait and preserves its visual choreography through hover and return` retains initial merged/small portrait geometry, exact z-index/contour/size/inversion, icon translation and stable control geometry, color/theme transition, viewport departure/portrait sanctuary and non-focus keyboard continuity. Existing capability-specific conditions retained (extended case uses existing fine-pointer scenario helper; mandatory theme/preference test still runs on ineligible engines). The two exact duplicate live SVG displacement predicates (initial idle and 769px portrait return) are replaced with one shared test-only `expectPortraitRoaming` observation. It reads actual inline translate3d coordinates (not deforming SVG bounds), samples on real rAF in one browser evaluation and reports positions, sample count, peak displacement, elapsed time, page visibility and layer state in assertion diagnostics. Same 2px positive movement requirement and five-second observation budget, with timer only to bound an inactive/stalled observation, no extended deadline, sleeps/retries, artificial motion or test-only app hooks. Existing `getBBox` reads retained where actually measuring shape. No performance claim about unprofiled CI latency.
+
+One new deterministic test in `tests/animation-clock.test.mjs` drives the real portrait magnet + sampled wander + seeded fluid model at 220px and 260px (actual eligible portrait widths), 31 start phases over 0–30s, and six regular/slow/irregular cadences (16.7, 100, 250, 500, 1000ms and mixed). 372 combinations check real center displacement >2px over the fixed 5s timeline, finite valid contour/coordinates, merged mode, no escape, 14px radius, hidden dot, containment inside live halo. Existing units unchanged. New regression passes (~0.49s when run alone). It proves deterministic model progression, not live browser scheduling.
+
+**VERIFIED — Exact test discovery:** Compared before/after Playwright lists by browser, file and unchanged full test title. Every previous 175 normal registrations remains, exactly three new registrations from split, no unexpected gate inclusion/omission compared to DL-253 approved line map. Gate and extended identities are disjoint and together equal entire normal suite; tags preserve prior `@chromium`, `@preview`, `@webgl` behavior.
+
+| File | Gate (Chromium / Firefox / WebKit) | Extended | Full |
+|---|---:|---:|---:|
+| Cursor | 25 (11/7/7) | 33 | 58 |
+| Cursor contrast | 6 (2/2/2) | 0 | 6 |
+| Navbar | 18 (6/6/6) | 3 | 21 |
+| Site | 36 (26/5/5) | 19 | 55 |
+| Skills | 14 (6/4/4) | 24 | 38 |
+| Total | 99 (51/24/24) | 79 | 178 |
+
+Prefix discovery 12, opt-in WebGL 15 unchanged. The current mandatory CI still runs the full 178 root + 12 companion cases until separately approved E4 changes the selection; `--grep @gate` is available locally now.
+
+**VERIFIED — Proof:** Node 22.20.0, targeted animation-clock 8/8, all units 74/74 in 0.71s, strict TypeScript and lint passed (also rerun after final observation cleanup), 24/24 standard + 84/84 glass contrast, existing owner-built root export payload PASS Home 197,782 gzip script B / 203,067 budget, case 161,076 B. Existing production export reused because no application source or build config changed; not a fresh build. Fresh browser qualification attempted for the three changed cursor journeys (27 registrations selected by grep × repeat); static preview server denied listen 127.0.0.1:4321 EPERM before any assertion. No native browser success claimed. Test discovery confirms exact expected counts; runtime evidence remains required.
+
+**OPEN QUESTION — Owner native target qualification before E4 review:**
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts \
+  --grep 'elastic cursor wraps controls|elastic cursor roams inside|elastic cursor merges genuine Tab' \
+  --workers=2 --retries=0 --repeat-each=3 \
+  --output=temp/e3-cursor-targeted-results
+```
+
+Expected 27/27 (3 journeys × 3 engines × 3 repeats), no unexpected skips. E5 handles full mandatory/extended and companion/native/Ubuntu qualification following E4; fresh stress on corrected tests is not replaced by model proof. Review and approval before editing CI/npm scripts. No agent staging/commit/push/merge/deployment.

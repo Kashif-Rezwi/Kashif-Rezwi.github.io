@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-253).
+- **Last updated** — 2026-12-30 (DL-254).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2232,3 +2232,11 @@
 - **VERIFIED — Evidence:** Run 52795300497 log confirms `f88fa55` checkout on develop, root 174/175. First SVG poll evaluation 5,418.488ms exceeded five-second predicate; inner matcher succeeded ~426ms after deadline. DOM transforms changed by ~82.48px during captured interval, proving roaming proceeded. Exact command latency cause not profiled. Owner committed DL-252 docs at `a78efd1` during intake, local origin matches, main remains `25a8dad`. Playwright discovery 175 normal/12 prefix/15 WebGL; 73 units passed CI.
 - **Recommendation (pending owner approval):** Preserve unit, all export/payload, modeled/rendered contrast and axe plus cross-engine functional flows; isolate decorative SVG predicate from mixed cursor test and prove motion deterministically plus meaningful extended browser sanity check. Proposed mandatory 99/175 existing executions, extended ordinary full 178 after split, 12 prefix moved to manual extended validation; routine total 187→99. Keep shared validator, main-only deployment, trace retention, no added retries/deadlines/production changes. Explicit per-scenario classification and implementation/verification plan recorded.
 - **OPEN QUESTION —** Owner approve changed release-gate policy; then implement test-only and workflow changes on develop, confirm exact discovery and native/Ubuntu proof before release. No source/test/workflow edits, staging, commit, push, merge or deploy in this audit. [Evidence and full inventory](rebuild-02/38-repository-pre-production-audit.md#dl-253--close-idle-roaming-trace-audit-rationalize-playwright-release-gates).
+
+
+## DL-254 — Phase E3 test restructuring
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved E3 only. Split mixed cursor case into essential input/preferences and separate extended visual journey. Replace both identical SVG corner movement polls with a single bounded renderer-side actual translation observation using real frames and diagnostic data, same threshold and measurement budget. Add deterministic merged portrait+fluid roaming coverage (372 combinations). Apply exactly DL-253 gate selection; keep previous scenario names and all prior engine registrations.
+- **VERIFIED — Evidence:** `develop` at owner-committed `2fe3b35` matches local origin, main `25a8dad`. Six test files changed. Exact discovery 99 gate, 79 extended, 178 normal (175 prior + 3 split), 12 preview and 15 WebGL. Gate identifiers equal approved matrix and full suite equals union; no original registration lost. Node 22.20.0 strict typecheck/lint, 74/74 unit, 108/108 modeled contrast; existing payload gate 197,782 gzip JS B Home and 161,076 case. No fresh build claimed or necessary for static test delta.
+- **OPEN QUESTION —** Three affected cursor journeys × three engines × three repeats native run blocked at preview listener EPERM before assertions; owner native target 27/27, then E4 separately approved. CI still unmodified and runs full root/preview. No production or config edits, agent staging, commit, push, merge or deploy. [Evidence and command](rebuild-02/38-repository-pre-production-audit.md#dl-254--phase-e3-test-restructuring-and-deterministic-roaming-coverage).
