@@ -670,7 +670,7 @@ test('hidden cursor shade card defaults to Classic, stays absent until triggered
   }
 });
 
-test('window switches, stationary clicks, and scroll-back never strand the cursor or hijack it into stale Tab focus', async ({ page, browserName }) => {
+test('window switches, stationary clicks, and scroll-back never strand the cursor or hijack it into stale Tab focus', async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
@@ -687,7 +687,7 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
   // 1. Active cursor + keyboard focus (so BOTH Tab Focus Gooey and Profile Gooey exist), then switch desktop windows (blur).
   await page.mouse.move(340, 260);
   await expect(outer).toBeVisible();
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await page.keyboard.press('Tab');
   const heroEmail = page.locator('#home a[href^="mailto:"]');
   await heroEmail.focus();
   await expect(focus).toBeVisible();
@@ -750,7 +750,7 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
   await expectCursorAt(outer, 290, 240);
 
   // 3. Scrolling a previously Tab-focused link out of view and back into view never steals an active mouse cursor.
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await page.keyboard.press('Tab');
   await heroEmail.focus();
   await expect(focus).toBeVisible();
   await page.mouse.move(320, 240);
