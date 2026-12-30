@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-257).
+- **Last updated** — 2026-12-30 (DL-258).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2264,3 +2264,11 @@
 - **Decision:** Owner approved E5 qualification only. Verify E4 policy without additional app/test/workflow edits, redundant blocked runs, or relaxed assertions. Fresh companion then root export; gate and full once each for native timing comparison. Verify actual CI on matching SHA before separate release review.
 - **VERIFIED — Evidence:** Clean owner-committed develop `ea4853b` matches local origin/develop; main/local origin main unchanged `25a8dad`. Node 22 lint/typecheck/image preparation, 74/74 unit, 108/108 modeled contrast, gate/full/prefix/WebGL discovery 99/178/12/15, existing root strict payload PASS (Home 197,782 gzip JS B). Default build interrupted during optimization; gate blocked at localhost listen EPERM before assertions; GitHub CLI API inaccessible.
 - **OPEN QUESTION —** Native fresh exports, strict payloads, 12/99/178 browser results and elapsed timings; matching automatic routine and manual extended Actions results. No claim of new browser passes or runtime reduction. Documentation only; no agent stage, commit, push, dispatch, merge or deploy. [Evidence and commands](rebuild-02/38-repository-pre-production-audit.md#dl-257--phase-e5-release-qualification-in-progress).
+
+
+## DL-258 — E5.1 native qualification and E5.2 automatic CI success
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Clean owner-committed develop `7c2f76d` matches local origin, docs-only delta from E4 `ea4853b`; main `25a8dad` unchanged. Owner pinned Node 22 fresh default prefix/root 14/14 builds and payloads passed (Home 197,869/197,782 gzip script B); 12/12 preview in 4.5s, 99/99 gate in 1.5m, 178/178 full in 3.9m, two workers and zero retries. Independently inspected three ignored saved pass markers and root payload. Approximate native root-browser runtime reduction 61.5%, not hosted/deploy duration. Owner CLI reports completed push CI success at E4 SHA/run 52802700636 and E3 SHA/run 52801288637. Historical E3 validator unconditionally executes preview plus full suite, and application/tests are unchanged at E4; detailed logs pending, agent API unreachable.
+- **Decision:** Close E5.1 and automatic CI conclusion check. Do not repeat native qualification or modify app/test/workflow. Verify hosted step evidence for both green runs and try manual extended CI on E4-equivalent develop. If dispatch unavailable before main (main lacks trigger), raise explicit owner decision on deferring that invocation given prior full CI and current native full coverage; never merge simply to enable dispatch.
+- **OPEN QUESTION —** Hosted timings/counts/step logs, manual invocation or owner-reviewed deferral, then separate E5.3 release-readiness approval. Documentation only; no agent stage, commit, push, dispatch, merge or deployment. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-258--e51-native-qualification-and-e52-automatic-ci-success).

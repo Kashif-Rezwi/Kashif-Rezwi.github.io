@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-257, E5 partial qualification; native/hosted gates open).
+- **Last updated** — 2026-12-30 (DL-258, E5.1 native and automatic CI passed; hosted extended evidence pending).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-258 E5.1 native closed / E5.2 automatic CI success.** Clean develop `7c2f76d` matches local origin; docs-only delta from E4 `ea4853b`; main still `25a8dad`. Owner fresh Node 22 root/prefix exports 14/14 each, payload passes, 12/12 prefix (4.5s), 99/99 gate (1.5m), 178/178 full (3.9m), two workers/zero retries. Independently checked all three saved pass markers and matching root payload (197,782 gzip JS B). Gate native browser runtime 61.5% shorter than full based on rounded times. Owner CLI confirms E4 exact-SHA CI 52802700636 success and E3 full-validator CI 52801288637 success. **OPEN QUESTION —** Hosted detailed logs/timing not yet retrieved (agent API unreachable), manual dispatch availability on develop (main lacks trigger), and separate E5.3 owner release review; no deployment authorized. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-258--e51-native-qualification-and-e52-automatic-ci-success).
 
 **VERIFIED — DL-257 E5 partial qualification.** Owner-approved E5 started at clean owner-committed develop `ea4853b` (matches local origin; main/local origin main unchanged `25a8dad`). Node 22 lint/typecheck/image preparation, 74/74 unit, 108/108 modeled contrast, 99 gate/178 full/12 prefix/15 WebGL discovery and existing root payload gate passed. **OPEN QUESTION —** Default build interrupted during optimization; actual gate launch denied localhost EPERM before assertions, GitHub CLI API inaccessible. Fresh native prefix 12, root gate 99/full 178 and matching automatic/extended hosted runs remain unverified. No runtime saving claimed. Owner to run the native qualification commands and inspect exact-SHA CI, then separately decide release. Documentation only, no agent staging/commit/push/dispatch/merge/deploy. [Evidence and commands](rebuild-02/38-repository-pre-production-audit.md#dl-257--phase-e5-release-qualification-in-progress).
 
