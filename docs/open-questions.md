@@ -155,7 +155,7 @@
 
 ## OQ-31 — Adaptive navbar direction
 
-- **READY FOR OWNER SIGN-OFF — Owner (Kashif).** On 2026-12-30, all 5 steps of **Option B** (`DL-223`–`DL-227`) completed and passed verification locally on `update-navbar` (`6b7e6c7..fdd3daa` + local Step 5 edits). Step 5 fixed `elastic cursor` at `769px` and replaced an initial `@container` rule (Gecko invalidation bug) with pure flexbox `.nav-brand` / `.nav-tools` centering + `flex-wrap` for `200%` text zoom across all three engines. Remaining gate: owner review and merge approval (`update-navbar` → `develop`). [Full Step 1–5 evidence](rebuild-02/42-adaptive-navbar-recommendation.md).
+- **READY FOR OWNER SIGN-OFF — Owner (Kashif).** On 2026-12-30, all 5 steps of **Option B** (`DL-223`–`DL-227`, committed in `2f6a947`..`a3521f8` on `update-navbar`, matching local `origin/update-navbar`) plus the **`DL-228`** pre-production maintainability audit (6 staged code/test cleanups, `196,742` gzip JS B, `31/31` active 3-engine targeted tests, `108/108` contrast checks, `52/52` unit tests, `0` scroll style reads) passed locally. Remaining gate: owner review and PR/merge approval (`update-navbar` → `develop`). [Full Step 1–5 + DL-228 evidence](rebuild-02/42-adaptive-navbar-recommendation.md).
 
 ## Source safety record
 

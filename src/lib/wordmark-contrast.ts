@@ -10,6 +10,20 @@ export interface GlassStateInput {
   restThresholdPx?: number;
 }
 
+/** Returns true when two axis-aligned rectangles have positive overlap area. */
+export function rectsOverlap(a: RectLike, b: RectLike): boolean {
+  return (
+    a.width > 0 &&
+    a.height > 0 &&
+    b.width > 0 &&
+    b.height > 0 &&
+    b.bottom > a.top &&
+    b.top < a.bottom &&
+    b.right > a.left &&
+    b.left < a.right
+  );
+}
+
 /**
  * Classifies `#site-header`'s adaptive glass tier from scroll offset and
  * busy-media intersections (`WorkCard` / case-study covers, portrait blob,
@@ -20,18 +34,8 @@ export interface GlassStateInput {
  */
 export function resolveHeaderGlassState(input: GlassStateInput): HeaderGlassState {
   const { scrollY, headerRect, denseRects, restThresholdPx = 12 } = input;
-  if (headerRect.width > 0 && headerRect.height > 0) {
-    for (const rect of denseRects) {
-      if (rect.width <= 0 || rect.height <= 0) continue;
-      if (
-        rect.bottom > headerRect.top &&
-        rect.top < headerRect.bottom &&
-        rect.right > headerRect.left &&
-        rect.left < headerRect.right
-      ) {
-        return 'dense';
-      }
-    }
+  for (const rect of denseRects) {
+    if (rectsOverlap(headerRect, rect)) return 'dense';
   }
   return scrollY <= restThresholdPx ? 'rest' : 'scrolled';
 }
@@ -80,7 +84,7 @@ function clampUnit(n: number): number {
 
 function linearizeChannel(channel: number): number {
   const s = clampByte(channel) / 255;
-  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }
 
 /** WCAG 2.x relative luminance for an sRGB triple. */
@@ -110,6 +114,12 @@ export function compositeOver(fg: RGBA, backdrop: RGB): RGB {
   ];
 }
 
+function parseAlpha(raw: string | undefined): number | null {
+  if (raw === undefined) return 1;
+  const parsed = raw.endsWith('%') ? parseFloat(raw) / 100 : parseFloat(raw);
+  return Number.isFinite(parsed) ? clampUnit(parsed) : null;
+}
+
 /**
  * Parses computed CSS rgb()/rgba() or srgb color() strings into an RGBA tuple.
  * Supports both legacy comma syntax and modern space/slash syntax.
@@ -122,16 +132,10 @@ export function parseCssColor(value: string): RGBA | null {
   if (rgbMatch) {
     const parts = rgbMatch[1].replace(/\s*\/\s*/, ' ').split(/[\s,]+/).filter(Boolean);
     if (parts.length < 3 || parts.length > 4) return null;
-    const nums = parts.map((p) => (p.endsWith('%') ? (parseFloat(p) / 100) * 255 : parseFloat(p)));
-    if (nums.some((n) => !Number.isFinite(n))) return null;
-    const alphaRaw = parts[3];
-    const alpha = alphaRaw === undefined
-      ? 1
-      : alphaRaw.endsWith('%')
-        ? parseFloat(alphaRaw) / 100
-        : parseFloat(alphaRaw);
-    if (!Number.isFinite(alpha)) return null;
-    return [clampByte(nums[0]), clampByte(nums[1]), clampByte(nums[2]), clampUnit(alpha)];
+    const nums = parts.slice(0, 3).map((p) => (p.endsWith('%') ? (parseFloat(p) / 100) * 255 : parseFloat(p)));
+    const alpha = parseAlpha(parts[3]);
+    if (nums.some((n) => !Number.isFinite(n)) || alpha === null) return null;
+    return [clampByte(nums[0]), clampByte(nums[1]), clampByte(nums[2]), alpha];
   }
 
   const srgbMatch = trimmed.match(/^color\(\s*srgb\s+([^)]+)\s*\)$/);
@@ -141,16 +145,35 @@ export function parseCssColor(value: string): RGBA | null {
     const r = parseFloat(parts[0]) * 255;
     const g = parseFloat(parts[1]) * 255;
     const b = parseFloat(parts[2]) * 255;
-    const alpha = parts[3] === undefined
-      ? 1
-      : parts[3].endsWith('%')
-        ? parseFloat(parts[3]) / 100
-        : parseFloat(parts[3]);
-    if (![r, g, b, alpha].every(Number.isFinite)) return null;
-    return [clampByte(r), clampByte(g), clampByte(b), clampUnit(alpha)];
+    const alpha = parseAlpha(parts[3]);
+    if (![r, g, b].every(Number.isFinite) || alpha === null) return null;
+    return [clampByte(r), clampByte(g), clampByte(b), alpha];
   }
 
   return null;
+}
+
+function intersectSplitRect(wordmarkRect: RectLike, surfaceRect: RectLike): { clip: string; area: number } | null {
+  if (wordmarkRect.width <= 0 || wordmarkRect.height <= 0) return null;
+
+  const ixLeft = Math.max(wordmarkRect.left, surfaceRect.left);
+  const ixTop = Math.max(wordmarkRect.top, surfaceRect.top);
+  const ixRight = Math.min(wordmarkRect.right, surfaceRect.right);
+  const ixBottom = Math.min(wordmarkRect.bottom, surfaceRect.bottom);
+  const ixW = ixRight - ixLeft;
+  const ixH = ixBottom - ixTop;
+
+  if (ixW < 0.5 || ixH < 0.5) return null;
+
+  const top = Math.max(0, ixTop - wordmarkRect.top);
+  const right = Math.max(0, wordmarkRect.right - ixRight);
+  const bottom = Math.max(0, wordmarkRect.bottom - ixBottom);
+  const left = Math.max(0, ixLeft - wordmarkRect.left);
+
+  return {
+    clip: `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px)`,
+    area: ixW * ixH,
+  };
 }
 
 /**
@@ -158,21 +181,7 @@ export function parseCssColor(value: string): RGBA | null {
  * the exact overlap of `surfaceRect` inside `wordmarkRect`, or `null` if disjoint.
  */
 export function computeSplitClip(wordmarkRect: RectLike, surfaceRect: RectLike): string | null {
-  if (wordmarkRect.width <= 0 || wordmarkRect.height <= 0) return null;
-
-  const ixLeft = Math.max(wordmarkRect.left, surfaceRect.left);
-  const ixTop = Math.max(wordmarkRect.top, surfaceRect.top);
-  const ixRight = Math.min(wordmarkRect.right, surfaceRect.right);
-  const ixBottom = Math.min(wordmarkRect.bottom, surfaceRect.bottom);
-
-  if (ixRight - ixLeft < 0.5 || ixBottom - ixTop < 0.5) return null;
-
-  const top = Math.max(0, ixTop - wordmarkRect.top);
-  const right = Math.max(0, wordmarkRect.right - ixRight);
-  const bottom = Math.max(0, wordmarkRect.bottom - ixBottom);
-  const left = Math.max(0, ixLeft - wordmarkRect.left);
-
-  return `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px)`;
+  return intersectSplitRect(wordmarkRect, surfaceRect)?.clip ?? null;
 }
 
 export interface WordmarkSplitInput {
@@ -212,8 +221,8 @@ export function resolveWordmarkSplit(input: WordmarkSplitInput): WordmarkSplitSt
     // Midtones, chromatic brand fills, and busy/mixed media always clamp to paired base ink.
     if (surface.polarity !== 'dark' && surface.polarity !== 'light') continue;
 
-    const clip = computeSplitClip(wordmarkRect, surface.rect);
-    if (!clip) continue;
+    const hit = intersectSplitRect(wordmarkRect, surface.rect);
+    if (!hit) continue;
 
     const compositeBg = compositeOver(headerGlass, SURFACE_RGB[surface.polarity]);
     const baseContrast = contrastRatio(baseInk, compositeBg);
@@ -223,15 +232,12 @@ export function resolveWordmarkSplit(input: WordmarkSplitInput): WordmarkSplitSt
     // and safely meets the WCAG AA minimum against the real composite backing.
     if (splitContrast < minContrast || splitContrast <= baseContrast + 0.5) continue;
 
-    const ixW = Math.min(wordmarkRect.right, surface.rect.right) - Math.max(wordmarkRect.left, surface.rect.left);
-    const ixH = Math.min(wordmarkRect.bottom, surface.rect.bottom) - Math.max(wordmarkRect.top, surface.rect.top);
-    const area = ixW * ixH;
-    if (area > bestArea) {
-      bestArea = area;
+    if (hit.area > bestArea) {
+      bestArea = hit.area;
       bestState = {
         active: true,
         ink: splitHex,
-        clip,
+        clip: hit.clip,
         contrast: splitContrast,
       };
     }

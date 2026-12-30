@@ -5,11 +5,14 @@ import {
   WORDMARK_DARK_INK,
   WORDMARK_LIGHT_INK,
   parseCssColor,
+  rectsOverlap,
   resolveHeaderGlassState,
   resolveWordmarkSplit,
   type HeaderGlassState,
   type SurfacePolarity,
 } from '@/lib/wordmark-contrast';
+
+const DENSE_SURFACE_SELECTOR = '[data-wordmark-surface], [data-portrait-blob], [data-skill-art]';
 
 function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
   const button = header.querySelector<HTMLButtonElement>('#mobile-menu-btn');
@@ -161,7 +164,7 @@ function isSurfacePolarity(value: string | undefined): value is SurfacePolarity 
   return value === 'dark' || value === 'light' || value === 'midtone' || value === 'mixed';
 }
 
-function enhanceAdaptiveWordmark(header: HTMLElement, signal: AbortSignal) {
+function enhanceAdaptiveHeader(header: HTMLElement, signal: AbortSignal) {
   const logo = header.querySelector<HTMLAnchorElement>('a[data-cursor="magnetic"]');
   const visual = logo?.querySelector<HTMLElement>('[data-wordmark]');
 
@@ -169,8 +172,6 @@ function enhanceAdaptiveWordmark(header: HTMLElement, signal: AbortSignal) {
   const reducedTransparency = matchMedia('(prefers-reduced-transparency: reduce)');
   const forcedColors = matchMedia('(forced-colors: active)');
   const colorScheme = matchMedia('(prefers-color-scheme: light)');
-
-  const DENSE_SURFACE_SELECTOR = '[data-wordmark-surface], [data-portrait-blob], [data-skill-art]';
 
   let frame = 0;
   let lastGlassState: HeaderGlassState | '' = '';
@@ -198,15 +199,17 @@ function enhanceAdaptiveWordmark(header: HTMLElement, signal: AbortSignal) {
     frame = 0;
     const headerRect = header.getBoundingClientRect();
 
-    // Update the context-aware adaptive glass tier in the same rAF frame (zero extra listeners).
-    const denseNodes = document.querySelectorAll<HTMLElement>(DENSE_SURFACE_SELECTOR);
+    // Single DOM pass collects busy-media intersections for both glass state and wordmark splits.
     const denseRects: DOMRect[] = [];
-    for (const node of denseNodes) {
+    const headerWordmarkHits: { rect: DOMRect; polarity: SurfacePolarity }[] = [];
+    for (const node of document.querySelectorAll<HTMLElement>(DENSE_SURFACE_SELECTOR)) {
       const rect = node.getBoundingClientRect();
-      if (rect.bottom <= headerRect.top || rect.top >= headerRect.bottom) continue;
-      if (rect.right <= headerRect.left || rect.left >= headerRect.right) continue;
+      if (!rectsOverlap(headerRect, rect)) continue;
       denseRects.push(rect);
+      const polarity = node.dataset.wordmarkSurface;
+      if (isSurfacePolarity(polarity)) headerWordmarkHits.push({ rect, polarity });
     }
+
     const nextGlassState = resolveHeaderGlassState({
       scrollY: window.scrollY,
       headerRect,
@@ -217,26 +220,33 @@ function enhanceAdaptiveWordmark(header: HTMLElement, signal: AbortSignal) {
       lastGlassState = nextGlassState;
     }
 
-    if (!logo || !visual || reducedMotion.matches || reducedTransparency.matches || forcedColors.matches) {
+    if (
+      !logo ||
+      !visual ||
+      !headerWordmarkHits.length ||
+      reducedMotion.matches ||
+      reducedTransparency.matches ||
+      forcedColors.matches
+    ) {
       clearSplit();
       return;
     }
 
-    const nodes = document.querySelectorAll<HTMLElement>('[data-wordmark-surface]');
-    if (!nodes.length) {
+    const wordmarkRect = visual.getBoundingClientRect();
+    const surfaces = headerWordmarkHits.filter(({ rect }) => rectsOverlap(wordmarkRect, rect));
+    if (!surfaces.length) {
       clearSplit();
       return;
     }
 
-    const headerStyle = getComputedStyle(header);
-    const headerGlass = parseCssColor(headerStyle.backgroundColor);
+    // Only read computed styles when a marked surface actually overlaps the wordmark.
+    const headerGlass = parseCssColor(getComputedStyle(header).backgroundColor);
     if (!headerGlass || headerGlass[3] >= 0.98) {
       clearSplit();
       return;
     }
 
-    const logoStyle = getComputedStyle(logo);
-    const parsedInk = parseCssColor(logoStyle.color);
+    const parsedInk = parseCssColor(getComputedStyle(logo).color);
     const isLightTheme =
       document.documentElement.dataset.theme === 'light' ||
       (!document.documentElement.dataset.theme && colorScheme.matches);
@@ -245,27 +255,6 @@ function enhanceAdaptiveWordmark(header: HTMLElement, signal: AbortSignal) {
       : isLightTheme
         ? WORDMARK_DARK_INK
         : WORDMARK_LIGHT_INK;
-
-    const wordmarkRect = visual.getBoundingClientRect();
-    if (wordmarkRect.width <= 0 || wordmarkRect.height <= 0) {
-      clearSplit();
-      return;
-    }
-
-    const surfaces: { rect: DOMRect; polarity: SurfacePolarity }[] = [];
-    for (const node of nodes) {
-      const polarity = node.dataset.wordmarkSurface;
-      if (!isSurfacePolarity(polarity)) continue;
-      const rect = node.getBoundingClientRect();
-      if (rect.bottom <= wordmarkRect.top || rect.top >= wordmarkRect.bottom) continue;
-      if (rect.right <= wordmarkRect.left || rect.left >= wordmarkRect.right) continue;
-      surfaces.push({ rect, polarity });
-    }
-
-    if (!surfaces.length) {
-      clearSplit();
-      return;
-    }
 
     const next = resolveWordmarkSplit({
       wordmarkRect,
@@ -335,7 +324,7 @@ export default function HeaderEnhancements() {
     enhanceDrawer(header, controller.signal);
     enhanceSectionNavigation(header, controller.signal);
     enhanceTheme(header, controller.signal);
-    enhanceAdaptiveWordmark(header, controller.signal);
+    enhanceAdaptiveHeader(header, controller.signal);
     return () => controller.abort();
   }, []);
 

@@ -9,6 +9,7 @@ import {
   computeSplitClip,
   contrastRatio,
   parseCssColor,
+  rectsOverlap,
   resolveHeaderGlassState,
   resolveWordmarkSplit,
 } from '../src/lib/wordmark-contrast.ts';
@@ -117,9 +118,13 @@ test('Variant C contrast guardrail blocks unsafe splits on dense glass, opaque f
 
 test('resolveHeaderGlassState selects rest, scrolled, or dense tiers accurately', () => {
   const headerRect = { left: 0, top: 0, right: 1440, bottom: 65, width: 1440, height: 65 };
+  const edgeTouching = { left: 0, top: 65, right: 500, bottom: 365, width: 500, height: 300 };
   const disjointMedia = { left: 100, top: 120, right: 500, bottom: 420, width: 400, height: 300 };
   const touchingMedia = { left: 100, top: 48, right: 500, bottom: 348, width: 400, height: 300 };
 
+  assert.equal(rectsOverlap(headerRect, edgeTouching), false);
+  assert.equal(rectsOverlap(headerRect, touchingMedia), true);
+  assert.equal(rectsOverlap(headerRect, { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }), false);
   assert.equal(resolveHeaderGlassState({ scrollY: 0, headerRect, denseRects: [] }), 'rest');
   assert.equal(resolveHeaderGlassState({ scrollY: 12, headerRect, denseRects: [disjointMedia] }), 'rest');
   assert.equal(resolveHeaderGlassState({ scrollY: 13, headerRect, denseRects: [disjointMedia] }), 'scrolled');

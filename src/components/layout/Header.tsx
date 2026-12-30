@@ -3,6 +3,8 @@ import styles from './Header.module.css';
 import { base, withBase, resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
 import ThemeControl from './ThemeControl';
 
+const WORDMARK = 'Kashif Rezwi';
+
 const sectionLinks = [
   ['home', 'Home'],
   ['about', 'About'],
@@ -72,13 +74,13 @@ export default function Header() {
     <header id="site-header" className={`${styles['glass-role-utility']} glass-role-utility`}>
       <nav className={styles['primary-nav']} aria-label="Primary">
         <div className={styles['nav-brand']}>
-          <a href={base} className={styles.logo} aria-label="Kashif Rezwi home" data-cursor="magnetic">
+          <a href={base} className={styles.logo} aria-label={`${WORDMARK} home`} data-cursor="magnetic">
             <span
               data-cursor-visual=""
-              data-wordmark="Kashif Rezwi"
+              data-wordmark={WORDMARK}
               className={styles['logo-visual']}
             >
-              Kashif Rezwi
+              {WORDMARK}
             </span>
           </a>
         </div>

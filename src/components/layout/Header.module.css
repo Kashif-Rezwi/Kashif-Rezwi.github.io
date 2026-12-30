@@ -18,11 +18,6 @@ header.glass-role-utility[data-glass-state='rest'] {
   border-bottom-color: var(--glass-utility-rest-border);
 }
 
-header.glass-role-utility[data-glass-state='scrolled'] {
-  background: var(--glass-utility-bg);
-  border-bottom-color: var(--glass-utility-border);
-}
-
 header.glass-role-utility[data-glass-state='dense'],
 header.glass-role-utility:has(#mobile-nav[data-open='true']) {
   background: var(--glass-utility-dense-bg);
@@ -149,8 +144,7 @@ header.glass-role-utility::before {
   align-items: center;
   gap: 0.625rem;
   list-style: none;
-  margin: 0;
-  margin-inline: auto;
+  margin: 0 auto;
   padding: 0;
 }
 
@@ -375,7 +369,11 @@ header.glass-role-utility::before {
   height: 2px;
   background: var(--color-ink);
   border-radius: var(--radius-control);
-  transition: transform var(--duration-base) ease, opacity var(--duration-base) ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hamburger-line {
+    transition: transform var(--duration-base) ease, opacity var(--duration-base) ease;
+  }
 }
 
 .mobile-nav {
@@ -472,7 +470,7 @@ header.glass-role-utility::before {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* Switch cleanly to the spacious drawer at tablet widths (matching the 921px 3-zone grid). */
+/* Switch cleanly to the spacious drawer at tablet widths (matching the 921px 3-zone flex layout). */
 @media (max-width: 920px) {
   .logo {
     font-size: 1.25rem;
