@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-258).
+- **Last updated:** 2026-12-30 (DL-260).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -944,3 +944,45 @@ Native gate vs full root: approximately 90s vs 234s, 144s saved, 61.5% shorter b
 **Decision / alternatives:** E5.1 closed, automatic CI overall success confirmed, manual extended-mode qualification and exact hosted timing/step audit still open. Do not run native suites again or change tests/config just because of missing logs. Compare both green runs directly from owner CLI, then attempt the manual CI dispatch on current docs-only develop HEAD `7c2f76d` or later documentation-only equivalent. Main's existing CI workflow lacks `workflow_dispatch` (verified locally), so dispatch may be unavailable until promotion; confirm through owner CLI. If rejected, preserve that result and use the earlier E3 hosted full-plus-prefix logs, E4 automatic gate logs, current native full/prefix results and existing structural proof for a separate owner decision on whether to defer the hosted manual-mode invocation. Do not merge merely to enable dispatch. If accepted, require same E4 implementation (exact SHA or verified docs-only successor), event workflow_dispatch, 12 prefix + 178 root cases and no production-only steps.
 
 **OPEN QUESTION — Owner hosted closeout:** Inspect both runs' job summaries and logs for correct commands, counts, step times and skipped production-only steps; verify manual dispatch outcome. If accepted, inspect new run then E5.3 release review; if rejected, return with the CLI error and decide on evidence-based deferral before release approval. No agent stage, commit, push, dispatch, merge or deployment; documentation only.
+
+
+## DL-259 — E5.2A hosted timing proof and accepted extended dispatch
+
+**VERIFIED — Orient:** Clean local develop `328592806193ffe69c4371316652029928ff20b9` is one owner documentation commit ahead of the local tracking ref `origin/develop` at `7c2f76d7157ead08e0b8bc2dad9987cb0ac61093`. Both differ from qualified E4 `ea4853b` only in the four canonical documentation files. Local main, origin/main and main merge base remain `25a8dad478c320373182d5cf3ed8f663c5d037eb`. This is local tracking evidence, not a fresh remote ref fetch. No change to app, tests, workflows or dependencies; no staging, push or release authorized.
+
+**VERIFIED — E5.2A hosted counts and timing:** Owner supplied CLI job summaries and filtered complete-run log excerpts confirming both exact previously identified successful push runs. Both used two workers. E3 executed two payload gates, 12/12 prefix and 178/178 full root; E4 executed one payload gate and 99/99 root essential. No reported browser skips or failures. This verifies that the full suite was green on Ubuntu before the change to the mandatory selection and that the new routine selection actually ran successfully. Full step status details (including skipped production-only steps) are not in the supplied filtered logs; prior workflow conditional audit is retained.
+
+| Hosted measure | E3 (52801288637, job 163439140548) | E4 (52802700636, job 163444026120) | Change |
+|---|---:|---:|---:|
+| Validation job duration | 8m 9s (489s) | 4m 11s (251s) | 3m 58s saved; 48.7% shorter |
+| Root Playwright | 178 passed, 6.4m | 99 passed, 2.8m | ~3m 36s saved; 56.3% shorter |
+| Companion browser | 12 passed, 5.5s | Not selected | Moved to extended |
+| Routine registered browser cases | 190 | 99 | 91 fewer, 47.9% |
+| Payload gate passes | 2 | 1 | 50% fewer |
+
+Timings are observed for these two hosted jobs, not a universal guarantee or actual Pages deployment duration. Compared to the pre-E3 187 registration baseline, routine reduction remains 47.1%; E3 full comparison has 190 registrations after the new split.
+
+**VERIFIED — E5.2B accepted dispatch:** Owner CLI explicitly returned `Created workflow_dispatch event for ci.yml at develop`; this resolves the pre-promotion dispatch availability concern. The new run ID, actual head SHA, completion/result and logs are not yet supplied. Agent query to list manual runs still failed to connect to api.github.com. Do not infer a successful run from accepted dispatch.
+
+**OPEN QUESTION — Final extended result:** Owner list already-created CI manual runs without dispatching again; select most recent matching event/branch and inspect `gh run view RUN_ID -R Kashif-Rezwi/Kashif-Rezwi.github.io --json headSha,event,status,conclusion,jobs,url`, watch if still active, and inspect test and payload lines from `--log`. Verify E4-equivalent SHA (docs-only successor acceptable), successful completed status, 12 prefix + 178 root with both payload gates, essential-only step skipped and production refresh/Pages artifact steps skipped. Once observed, E5.2 closes and E5.3 release-readiness review may proceed without new native testing.
+
+**OPEN QUESTION — Maintenance warning:** Both successful job summaries annotate that actions/checkout@v4 and actions/setup-node@v4 target deprecated Node 20 and are being forced to Node 24 by GitHub's runner. This does not represent failure of the project's pinned Node 22 runtime. Record as a separate CI action-version maintenance item; assess official compatible versions and prove any upgrade in a separately approved change rather than introducing unqualified workflow edits into the just-qualified release. No promotion solely to activate manual CI, no application/test/CI changes, and no agent stage/commit/push/dispatch/merge/deploy.
+
+
+## DL-260 — E5.2B extended CI passed; qualification complete
+
+**VERIFIED — Orient:** Local develop `328592806193ffe69c4371316652029928ff20b9` now matches local origin/develop; main/local origin main and merge base remain `25a8dad478c320373182d5cf3ed8f663c5d037eb`, an ancestor of develop. The four DL-259 documentation changes are already staged by the owner; preserve the index. Git name-status comparison of E4 SHA `ea4853b`, manually tested SHA `7c2f76d` and current HEAD establishes documentation-only deltas; the source and test tree IDs are identical between manual run SHA and current HEAD. No new application/test/workflow/dependency code in this closeout.
+
+**VERIFIED — E5.2B passed:** Owner complete job watch, JSON and log excerpts for [run 52805152751](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52805152751), job 163452394358, report `event: workflow_dispatch`, `headSha: 7c2f76d7157ead08e0b8bc2dad9987cb0ac61093`, completed/success, validation duration 7m55s (17:43:00–17:50:55 UTC). Correct manual CI implementation-equivalent SHA verified by local git. Both payload gates passed, companion 12/12 in 5.9s and root full 178/178 in 6.2m, two workers, no reported browser failure or skip. All common setup, lint, units, contrast, browser install and cleanup steps succeeded. JSON explicitly records essential-only browser step, contribution refresh, failure-only browser trace upload, and Pages artifact upload as skipped. There was no redundant 99-case gate execution and no deployment. This closes both manual dispatch availability and extended CI result gates. Hosted evidence derives from owner-provided CLI output; direct API has been restricted during the audit.
+
+| Evidence | Run / status | Browser executions | Validation job duration |
+|---|---|---|---:|
+| E3 full automatic CI | 52801288637 success | 12 + 178 | 8m9s |
+| E4 routine automatic CI | 52802700636 success | 99 | 4m11s |
+| E5 manual extended CI | 52805152751 success | 12 + 178 | 7m55s |
+
+Native E5.1 remains verified (latest saved markers independently still passed), 12/99/178, fresh default root and prefix outputs, both payload budgets, 74 units and 108 contrast checks. E4's automatic validation job is 48.7% shorter than the E3 full routine job; E5 manual full validation confirms preservation of extended tests. Root browser runtime reduction in E3 vs E4 is about 56.3% (6.4m → 2.8m). These are validation timings, not deployment duration.
+
+**Decision:** Close E5.1 and E5.2A/B. No new local stress runs, repeat workflow dispatch, or speculative fixes required for the unchanged implementation. Keep the Node 20 action deprecation annotation (also observed in this successful extended run) as separate maintenance scope; do not change qualified workflows now. The previous DL-257–259 pending native/hosted qualification blockers are superseded.
+
+**OPEN QUESTION — E5.3 separate release-readiness review / owner approval:** Confirm complete main-to-develop release diff, current branch/ref and merge eligibility, owner-staged documentation, remaining explicit non-blocking maintenance/known limitations, and main-only deployment workflow's required runtime/payload/99-browser gate before artifact upload/dependent Pages publish. Preliminary git check: main is an ancestor of develop and `deploy.yml` has no delta against main (only CI/reusable validator changed). Production mode requests contribution refresh and Pages upload, unlike either qualified develop mode; actual production run and post-publish smoke checks not yet performed. No assertion that deployment succeeded; await explicit owner decision before promotion. Documentation-only progress; preserve existing staged files and add this record unstaged. No agent staging, commit, push, dispatch, merge or deploy.

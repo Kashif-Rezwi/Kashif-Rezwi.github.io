@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-258, E5.1 native and automatic CI passed; hosted extended evidence pending).
+- **Last updated** — 2026-12-30 (DL-260, native and hosted qualification complete; E5.3 release review pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -186,6 +186,10 @@
 - **E5 qualification — OPEN QUESTION (DL-257):** Owner approved; exact E4 SHA `ea4853b908933f084200417275a465d86f157cf0` on develop. Static/unit/contrast/discovery and existing-export payload green, but fresh default build stalled, gate preview denied localhost EPERM and GitHub CLI connection unavailable. Owner/implementer: complete fresh native prefix/root gate/full and matching automatic/manual CI evidence, capture elapsed times; no main promotion on partial evidence. [Qualification commands](rebuild-02/38-repository-pre-production-audit.md#dl-257--phase-e5-release-qualification-in-progress).
 
 - **E5 closeout — VERIFIED / OPEN QUESTION (DL-258):** E5.1 native passed both fresh exports/payload and 12/99/178 browser runs; all saved markers independently green. Matching E4 automatic CI 52802700636 and earlier E3 full-validator CI 52801288637 both successful per owner CLI. Supersedes DL-257 native and automatic-conclusion blockers. Owner/implementer: inspect hosted step/count/timing logs for both, attempt manual extended CI on implementation-equivalent develop SHA (main lacks trigger); if unavailable, explicitly evaluate deferral using existing hosted full-suite evidence and native extended results. E5.3 review and production approval remain open; no promotion just for a trigger. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-258--e51-native-qualification-and-e52-automatic-ci-success).
+
+- **E5 hosted timing / extended result — VERIFIED / OPEN QUESTION (DL-259):** Owner logs confirm E3 12+178 passed, 8m9s; E4 99 passed, 4m11s, one payload gate vs two. Manual CI dispatch on develop accepted; supersedes prior trigger-availability blocker. Owner to return the already-dispatched run ID/SHA/status and completed extended counts and skip-state evidence before E5.3. Agent API still inaccessible. Both green runs flag checkout@v4/setup-node@v4 Node 20 action runtime deprecation; owner/implementer assess separately under approved maintenance scope; no speculative action upgrade or promotion. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-259--e52a-hosted-timing-proof-and-accepted-extended-dispatch).
+
+- **E5 extended closeout — VERIFIED / OPEN QUESTION (DL-260):** Owner manual workflow_dispatch 52805152751 completed success on E4-equivalent `7c2f76d`, 12+178 and both payloads passed, correct skipped essential-only and production-only steps. Supersedes all E5.1/E5.2 pending qualification blockers. Owner/implementer: perform E5.3 release-readiness review and separate promotion approval; no actual production run or live smoke performed. Action-version maintenance remains separately scoped. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-260--e52b-extended-ci-passed-qualification-complete).
 
 ## OQ-31 — Adaptive navbar direction
 

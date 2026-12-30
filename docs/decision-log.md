@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-258).
+- **Last updated** — 2026-12-30 (DL-260).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2272,3 +2272,19 @@
 - **VERIFIED — Evidence:** Clean owner-committed develop `7c2f76d` matches local origin, docs-only delta from E4 `ea4853b`; main `25a8dad` unchanged. Owner pinned Node 22 fresh default prefix/root 14/14 builds and payloads passed (Home 197,869/197,782 gzip script B); 12/12 preview in 4.5s, 99/99 gate in 1.5m, 178/178 full in 3.9m, two workers and zero retries. Independently inspected three ignored saved pass markers and root payload. Approximate native root-browser runtime reduction 61.5%, not hosted/deploy duration. Owner CLI reports completed push CI success at E4 SHA/run 52802700636 and E3 SHA/run 52801288637. Historical E3 validator unconditionally executes preview plus full suite, and application/tests are unchanged at E4; detailed logs pending, agent API unreachable.
 - **Decision:** Close E5.1 and automatic CI conclusion check. Do not repeat native qualification or modify app/test/workflow. Verify hosted step evidence for both green runs and try manual extended CI on E4-equivalent develop. If dispatch unavailable before main (main lacks trigger), raise explicit owner decision on deferring that invocation given prior full CI and current native full coverage; never merge simply to enable dispatch.
 - **OPEN QUESTION —** Hosted timings/counts/step logs, manual invocation or owner-reviewed deferral, then separate E5.3 release-readiness approval. Documentation only; no agent stage, commit, push, dispatch, merge or deployment. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-258--e51-native-qualification-and-e52-automatic-ci-success).
+
+
+## DL-259 — E5.2A hosted timing proof and accepted extended dispatch
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Clean owner-committed local develop `3285928` one docs-only commit ahead of local origin `7c2f76d`; both equivalent in implementation to E4 `ea4853b`; main `25a8dad` unchanged. Owner filtered hosted logs confirm E3 run 52801288637 prefix 12/12 (5.5s), root 178/178 (6.4m), two payload passes, 8m9s job; E4 run 52802700636 gate 99/99 (2.8m), one payload pass, 4m11s job. Measured job improvement 3m58s or 48.7%, root browser ~56.3% shorter. Owner CLI accepted manual CI dispatch on develop; no result yet; agent direct API still inaccessible.
+- **Decision:** Close E5.2A; accepted dispatch resolves trigger availability. Await completion of the existing run without another dispatch or native stress test. Treat successful-run Node 20 action runtime annotation (checkout/setup-node v4 forced to Node 24) as separately scoped maintenance, not a reason to change qualified workflow now.
+- **OPEN QUESTION —** Manual run exact/equivalent SHA, 12+178 counts, two payload gates, successful conclusion and skipped production-only steps; then E5.3 review and separate owner release approval. Documentation only; no agent stage, commit, push, dispatch, merge or deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-259--e52a-hosted-timing-proof-and-accepted-extended-dispatch).
+
+
+## DL-260 — E5.2B extended CI passed; qualification complete
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** develop `3285928` matches local origin; tested E4 `ea4853b` and manual `7c2f76d` documentation-only predecessors, identical app/test trees; main `25a8dad` unchanged and ancestor. Owner manual CI run 52805152751, job 163452394358 completed success on `7c2f76d` with workflow_dispatch, 7m55s validation, 12/12 prefix (5.9s), 178/178 root (6.2m), both strict payload passes, all common checks passed; essential-only, contribution refresh, failure traces and Pages artifact steps skipped. Prior native markers still passed. E3 full and E4 automatic routine both green; E4 job duration down 48.7% (8m9s to 4m11s).
+- **Decision:** Close E5.1, E5.2A and E5.2B; no additional native stress or dispatch required on unchanged implementation. Keep action runtime warning as separate maintenance.
+- **OPEN QUESTION —** E5.3 release-readiness review, explicit owner promotion decision, actual production-only contribution refresh/Pages publish validation and post-publish smoke. No production result claim. Documentation only; previous owner-staged docs preserved, new record unstaged, no agent stage/commit/push/dispatch/merge/deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-260--e52b-extended-ci-passed-qualification-complete).
