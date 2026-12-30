@@ -478,7 +478,8 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
   const supportsInvert = await page.evaluate(() =>
     CSS.supports('backdrop-filter', 'invert(1)') || CSS.supports('-webkit-backdrop-filter', 'invert(1)'));
   if (supportsInvert) {
-    await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-focus-goo-ready', 'true');
+    await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo', 'true');
     await expect(page.locator('.skip-link')).toHaveCount(0);
     // Enter keyboard modality and focus the first nav link (macOS WebKit omits <a> from plain Tab unless Alt+Tab).
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
@@ -488,6 +489,7 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
     await expect(focus).toHaveCSS('border-radius', '12px');
     await expect(focus).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
     await expect(logo).toHaveCSS('outline-style', 'none');
+    await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
     await expect.poll(async () => {
       const [lb, fb] = await Promise.all([logo.boundingBox(), focus.boundingBox()]);
       return lb && fb ? Math.round(fb.width - lb.width) : 0;
@@ -569,7 +571,7 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
 
     // Works consistently across secondary routes (/resume/ & /work/...).
     await page.goto('./resume/');
-    await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-focus-goo-ready', 'true');
     const backHome = page.locator('main a', { hasText: /Back home/ });
     await page.keyboard.press('Tab');
     await backHome.focus();
@@ -578,6 +580,7 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
 
     // Reduced motion restores accessible CSS outlines and disables Focus Gooey.
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo-ready', 'true');
     await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo', 'true');
     await expect(focus).toBeHidden();
     await expect(backHome).toHaveCSS('outline-style', 'solid');

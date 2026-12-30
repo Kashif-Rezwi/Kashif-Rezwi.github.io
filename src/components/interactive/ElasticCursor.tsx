@@ -216,6 +216,7 @@ export default function ElasticCursor() {
     let cursorController: ReturnType<typeof trackPointer> | undefined;
     let focusController: ReturnType<typeof trackFocus> | undefined;
     let wrappedPointerControl: Element | null = null;
+    let coveredPointerControl: Element | null = null;
     const focusBridge: FocusBridge = {
       getSanctuary: () => focusController?.getSanctuary() ?? null,
       pulse: strength => focusController?.pulse(strength),
@@ -228,6 +229,7 @@ export default function ElasticCursor() {
     const syncCursor = (stopReason: RevealClearReason = 'media') => {
       cursorController?.stop(stopReason);
       wrappedPointerControl = null;
+      coveredPointerControl = null;
       cursorController = cursorMedia.matches
         ? trackPointer(
             {
@@ -244,6 +246,10 @@ export default function ElasticCursor() {
               setPreviewShadeId(readShadeAttr(control));
               focusController?.invalidate();
             },
+            control => {
+              coveredPointerControl = control;
+              focusController?.invalidate();
+            },
           )
         : undefined;
       focusController?.invalidate();
@@ -256,6 +262,7 @@ export default function ElasticCursor() {
         ? trackFocus(
             focusEl,
             () => wrappedPointerControl,
+            () => coveredPointerControl,
             reason => {
               if (!wrappedPointerControl) {
                 setPreviewShadeId(readShadeAttr(focusController?.getSanctuary()?.el ?? null));

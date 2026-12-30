@@ -54,7 +54,7 @@
 .theme-input[value='light'], .choice-light { grid-column: 2; }
 .theme-input[value='dark'], .choice-dark { grid-column: 3; }
 
-:global(html:not([data-focus-goo='true'])) .theme-input:focus-visible + .theme-choice {
+:global(html:not([data-focus-goo='true'])) .theme-input:is(:focus-visible, [data-focus-goo-keyboard]:focus) + .theme-choice {
   outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }

@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-237, main-only production deployment).
+- **Last updated** — 2026-12-30 (DL-238, cursor focus controller Phase A).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-238 cursor focus ownership and accessible coverage (Phase A) implemented locally on `main`.** Clean intake at `c5896e7`, matching local `origin/main`; owner approved only Phase A after the recurring CI failure audit. Trusted navigation-key focus transitions now confer one-shot ownership separately from ongoing focus visibility, while scroll/window restores synchronize. Readiness and rendered geometry/coverage are separate; ordinary focus indicators remain until the custom wrapper covers the actual target. Gooey motion and colors, navbar, CI and browser timeouts/tolerances unchanged. Node 22.20.0 typecheck, lint, 63/63 unit (eight new), 108/108 modeled contrast, 14/14 Webpack routes and strict payload gate (Home 199,330 gzip JS B) passed. Default Turbopack on Node 26 and pinned Node 22 was interrupted during optimization; CI-mode Playwright preview listen EPERM prevented all assertions (135 cases discovered). **OPEN QUESTION —** Native CI repair and separate Phase B mixed-input test corrections remain unverified and owner-gated; no staging, commit, push or deployment. [DL-238 evidence](rebuild-02/38-repository-pre-production-audit.md#dl-238--cursor-focus-ownership-and-accessible-coverage-phase-a) · [OQ-30](open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance).
 
 **VERIFIED — DL-237 main-only deployment guard.** Both production workflow jobs skip unless the ref is `main`, including manual dispatches. GitHub Pages' environment allowlist permits `main` and the retained `gh-pages` rollback branch, not `develop`; `develop` still runs CI validation only. The former preview repository and URL both return 404; preview-mode build checks remain test-only. Owner authorized committing and pushing this guard on `main` to trigger GitHub Actions; no workflow will be dispatched from `develop`. [DL-237](decision-log.md#dl-237--restrict-portfolio-deployments-to-main).
 

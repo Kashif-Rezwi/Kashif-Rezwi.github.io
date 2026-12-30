@@ -269,9 +269,9 @@
   letter-spacing: 0.01em;
 }
 
-/* Standard focus rings only when Focus Gooey is inactive (reduced motion / forced colors). */
+/* Standard focus rings until a custom wrapper covers the focused option. */
 :global(html:not([data-focus-goo='true'])) [data-cursor-lab] .iconButton:focus-visible,
-:global(html:not([data-focus-goo='true'])) [data-cursor-lab] .option:has(input:focus-visible) {
+:global(html:not([data-focus-goo='true'])) [data-cursor-lab] .option:has(input:is(:focus-visible, [data-focus-goo-keyboard]:focus)) {
   outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }

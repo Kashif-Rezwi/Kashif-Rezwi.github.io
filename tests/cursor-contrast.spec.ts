@@ -83,7 +83,7 @@ for (const theme of ['dark', 'light']) {
     const outer = page.locator('[data-cursor-layer="outer"]');
     const dot = page.locator('[data-cursor-layer="dot"]');
     const focus = page.locator('[data-cursor-layer="focus"]');
-    await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-focus-goo-ready', 'true');
     await expect(focus).toHaveCSS('backdrop-filter', /^invert\((1|100%)\)$/);
 
     // Isolated test-only swatches, painted using the live production tokens.
