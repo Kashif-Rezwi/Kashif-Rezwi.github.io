@@ -47,6 +47,7 @@ async function assertInvertedPixels(page: Page, x: number, y: number, expected: 
 
 async function expectLayerCoversTarget(layer: Locator, target: Locator) {
   await expect(layer).toBeVisible();
+  await expect(layer).toHaveCSS('opacity', '1');
   await expect(layer).toHaveCSS('backdrop-filter', /^invert\((1|100%)\)$/);
   await expect(layer).toHaveCSS('mix-blend-mode', 'normal');
   await expect(layer).toHaveCSS('background-image', 'none');
