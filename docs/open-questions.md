@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-246, reveal native qualification and CI pending).
+- **Last updated** — 2026-12-30 (DL-248, matching Ubuntu CI failure analysis pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -171,7 +171,7 @@
 
 - **D2 portrait fallback test — VERIFIED / local targeted gate closed (DL-243):** Owner supplied successful 14/14 production build, payload gate, and 9/9 cross-browser executions in 19.5s at two workers, zero retries and three repeats. Local ignored result file confirms pass/no failed tests; clean intake `5571a15` on `develop` matches local `origin/develop`. D1 native qualification (can be covered by D3 stress), full matrix and remote CI traces remain open; D3 separately owner-gated. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-243--d2-native-validation-closure).
 
-- **D3 regression qualification — OPEN QUESTION (DL-246):** Baseline stress 177/177; full 169/170 with dark Shade Lab axe (56 underlying page contrast nodes). Owner approved reveal correction; CSS initial opacity/transform transitions removed while entrance preserved, initially visible content preserved, normal and reduced-motion full-document axe variants and direct reveal regression registered. Strict static, unit, contrast and Webpack payload gates pass. Native targeted run blocked before assertions by preview localhost EPERM; direct Chromium probe also blocked, so exact trace opacity is still inferred. Owner rerun 21 targeted, 183 stress, 175 full, then uninterrupted Ubuntu CI. Owner latest D1/D2 runs both cancelled; do not infer cause or claim CI pass. No deployment until owner-approved release. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-246--immediate-reveal-initialization-and-motion-aware-accessibility).
+- **D3 regression qualification — OPEN QUESTION (DL-248, CI failed):** Owner CLI verifies completed run 52788241286 failure at exact corrected SHA `fe922a2`. Native local targeted 21/21, stress 183/183, full 175/175 all pass. Failed workflow step and reason not yet known; agent GitHub API unavailable/no matching local trace. Owner to obtain failed step/status, logs and retained browser artifact if present. Do not patch or rerun blindly; distinguish companion preview, setup/build/static checks and actual root browser failures. Deployment remains gated. [Evidence/commands](rebuild-02/38-repository-pre-production-audit.md#dl-248--matching-ubuntu-ci-failed-evidence-required).
 
 ## OQ-31 — Adaptive navbar direction
 

@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-246).
+- **Last updated** — 2026-12-30 (DL-248).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2181,3 +2181,17 @@
 - **Decision:** Owner approved D3 corrective audit and scoped correction. Fix actual initial hide transition rather than altering tokens, sleeping before axe or weakening audit. Mark already-in-view reveal targets before enhancement; keep existing entrance, tint, focus and reduced-motion behavior. Retain whole-document normal-motion Shade Lab audits and add reduced-motion baselines plus direct three-engine reveal regression.
 - **VERIFIED — Evidence:** `d51e41b` on develop matches local origin, main `25a8dad`; previous docs externally staged. Owner CI list shows 52774845116 (D1), 52775915021 (D2) cancelled. Parsed actual before/after CSS: hidden opacity transition true → false; entrance true → true. Strict typecheck/lint, 73/73 units, 108/108 modeled contrast, Webpack fresh 14/14/payload pass (199,553 B gzip Home). Browser registration 21 targeted, 183 stress, 175 full.
 - **OPEN QUESTION / owner gate:** Native direct Chromium launch blocked and preview localhost EPERM; no live computed-opacity or axe assertion verification. Turbopack optimization interrupted; owner rebuild and native targeted/stress/full qualification, then uninterrupted CI. Exact trace sampling phase remains inferred. [Proof and commands](rebuild-02/38-repository-pre-production-audit.md#dl-246--immediate-reveal-initialization-and-motion-aware-accessibility). No agent staging/commit/push/merge/deploy.
+
+## DL-247 — Close D3 local qualification
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner Node 22.20.0 fresh Turbopack 14/14, Home 197,782 gzip script B (203,067 B budget), case 161,076 B; 21/21 targeted in 29.3s, 183/183 stress in 6.3m, 175/175 full in 3.7m. Two workers, zero retries; targeted/stress three repetitions. All three ignored result markers independently passed with empty failed-tests arrays. Clean intake `develop` `fe922a2` matching local `origin/develop`, main/local `origin/main` `25a8dad`.
+- **Decision:** Close local D3.1/D3.2 and corrective gate; retain source and tests unchanged. Historical precise axe opacity sampling remains inferred, not claimed directly measured.
+- **OPEN QUESTION / owner gate:** Get actual Ubuntu CI conclusion for full SHA `fe922a27b7d3680b992e6c364358e5a8b864d4d5`. Agent `gh run list` failed to connect; no CI verdict. Let matching workflow finish uninterrupted; if failed inspect retained traces. No agent staging, commit, push, merge/deploy. [Proof](rebuild-02/38-repository-pre-production-audit.md#dl-247--close-d3-local-qualification).
+
+## DL-248 — Matching Ubuntu CI failure requires evidence
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner CLI shows completed CI run 52788241286 conclusion `failure`, exact head `fe922a27b7d3680b992e6c364358e5a8b864d4d5`. Develop/local origin develop match; main/local origin main `25a8dad`; previous DL-247 docs externally staged, no agent index writes. Local D3 gates passed.
+- **Decision:** Keep deployment blocked. Inspect failed job/step/log and retained trace before any new source or test change; do not infer failure category from overall workflow conclusion or blindly rerun.
+- **OPEN QUESTION —** Agent `gh run view` metadata and `--log-failed` unable to connect to API; no matching local artifact. Owner authenticated terminal retrieval required. [Commands](rebuild-02/38-repository-pre-production-audit.md#dl-248--matching-ubuntu-ci-failed-evidence-required). No agent staging, commit, push, merge, deploy.

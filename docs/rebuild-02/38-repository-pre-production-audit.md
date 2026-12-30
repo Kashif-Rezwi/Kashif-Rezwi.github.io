@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-246).
+- **Last updated:** 2026-12-30 (DL-248).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -632,3 +632,26 @@ CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/d3-reveal-ful
 ```
 
 Expected 21/21, 183/183, 175/175 without unexpected skips. After local pass and owner-approved source push to develop, inspect exact new workflow run and let it finish before another source push; no CI configuration change. If failure, inspect retained trace and computed states, not retry masking. No staging/commit/push/merge/deployment by agent.
+
+## DL-247 — Close D3 local qualification
+
+**VERIFIED — Orient / proof:** Owner supplied fresh Node 22.20.0/npm 10.9.3 Turbopack optimized production export (14/14 static pages); Home 197,782 gzip script B (5,285 B budget headroom), case 161,076 B. Native 21/21 targeted in 29.3s, 183/183 stress in 6.3m, 175/175 full suite in 3.7m; two workers, no retries, three repeats targeted/stress. Independently inspected ignored `temp/d3-reveal-targeted-results/.last-run.json`, `temp/d3-reveal-stress-results/.last-run.json`, and `temp/d3-reveal-full-results/.last-run.json`: all passed, empty failed-tests arrays. Local test executions 379/379 (overlapping suites, not distinct tests). Clean `develop` intake at owner-committed `fe922a27b7d3680b992e6c364358e5a8b864d4d5` matching local `origin/develop`, `main` and local `origin/main` at `25a8dad`.
+
+**Decide:** Close local corrective and D3 stress/full gates. No further code or test changes indicated by these results. Repeating local runs instead of checking Ubuntu would not close original environment-specific risk; retain current thresholds and test matrix. Exact historical axe opacity phase remains inferred, not directly measured.
+
+**OPEN QUESTION — D3.3:** Agent attempt to list GitHub Actions for exact full SHA failed to connect to API. Owner authenticated terminal should list develop runs and identify matching `fe922a2` run, then watch to completion. Prior D1/D2 runs cancelled; do not confuse with current CI status. If matching run was cancelled, owner may rerun the non-deploy develop CI workflow and allow it to finish; if failed, inspect logs/traces rather than retry masking. Successful Ubuntu validation including companion preview and root test suite required before owner review and separate merge/deployment approval. No production/test changes or agent staging, commit, push, merge or deploy.
+
+## DL-248 — Matching Ubuntu CI failed; evidence required
+
+**VERIFIED — Orient:** Owner-supplied GitHub CLI lists completed CI run [52788241286](https://github.com/Kashif-Rezwi/Kashif-Rezwi.github.io/actions/runs/52788241286), `conclusion: failure`, exact `headSha: fe922a27b7d3680b992e6c364358e5a8b864d4d5`. Local `develop` and local `origin/develop` match; `main` and local `origin/main`/merge base remain `25a8dad`; prior DL-247 docs externally staged, agent index unchanged. Local DL-247 gates remain verified. CI validates npm install, lint, units, contrast, browser installation, companion preview build/payload/browser, root build/payload/browser; failure could occur before browser assertions.
+
+**Decide / next evidence gate:** Prefer exact failed-step/log/trace over speculation or repeat local stress. Attempted `gh run view` metadata and `--log-failed` in agent session; both API connection failures. No matching artifact found under ignored `temp/`. Do not patch or rerun without reviewing actual failure. Owner terminal:
+
+```sh
+mkdir -p temp/ci-traces/52788241286
+gh run view 52788241286 -R Kashif-Rezwi/Kashif-Rezwi.github.io
+gh run view 52788241286 -R Kashif-Rezwi/Kashif-Rezwi.github.io --log-failed | tee temp/ci-traces/52788241286/failed.log
+gh run download 52788241286 -R Kashif-Rezwi/Kashif-Rezwi.github.io -n browser-traces -D temp/ci-traces/52788241286
+```
+
+**OPEN QUESTION —** Failed step and cause unknown. Artifact download may report absent if run failed outside browser tests. Preserve evidence locally; no production/test/CI edits, no agent staging, commit, push, merge or deploy.
