@@ -75,8 +75,7 @@
   background: var(--button-hover);
 }
 
-.primary:hover:not(.disabled),
-:global(html:not([data-focus-goo='true'])) .primary:focus-visible:not(.disabled) {
+.primary:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) {
   border-color: var(--button-hover);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 26%, transparent);
 }
@@ -92,8 +91,7 @@
   background: var(--button-fill);
 }
 
-.outline:hover:not(.disabled),
-:global(html:not([data-focus-goo='true'])) .outline:focus-visible:not(.disabled) {
+.outline:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) {
   color: var(--button-ink);
   border-color: var(--button-fill);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 22%, transparent);
@@ -128,8 +126,7 @@
   }
 }
 
-.pill:hover:not(.disabled),
-:global(html:not([data-focus-goo='true'])) .pill:focus-visible:not(.disabled) {
+.pill:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) {
   border-color: var(--button-hover);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
@@ -177,10 +174,7 @@
   background: color-mix(in srgb, var(--button-ink) 14%, transparent);
 }
 
-.primary:hover:not(.disabled) .well,
-:global(html:not([data-focus-goo='true'])) .primary:focus-visible:not(.disabled) .well,
-.pill:hover:not(.disabled) .well,
-:global(html:not([data-focus-goo='true'])) .pill:focus-visible:not(.disabled) .well {
+:is(.primary, .pill):is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) .well {
   background: color-mix(in srgb, var(--button-ink) 20%, transparent);
 }
 
@@ -189,8 +183,7 @@
   color: var(--color-accent-text);
 }
 
-.outline:hover:not(.disabled) .well,
-:global(html:not([data-focus-goo='true'])) .outline:focus-visible:not(.disabled) .well {
+.outline:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) .well {
   background: color-mix(in srgb, var(--button-ink) 16%, transparent);
   color: var(--button-ink);
 }
@@ -262,43 +255,35 @@
     transition: transform var(--action-duration) var(--action-ease);
   }
 
-  .button:hover:not(.disabled)::before,
-  :global(html:not([data-focus-goo='true'])) .button:focus-visible:not(.disabled)::before {
+  .button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled)::before {
     transform: translateY(0);
   }
 
-  .button:hover:not(.disabled) .labelPrimary,
-  :global(html:not([data-focus-goo='true'])) .button:focus-visible:not(.disabled) .labelPrimary {
+  .button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) .labelPrimary {
     transform: translateY(-120%);
   }
 
-  .button:hover:not(.disabled) .labelClone,
-  :global(html:not([data-focus-goo='true'])) .button:focus-visible:not(.disabled) .labelClone {
+  .button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) .labelClone {
     transform: translateY(0);
   }
 
-  .button:hover:not(.disabled) .dir-up-right svg:first-child,
-  :global(html:not([data-focus-goo='true'])) .button:focus-visible:not(.disabled) .dir-up-right svg:first-child {
+  .button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) .dir-up-right svg:first-child {
     transform: translate(150%, -150%);
   }
 
-  .button:hover:not(.disabled) .dir-right svg:first-child,
-  :global(html:not([data-focus-goo='true'])) .button:focus-visible:not(.disabled) .dir-right svg:first-child {
+  .button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) .dir-right svg:first-child {
     transform: translateX(160%);
   }
 
-  .button:hover:not(.disabled) .dir-down svg:first-child,
-  :global(html:not([data-focus-goo='true'])) .button:focus-visible:not(.disabled) .dir-down svg:first-child {
+  .button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) .dir-down svg:first-child {
     transform: translateY(160%);
   }
 
-  .button:hover:not(.disabled) .dir-left svg:first-child,
-  :global(html:not([data-focus-goo='true'])) .button:focus-visible:not(.disabled) .dir-left svg:first-child {
+  .button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) .dir-left svg:first-child {
     transform: translateX(-160%);
   }
 
-  .button:hover:not(.disabled) .iconTrack svg:last-child,
-  :global(html:not([data-focus-goo='true'])) .button:focus-visible:not(.disabled) .iconTrack svg:last-child {
+  .button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) .iconTrack svg:last-child {
     transform: none;
   }
 
@@ -318,12 +303,11 @@
     display: none;
   }
 
-  .primary:is(:hover, :focus-visible):not(.disabled),
-  .pill:is(:hover, :focus-visible):not(.disabled) {
+  :is(.primary, .pill):is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) {
     background: var(--button-hover);
   }
 
-  .outline:is(:hover, :focus-visible):not(.disabled) {
+  .outline:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) {
     background: var(--button-fill);
     color: var(--button-ink);
   }
@@ -347,7 +331,7 @@
     display: none;
   }
 
-  .button:is(:hover, :focus-visible):not(.disabled) {
+  .button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus):not(.disabled) {
     border-color: Highlight;
     color: Highlight;
   }

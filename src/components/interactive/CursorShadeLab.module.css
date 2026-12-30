@@ -101,7 +101,7 @@
   transition: color 140ms ease;
 }
 
-.iconButton:hover {
+.iconButton:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
   color: var(--color-ink);
 }
 
@@ -193,7 +193,8 @@
   pointer-events: none;
 }
 
-.option:hover {
+.option:hover,
+.option:has(input:is(:focus-visible, :where([data-focus-goo-keyboard]):focus)) {
   color: var(--color-ink);
 }
 
@@ -221,7 +222,7 @@
 }
 
 .option:hover .gooeyBlob,
-.option:has(input:focus-visible) .gooeyBlob,
+.option:has(input:is(:focus-visible, :where([data-focus-goo-keyboard]):focus)) .gooeyBlob,
 .option:has(input:checked) .gooeyBlob {
   transform: scale(1.06);
 }
@@ -241,7 +242,7 @@
 
   .activeBlob,
   .option:hover .gooeyBlob,
-  .option:has(input:focus-visible) .gooeyBlob,
+  .option:has(input:is(:focus-visible, :where([data-focus-goo-keyboard]):focus)) .gooeyBlob,
   .option:has(input:checked) .gooeyBlob {
     animation: gooeyMorph 4.2s ease-in-out infinite;
   }
@@ -269,9 +270,9 @@
   letter-spacing: 0.01em;
 }
 
-/* Standard focus rings until a custom wrapper covers the focused option. */
-:global(html:not([data-focus-goo='true'])) [data-cursor-lab] .iconButton:focus-visible,
-:global(html:not([data-focus-goo='true'])) [data-cursor-lab] .option:has(input:is(:focus-visible, [data-focus-goo-keyboard]:focus)) {
+/* Standard focus rings only when Focus Gooey is unavailable. */
+:global(html:not([data-focus-goo-ready='true'])) [data-cursor-lab] .iconButton:focus-visible,
+:global(html:not([data-focus-goo-ready='true'])) [data-cursor-lab] .option:has(input:is(:focus-visible, [data-focus-goo-keyboard]:focus)) {
   outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }

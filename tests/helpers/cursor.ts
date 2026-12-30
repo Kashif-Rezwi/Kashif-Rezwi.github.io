@@ -56,6 +56,42 @@ export async function firstVisibleBox(layer: Locator, activate: () => Promise<vo
   }
 }
 
+/** Sample the target and animated wrapper in the same rendering task. */
+export function focusWrapGeometry(target: Locator) {
+  return target.evaluate(el => {
+    const layer = el.ownerDocument.querySelector<HTMLElement>('body > [data-cursor-layer="focus"]');
+    if (!layer || layer.hidden) return null;
+    const target = el.getBoundingClientRect();
+    const wrapper = layer.getBoundingClientRect();
+    if (!target.width || !target.height || !wrapper.width || !wrapper.height) return null;
+    const box = ({ x, y, width, height }: DOMRect) => ({ x, y, width, height });
+    return { target: box(target), wrapper: box(wrapper) };
+  });
+}
+
+/** Capture the first real focus event before the wrapper's next animation frame. */
+export async function firstFocusPaint(page: Page, activate: () => Promise<void>) {
+  const observation = await page.evaluateHandle(() => {
+    const state: { paint: { outline: string; covered: boolean } | null } = { paint: null };
+    const controller = new AbortController();
+    document.addEventListener('focusin', event => {
+      if (!(event.target instanceof Element)) return;
+      state.paint = {
+        outline: getComputedStyle(event.target).outlineStyle,
+        covered: document.documentElement.dataset.focusGoo === 'true',
+      };
+    }, { once: true, signal: controller.signal });
+    return { state, controller };
+  });
+  try {
+    await activate();
+    return await observation.evaluate(({ state }) => state.paint);
+  } finally {
+    await observation.evaluate(({ controller }) => controller.abort());
+    await observation.dispose();
+  }
+}
+
 /** Observe the actual media-query change, rather than guessing how many frames it takes. */
 export async function changeMediaQuery(page: Page, query: string, change: () => Promise<void>, expected: boolean) {
   const pending = await page.evaluateHandle(query => {

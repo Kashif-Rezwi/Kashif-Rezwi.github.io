@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-261).
+- **Last updated** — 2026-12-31 (DL-263).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2296,3 +2296,17 @@
 - **VERIFIED — Evidence:** Owner approved review only. Owner externally committed/pushed preceding docs at `469eefedcbbcd9da23c4e15cd6c2536abf12a1ac` matching local origin/develop; main `25a8dad` ancestor, docs-only successors to qualified E4/manual SHA. Reviewed all 23 changed paths and scoped app/tests/CI diffs, no deploy YAML/assets/lockfile/Next or Playwright configuration delta. Fresh discovery 99/178/12/15, existing qualified root payload 197,782 gzip JS B, valid cached contribution schema, git diff checks. Main-only guard, root gate and dependent Pages publication preserved. Prior native/hosted qualification complete. Remote Pages API unavailable; no production execution.
 - **Decision:** Conditional GO for owner-approved PR promotion after remote preflight, prefer normal reviewed merge over direct push, no redundant stress or unrelated action update. Treat production refresh/cache, required gate/artifact/publish and live smoke as release execution gates, not established successes. Use last actually healthy deployed SHA as rollback target; earlier main may have failed deployments. Never blindly reset/force-push or change Pages source.
 - **OPEN QUESTION —** Owner confirm current remote refs and Pages source/environment/required checks, contribution credential metadata/cache fallback and last healthy published SHA; explicitly authorize merge and monitor actual production run plus live smoke. Documentation only; no agent stage, commit, push, dispatch, merge or deploy. [Review and runbook](rebuild-02/38-repository-pre-production-audit.md#dl-261--e53-final-release-readiness-review).
+
+## DL-262 — Post-release keyboard hover parity
+
+- **Date:** 2026-12-30
+- **Decision:** Owner requests native keyboard navigation with ordinary control hover visuals rather than additional outlines alongside Focus Gooey. Use existing CSS and trusted keyboard marker; retain accessible fallback when coverage is unavailable. No changes to cursor physics, tab order, hidden/disabled behavior or CI policy. [Plan and evidence](rebuild-02/38-repository-pre-production-audit.md#dl-262--post-release-keyboard-hover-parity-refinement).
+- **2026-12-31 owner clarification / decision:** Remove the outline *during travel*, not merely at settled coverage. The installed `data-focus-goo-ready` state controls outline suppression; native hover paint is immediate. Keep reduced-motion/forced-colors/unsupported fallbacks and legitimate native Tab order; no cursor runtime or workflow changes. **VERIFIED —** live first Tab and rapid sequential focus samples outline none with coverage false, plus settled Skills hover/coverage; Node 22 lint/typecheck, 74/74 unit, 108/108 modeled contrast, 14/14 Webpack export and payload PASS (199,554 B), discovery 99/178. **OPEN QUESTION —** native default build and cross-engine targeted validation (restricted runner stalled/EPERM). No agent stage/commit/push/merge/deploy. [Evidence and native commands](rebuild-02/38-repository-pre-production-audit.md#dl-262--post-release-keyboard-hover-parity-refinement).
+
+
+## DL-263 — Keyboard hover parity final pre-production audit
+
+- **Date:** 2026-12-31
+- **Decision:** Owner approved a scoped audit and cleanup on develop; correct verified no-hover keyboard paint/contrast issues, remove unreachable parent-focus selector and duplicated declarations, retain existing CSS/marker architecture and accessible fallbacks. Atomic test geometry reads preserve exact dimensions, scoped first-paint observer removes global test mutation, one new Chromium-only extended touch-keyboard case. No changes to 99-case gate, workflow, physics, tab order, retries or timeouts.
+- **VERIFIED —** Node 22 lint/types, 74/74 unit, 108/108 contrast, Webpack 14/14 export and strict payload (199,554 B), desktop Chrome light-mode real Tab/Shift+Tab Skills and title paint plus coverage, discovery 99/179. No agent stage, commit, push, merge or deploy.
+- **OPEN QUESTION —** Owner native default build, targeted and gate validation (restricted Turbopack stalled and preview listen EPERM); explicit release approval thereafter. [Findings, evidence and command](rebuild-02/38-repository-pre-production-audit.md#dl-263--pre-production-audit-of-keyboard-hover-parity).

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ORB_FLUID_PATH } from '../src/components/interactive/elastic-motion';
 import { expectNoAxeViolations } from './helpers/axe';
-import { changeMediaQuery, cursorCapabilities, firstVisibleBox, tabFrom, tabKey } from './helpers/cursor';
+import { changeMediaQuery, cursorCapabilities, firstFocusPaint, firstVisibleBox, focusWrapGeometry, tabFrom, tabKey } from './helpers/cursor';
 
 async function expectCursorAt(cursor: Locator, x: number, y: number, tolerance = 3) {
   await expect.poll(async () => {
@@ -568,7 +568,7 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
   await expect(outer).toBeVisible();
 });
 
-test('Tab keyboard focus wraps focused elements in the gooey wrapper without default outlines or focus underlines', { tag: '@gate' }, async ({ page, browserName }) => {
+test('Tab keyboard focus wraps focused elements with their usual hover effects and no extra outline', { tag: '@gate' }, async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
   await page.goto('./?theme=dark');
@@ -580,8 +580,10 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo-ready', 'true');
   await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo', 'true');
   await expect(page.locator('.skip-link')).toHaveCount(0);
-  // Enter keyboard modality and focus the first nav link (macOS WebKit omits <a> from plain Tab unless Alt+Tab).
-  await page.keyboard.press(tabKey(browserName));
+  // Sample the first focus event, before the wrapper gets an animation frame.
+  // This catches the original one-frame outline flash, not merely settled paint.
+  expect(await firstFocusPaint(page, () => page.keyboard.press(tabKey(browserName))))
+    .toEqual({ outline: 'none', covered: false });
   const logo = page.locator('#site-header nav[aria-label="Primary"] a').first();
   await expect(logo).toBeFocused();
   await expect(focus).toBeVisible();
@@ -591,11 +593,11 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
   await expect(logo).toHaveCSS('outline-style', 'none');
   await expect.poll(async () => {
-    const [lb, fb] = await Promise.all([logo.boundingBox(), focus.boundingBox()]);
-    return lb && fb ? Math.round(fb.width - lb.width) : 0;
+    const geometry = await focusWrapGeometry(logo);
+    return geometry ? Math.round(geometry.wrapper.width - geometry.target.width) : null;
   }).toBe(16);
 
-  // Tabbing through nav links wraps each item cleanly without adding default outline or bottom underline.
+  // Tabbing uses the normal hover underline, but never adds a second outline beside Focus Gooey.
   await page.keyboard.press(tabKey(browserName));
   await expect(page.locator('#site-header [data-nav-section="home"]').first()).toBeFocused();
   await page.keyboard.press(tabKey(browserName));
@@ -605,10 +607,13 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
   await expect(aboutNav).toHaveAttribute('data-focus-goo-keyboard', '');
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
   await expect(aboutNav).toHaveCSS('outline-style', 'none');
-  await expect.poll(() => aboutNav.locator('span').evaluate(el => getComputedStyle(el, '::after').transform)).toMatch(/^matrix\(0,/);
+  expect(await aboutNav.evaluate(el => el.matches(':hover'))).toBe(false);
+  await expect.poll(() => aboutNav.locator('span').evaluate(el => getComputedStyle(el, '::after').transform)).toMatch(/^matrix\(1,/);
   await expect.poll(async () => {
-    const [fb, aboutBox] = await Promise.all([focus.boundingBox(), aboutNav.boundingBox()]);
-    return fb && aboutBox && [
+    const geometry = await focusWrapGeometry(aboutNav);
+    if (!geometry) return null;
+    const { wrapper: fb, target: aboutBox } = geometry;
+    return [
       Math.round(fb.x + fb.width / 2 - (aboutBox.x + aboutBox.width / 2)) || 0,
       Math.round(fb.width) - Math.round(aboutBox.width + 16),
       Math.round(fb.height) - Math.round(aboutBox.height + 16),
@@ -646,13 +651,15 @@ test('keyboard focus wraps hero controls, stack rows and Nanodes without double 
     await expect(heroEmail).toHaveCSS('outline-style', 'none');
   }
 
-  // Solid Cornflower pill uses the same inverting gooey wrapper with a concentric capsule radius.
+  // The Resume action keeps its usual animated hover fill with the gooey wrapper.
   const heroPill = page.locator('#home [data-resume-link]');
   await tabFrom(page, page.locator('#home a[href^="mailto:"]'), heroPill, browserName, true);
   await expect(focus).toBeVisible();
   await expect(focus).toHaveCSS('mix-blend-mode', 'normal');
   await expect(focus).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
   await expect.poll(async () => parseFloat(await focus.evaluate(el => getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThan(20);
+  await expect(heroPill).toHaveCSS('outline-style', 'none');
+  await expect.poll(() => heroPill.evaluate(el => getComputedStyle(el, '::before').transform)).toBe('matrix(1, 0, 0, 1, 0, 0)');
 
   // Dense stack rows hug cleanly with the same inverting gooey without overlapping sibling rows.
   const coreBtn = page.locator('#skills [data-skill-rail] [data-skill-id="react"]');
@@ -660,11 +667,11 @@ test('keyboard focus wraps hero controls, stack rows and Nanodes without double 
   await expect(focus).toBeVisible();
   await expect(focus).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
   await expect.poll(async () => {
-    const [fb, rowBox] = await Promise.all([focus.boundingBox(), coreBtn.boundingBox()]);
-    return fb && rowBox ? Math.round(fb.height - rowBox.height) : 0;
+    const geometry = await focusWrapGeometry(coreBtn);
+    return geometry ? Math.round(geometry.wrapper.height - geometry.target.height) : null;
   }).toBe(4);
 
-  // Contact Nanodes glyph & branding use only the gooey wrapper with zero black/CanvasText outline or solid focus pill.
+  // Contact Nanodes glyph & branding use the ordinary hover visuals, not an extra outline or solid focus pill.
   const nanodesZone = page.locator('#ascii-interactive-zone');
   await nanodesZone.scrollIntoViewIfNeeded();
   const nanodesGlyph = nanodesZone.locator('.nanodes-glyph');
@@ -682,15 +689,25 @@ test('keyboard focus wraps hero controls, stack rows and Nanodes without double 
   await expect(nanodesBranding).toHaveCSS('outline-style', 'none');
   const coveredPaint = await nanodesBranding.evaluate(el => {
     const style = getComputedStyle(el, '::before');
-    return { background: style.backgroundColor, transition: style.transitionProperty };
+    // Resolve the dependency's ordinary translucent hover color in this engine.
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;background:var(--nanodes-branding-hover, color-mix(in srgb, currentColor 16%, transparent))';
+    el.append(probe);
+    try {
+      return {
+        background: style.backgroundColor,
+        hoverBackground: getComputedStyle(probe).backgroundColor,
+        transition: style.transitionProperty,
+      };
+    } finally {
+      probe.remove();
+    }
   });
-  // Coverage means no double-painted frame, not eventual transparency.
-  expect(coveredPaint.background).toBe('rgba(0, 0, 0, 0)');
+  expect(coveredPaint.background).toBe(coveredPaint.hoverBackground);
   expect(coveredPaint.transition).toBe('none');
 
-  // Losing coverage must restore a fallback immediately, without changing
-  // the actual focused element. Native focus-visible gets Nanodes' pill;
-  // marker-only keyboard focus gets the portfolio's outline fallback.
+  // Temporary coverage loss must not flash a second outline or a solid pill.
+  // Keyboard hover paint remains visible while the installed wrapper is hidden.
   await dispatchWindowLifecycle(page, 'blur');
   await expect(focus).toBeHidden();
   await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo', 'true');
@@ -699,20 +716,19 @@ test('keyboard focus wraps hero controls, stack rows and Nanodes without double 
   const fallbackPaint = await nanodesBranding.evaluate(el => {
     const style = getComputedStyle(el, '::before');
     return {
-      nativeFocusVisible: el.matches(':focus-visible'),
       background: style.backgroundColor,
       transition: style.transitionProperty,
       outline: getComputedStyle(el).outlineStyle,
     };
   });
   expect(fallbackPaint.transition).toBe('none');
-  if (fallbackPaint.nativeFocusVisible) expect(fallbackPaint.background).toBe('rgb(197, 186, 255)');
-  else expect(fallbackPaint.outline).toBe('solid');
+  expect(fallbackPaint.background).toBe(coveredPaint.hoverBackground);
+  expect(fallbackPaint.outline).toBe('none');
 
   await dispatchWindowLifecycle(page, 'focus');
   await expect(focus).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
-  expect(await nanodesBranding.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  expect(await nanodesBranding.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).toBe(coveredPaint.hoverBackground);
   await page.keyboard.press(tabKey(browserName, true));
   await expect(nanodesGlyph).toBeFocused();
   // Once keyboard focus leaves, the dependency's ordinary hover transition remains.

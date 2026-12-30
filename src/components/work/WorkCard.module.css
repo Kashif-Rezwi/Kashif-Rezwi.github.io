@@ -95,8 +95,8 @@
   text-decoration: none;
   transition: color var(--duration-fast) ease;
 }
-.work-card-title a:hover {
-  color: var(--color-accent-light);
+.work-card-title a:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
+  color: var(--color-accent-text);
 }
 
 .work-card-period {
@@ -140,7 +140,7 @@
   transition: color var(--duration-fast) ease, background var(--duration-fast) ease;
 }
 
-.work-card-tech-more:hover {
+.work-card-tech-more:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
   color: var(--color-accent-text);
   background: var(--color-accent-soft);
 }

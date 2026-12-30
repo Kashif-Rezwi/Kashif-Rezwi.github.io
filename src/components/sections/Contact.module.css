@@ -50,11 +50,11 @@
   transition: transform var(--duration-fast) ease;
 }
 
-.contact-social-btn:hover svg {
+.contact-social-btn:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) svg {
   transform: translateY(-2px) scale(1.12);
 }
 
-.contact-social-btn:hover {
+.contact-social-btn:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
   color: var(--color-accent-light);
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-accent) 45%, transparent));
 }
@@ -113,8 +113,7 @@
   color: var(--color-ink-dim);
 }
 
-.contact-meta-link:hover,
-:global(html:not([data-focus-goo='true'])) .contact-meta-link:focus-visible {
+.contact-meta-link:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
   color: var(--color-accent-text);
 }
 

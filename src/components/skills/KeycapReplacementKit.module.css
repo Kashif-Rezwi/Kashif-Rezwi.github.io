@@ -49,6 +49,17 @@
     transform: translateY(-1px);
   }
 }
+/* A hardware keyboard does not require a hover-capable pointer. */
+.filterChip:is(:focus-visible, :where([data-focus-goo-keyboard]):focus) {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+}
+.modeBtn:is(:focus-visible, :where([data-focus-goo-keyboard]):focus) {
+  background: var(--skills-active-bg);
+  border-color: var(--skills-active-border);
+  color: var(--color-accent-text);
+  transform: translateY(-1px);
+}
 .modeBtn:active {
   transform: translateY(0);
 }
@@ -57,8 +68,8 @@
   border-color: var(--skills-active-border);
   color: var(--color-accent-text);
 }
-:global(html:not([data-focus-goo='true'])) .filterChip:focus-visible,
-:global(html:not([data-focus-goo='true'])) .modeBtn:focus-visible {
+:global(html:not([data-focus-goo-ready='true'])) .filterChip:focus-visible,
+:global(html:not([data-focus-goo-ready='true'])) .modeBtn:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: var(--skills-focus-bg);
@@ -67,8 +78,8 @@
 }
 .surface:focus-visible { outline: none; }
 .artControls > span { position: relative; }
-:global(html:not([data-focus-goo='true'])) .artwork:has(.surface:focus-visible) .artControls > span { color: var(--color-accent-text); }
-:global(html:not([data-focus-goo='true'])) .artwork:has(.surface:focus-visible) .artControls > span::before {
+:global(html:not([data-focus-goo='true'])) .artwork:has(.surface:is(:focus-visible, :where([data-focus-goo-keyboard]):focus)) .artControls > span { color: var(--color-accent-text); }
+:global(html:not([data-focus-goo='true'])) .artwork:has(.surface:is(:focus-visible, :where([data-focus-goo-keyboard]):focus)) .artControls > span::before {
   content: "";
   position: absolute;
   inset-inline-start: -.75rem;
@@ -562,7 +573,7 @@
 @media (prefers-reduced-motion: reduce) {
   .capSlot, .cap, .capHalo, .capIcon, .capGlare, .capShell, .capUnderlight { transition-duration: 0ms; }
   .capSlot[data-dimmed], .capSlot[data-highlighted] { --category-scale: 1; --category-lift: 0px; }
-  .modeBtn:hover, .cap:hover, .cap:focus-visible, .capSlot[data-active='true'] .cap, .capSlot[data-selected='true'] .cap { transform: none; }
+  .modeBtn:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus), .cap:hover, .cap:focus-visible, .capSlot[data-active='true'] .cap, .capSlot[data-selected='true'] .cap { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .modeBtn { background: var(--glass-bg-solid); }

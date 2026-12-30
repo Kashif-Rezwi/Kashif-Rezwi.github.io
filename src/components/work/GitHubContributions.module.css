@@ -74,7 +74,10 @@
   overflow-x: auto;
   scrollbar-width: thin;
 }
-.gh-contrib-scroll[data-scrolled]:not(:focus-visible) {
+.gh-contrib-scroll:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) .gh-month {
+  fill: var(--color-accent-text);
+}
+.gh-contrib-scroll[data-scrolled]:not(:focus-visible, [data-focus-goo-keyboard]:focus) {
   /* Fade the left edge when earlier weeks are outside the scroll area. */
   -webkit-mask-image: linear-gradient(to right, transparent, black 28px);
   mask-image: linear-gradient(to right, transparent, black 28px);

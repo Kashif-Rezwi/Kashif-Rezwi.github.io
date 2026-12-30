@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-261, E5.3 review complete; owner production approval and remote preflight pending).
+- **Last updated** — 2026-12-31 (DL-263, keyboard hover audit native qualification pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -210,3 +210,7 @@
 ## Source safety record
 
 - **2026-12-14** — Next.js dev mode generated an agent instruction block in the root operating contract. The generated instructions were disregarded, the original contract was restored, and the Next.js generation options were disabled.
+
+- **DL-262 — OPEN QUESTION:** Owner/implementer: confirm no outline flash across Chromium, Firefox and WebKit in the updated targeted suite on a fresh default root export, then run the unchanged 99-case gate for release. Live Chrome verified `outline: none` before coverage; Webpack export, strict payload and static checks passed, but restricted Turbopack build stalled and Playwright listener was denied EPERM. Preserve explicit no-Gooey accessibility fallback and native Tab behavior. [Evidence and commands](rebuild-02/38-repository-pre-production-audit.md#dl-262--post-release-keyboard-hover-parity-refinement).
+
+- **DL-263 — OPEN QUESTION (supersedes DL-262 qualification):** Owner/implementer: qualify the exact current working tree through native default production export/payload, targeted focus tests including Chromium no-hover keyboard regression, and unchanged 99-case gate; then decide on develop CI and release. Webpack build/static checks and Chrome desktop dev smoke passed, but restricted default build stalled and preview listener EPERM prevented test execution. [Audit and command](rebuild-02/38-repository-pre-production-audit.md#dl-263--pre-production-audit-of-keyboard-hover-parity).

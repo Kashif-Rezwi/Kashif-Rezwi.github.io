@@ -6,7 +6,7 @@ import { technicalSkills } from '../src/data/skills';
 import { skillInventory } from '../src/data/spare-keycaps';
 
 import { expectNoAxeViolations } from './helpers/axe';
-import { tabFrom, tabKey } from './helpers/cursor';
+import { cursorCapabilities, tabFrom, tabKey } from './helpers/cursor';
 const skillEntries = skillInventory(technicalSkills);
 const sizes = [[320,568],[375,667],[390,844],[768,1024],[912,700],[1024,768],[1280,720],[1440,900]] as const;
 
@@ -544,6 +544,39 @@ test('keyboard focus and contrast pass axe in Skills in both themes and views', 
       await expectNoAxeViolations(page, `${theme} ${view}`, '#skills', ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
     }
   }
+});
+
+// A touch-capable device may still use a physical keyboard. Pointer hover must
+// stay optional without disabling keyboard focus paint while Focus Gooey is ready.
+test.describe('touch viewport with a keyboard', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('Skills keeps keyboard hover cues without pointer hover', { tag: '@chromium' }, async ({ page, browserName }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
+    await page.route('**/skills/headless-13.glb*', route => route.abort());
+    await page.goto('./?theme=dark#skills');
+    expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+    expect(await cursorCapabilities(page)).toEqual({ focus: true, pointer: false });
+    await expect(page.locator('html')).toHaveAttribute('data-focus-goo-ready', 'true');
+
+    const section = page.locator('#skills');
+    const core = section.getByRole('button', { name: 'Core skills', exact: true });
+    const all = section.getByRole('button', { name: 'All skills', exact: true });
+    await expect(all).toBeEnabled();
+    const expectKeyboardPaint = async (from: Locator, to: Locator) => {
+      const resting = await to.evaluate(el => getComputedStyle(el).backgroundColor);
+      await tabFrom(page, from, to, browserName);
+      await expect(to).toHaveCSS('outline-style', 'none');
+      expect(await to.evaluate(el => el.matches(':hover'))).toBe(false);
+      await expect(to).not.toHaveCSS('background-color', resting);
+    };
+    await expectKeyboardPaint(core, all);
+    await page.keyboard.press('Space');
+    const filters = section.getByRole('group', { name: 'Filter technical skills' });
+    await expect(filters).toBeVisible();
+    const filterButtons = filters.getByRole('button');
+    await expectKeyboardPaint(filterButtons.first(), filterButtons.nth(1));
+  });
 });
 
 test('Skills uses local focus cues instead of nested or full-surface outlines', { tag: '@gate' }, async ({page, browserName})=>{
