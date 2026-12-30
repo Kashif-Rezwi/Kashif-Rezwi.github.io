@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-236).
+- **Last updated** — 2026-12-30 (DL-237).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2101,3 +2101,12 @@
 - **Decision:** Keep the application interaction and browser coverage. Wait for the portrait and click-listener readiness, send five real mouse clicks at the measured portrait center, use Playwright actionability for route clicks while asserting the captured actual click point, allow a 3px cursor-centering tolerance with bounded polling, and give the long cursor journeys 60 seconds. Measure horizontal overflow against `documentElement.clientWidth`. Extend the existing 1.5-second hash correction to correct either side of the header clearance; retain its 1px alignment assertion and cancellation on user input.
 - **VERIFIED — Proof:** `npm run typecheck`, `npm run lint`, `git diff --check`, and a fresh Turbopack build (14/14 static routes) passed. The 15 focused cursor/navbar tests passed across Chromium, Firefox and WebKit; the complete root browser suite passed 135/135 with two workers. A fresh preview served home and case-study routes with HTTP 200. Remote CI and deployment have not been rerun. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-236--cross-browser-playwright-deployment-corrections--2026-12-30).
 - **Owner gate:** Changes are uncommitted on `main` for review. No staging, commit, push, merge or deployment.
+
+## DL-237 — Restrict portfolio deployments to `main`
+
+- **Date and authority:** 2026-12-30; owner requested removal of the `develop` branch deployment.
+- **VERIFIED — Current deployment paths:** `deploy.yml` publishes on pushes to `main` and also accepts manual dispatch. Before this change, a manual dispatch selected from another branch could run the workflow there. Both the validation and deploy jobs now require `github.ref == 'refs/heads/main'`. GitHub Pages' `github-pages` environment currently permits `main` and the retained `gh-pages` rollback branch, not `develop`.
+- **VERIFIED — Preview status:** The former `Kashif-Rezwi/portfolio-preview` repository and `https://kashif-rezwi.github.io/portfolio-preview/` both return 404. In this repository, pushes to `develop` run CI validation only; the `PREVIEW_BASE`/`PUBLIC_PREVIEW` export remains only for path and indexing regression tests and is not published.
+- **Decision:** Keep `develop` integration and CI checks, but prohibit all non-`main` refs from the production workflow. Remove stale instructions for deploying the companion preview; preserve its historical launch record.
+- **Proof:** Inspected `.github/workflows/deploy.yml`, `ci.yml`, and `validate.yml`; queried the GitHub Pages environment policy and recent deployment workflow runs; checked the companion repository API and former preview URL. Parsed the workflow YAML and asserted its push trigger and both job guards are `main`-only; `git diff --check` passed.
+- **Owner gate:** Owner authorized a commit and push to `main` to apply this guard and trigger GitHub Actions. No workflow dispatch from `develop`.
