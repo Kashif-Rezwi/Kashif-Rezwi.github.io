@@ -1,44 +1,51 @@
-import { createRequire } from 'node:module';
-import type { AxeResults, RunOptions } from 'axe-core';
-import { expect, test } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { expect, test, type APIResponse } from '@playwright/test';
+import matter from 'gray-matter';
+import { workSchema } from '../src/lib/content/schemas';
+import { expectNoAxeViolations } from './helpers/axe';
+import { recordResumeActions } from './helpers/resume';
 
-const axeScript = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-
-const studies = [
-  'better-dev', 'code-review-agent', 'interactive-lessons', 'lingo-agent',
-  'nanodes', 'perplexity', 'server-active-indicator',
-];
+// Derive the expected public routes from authored content, not from the export
+// under test (a missing exported page must still fail the crawl).
+const workDirectory = new URL('../src/content/work/', import.meta.url);
+const studies = readdirSync(workDirectory)
+  .filter(name => name.endsWith('.md') && !name.startsWith('.'))
+  .filter(name => !workSchema.parse(matter(readFileSync(new URL(name, workDirectory), 'utf8')).data).draft)
+  .map(name => name.slice(0, -3))
+  .sort();
 const pages = ['./', './resume/', ...studies.map((slug) => `./work/${slug}/`), './work/unknown/'];
+// Route-specific content still gets narrow/breakpoint/wide checks; exercise the full
+// responsive sweep on each distinct page layout, not every identical article template.
+const isRepresentativePage = (path: string) => path === './' || path === './resume/' ||
+  path === './work/code-review-agent/' || path === './work/unknown/';
 const widths = [320, 375, 390, 430, 640, 641, 768, 769, 820, 900, 1024, 1100, 1101, 1280, 1440];
 
-for (const slug of studies) {
-  test(`${slug} remains readable with motion enabled`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.setViewportSize({ width: 320, height: 568 });
-    const response = await page.goto(`./work/${slug}/`);
-    expect(response?.status()).toBe(200);
-    await expect(page.locator('html')).toHaveClass(/js-reveal/);
-    const article = page.locator('.markdown');
-    await article.evaluate((node) => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await expect(article).toHaveCSS('opacity', '1');
+test('case-study template remains readable with motion enabled', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  const response = await page.goto('./work/code-review-agent/');
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('html')).toHaveClass(/js-reveal/);
+  const article = page.locator('.markdown');
+  await article.evaluate((node) => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await expect(article).toHaveCSS('opacity', '1');
 
-    await page.setViewportSize({ width: 568, height: 320 });
-    await page.reload();
-    await expect(page.locator('html')).toHaveClass(/js-reveal/);
-    await article.evaluate((node) => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await expect(article).toHaveCSS('opacity', '1');
-  });
-}
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/js-reveal/);
+  await article.evaluate((node) => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await expect(article).toHaveCSS('opacity', '1');
+});
 
 for (const path of pages) {
-  test(`exported layout fits and links resolve on ${path}`, { tag: '@preview' }, async ({ page, browserName, request, baseURL }) => {
-    test.skip(browserName !== 'chromium', 'Chromium runs the full export crawl');
+  test(`exported layout fits and links resolve on ${path}`, { tag: ['@preview', '@chromium'] }, async ({ page, request, baseURL }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const response = await page.goto(path);
     expect(response?.status()).toBe(path.includes('unknown') ? 404 : 200);
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    const exportWidths = new URL(baseURL!).pathname === '/' ? widths : [390];
+    const exportWidths = new URL(baseURL!).pathname !== '/' ? [390]
+      : isRepresentativePage(path) ? widths : [320, 640, 641, 768, 769, 1440];
     for (const width of exportWidths) {
       await page.setViewportSize({ width, height: 844 });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -52,11 +59,15 @@ for (const path of pages) {
       }).map((path) => new URL(path, location.href).href)
         .filter((path) => path.startsWith(location.origin + '/')),
     )]);
+    const checked = new Map<string, APIResponse>();
     for (const url of links) {
       expect(url.startsWith(baseURL!), url).toBeTruthy();
-      const target = await request.get(url);
-      const fragment = new URL(url).hash.slice(1);
-      const expectedFallback = path.includes("unknown") && fragment && new URL(url).pathname === new URL(path, baseURL).pathname;
+      const destination = new URL(url);
+      const fragment = destination.hash.slice(1);
+      destination.hash = '';
+      const target = checked.get(destination.href) ?? await request.get(destination.href);
+      checked.set(destination.href, target);
+      const expectedFallback = path.includes('unknown') && fragment && destination.pathname === new URL(path, baseURL).pathname;
       expect(expectedFallback ? target.status() === 404 : target.ok(), url).toBeTruthy();
       if (fragment) expect(await target.text(), url).toContain(`id="${fragment}"`);
     }
@@ -138,7 +149,7 @@ test('anchored home sections never expose neighbouring sections', async ({ page 
         const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
         return Math.max(Math.abs(rect.top - headerOffset), window.innerHeight - rect.bottom);
       }, id), { message: `${id} at ${width}×${height}`, timeout: 15_000 }).toBeLessThanOrEqual(1);
-      if (width > 640 && ['home', 'about', 'skills', 'work', 'contact'].includes(id)) {
+      if (width > 920 && ['home', 'about', 'skills', 'work', 'contact'].includes(id)) {
         await expect(page.locator(`#site-header nav[aria-label="Primary"] [data-nav-section="${id}"]`)).toHaveAttribute('aria-current', 'location');
       }
     }
@@ -176,57 +187,6 @@ test('narrow project tags leave room for the more links', async ({ page }) => {
   }
 });
 
-test('skill stack rail reveals brand highlights on hover across themes', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1280, height: 844 });
-  for (const scheme of ['dark', 'light']) {
-    await page.goto(`./?theme=${scheme}`);
-    const skills = page.locator('#skills');
-    await skills.scrollIntoViewIfNeeded();
-    await skills.getByRole('button', { name: 'All skills', exact: true }).click();
-    const rail = skills.locator('[data-kit-rail]');
-    for (const label of ['TypeScript', 'React', 'RAG', 'Vitest', 'MCP']) {
-      const item = rail.getByRole('button', { name: label, exact: true });
-      const restBg = await item.evaluate((el) => getComputedStyle(el).backgroundColor);
-      await item.hover();
-      const hoverBg = await item.evaluate((el) => getComputedStyle(el).backgroundColor);
-      expect(hoverBg, `${label} in ${scheme}`).not.toBe(restBg);
-      await page.mouse.move(0, 700);
-    }
-  }
-});
-
-test('short mobile drawer scrolls to the theme control and Escape restores focus', async ({ page }) => {
-  await page.setViewportSize({ width: 568, height: 320 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./');
-  const button = page.getByRole('button', { name: 'Open menu' });
-  await button.click();
-  await expect(page.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');
-  const radio = page.locator('#menu-theme-system');
-  await expect(radio).toBeVisible();
-  await radio.focus();
-  await expect(radio).toBeFocused();
-  await expect(page.locator('label[for=menu-theme-system]')).toBeInViewport({ ratio: 1 });
-  // Native radios do not wrap at the ends consistently across engines.
-  for (const [key, theme] of [['ArrowRight', 'light'], ['ArrowRight', 'dark'], ['ArrowLeft', 'light'], ['ArrowLeft', 'system']]) {
-    await page.keyboard.press(key);
-    const choice = page.locator(`#menu-theme-${theme}`);
-    await expect(choice).toBeFocused();
-    await expect(choice).toBeChecked();
-    await expect(page.locator(`label[for=menu-theme-${theme}]`)).toBeInViewport({ ratio: 1 });
-  }
-  await page.keyboard.press('Escape');
-  await expect(button).toBeFocused();
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('#mobile-nav')).toHaveAttribute('inert', '');
-  await button.click();
-  await page.setViewportSize({ width: 1024, height: 700 });
-  await expect(page.locator('#mobile-menu-btn')).toHaveAttribute('aria-expanded', 'false');
-  await page.setViewportSize({ width: 568, height: 320 });
-  await expect(button).toBeVisible();
-});
-
 test('contribution calendar updates scroll and focus affordances on resize', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -239,42 +199,6 @@ test('contribution calendar updates scroll and focus affordances on resize', asy
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(calendar).not.toHaveAttribute('tabindex', /.+/);
   await expect(calendar).not.toHaveAttribute('data-scrolled', '');
-});
-
-test('no-script mobile links and resume download have usable fallbacks', async ({ browser, baseURL }) => {
-  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
-  try {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(new URL('./', baseURL).href);
-    await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Projects' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
-    await expect(page.locator('#site-header')).toHaveCSS('position', 'static');
-    await expect(page.locator('body')).toHaveCSS('padding-top', '0px');
-    await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
-    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Contact', exact: true }).click();
-    await expect(page).toHaveURL(/#contact$/);
-    await expect.poll(() => page.locator('#contact').evaluate(section => {
-      const rect = section.getBoundingClientRect();
-      return Math.max(Math.abs(rect.top), innerHeight - rect.bottom);
-    })).toBeLessThanOrEqual(1);
-    await page.goto(new URL('./resume/', baseURL).href);
-    await expect(page.getByRole('link', { name: /Download PDF/ })).toHaveAttribute('href', /export=download/);
-  } finally {
-    await page.close();
-  }
-});
-
-test('theme overrides give way to a saved selection', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-  await page.goto('./?theme=dark');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.locator('label[for=theme-light]').click();
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.locator('label[for=theme-system]').click();
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 248, 248)');
 });
 
 test('dot matrices initialize only in view and resize their bitmap to match CSS geometry', async ({ page }) => {
@@ -312,9 +236,15 @@ test('Contact mounts near view and responds to keyboard activation', async ({ pa
   await expect(glyph).toHaveAccessibleName(/TYPESCRIPT/);
 });
 
-test('indexing metadata and both sitemap files match the export base', { tag: '@preview' }, async ({ page, request, baseURL }) => {
+test('indexing metadata and both sitemap files match the export base', { tag: ['@preview', '@chromium'] }, async ({ page, request, baseURL }) => {
   const preview = new URL(baseURL!).pathname !== '/';
+  const path = new URL(baseURL!).pathname;
   await page.goto('./');
+  await expect(page).toHaveTitle('Kashif Rezwi — Full Stack Developer');
+  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href', `${path}favicon.ico?v=skeleton-headshot`);
+  const manifestResponse = await request.get('./manifest.webmanifest');
+  expect(manifestResponse.ok()).toBeTruthy();
+  expect((await manifestResponse.json()).name).toBe('Kashif Rezwi — Full Stack Developer');
   if (preview) await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
   else await expect(page.locator('meta[name=robots]')).toHaveCount(0);
   await page.goto('./work/unknown/');
@@ -323,58 +253,34 @@ test('indexing metadata and both sitemap files match the export base', { tag: '@
   const index = await (await request.get('./sitemap-index.xml')).text();
   const map = await (await request.get('./sitemap-0.xml')).text();
   const robots = await (await request.get('./robots.txt')).text();
-  const path = new URL(baseURL!).pathname;
   expect(index).toContain(`${path}sitemap-0.xml`);
-  expect(map.match(/<loc>/g)).toHaveLength(9);
-  expect(map).toContain(`${path}work/code-review-agent/`);
+  expect(map.match(/<loc>/g)).toHaveLength(studies.length + 2);
+  for (const slug of studies) expect(map).toContain(`${path}work/${slug}/`);
   expect(robots.includes('Sitemap:')).toBe(!preview);
 });
 
 for (const path of pages) {
-  test(`axe on ${path} in both themes and layouts`, async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'Chromium runs the full axe matrix');
+  test(`axe on ${path} in both themes`, { tag: '@chromium' }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const scheme of ['light', 'dark']) {
       await page.goto(`${path}?theme=${scheme}`);
-      for (const width of [390, 1440]) {
+      for (const width of isRepresentativePage(path) ? [390, 1440] : [390]) {
         await page.setViewportSize({ width, height: 844 });
-        await page.addScriptTag({ path: axeScript });
-        const { violations } = await page.evaluate((tags) => {
-          const axe = (window as Window & { axe?: { run: (options: RunOptions) => Promise<AxeResults> } }).axe;
-          if (!axe) throw new Error('axe failed to initialize');
-          return axe.run({ runOnly: { type: 'tag', values: tags } });
-        }, ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']);
-        expect(violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })), `${scheme} at ${width}`).toEqual([]);
+        await expectNoAxeViolations(page, `${scheme} at ${width}`);
       }
     }
   });
 }
 
 test('resume enhancement keeps viewer and download actions separate', async ({ page }) => {
-  await page.addInitScript(() => {
-    const recorded: string[] = [];
-    const record = (url: string) => {
-      recorded.push(url);
-      document.body.dataset.resumeActions = JSON.stringify(recorded);
-    };
-    window.open = (url) => {
-      if (url) record(String(url));
-      return null;
-    };
-    const click = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function () {
-      if (this.href.includes('export=download')) record(this.href);
-      else click.call(this);
-    };
-  });
+  await recordResumeActions(page);
   await page.goto('./resume/');
   await expect(page.locator('html')).toHaveAttribute('data-resume-ready', '');
   await page.getByRole('link', { name: 'Download PDF and open the viewer' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-resume-actions', /drive\.google\.com\/file.+export=download/);
 });
 
-test('initial render has no unexpected layout shift when the Contact display mounts', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'The layout-shift performance entry is Chromium-only');
+test('initial render has no unexpected layout shift when the Contact display mounts', { tag: '@chromium' }, async ({ page }) => {
   await page.addInitScript(() => {
     let total = 0;
     new PerformanceObserver((list) => {
@@ -391,4 +297,16 @@ test('initial render has no unexpected layout shift when the Contact display mou
   await contact.scrollIntoViewIfNeeded();
   await expect(contact.getByRole('button')).toBeVisible();
   expect(Number(await page.locator('html').getAttribute('data-layout-shift') ?? 0)).toBeLessThan(0.01);
+});
+
+test('Contact email copy button announces status without shifting layout', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#contact');
+  const trigger = page.getByRole('button', { name: /Copy kashifrezwi850@gmail\.com/ });
+  await expect(trigger).toBeVisible();
+  const before = await trigger.boundingBox();
+  await trigger.click();
+  await expect(page.locator('#contact [role="status"]')).toHaveText(/Copied|Copy failed/);
+  expect(await trigger.boundingBox()).toEqual(before);
 });

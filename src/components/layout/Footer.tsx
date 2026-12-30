@@ -22,7 +22,12 @@ export default function Footer() {
           <p className={styles['footer-copy']}>
             © {year} Kashif Rezwi
             <span className={styles['footer-sep']}>·</span>
-            <a href={repoUrl} className={`link-accent ${styles['footer-source']}`}>
+            <a
+              href={repoUrl}
+              className={`link-retract ${styles['footer-source']}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Source on GitHub
             </a>
           </p>
@@ -31,7 +36,7 @@ export default function Footer() {
               <li key={s.label}>
                 <a
                   href={s.href}
-                  className={styles['footer-social-link']}
+                  className={`${styles['footer-social-link']} link-sweep`}
                   target={s.href.startsWith('http') ? '_blank' : undefined}
                   rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
                   data-resume-link={'downloadHref' in s ? '' : undefined}

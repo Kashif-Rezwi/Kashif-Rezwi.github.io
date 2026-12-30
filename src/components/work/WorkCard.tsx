@@ -1,5 +1,6 @@
 import { workImage } from '@/lib/work-images';
 import styles from './WorkCard.module.css';
+import ActionButton from '@/components/ui/ActionButton';
 import StaticImage from '@/components/ui/StaticImage';
 import type { Work } from '@/lib/content/schemas';
 import ProjectAction from './ProjectAction';
@@ -30,6 +31,7 @@ export default function WorkCard(props: Props) {
       {coverSrc && (
         <div
           className={`${styles['work-card-cover']}${cropToFrame ? ` ${styles['work-card-cover--fit']}` : ''}`}
+          data-wordmark-surface="dark"
         >
           {!cropToFrame && (
             <StaticImage
@@ -87,15 +89,17 @@ export default function WorkCard(props: Props) {
         </ul>
 
         <footer className={styles['work-card-actions']}>
-          <a href={href} className={`btn-outline ${styles['work-card-primary']}`}>
-            Read case study{' '}
-            <span className={styles['arrow']} aria-hidden="true">
-              →
-            </span>
-          </a>
+          <ActionButton
+            href={href}
+            label="Read case study"
+            variant="outline"
+            size="sm"
+            arrow="right"
+            className={styles['work-card-primary']}
+          />
           <a
             href={repo}
-            className={`${styles['work-card-link']} link-accent`}
+            className={`${styles['work-card-link']} link-retract`}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -104,7 +108,7 @@ export default function WorkCard(props: Props) {
           </a>
           <ProjectAction
             href={demo}
-            enabledClass={`${styles['work-card-link']} link-accent`}
+            enabledClass={`${styles['work-card-link']} link-retract`}
             disabledClass={`${styles['work-card-link']} ${styles['is-disabled']}`}
           >
             <Icon name="external" size={14} />

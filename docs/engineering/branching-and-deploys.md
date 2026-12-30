@@ -2,7 +2,7 @@
 
 - **Purpose:** The decided branch model and the preview/production deployment mechanisms for Phase 1 — the explicit deliverable audit finding F-04 assigned to Phase 1.0 ("which branch carries Phase 1 work, and what triggers preview vs production deploys").
 - **Authority:** Owner-approved 2026-08-05 (decision DL-008); subordinate to `AGENTS.md` and the roadmap's gate rules. GitHub platform facts below were verified 2026-08-05.
-- **Last updated** — 2026-12-28 (DL-180 streamlined shared release gate).
+- **Last updated** — 2026-12-30 (DL-232 targeted test and CI audit).
 - **Related:** [implementation-roadmap.md](./implementation-roadmap.md) · [architecture-and-quality.md](./architecture-and-quality.md) · [decision-log.md](../decision-log.md)
 
 ## Why a separate mechanism was needed (verified platform facts)
@@ -46,7 +46,7 @@ The migration on `migrate-nextjs` preserves the hosting model. Production builds
 
 Both CI and production call the same `validate.yml` job; a push to main invokes it once, through production deployment. No deploy can proceed without its successful validation.
 
-- `ci.yml` — relevant pushes on `develop` and `migrate-nextjs`, plus pull requests targeting `develop`, `main` or `migrate-nextjs`. PR checks are preserved.
+- `ci.yml` — relevant pushes on `develop` and `migrate-nextjs`, plus pull requests targeting `develop`, `main` or `migrate-nextjs`. PR checks are preserved; newer CI runs cancel superseded runs on the same ref, without affecting production deployment concurrency.
 - `deploy.yml` — every push/merge to `main` and manual dispatch. The validated production artifact is uploaded from `out/` and deployed by the dependent Pages job, effective when the Pages source is GitHub Actions.
 
-The shared validator installs dependencies once, runs lint, unit and both contrast suites, and builds the companion export. Its Chromium smoke suite (`--grep @preview`) checks all exported routes/fallbacks, local references and hydrated Skills URLs, robots and sitemap indexing. Production refreshes the contribution snapshot before building the root export; the validator runs typecheck, payload reporting and the complete root Chromium/Firefox/WebKit regression suite, including axe, responsive and interaction checks. WebGL-ready tests remain opt-in where supported. Browser failures retain traces and block publication. [Audit and rationale](../rebuild-02/38-repository-pre-production-audit.md#streamline-the-release-gate-and-eliminate-duplicated-test-setup--2026-12-28-dl-180).
+The shared validator installs dependencies once, runs lint, unit and both contrast suites, and builds the companion export. Its strict payload gate and Chromium smoke suite (`npm run test:browser:preview`) checks all exported routes/fallbacks, local references and hydrated Skills URLs, robots and sitemap indexing. Production refreshes the contribution snapshot before building the root export; the build checks TypeScript, and the validator enforces the root payload budget and runs the default Chromium/Firefox/WebKit regressions. Static route/link/axe checks run once in Chromium, while engine-sensitive interaction, responsive, and accessibility semantics remain cross-browser. The separate `npm run test:browser:webgl` suite is required for WebGL-capable release qualification; it does not rerun ordinary regressions. Browser failures retain traces and block publication. [Audit and rationale](../rebuild-02/38-repository-pre-production-audit.md#dl-232--test-suite-and-ci-audit--2026-12-30).

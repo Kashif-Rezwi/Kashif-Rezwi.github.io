@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
-import TechIcon from '@/components/icons/TechIcon';
+import TechIcon, { type BrandPathLookup } from '@/components/icons/TechIcon';
 import type { SkillEntry, SpareBucket } from '@/data/skill-inventory';
 import { skillIconColor } from '@/lib/skill-icon-color';
 import styles from './StackDirectory.module.css';
@@ -41,7 +41,7 @@ export function SkillDetail({ entry }: { entry?: SkillEntry }) {
 type Group = { label: string; entries: readonly SkillEntry[] };
 
 function StackDirectory({
-  core, groups, selected, preview, pressed, onPreview, onSelect, header, previewBucket, interactive = true, totalCount,
+  core, groups, selected, preview, pressed, onPreview, onSelect, header, previewBucket, interactive = true, totalCount, iconPaths,
 }: {
   core?: boolean;
   groups: readonly Group[];
@@ -54,6 +54,7 @@ function StackDirectory({
   interactive?: boolean;
   previewBucket?: SpareBucket | null;
   totalCount?: number;
+  iconPaths: BrandPathLookup;
 }) {
   const { entriesById, iconStyles } = useMemo(() => {
     const entries = new Map<string, SkillEntry>();
@@ -144,7 +145,7 @@ function StackDirectory({
                     onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) onPreview(item.id); }}
                     onBlur={() => onPreview(null)}
                     onClick={() => onSelect(item.id)}>
-                    <span className={styles.icon} aria-hidden="true"><TechIcon name={item.icon} size={18} /></span>
+                    <span className={styles.icon} aria-hidden="true"><TechIcon name={item.icon} paths={iconPaths} size={18} /></span>
                     <span className={styles.name}>{item.name}</span>
                     {item.keyLabel && <kbd aria-hidden="true">{item.keyLabel}</kbd>}
                   </button>

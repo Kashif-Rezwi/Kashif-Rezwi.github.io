@@ -17,6 +17,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test:browser": "playwright test",
+    "test:browser:preview": "playwright test --project=chromium --grep @preview",
+    "test:browser:webgl": "TEST_SKILLS_WEBGL=1 playwright test --grep @webgl",
     "test:unit": "node --test tests/*.test.mjs",
     "report:payload": "node scripts/report-payload.mjs"
   },

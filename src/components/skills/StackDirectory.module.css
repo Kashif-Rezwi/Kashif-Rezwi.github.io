@@ -193,7 +193,7 @@
   background: color-mix(in srgb, var(--active-brand) 14%, transparent);
 }
 
-.list button:focus-visible {
+:global(html:not([data-focus-goo='true'])) .list button:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: color-mix(in srgb, var(--active-brand) 20%, transparent);
@@ -205,14 +205,6 @@
   height: 18px;
   place-items: center;
   color: light-dark(var(--icon-light), var(--icon-dark));
-}
-
-.icon :global(.react-flow-neutral) {
-  visibility: hidden;
-}
-
-.icon :global(.react-flow-brand) {
-  visibility: visible;
 }
 
 .name {

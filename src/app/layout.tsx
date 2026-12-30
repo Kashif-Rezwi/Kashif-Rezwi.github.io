@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Footer from '@/components/layout/Footer';
 import Header from '@/components/layout/Header';
+import ElasticCursor from '@/components/interactive/ElasticCursor';
 import SiteEnhancements from '@/components/interactive/SiteEnhancements';
 import { isPreview } from '@/lib/metadata';
 import { siteOrigin, withBase } from '@/lib/paths';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   robots: isPreview ? "noindex" : undefined,
   icons: {
-    icon: { url: withBase('favicon.ico'), type: 'image/x-icon' },
+    icon: { url: withBase('favicon.ico?v=skeleton-headshot'), type: 'image/x-icon' },
     apple: withBase('apple-touch-icon.png'),
   },
   manifest: withBase('manifest.webmanifest'),
@@ -38,13 +39,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: initializeTheme }} />
       </head>
       <body>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
         <Header />
         <main id="main">{children}</main>
         <Footer />
         <SiteEnhancements />
+        <ElasticCursor />
       </body>
     </html>
   );

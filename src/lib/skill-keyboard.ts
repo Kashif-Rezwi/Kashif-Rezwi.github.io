@@ -64,3 +64,18 @@ export function bindViewportKeyboard(
     release();
   };
 }
+
+const EASTER_EGGS: Record<string, string> = {
+  headless: 'Headless MacBook · 100% keyboard, 0% screen',
+  slabtop: 'Slabtop mode active · no display needed',
+  macbook: 'Headless MacBook Air · display sold separately',
+  screen: 'Display not found — running headless',
+  display: 'Display not found — running headless',
+  lid: 'Lid removed for extra aerodynamics',
+};
+
+/** Unknown commands are literal plain text, including inherited object names. */
+export function resolveSkillTypingText(text: string): string {
+  const command = text.toLowerCase();
+  return Object.hasOwn(EASTER_EGGS, command) ? EASTER_EGGS[command] : text;
+}

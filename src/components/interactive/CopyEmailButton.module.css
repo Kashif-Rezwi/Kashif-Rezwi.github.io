@@ -1,0 +1,81 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.425rem;
+  min-block-size: 2rem;
+  padding-block: 0.2rem;
+  background: transparent;
+  border: 0;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: color var(--duration-fast) ease;
+}
+
+.trigger:hover,
+:global(html:not([data-focus-goo='true'])) .trigger:focus-visible,
+.trigger[data-copied] {
+  color: var(--color-accent-text);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent-text);
+  flex-shrink: 0;
+}
+
+.email {
+  overflow-wrap: anywhere;
+}
+
+/* Keep the live region in the accessibility tree; float above to avoid layout shift. */
+.status {
+  position: absolute;
+  inset-block-end: calc(100% + 0.35rem);
+  inset-inline-start: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 42%, transparent);
+  background: var(--glass-bg-solid);
+  color: var(--color-accent-text);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px color-mix(in srgb, #000 18%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(4px);
+}
+
+.status[data-visible='true'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status {
+    transform: none;
+    transition: opacity 0.15s ease;
+  }
+}
+
+@media (pointer: coarse) {
+  .trigger {
+    min-block-size: 2.75rem;
+  }
+}

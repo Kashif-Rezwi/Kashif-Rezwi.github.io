@@ -91,9 +91,10 @@ export default function GitHubContributions() {
                 href={`https://github.com/${username}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${styles['gh-contrib-profile']} link-accent`}
+                className={`${styles['gh-contrib-profile']} link-sweep`}
               >
-                @{username} on GitHub →
+                <span>@{username} on GitHub</span>
+                <span className="link-arrow" data-dir="right" aria-hidden="true">→</span>
               </a>
               <div className={styles['gh-contrib-legend']} aria-hidden="true">
                 <span>Less</span>

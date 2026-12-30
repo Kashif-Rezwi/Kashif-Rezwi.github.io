@@ -10,6 +10,7 @@ interface Options {
   core: boolean;
   keys: DeckKey[];
   modelUrl: string;
+  internalsUrl?: string;
   canvas: RefObject<HTMLCanvasElement | null>;
   controls: RefObject<SceneControls | null>;
   onAttach: (scene: SceneControls | null) => void;
@@ -22,7 +23,7 @@ interface Options {
 
 /** Owns speculative loading, lazy mount, pause, retry and render-resource lifetime. */
 export function useMacBookRenderer({
-  hydrated, core, keys, modelUrl, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure,
+  hydrated, core, keys, modelUrl, internalsUrl, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure,
 }: Options) {
   const [engine, setEngine] = useState<'loading' | 'ready' | 'error'>('loading');
   const [shouldBoot, setShouldBoot] = useState(false);
@@ -84,9 +85,7 @@ export function useMacBookRenderer({
         signal,
         fail,
         modelBytes: assets.model,
-        ready() {
-          if (!signal.aborted) { clearTimeout(timer); setEngine('ready'); }
-        },
+        internalsUrl,
         change(hover, held) { if (!signal.aborted) onChange(hover, held); },
         transform(value) { if (!signal.aborted) onTransform(value); },
         keyPress(event) { if (!signal.aborted) onPress.current(event); },
@@ -96,6 +95,10 @@ export function useMacBookRenderer({
         mounted = scene;
         onAttach(scene);
         scene.select(selected.current);
+        // mount() has already submitted the first frame; waiting for a paint
+        // callback here can time out when the browser suspends background rAF.
+        clearTimeout(timer);
+        setEngine('ready');
       }
     }
     start(element).catch(fail);
@@ -103,7 +106,7 @@ export function useMacBookRenderer({
       clearTimeout(timer);
       dispose();
     };
-  }, [mountScene, shouldBoot, modelUrl, keys, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure]);
+  }, [mountScene, shouldBoot, modelUrl, internalsUrl, keys, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure]);
 
   const retry = () => { setEngine('loading'); setShouldBoot(true); };
   return { engine, mountScene, retry };

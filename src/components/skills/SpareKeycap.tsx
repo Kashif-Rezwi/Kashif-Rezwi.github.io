@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import TechIcon from '@/components/icons/TechIcon';
+import { brandPaths } from '@/lib/brand-paths';
 import type { SpareKeycapData } from '@/data/skill-inventory';
 import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import styles from './KeycapReplacementKit.module.css';
@@ -10,6 +11,8 @@ interface SpareKeycapProps {
   cap: SpareKeycapData;
   layout: PlacedKeycap;
   surfaceRef: RefObject<HTMLDivElement | null>;
+  xraySymbolId: string;
+  xrayIdPrefix: string;
   tidy: boolean;
   dimmed: boolean;
   highlighted: boolean;
@@ -18,6 +21,7 @@ interface SpareKeycapProps {
   selected: boolean;
   dragOffset: { readonly x: number; readonly y: number };
   onDragOffset: (id: string, offset: { x: number; y: number }) => void;
+  onDragState?: (id: string, dragging: boolean) => void;
   onInspect: (id: string | null) => void;
   onSelect: (id: string) => void;
 }
@@ -49,6 +53,8 @@ function SpareKeycap({
   cap,
   layout,
   surfaceRef,
+  xraySymbolId,
+  xrayIdPrefix,
   tidy,
   dimmed,
   highlighted,
@@ -57,6 +63,7 @@ function SpareKeycap({
   selected,
   dragOffset,
   onDragOffset,
+  onDragState,
   onInspect,
   onSelect,
 }: SpareKeycapProps) {
@@ -101,6 +108,7 @@ function SpareKeycap({
     suppressClick.current = cancelled || state.moved;
     setLocalPressed(false);
     setDragging(false);
+    onDragState?.(cap.id, false);
     event.currentTarget.style.removeProperty('--drag-spin');
     if (cancelled || event.pointerType !== 'mouse') {
       resetPointerTilt(event.currentTarget);
@@ -212,7 +220,10 @@ function SpareKeycap({
                 if (!tidy && event.pointerType === 'touch' && Math.abs(dy) >= Math.abs(dx)) return;
                 state.moved = true;
                 setLocalPressed(false);
-                if (!tidy) setDragging(true);
+                if (!tidy) {
+                  setDragging(true);
+                  onDragState?.(cap.id, true);
+                }
               }
               if (tidy) return;
               const stepX = event.clientX - state.lastX;
@@ -251,9 +262,36 @@ function SpareKeycap({
           <span className={styles.capUnderlight} aria-hidden="true" data-cap-underlight="" />
           <span className={styles.capShell} aria-hidden="true" data-cap-shell="">
             <span className={styles.capTop} data-cap-face="">
+              <svg
+                className={styles.capXray}
+                viewBox="0 0 100 98"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                data-cap-xray={cap.id}
+              >
+                <defs>
+                  <clipPath id={`${xrayIdPrefix}-c-${cap.id}`} clipPathUnits="userSpaceOnUse">
+                    <path data-cap-xray-clip="" d="" />
+                  </clipPath>
+                  <mask
+                    id={`${xrayIdPrefix}-m-${cap.id}`}
+                    maskUnits="userSpaceOnUse"
+                    x="0"
+                    y="0"
+                    width="100"
+                    height="98"
+                  >
+                    <rect x="0" y="0" width="100" height="98" fill="#ffffff" />
+                    <path data-cap-xray-xor="" d="" fill="#000000" />
+                  </mask>
+                </defs>
+                <g data-cap-xray-group="">
+                  <use href={`#${xraySymbolId}`} />
+                </g>
+              </svg>
               <span className={styles.capGlare} aria-hidden="true" />
               <span className={styles.capIcon} data-cap-icon={cap.icon} aria-hidden="true">
-                <TechIcon name={cap.icon} size={26} />
+                <TechIcon name={cap.icon} paths={brandPaths} size={26} />
               </span>
               {hasHomingBar && <span className={styles.capHoming} aria-hidden="true" />}
             </span>

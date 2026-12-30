@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import SpareKeycap from './SpareKeycap';
+import { brandPaths } from '@/lib/brand-paths';
 import StackDirectory, { isSkillDetailHidden, SkillDetail } from './StackDirectory';
 import { SPARE_FILTERS, spareKeycaps, type SkillEntry, type SpareBucket } from '@/data/skill-inventory';
 import {
@@ -10,6 +11,7 @@ import {
   SCATTER_VIEWBOX,
   type PlacedKeycap,
 } from '@/lib/keycap-scatter';
+import { useKeycapXray } from './useKeycapXray';
 import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode } from '@/lib/skill-keyboard';
 import styles from './KeycapReplacementKit.module.css';
 
@@ -35,9 +37,12 @@ const SURFACE_CAP_STYLE = {
   '--cap-h-cqi': `${((KEYCAP_SIZE.height / SCATTER_VIEWBOX.width) * 100).toFixed(3)}cqi`,
   '--cap-r-cqi': `${(((KEYCAP_SIZE.width * M4_CORNER_RATIO) / SCATTER_VIEWBOX.width) * 100).toFixed(3)}cqi`,
 } as CSSProperties;
+
 export default function KeycapReplacementKit({
   inventory, placements, category, onCategory, arrangement: tidy, onArrangement,
 }: Props) {
+  const xrayIdPrefix = `kx-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const xraySymbolId = `${xrayIdPrefix}-switch`;
   const caps = useMemo(() => spareKeycaps(inventory), [inventory]);
   // undefined = no preview; null = temporarily preview All, even with a pinned category.
   const [hoveredFilter, setHoveredFilter] = useState<SpareBucket | null | undefined>(undefined);
@@ -50,11 +55,14 @@ export default function KeycapReplacementKit({
 
   const kitRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const draggingIdsRef = useRef(new Set<string>());
   const layoutById = useMemo(() => new Map(placements.map((item) => [item.id, item])), [placements]);
   const capByLetter = useMemo(() => new Map(caps.map((cap) => [cap.keyLabel.toUpperCase(), cap])), [caps]);
   const entriesById = useMemo(() => new Map(inventory.map((entry) => [entry.id, entry])), [inventory]);
   const groups = useMemo(() => SPARE_FILTERS.filter((filter) => !category || category === filter.id)
     .map(({ id, label }) => ({ label, entries: inventory.filter((entry) => entry.bucket === id) })), [inventory, category]);
+
+  const xray = useKeycapXray(surfaceRef, visible, draggingIdsRef, xrayIdPrefix, caps);
 
   const releaseAll = useCallback(() => setKeyboardPressedIds((previous) => (previous.size ? EMPTY_PRESSED : previous)), []);
   useEffect(() => {
@@ -96,6 +104,15 @@ export default function KeycapReplacementKit({
       return next;
     });
   }, []);
+  const handleDragState = useCallback((id: string, isDragging: boolean) => {
+    if (isDragging) {
+      draggingIdsRef.current.add(id);
+      xray.current?.clear();
+    } else {
+      draggingIdsRef.current.delete(id);
+      xray.current?.sync();
+    }
+  }, [xray]);
   const select = useCallback((id: string, fromSurface = false) => {
     const entry = entriesById.get(id);
     if (!entry) return;
@@ -131,7 +148,7 @@ export default function KeycapReplacementKit({
   return (
     <div ref={kitRef} className={styles.kit} data-keycap-kit="">
       <div className={styles.stage}>
-        <StackDirectory groups={groups} totalCount={inventory.length}
+        <StackDirectory groups={groups} totalCount={inventory.length} iconPaths={brandPaths}
           selected={selectedId} preview={inspectedId} pressed={keyboardPressedIds}
           previewBucket={hoveredFilter ?? null}
           onPreview={setInspectedId} onSelect={select}
@@ -156,6 +173,45 @@ export default function KeycapReplacementKit({
                 }
               }
             }}>
+            {/* Shared monochrome 13-inch MacBook Air M4 1u scissor-switch radiograph referenced by all 35 keys */}
+            <svg className={styles.xrayDefs} aria-hidden="true" focusable="false">
+              <defs>
+                <g id={xraySymbolId}>
+                  <rect x="0" y="0" width="100" height="98" rx="8" fill="var(--cap-xray-bg)" />
+                  <rect x="4" y="4" width="92" height="90" rx="6" fill="var(--cap-xray-plate)" stroke="var(--cap-xray-mid)" strokeWidth="1.8" />
+                  {/* Dual PCB switch-matrix copper traces & SMD backlight LED pad */}
+                  <line x1="45" y1="4" x2="45" y2="94" stroke="var(--cap-xray-trace)" strokeWidth="2.2" />
+                  <line x1="55" y1="4" x2="55" y2="94" stroke="var(--cap-xray-trace)" strokeWidth="2.2" />
+                  <rect x="42" y="80" width="16" height="7" rx="1.6" fill="var(--cap-xray-dense)" stroke="var(--cap-xray-core)" strokeWidth="1" />
+                  <circle cx="34" cy="84" r="2.2" fill="var(--cap-xray-mid)" />
+                  <circle cx="66" cy="84" r="2.2" fill="var(--cap-xray-mid)" />
+                  {/* 4 corner metal retention hooks & slide-pin slots */}
+                  <rect x="8.5" y="8.5" width="11" height="6.5" rx="2" fill="var(--cap-xray-dense)" />
+                  <rect x="80.5" y="8.5" width="11" height="6.5" rx="2" fill="var(--cap-xray-dense)" />
+                  <rect x="8.5" y="83" width="11" height="6.5" rx="2" fill="var(--cap-xray-dense)" />
+                  <rect x="80.5" y="83" width="11" height="6.5" rx="2" fill="var(--cap-xray-dense)" />
+                  {/* Outer & inner interlocking Apple scissor-switch butterfly arms */}
+                  <rect x="14" y="13" width="72" height="72" rx="7" fill="none" stroke="var(--cap-xray-dense)" strokeWidth="3.2" />
+                  <rect x="23" y="21" width="54" height="56" rx="5.5" fill="none" stroke="var(--cap-xray-mid)" strokeWidth="2.4" />
+                  <line x1="14" y1="22" x2="24" y2="28" stroke="var(--cap-xray-dense)" strokeWidth="2.6" strokeLinecap="round" />
+                  <line x1="86" y1="22" x2="76" y2="28" stroke="var(--cap-xray-dense)" strokeWidth="2.6" strokeLinecap="round" />
+                  <line x1="14" y1="76" x2="24" y2="70" stroke="var(--cap-xray-dense)" strokeWidth="2.6" strokeLinecap="round" />
+                  <line x1="86" y1="76" x2="76" y2="70" stroke="var(--cap-xray-dense)" strokeWidth="2.6" strokeLinecap="round" />
+                  {/* Horizontal pivot axle pins & top/bottom snap-clip bars */}
+                  <rect x="33" y="11" width="34" height="4.2" rx="1.8" fill="var(--cap-xray-core)" />
+                  <rect x="33" y="82.8" width="34" height="4.2" rx="1.8" fill="var(--cap-xray-mid)" />
+                  <circle cx="15.5" cy="49" r="3.4" fill="var(--cap-xray-core)" />
+                  <circle cx="84.5" cy="49" r="3.4" fill="var(--cap-xray-core)" />
+                  <line x1="18.5" y1="49" x2="28" y2="49" stroke="var(--cap-xray-dense)" strokeWidth="2.6" />
+                  <line x1="72" y1="49" x2="81.5" y2="49" stroke="var(--cap-xray-dense)" strokeWidth="2.6" />
+                  {/* Central silicone elastomer dome & dense conductive contact pill */}
+                  <circle cx="50" cy="49" r="18" fill="none" stroke="var(--cap-xray-mid)" strokeWidth="2" />
+                  <circle cx="50" cy="49" r="12.6" fill="var(--cap-xray-mid)" stroke="var(--cap-xray-dense)" strokeWidth="2.2" />
+                  <circle cx="50" cy="49" r="6.2" fill="var(--cap-xray-dense)" />
+                  <circle cx="50" cy="49" r="2.6" fill="var(--cap-xray-core)" />
+                </g>
+              </defs>
+            </svg>
             <div className={styles.capsLayer} data-caps-layer="">
               {caps.map((cap) => {
                 const layout = layoutById.get(cap.id);
@@ -163,11 +219,12 @@ export default function KeycapReplacementKit({
                 const active = inspectedId === cap.id || keyboardPressedIds.has(cap.id);
                 const selected = selectedId === cap.id;
                 return <SpareKeycap key={cap.id} cap={cap} layout={layout} surfaceRef={surfaceRef}
+                  xraySymbolId={xraySymbolId} xrayIdPrefix={xrayIdPrefix}
                   tidy={tidy} dimmed={Boolean(highlightBucket && cap.bucket !== highlightBucket && !active && !selected)}
                   highlighted={Boolean(highlightBucket && cap.bucket === highlightBucket)}
                   active={active} externalPressed={keyboardPressedIds.has(cap.id)} selected={selected}
                   dragOffset={dragOffsets[cap.id] ?? ZERO_OFFSET} onDragOffset={handleDragOffset}
-                  onInspect={setInspectedId} onSelect={selectCap}/>;
+                  onDragState={handleDragState} onInspect={setInspectedId} onSelect={selectCap}/>;
               })}
             </div>
           </div>

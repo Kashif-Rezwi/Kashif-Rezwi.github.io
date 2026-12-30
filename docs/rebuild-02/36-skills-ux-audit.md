@@ -2,7 +2,7 @@
 
 - **Purpose** — Help a visitor identify the full stack within three seconds and discover the keyboard without a tutorial.
 - **Authority** — Owner request for audit, approval of the design direction and subsequent explicit implementation approval. Work must remain local without staging, committing or pushing.
-- **Last updated** — 2026-12-28 (DL-186)
+- **Last updated** — 2026-12-30 (DL-232, cache qualification and test consolidation; production qualification pending)
 - **Related** — [Status](../project-status.md) · [Audit decision](../decision-log.md#dl-153--review-skills-before-implementation) · [Approved direction](../decision-log.md#dl-154--confirm-skills-design-direction-for-planning) · [Implementation gate](../open-questions.md#oq-24--approve-skills-implementation-specification) · [Workflow](../engineering/engineering-workflow.md)
 
 **INFERRED** — Keep both views. The first thing I can describe is the computer. The first thing a hiring manager needs is the combination of interface, server and data skills. The cleanest fix is to make the existing names easier to read and give a key press a useful payoff. Adding more motion alone would draw even more attention to the hardware.
@@ -604,3 +604,76 @@ Both directory views use fixed icon, flexible name and reserved key tracks insid
 The local shell used Node 26.10.0; standard CI uses Node 22. No performance claim beyond measured raw inventory and export sizes; no network/external-link, Lighthouse, dependency-advisory, or complete cross-browser qualification claimed. The GLB is unchanged (SHA-256 0eaea7c7779d74a1abcb4f779537f73c38c89c9c728c61756098e69be502c685). All 35 note texts and accepted idle copy are unchanged, as are other sections, layout, branding and hardware. The earlier staged delta remains intact, and audit edits are unstaged.
 
 **OPEN QUESTION — release gate:** No unresolved code issue was found in this bounded review; OQ-28 remains open for fresh default exports and root/companion browser gates in an unrestricted Node 22 terminal, plus existing optional Lighthouse/WebGL/advisory qualification. Owner reviews the full working tree before committing, pushing or deploying. No release action by agent.
+
+
+## Integrated Skills pre-production audit — 2026-12-30 (DL-230)
+
+**VERIFIED — Git truth and authority:** Owner requested the final pre-production audit of `update-skills-section`, including removal of unnecessary complexity and dead code. Intake was clean on `43c88a2` (matching local `origin/update-skills-section`), a merge of `update-navbar` at `a151b02` into the branch. The merge base with local `develop` / `origin/develop` is `6b7e6c7`; the 18-file committed delta from that base contains the navbar work, not a new Skills implementation. Skills changes including DL-170, DL-186 and DL-222 are already ancestors of the base. Audited the current Skills subsystem (Core/All, lazy-loading, keyboard interaction, SVG and WebGL X-rays, data/CSS, asset and cursor/navbar integration), and retained the already-reviewed navbar code except for the verified integration gap. No remote refs fetched, no staging, commit, push or deployment.
+
+**Objective and trade-offs:** Preserve the approved 16 Core keys, 35 All caps, note content, original brand paths, GLBs, GPU reuse, lazy-load boundaries, keyboard semantics, theme, scatter/tidy and Gooey/Focus-XOR visual design. Cosmetic-only dead-code cleanup would leave a real SVG cache and text-input defect; a wholesale rewrite of the renderer or migrating its state into React would increase risk and hydration work. Prefer targeted correctness fixes, a dedicated DOM-only X-ray hook, a single paint cache per cap, shared renderer viewport bounds, and regression tests. Keep deliberate existing safeguards (Core remains available while optional artwork downloads; abortable renderer lifetime, visibility gating, separate GLBs, native directory/fallback). Done when strict checks and asset invariants pass, live interaction is intact, the root and companion exports satisfy deferred-artwork and payload budgets, and the default export and three-engine runtime gates are independently qualified.
+
+**VERIFIED — Changes:**
+
+1. `KeycapReplacementKit.tsx`, `useKeycapXray.ts`, `keycap-xray.ts`: Original clip and XOR SVG paths shared lastPathVersion/lastTransform despite being distinct elements, so a mode change with unchanged contour geometry could reuse the wrong node cache. Extracted the effect into a hook (Kit UI 569 → 242 lines); a per-cap painter invalidates its path and matrix cache on mode transitions, avoids unchanged writes, and clears mode/opacity on teardown. Collect all overlapping-cap matrices before any SVG paint, include the previously omitted capFloat wrapper rotation and its running animations, reuse the matrix buffer, suppress redundant state writes and cancel obsolete transition frames. Drag release re-syncs the still-eligible reveal. Keep mouse clip, Focus full-cap radiograph and mouse-over-Focus XOR behavior. No React state updates per contour frame.
+2. `SkillDeck.tsx`, `skill-keyboard.ts`: Guard the typing command lookup with an own-property check; inherited names such as `constructor` and `__proto__` must be literal text, not an object/function passed to React. Preserve all command strings and shade-lab unlock behavior.
+3. `skills-scene/scene.ts`, `cutaway.ts`: Share the main renderer's invalidated canvas-rect cache between ray picking and interior rendering; remove the redundant cutaway cache/invalidation method and duplicate matrix-world traversal. Keep render/recovery/resource ownership, model buffers, shaders and scheduling intact; internal-only types are module-private.
+4. `adaptive-header.ts`: All Skills artwork previously lacked the marker used by dense header classification. Include the existing `data-kit-surface` selector; observe only the direct Skills content children for lazy stage mount/unmount, sharing the existing header animation-frame scheduler and abort cleanup. No new per-scroll observer or additional loading.
+5. `StackDirectory.module.css`: Remove obsolete global React Flow neutral/brand selectors; the logo is an external SVG image, not those DOM groups. Source reference scan of all 58 remaining classes across the three Skills CSS modules found no unreferenced candidates. Narrow the fixed X-ray viewBox constants/linear type and remove unused custom viewBox parameters from its helper.
+6. `tests/skill-deck.test.mjs`, `tests/skill-keyboard.test.mjs`, `tests/skill-deck.spec.ts`: Unit regression holds path version/matrix constant through clip → XOR → full → clip, asserting distinct nodes receive path/transform and unchanged frames do not rewrite them; test literal inherited-property command fallback. Extend browser coverage for literal typing, populated XOR path/matrix and adaptive navbar glass over All Skills.
+
+**VERIFIED — Fresh evidence (Node 22.20.0):**
+
+- Strict `tsc --noEmit --noUnusedLocals --noUnusedParameters`, `npm run lint` with zero warnings, **54/54 unit tests**, **108/108 modeled contrast checks** (24 ordinary + 84 glass/utility), `git diff --check`. No new dependencies. GLBs remain byte-identical: exterior SHA-256 `0eaea7c7779d74a1abcb4f779537f73c38c89c9c728c61756098e69be502c685`; internals `106275ae3eae1ae16636345513ec6df2369113d0be0acb43984f7066dfc608c2`. No claim of a new hardware fidelity measurement or actual FPS benchmark.
+- **Webpack** root and companion (`PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1`) each exported 14/14 static routes, strict `report:payload -- --check` passed for both. Root Home **198,681 gzip JS B** (4,386 B below 203,067 B budget); case study 159,016 B. Companion Home 198,782 B, case study 159,095 B. Deferred artwork markers remained outside initial chunks as required. Do not compare these values directly against a prior Turbopack export.
+- Live Chrome development preview at 1470 × 745: Core ready with 16 entries, literal `constructor` displayed in typing HUD; All loads 35 caps and 35 X-ray group nodes while Core is hidden. Overlap of the All artwork with the header promotes glass to dense after a fresh reload. Mouse-only cap clipping showed a nonempty 721-character contour and matrix; keyboard-focus mode exposed all 35 radiographs; mouse over the focused surface reported XOR with a populated mask contour and matrix. Core return retained the ready canvas, removed the optional Kit, and the Core X-ray reported ready/active/focus. Restored Core preview. This smoke check does not substitute for cross-engine production, physical touch or performance qualification.
+
+**OPEN QUESTION — Remaining production gates:** Default Turbopack stalled at optimization and was interrupted. The fresh `TEST_SKILLS_WEBGL=1 npm run test:browser -- --workers=2` attempt failed to start its preview server with `listen EPERM: operation not permitted 127.0.0.1:4321`, before any browser assertions. Webpack success and live Chrome behavior do not qualify the default bundler, the new three-engine regression tests, axe, actual composed-pixel contrast or controlled resource/FPS comparisons. Rerun in the normal unrestricted local environment:
+
+```sh
+npm run build
+npm run report:payload -- --check
+npm run test:browser -- --workers=3
+TEST_SKILLS_WEBGL=1 npm run test:browser -- tests/skill-deck.spec.ts --workers=2
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build
+PREVIEW_BASE=/portfolio-preview npm run report:payload -- --check
+PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium --grep @preview
+```
+
+Keep OQ-26, OQ-28, OQ-30 and OQ-31 qualification/owner review gates in force. All DL-230 code, tests and documentation remain local and unstaged on `update-skills-section`. No agent commit, push, merge or deployment.
+
+
+## Targeted browser-remediation pass — 2026-12-30 (DL-231)
+
+**Authority and scope:** The owner supplied native-shell results on committed DL-230 and approved the focused remediation. Preserve the 35/16 Skills views, model geometry, cache fallback, existing adaptive header visual design, native anchors and the exact 1 px alignment/zero browser-error/pruning gates. No dependency changes, commits, pushes, merges or deployment.
+
+**VERIFIED — Git truth and intake evidence:** Clean `update-skills-section` at `e09313f`, matching local `origin/update-skills-section`; DL-230 is committed by the owner, with `a151b02` merged and `6b7e6c7` the local `develop` merge base. The owner-provided native output for that commit passed default Turbopack export (14/14), Home 196,921 gzip JS B (6,146 B below budget), Code Review Agent 160,215 B and deferred artwork. The full three-engine suite reported 157 passed, 56 expected skips and 3 failures: enlarged-text native anchor alignment in Chromium (85.359375 px absolute delta) and WebKit (31.859375 px), plus a WebKit ResizeObserver undelivered-notification error in Variant C. Opt-in Skills WebGL reported 51 passed, 2 expected skips, 1 WebKit failure: expected cache seeds `[false, true, true]`, actual `[false, false, false]`. The retained trace shows successful 200 responses for the seed document, home and exterior GLB; the test had reached ready canvas before the cache assertion. It does not show when the seeds disappeared.
+
+**INFERRED — Alternatives and trade-offs:** A separate observer/layout scheduler or imperative hash-navigation replacement would add state, extra frames or interfere with native history/scroll behavior. Prefer reusing the existing header animation-frame scheduler and leaving CSS scroll padding/native navigation intact. The observer previously wrote a root layout variable during delivery, a credible source of feedback; the anchor failure may be related, but its signed offset and exact cause are not yet established. For the cache, rewriting/pruning more aggressively or skipping WebKit is not justified: the current loader's deletion predicate excludes the unversioned and other-path seeds. Prefer a same-origin HTML fixture with serialized writes, an explicit cross-navigation checkpoint before allowing the model response, then strict pruning and real reload reuse checks. The earlier text-document fixture and concurrent seed writes are possible sources of ambiguity, not confirmed causes.
+
+**VERIFIED — Implementation and test coverage:**
+
+- `HeaderEnhancements.tsx`: share the primary rail rectangle between clearance, section tracking and adaptive glass; mark clearance dirty on ResizeObserver/window resize and apply measured root style only in the scheduled sync (or first mount), never directly inside observer delivery. Preserve the initial fallback, integer-pixel clearance and abort cleanup; drawer changes are still excluded.
+- `tests/site.spec.ts`: keep the exact 1 px native hash gate, attach signed geometry/scroll-padding/scroll position on failure, add actual About-link activation at 200% and assert no page errors through resize/reset. No fixed sleeps, tolerances or warning suppression.
+- `tests/skill-deck.spec.ts`: split persistent cache proof from the lengthy hardware/tilt/typing/recovery test so a cache failure does not short-circuit hardware coverage. Seed in minimal routed HTML, verify all seeds immediately and across document navigation before releasing the held GLB network response; verify stale-only pruning, current model persisted and reload does not fetch the same model. The existing keep-alive switch/no-refetch and hardware assertions are retained. No production cache changes without evidence of faulty behavior.
+- `tests/skill-deck.test.mjs`: deterministic exercise of the shared loader with a mock Cache Storage asserts current persistence and retention of unversioned, unrelated-path and different-origin entries. Does not substitute for actual browser persistence.
+
+**VERIFIED — Fresh local proof (Node 22.20.0):** Strict typecheck with unused checks, lint, 55/55 unit tests, 108/108 modeled contrast checks and diff hygiene. Root and companion Webpack builds each exported 14/14 routes and passed strict payload/deferred-artwork gates: Home 198,688 gzip JS B (4,379 B headroom), companion 198,789 B. Each is +7 B against the corresponding DL-230 Webpack export; do not compare to the different Turbopack bundler. A temporary same-origin Chrome dev diagnostic exercised the resize sequence, 200% root text size and native hash navigation: measured header 149.8984375 px, scroll padding 150 px, target top 150 px (0.1015625 px delta), narrow enlargement clearance 61 px and normal mobile reset 59 px. The baseline dev diagnostic also passed and therefore does not reproduce or close the headless anchor failure. Temporary diagnostic file removed; no production assets or routes added.
+
+**OPEN QUESTION — Remaining validation:** Fresh default Turbopack stalled in a bounded 35-second sandbox attempt. Targeted Playwright server launch failed with localhost listen EPERM; direct Chromium and WebKit browser launch also failed. No fresh three-engine browser assertions ran here; the observer change is a targeted candidate fix, not proof that the reported anchor or WebKit observer failures have disappeared. The cache regression now diagnoses fixture creation vs cross-document survival vs app persistence/pruning/reload; actual WebKit cause remains unconfirmed. Run the focused 12 cases first on the normal host, then full qualification if green:
+
+```sh
+npm run build
+npm run report:payload -- --check
+TEST_SKILLS_WEBGL=1 npm run test:browser -- --grep 'adaptive wordmark \(Variant C\)|balanced 3-zone|GLB cache persists|live MacBook preserves' --workers=2
+npm run test:browser -- --workers=3
+TEST_SKILLS_WEBGL=1 npm run test:browser -- tests/skill-deck.spec.ts --workers=2
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build
+PREVIEW_BASE=/portfolio-preview npm run report:payload -- --check
+PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium --grep @preview
+```
+
+Keep OQ-26, OQ-28, OQ-30 and OQ-31 release/owner gates open. If a targeted assertion fails, retain its trace and signed geometry/cache checkpoint output; do not loosen tests. All DL-231 changes local and unstaged; no agent commits, pushes, merges or deployment.
+
+### DL-232 follow-up — test and CI consolidation
+
+The owner-supplied targeted run at `3bbad6f` passed all three independent live hardware cases; the remaining WebKit cache check lost its seed entries across documents before the GLB response was released. The revised independent test measures selective pruning and persistence in one document and actual availability on return, without changing the loader or relaxing its stale-cache contract. The complete suite evaluation, navbar follow-up, validation evidence and release commands live in the [canonical repository-wide test and CI audit](38-repository-pre-production-audit.md#dl-232--test-suite-and-ci-audit--2026-12-30). OQ-26 remains open pending the new native runtime proof.

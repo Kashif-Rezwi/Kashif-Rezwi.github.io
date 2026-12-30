@@ -110,10 +110,6 @@ rect.gh-l4, .gh-sq.gh-l4 { fill: var(--color-accent); background: var(--color-ac
   font-size: 0.75rem;
   text-decoration: none;
 }
-.gh-contrib-profile:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 
 .gh-contrib-legend {
   display: flex;

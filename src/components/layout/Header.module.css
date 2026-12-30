@@ -10,7 +10,30 @@ header.glass-role-utility {
   /* Keep the header border on the bottom edge, including during focus. */
   border: 0;
   border-bottom: 1px solid var(--glass-utility-border);
-  transition: background var(--duration-base) ease, border-color var(--duration-base) ease;
+}
+
+/* Adaptive glass tiers: airy over clean canvas, balanced on scroll, dense over busy media. */
+header.glass-role-utility[data-glass-state='rest'] {
+  background: var(--glass-utility-rest-bg);
+  border-bottom-color: var(--glass-utility-rest-border);
+}
+
+header.glass-role-utility[data-glass-state='dense'],
+header.glass-role-utility:has(> :where(.mobile-nav)[data-open='true']) {
+  background: var(--glass-utility-dense-bg);
+  border-bottom-color: var(--glass-utility-dense-border);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  header.glass-role-utility {
+    transition: background-color var(--duration-base) ease, border-color var(--duration-base) ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header.glass-role-utility {
+    transition: none;
+  }
 }
 
 header.glass-role-utility::before {
@@ -18,16 +41,30 @@ header.glass-role-utility::before {
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  header.glass-role-utility {
+  header.glass-role-utility,
+  header.glass-role-utility[data-glass-state] {
     background: var(--glass-bg-solid);
+    border-bottom-color: var(--glass-utility-border);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  header.glass-role-utility {
+  header.glass-role-utility,
+  header.glass-role-utility[data-glass-state] {
     background: var(--glass-bg-solid);
+    border-bottom-color: var(--glass-utility-border);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  header.glass-role-utility,
+  header.glass-role-utility[data-glass-state] {
+    background: Canvas;
+    border-bottom-color: CanvasText;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -38,99 +75,288 @@ header.glass-role-utility::before {
   align-items: center;
   gap: 1.5rem;
   max-width: 72rem;
+  min-height: 64px;
   margin-inline: auto;
-  padding: 1rem 1.5rem;
+  padding: 0.25rem 1.5rem;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  min-width: max-content;
 }
 
 .logo {
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: 1.3125rem;
   font-weight: 600;
+  letter-spacing: -0.032em;
+  line-height: 1.1;
+  font-kerning: normal;
+  font-optical-sizing: auto;
   color: var(--color-ink);
   text-decoration: none;
-  letter-spacing: -0.01em;
   transition: color var(--duration-fast) ease;
   white-space: nowrap;
 }
 .logo:hover {
-  color: var(--color-accent-light);
+  color: var(--color-accent-text);
+}
+
+.logo-visual {
+  position: relative;
+  display: inline-block;
+}
+
+/* Variant C: contrast-guarded split-clip dual-ink layer (zero duplicate DOM text). */
+.logo-visual::after {
+  content: attr(data-wordmark);
+  position: absolute;
+  inset: 0;
+  color: var(--logo-split-ink, var(--color-ink));
+  clip-path: var(--logo-split-clip, inset(0 0 100% 0));
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.logo[data-wordmark-split='active'] .logo-visual::after {
+  opacity: 1;
+}
+
+/* Disengage split-clip during hover or keyboard focus so Focus Gooey / magnetic wrap invert cleanly. */
+.logo:is(:hover, :focus-visible) .logo-visual::after {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .logo-visual::after {
+    display: none;
+  }
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 0.625rem;
   list-style: none;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
 }
 
 .nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.5rem;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   font-weight: 400;
   color: var(--color-ink-muted);
   text-decoration: none;
+  white-space: nowrap;
   transition: color var(--duration-fast) ease;
-  position: relative;
 }
-.nav-link::after {
+
+/* #24 Chapter tracker — crisp geometric Cornflower brackets on current location (zero SR text). */
+.nav-link:not(.accent)::before,
+.nav-link:not(.accent)::after {
   content: '';
   position: absolute;
-  bottom: -3px;
+  top: 50%;
+  width: 4px;
+  height: 12px;
+  border: 1.5px solid var(--color-accent-text);
+  opacity: 0;
+  pointer-events: none;
+}
+.nav-link:not(.accent)::before {
   left: 0;
-  width: 0;
+  border-right: 0;
+  transform: translate(3px, -50%);
+}
+.nav-link:not(.accent)::after {
+  right: 0;
+  border-left: 0;
+  transform: translate(-3px, -50%);
+}
+
+.nav-label {
+  position: relative;
+  display: inline-block;
+}
+/* #13 Directional GPU-composited underline sweep on hover/focus. */
+.nav-link .nav-label::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -3px;
   height: 1px;
   background: var(--color-accent);
-  transition: width 0.2s ease;
+  transform: scaleX(0);
+  transform-origin: right;
+  pointer-events: none;
 }
-.nav-link:hover {
+
+.nav-link:hover,
+:global(html:not([data-focus-goo='true'])) .nav-link:focus-visible {
   color: var(--color-ink);
 }
-.nav-link:hover::after {
-  width: 100%;
+.nav-link:not([aria-current='location']):hover .nav-label::after,
+:global(html:not([data-focus-goo='true'])) .nav-link:not([aria-current='location']):focus-visible .nav-label::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 .nav-link[aria-current='location'] {
   color: var(--color-accent-text);
 }
+.nav-link[aria-current='location']::before,
 .nav-link[aria-current='location']::after {
-  width: 100%;
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 
+/* #15 Inverting controls + #31 upward fill wipe on compact Header Resume CTA. */
 .nav-link.accent {
+  isolation: isolate;
+  overflow: hidden;
+  gap: 0.35rem;
   color: var(--color-accent-text);
-  padding: 0.2rem 0.65rem;
+  padding: 0.25rem 0.65rem 0.25rem 0.725rem;
   border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
   background: var(--color-accent-soft);
-  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform 0.1s ease;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease;
 }
-.nav-link.accent::after {
-  display: none;
+.nav-link.accent::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--button-fill);
+  transform: translateY(105%);
+  pointer-events: none;
 }
-.nav-link.accent:hover {
-  color: var(--color-ink);
-  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
-  border-color: var(--color-accent-light);
-  transform: translateY(-1px);
+.nav-link.accent:hover,
+:global(html:not([data-focus-goo='true'])) .nav-link.accent:focus-visible {
+  color: var(--button-ink);
+  border-color: var(--button-fill);
+}
+.resume-arrow {
+  display: block;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-link:not(.accent)::before,
+  .nav-link:not(.accent)::after {
+    transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .nav-link .nav-label::after {
+    transition: transform 0.38s cubic-bezier(0.22, 0.8, 0.22, 1);
+  }
+  .nav-link.accent::before {
+    transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .nav-link.accent:hover::before,
+  :global(html:not([data-focus-goo='true'])) .nav-link.accent:focus-visible::before {
+    transform: translateY(0);
+  }
+  .resume-arrow {
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .nav-link.accent:hover .resume-arrow,
+  :global(html:not([data-focus-goo='true'])) .nav-link.accent:focus-visible .resume-arrow {
+    transform: translate(2px, -2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link.accent::before {
+    display: none;
+  }
+  .nav-link.accent:is(:hover, :focus-visible) {
+    background: var(--button-fill);
+    color: var(--button-ink);
+  }
+  .nav-link .nav-label::after {
+    transform: none;
+    opacity: 0;
+  }
+  .nav-link:not([aria-current='location']):is(:hover, :focus-visible) .nav-label::after {
+    opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .nav-link.accent::before {
+    display: none;
+  }
+  .nav-link.accent:is(:hover, :focus-visible) {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .nav-link[aria-current='location']::before,
+  .nav-link[aria-current='location']::after {
+    border-color: Highlight;
+  }
 }
 
 .nav-tools {
-  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 0.875rem;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+/* Balanced 3-zone desktop flex layout: equal side growth centers primary links to 0px,
+   while flex-wrap + min-width: max-content wraps cleanly at 200% text zoom in all engines. */
+@media (width > 920px) {
+  .primary-nav {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+  }
+  .nav-brand {
+    flex: 1 0 0%;
+  }
+  .nav-links {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-inline: 0;
+  }
+  .nav-tools {
+    flex: 1 0 0%;
+    min-width: max-content;
+    justify-content: flex-end;
+  }
 }
 
 .mobile-menu-btn {
   display: none;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 5px;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  margin-inline-end: -11px;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
-  margin-left: auto;
+  padding: 0;
 }
 
 .hamburger-line {
@@ -139,7 +365,11 @@ header.glass-role-utility::before {
   height: 2px;
   background: var(--color-ink);
   border-radius: var(--radius-control);
-  transition: transform var(--duration-base) ease, opacity var(--duration-base) ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hamburger-line {
+    transition: transform var(--duration-base) ease, opacity var(--duration-base) ease;
+  }
 }
 
 .mobile-nav {
@@ -150,8 +380,7 @@ header.glass-role-utility::before {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border-top: 1px solid var(--glass-border);
-  border-bottom: 1px solid var(--glass-border);
+  border: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   .mobile-nav {
@@ -184,6 +413,8 @@ header.glass-role-utility::before {
   scroll-padding-block: 4px;
   overscroll-behavior: contain;
   visibility: visible;
+  border-top: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
 }
 /* WebKit does not reliably invalidate inherited visibility on descendants after attribute changes. */
 .mobile-nav[data-open='true'] * {
@@ -198,7 +429,8 @@ header.glass-role-utility::before {
   gap: 0.25rem;
 }
 .mobile-nav-link {
-  display: block;
+  display: flex;
+  align-items: center;
   font-family: var(--font-mono);
   font-size: 0.875rem;
   color: var(--color-ink-muted);
@@ -209,7 +441,11 @@ header.glass-role-utility::before {
 .mobile-nav-link:hover,
 .mobile-nav-link[aria-current='location'],
 .mobile-nav-link.accent {
-  color: var(--color-accent-light);
+  color: var(--color-accent-text);
+}
+.mobile-nav-link[aria-current='location']::before {
+  width: 0.875rem;
+  margin-inline-end: 0.45rem;
 }
 
 .mobile-nav-theme {
@@ -230,24 +466,21 @@ header.glass-role-utility::before {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* Tighten desktop link spacing before it switches to the mobile layout. */
-@media (min-width: 641px) and (max-width: 768px) {
+/* Switch cleanly to the spacious drawer at tablet widths (matching the 921px 3-zone flex layout). */
+@media (width <= 920px) {
   .primary-nav {
-    gap: 1rem;
+    column-gap: min(1.5rem, 2vw);
   }
-  .nav-links {
-    gap: 0.875rem;
+  .nav-brand {
+    min-width: 0;
   }
-}
-
-@media (max-width: 640px) {
-  .nav-links {
-    display: none;
+  .logo {
+    font-size: 1.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
+  .nav-links,
   .nav-tools {
-    margin-left: auto;
-  }
-  .nav-tools :global([data-theme-group]) {
     display: none;
   }
   .mobile-menu-btn {
@@ -258,22 +491,48 @@ header.glass-role-utility::before {
   }
 }
 
-header.glass-role-utility:not([data-enhanced]) .nav-tools,
+@media (max-width: 640px) {
+  .primary-nav {
+    min-height: 58px;
+    padding-inline: 1rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .logo {
+    font-size: 1.1875rem;
+  }
+}
+
+header.glass-role-utility:not([data-enhanced]) .nav-tools :global([data-theme-group]),
 header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn {
   visibility: hidden;
 }
 
 @media (scripting: none) {
   header.glass-role-utility { position: static; }
+  header.glass-role-utility .primary-nav {
+    min-height: 0;
+    padding-block: 0.875rem;
+  }
 
-  @media (max-width: 640px) {
+  header.glass-role-utility .nav-tools :global([data-theme-group]) { display: none; }
+
+  @media (width <= 920px) {
     header.glass-role-utility .nav-links {
       display: flex;
       flex-wrap: wrap;
+      margin-inline: 0;
       gap: 0.25rem 0.75rem;
     }
-    header.glass-role-utility .mobile-menu-btn,
-    header.glass-role-utility .nav-tools { display: none; }
-    header.glass-role-utility .primary-nav { flex-wrap: wrap; }
+    header.glass-role-utility .mobile-menu-btn { display: none; }
+    header.glass-role-utility .nav-tools {
+      display: flex;
+      margin-left: 0;
+    }
+    header.glass-role-utility .primary-nav {
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+    }
   }
 }
