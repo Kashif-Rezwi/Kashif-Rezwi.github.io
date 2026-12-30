@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-255, E3 closed; E4 approval pending).
+- **Last updated** — 2026-12-30 (DL-256, E4 implemented; E5 qualification pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -180,6 +180,8 @@
 - **E3 follow-up — OPEN QUESTION (DL-254):** Approved E3 test-only split, deterministic roaming and gate tags implemented; exact 99/79/178 discovery and 74/74 units verified. The local native 27-case target could not start due preview localhost EPERM. Owner runs the target on the unchanged production design, then decides E4 shared workflow change; full Ubuntu qualification still pending. No deploy based on discovery alone. [Evidence and command](rebuild-02/38-repository-pre-production-audit.md#dl-254--phase-e3-test-restructuring-and-deterministic-roaming-coverage).
 
 - **E3 closeout — VERIFIED / E4 OPEN QUESTION (DL-255):** Owner native 27/27 targeted in 1.5m, fresh 14/14 build, unchanged payload, marker passed and independently verified at clean owner-committed `2f33f47`. Supersedes DL-254 E3 native blocker. Owner approve E4 CI policy implementation; full suite and matching Ubuntu proof still pending. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-255--close-e3-native-qualification).
+
+- **E4 implementation — VERIFIED / E5 OPEN QUESTION (DL-256):** Gate 99 root-only routine/production and manual extended 12+178 shared validator configured; static YAML/selection checks passed, unit/contrast/payload/discovery green. Owner approve E5 fresh native gate/full/prefix, verify actual matching automatic develop and manual extended workflow logs and timings. GitHub dispatch availability before main promotion remains unverified; do not push/merge to main for trigger access. No agent deployment; [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-256--phase-e4-shared-cicd-simplification).
 
 ## OQ-31 — Adaptive navbar direction
 

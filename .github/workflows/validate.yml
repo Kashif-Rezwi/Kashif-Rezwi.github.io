@@ -6,6 +6,9 @@ on:
       production-artifact:
         type: boolean
         default: false
+      extended:
+        type: boolean
+        default: false
     secrets:
       GH_CONTRIBUTIONS_TOKEN:
         required: false
@@ -31,6 +34,7 @@ jobs:
       - run: npm run check:glass-contrast
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify companion preview paths and indexing
+        if: inputs.extended
         env:
           PREVIEW_BASE: /portfolio-preview
           PUBLIC_PREVIEW: '1'
@@ -45,7 +49,12 @@ jobs:
           GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
       - run: npm run build
       - run: npm run report:payload -- --check
-      - run: npm run test:browser
+      - name: Verify essential browser regressions
+        if: ${{ !inputs.extended }}
+        run: npm run test:browser:gate
+      - name: Verify full browser regressions
+        if: inputs.extended
+        run: npm run test:browser
       - name: Upload browser traces
         if: failure()
         uses: actions/upload-artifact@v4

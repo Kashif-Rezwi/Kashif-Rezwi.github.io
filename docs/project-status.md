@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-255, E3 qualified; E4 approval pending).
+- **Last updated** — 2026-12-30 (DL-256, E4 implemented; E5 qualification pending).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-256 E4 implemented.** Owner approved shared CI policy, clean intake develop `cbc931f` matches local origin; main remains `25a8dad`. New gate npm command and reusable workflow boolean selection: routine/production root-only 99 cases; manual CI prefix + full root (12+178), independent concurrency. All previous safeguards, checks, app/test/dependency config and main deploy YAML unchanged. Structural/conditional YAML audit passed for three callers, exact discovery 99/178/79/12/15, Node 22 strict typecheck/lint, 74/74 unit, 108/108 contrast and existing root payload PASS. Implementation/README/branching-doc files externally staged during verification. **OPEN QUESTION —** E5 separately owner-gated native and matching Ubuntu runs, actual timings, branch manual dispatch availability; no fresh build or hosted pass asserted. No agent staging, commit, push, dispatch, merge or deploy. [Proof](rebuild-02/38-repository-pre-production-audit.md#dl-256--phase-e4-shared-cicd-simplification).
 
 **VERIFIED — DL-255 E3 native qualification passed.** Clean owner-committed develop `2f33f47` matches local origin; main/local origin main `25a8dad`. Fresh owner Node 22 Turbopack 14/14 export and payload gate (197,782 gzip script B Home, case 161,076 B), targeted 27/27 in 1.5m with two workers/zero retries/three repeats, all three engines. Independently inspected passed marker/empty failed-tests list, reran matching payload and confirmed gate 99/full 178 discovery. E3 closed. **OPEN QUESTION —** E4 shared-validator changes separately owner-gated; native full and matching Ubuntu qualification remain E5. No source/test/CI edits; no agent stage, commit, push, merge or deploy. [Proof](rebuild-02/38-repository-pre-production-audit.md#dl-255--close-e3-native-qualification).
 
