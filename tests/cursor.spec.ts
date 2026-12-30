@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { ORB_FLUID_PATH } from '../src/components/interactive/elastic-motion';
 import { expectNoAxeViolations } from './helpers/axe';
 import { changeMediaQuery, cursorCapabilities, firstVisibleBox, tabFrom, tabKey } from './helpers/cursor';
 
@@ -1083,7 +1084,7 @@ test('failed portrait scan request keeps the base photo and unmodified cursor ri
   });
   page.on('pageerror', err => pageErrors.push(err.message));
   await page.route('**/portrait-scan.avif', route => route.abort());
-  const { portrait, stroke } = await openCursorScenario(page, './?theme=light');
+  const { portrait, outer, stroke, dot } = await openCursorScenario(page, './?theme=light');
   await expect(portrait).toHaveAttribute('data-blob-enhanced', 'true');
   const lightBox = (await portrait.boundingBox())!;
   const lCx = Math.round(lightBox.x + lightBox.width / 2);
@@ -1091,12 +1092,68 @@ test('failed portrait scan request keeps the base photo and unmodified cursor ri
   await page.mouse.move(lCx, lCy);
   await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
   await expect.poll(() => failures.length, { message: 'the scan request must actually fail' }).toBeGreaterThan(0);
+
+  // The request may have failed before the pointer moved. Sample the painted
+  // rest contour and its position together, not the transient elastic bounds.
+  await expect(stroke).toBeVisible();
+  await expect(outer).toBeVisible();
+  await expect.poll(() => page.evaluate(({ x, y, restPath }) => {
+    const rim = document.querySelector<SVGPathElement>('[data-cursor-layer="stroke"] path');
+    const fill = document.querySelector<SVGPathElement>('[data-cursor-layer="outer"] path');
+    if (!rim?.ownerSVGElement || !fill?.ownerSVGElement) return null;
+    const rimSvg = rim.ownerSVGElement;
+    const rimRect = rimSvg.getBoundingClientRect();
+    const fillRect = fill.ownerSVGElement.getBoundingClientRect();
+    const box = rim.getBBox();
+    const viewBox = rimSvg.viewBox.baseVal;
+    const centerX = rimRect.left + (box.x + box.width / 2 - viewBox.x) * rimRect.width / viewBox.width;
+    const centerY = rimRect.top + (box.y + box.height / 2 - viewBox.y) * rimRect.height / viewBox.height;
+    return {
+      restContour: rim.getAttribute('d') === restPath,
+      matchingPaths: fill.getAttribute('d') === rim.getAttribute('d'),
+      // getBBox excludes the 2px stroke consistently across engines.
+      diameter: [
+        Math.round(box.width * rimRect.width / viewBox.width),
+        Math.round(box.height * rimRect.height / viewBox.height),
+      ],
+      centered: Math.hypot(centerX - x, centerY - y) <= 3,
+      aligned: Math.abs(rimRect.left - fillRect.left) <= 1 &&
+        Math.abs(rimRect.top - fillRect.top) <= 1 &&
+        Math.abs(rimRect.width - fillRect.width) <= 1 &&
+        Math.abs(rimRect.height - fillRect.height) <= 1,
+      rimTransform: rim.getAttribute('transform'),
+      fillTransform: fill.getAttribute('transform'),
+      rimOpacity: getComputedStyle(rim).opacity,
+      fillOpacity: getComputedStyle(fill).opacity,
+      strokeWidth: parseFloat(getComputedStyle(rim).strokeWidth),
+    };
+  }, { x: lCx, y: lCy, restPath: ORB_FLUID_PATH }), {
+    message: 'stationary fallback must paint the unscaled 28px orb at the pointer',
+  }).toEqual({
+    restContour: true,
+    matchingPaths: true,
+    diameter: [28, 28],
+    centered: true,
+    aligned: true,
+    rimTransform: null,
+    fillTransform: null,
+    rimOpacity: '1',
+    fillOpacity: '1',
+    strokeWidth: 2,
+  });
+  await expect(dot).toBeHidden();
+  await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
+  await expect(outer).not.toHaveAttribute('data-reveal-kind');
+  await expect(stroke).not.toHaveAttribute('data-reveal-kind');
+
+  const scanLayer = portrait.locator('[data-portrait-scan]');
+  await expect(scanLayer).toHaveCount(1);
+  await expect(scanLayer).toBeHidden();
+  await expect(scanLayer.locator('img')).toHaveCount(0);
   await expect(portrait).not.toHaveAttribute('data-portrait-scan-ready', 'true');
   await expect(portrait).not.toHaveAttribute('data-portrait-scan-active', 'true');
-  await expect(portrait.locator('[data-portrait-scan]')).toBeHidden();
-  const baseComplete = await portrait.locator('img').first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
-  expect(baseComplete).toBe(true);
-  const fallbackRim = await stroke.locator('path').boundingBox();
-  expect(fallbackRim && Math.min(fallbackRim.width, fallbackRim.height)).toBeLessThan(38);
+  const basePhoto = portrait.locator('[data-portrait-photo] > img');
+  await expect(basePhoto).toBeVisible();
+  expect(await basePhoto.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   expect(pageErrors).toEqual([]);
 });

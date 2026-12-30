@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-241, active cursor animation clock D1).
+- **Last updated** — 2026-12-30 (DL-242, portrait fallback test D2).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-242 portrait fallback test (D2) implemented locally on `develop`.** Owner staged D1 at `ebf0094` and approved D2, then committed D1 at `0c9f187` (matching local `origin/develop`) during D2; agent did not modify the index. D2 only changes browser test assertion: atomic settled 28px two-axis rim, matching fill, aligned pointer, original full-opacity 2px stroke with no transforms/reveal, loaded visible base and hidden empty scan. All nine local trace samples reject rest-path equality while showing matching unscaled paths; matched D1 model reaches centered rest in 1.2s at 200ms frames. Strict typecheck/lint, 73/73 units, 108 modeled contrast and existing D1 payload gate pass. Nine targeted registrations, default 170 unchanged. **OPEN QUESTION —** Native D2 attempt blocked by localhost EPERM before assertions; D1/D2 targeted stress and D3 CI/full release qualification pending. No agent staging, commit, push, merge or deployment. [DL-242 evidence and commands](rebuild-02/38-repository-pre-production-audit.md#dl-242--portrait-failure-fallback-contract-d2).
 
 **VERIFIED — DL-241 active animation clock (D1) implemented locally on `develop`.** Clean intake `ebf0094`, identical tree to owner-committed Phase C `25a8dad` on main. Owner native default build/payload passed, local stress 168/177 and production run 159/170. Nine local traces confirmed separate portrait assertion defect (D2). D1 removes active-frame 50/120ms time discontinuity, keeps bounded 250ms catch-up and explicit idle pause; matched model 200ms cadence 12.6s → 1.4s within 3px, unchanged 1.03s at 60Hz. Four failing regression cases before; seven new/73 total units pass, strict static and 108 modeled contrast, Webpack 14/14 and payload Home 199,462 gzip JS B pass. **OPEN QUESTION —** Native D1 63-case qualification blocked by localhost EPERM, default build interrupted and remote trace retrieval blocked by restricted API access. D2 test, reveal dwell, browser thresholds, CI and design unchanged. No staging/commit/push/deploy. [DL-241 evidence and native commands](rebuild-02/38-repository-pre-production-audit.md#dl-241--active-animation-clock-correction-d1).
 

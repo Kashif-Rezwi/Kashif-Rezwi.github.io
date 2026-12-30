@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-241).
+- **Last updated:** 2026-12-30 (DL-242).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -543,3 +543,25 @@ CI=1 npm run test:browser -- tests/cursor.spec.ts \
 ```
 
 Expected 63/63 D1 targeted cases (no unexpected skips), not full release qualification; known portrait fallback assertion remains D2. Remote trace data required to distinguish frame-starvation from other ownership/position issues; no claim all CI failures resolved. No agent staging, committing, pushing, merging or deployment.
+
+## DL-242 — Portrait failure fallback contract (D2)
+
+**VERIFIED — Orient:** Owner approved D2 after D1 implementation. Clean unstaged intake at `ebf0094` on develop (owner staged the complete D1 delta; index preserved, `origin/main` still `25a8dad`). Nine owner-provided local trace ZIPs remain available. DL-241 native D1 and remote CI trace qualification remain open; no fresh native result supplied. As documented in DL-241, the scan request was already failed before hover in all nine local traces; the 38px one-shot bbox assertion sampled genuine fluid deformation. The previous fixed 300ms delay was also not an animation settlement contract.
+
+**Decide / plan:** Do not add sleeps, increase timeouts, enlarge the 38px threshold, or alter production behavior. Wait for an atomic actual settled-orb sample (canonical rest contour, independent 28px diameter checks, matching fill/rim geometry and pointer center, full opacity, unscaled 2px stroke and no active reveal). Retain the real failed request, visible loaded base portrait, hidden scan, no page errors; additionally assert scan layer actually exists and contains no image. Reuse existing cursor scenario and default Playwright polling budget; no new browser registrations or skips. Validate static checks, deterministic controller tests, discovery of nine fault cases, native attempt with separate ignored output. Preserve staged D1, no commit/push/deploy.
+
+**VERIFIED — Build / proof:** Only browser test source `tests/cursor.spec.ts` changed in D2. The test polls a single browser-side geometry sample of the canonical settled path and independent rendered 28px-by-28px size (nearest CSS pixel, excluding stroke), matching fill/rim, 3px pointer-centering and 1px fill/rim alignment, no path transform, full fill/rim opacity and original 2px stroke. Retains real aborted scan request, merged portrait, loaded base photograph and zero page errors; additionally requires hidden dot, difference blend, reveal attributes absent, scan layer present/hidden/empty and visible base image. No arbitrary wait, additional timeout, retry, tolerance relaxation or new registration. All nine retained trace samples had matching paths and no transform but did NOT match the canonical rest path, confirming the new assertion rejects the actual transient state. D1 actual physics simulation of the trace-like (1184,503) → (1142,475) motion reaches centered rest path in 1167ms at 60Hz, 1173ms at 51ms, 1200ms at 100/200ms and 2500ms at 500ms; model evidence only, not a browser pass.
+
+**VERIFIED — Static qualification:** Strict TypeScript including unused declarations, zero-warning lint, 73/73 units, 24/24 regular and 84/84 glass contrast, existing D1 root payload gate unchanged (Home 199,462 gzip JS B; case 159,794 B). Nine target registrations (three browsers × three repeats), 59 cursor/contrast and 170 default unchanged. Test-only delta; no fresh production build needed for this local gate. D1 owner-staged index untouched by agent; owner committed D1 during D2 at `0c9f187` on develop, matching local `origin/develop`. External staging of D2 was subsequently observed; agent did not stage. Existing nine trace ZIPs retained.
+
+**OPEN QUESTION — Native gate:** D2 attempted at two workers/no retries/three repeats against the D1 export, separate ignored output; preview listener EPERM stopped before assertions. In a normal terminal rebuild once, then run D2 independently:
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check
+CI=1 npm run test:browser -- tests/cursor.spec.ts \
+  --grep 'failed portrait scan request' \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d2-browser-results
+```
+
+Expected 9/9, not yet verified. D1's 63-case gate, the 177 registration stress run, full 170 case suite, CI artifact analysis and remaining release checks are still open; no commit, push, merge or deployment.
