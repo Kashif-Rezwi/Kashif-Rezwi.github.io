@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-222).
+- **Last updated** — 2026-12-30 (DL-229).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2031,3 +2031,12 @@
   5. `tests/wordmark-contrast.test.mjs`: Added 3 `rectsOverlap` boundary assertions.
 - **VERIFIED — Proof:** `eslint . --max-warnings=0`, `tsc --noEmit --noUnusedLocals --noUnusedParameters`, `52/52` unit tests, `108/108` contrast checks (`24` ordinary + `84` glass/utility), `git diff --check`, companion preview (`14/14` Turbopack, Home `196,830` gzip JS B, `@preview` `12/12` in `4.1s`), root export (`14/14` Turbopack, Home **`196,742` gzip JS B**, `−82 B` vs `a3521f8` and **`6,325 B`** below budget; Code Review Agent `160,121` gzip JS B), 3-engine Playwright navbar/cursor/focus/drawer/no-script/secondary/theme/axe suite **`31 passed, 2 intentional skips, 0 failures`** (`1.2m`), and Chromium smoke (`0` scroll style reads; `0.01ms` reduced-motion transitions). [Audit details](rebuild-02/42-adaptive-navbar-recommendation.md#10-pre-production-maintainability--efficiency-audit-dl-228).
 - **Boundary —** No agent commit, push, merge, or deployment. Awaits owner review to commit/PR `update-navbar` → `develop`. Separate `OQ-28`/`OQ-30` release gates remain unchanged.
+
+
+## DL-229 — Navbar pre-production hardening follow-up
+
+- **Date and authority** — 2026-12-30. Owner requested a final audit and targeted cleanups of the completed `update-navbar` branch and related components.
+- **VERIFIED — Git truth:** Clean intake at `adda613` (local `origin/update-navbar` match, DL-228 committed) over `develop`/`origin/develop` at `6b7e6c7`. Only local unstaged code, tests and canonical documentation changed; no remote refs fetched or repository history changed.
+- **Decision —** Preserve Option B aesthetics and platform-native controls. Instead of CSS-only clearance guesses or a client-state rewrite, measure just the primary navigation row, keep static fallback tokens, and combine the previously separate frame schedules. Fix the CSS Modules selector that prevented dense open-drawer glass, restore focus after external drawer links, align responsive breakpoint boundaries, consolidate theme rendering/event delegation, isolate adaptive paint in `adaptive-header.ts`, simplify color parsing/dense intersection classification, and widen regression coverage. No dependencies or content/route changes.
+- **VERIFIED — Proof:** Fresh strict typecheck/lint, 52/52 unit tests, 108/108 modeled contrast checks and diff hygiene; Webpack 14/14 static routes + strict payload gate (Home 198,581 gzip JS B, 4,486 B below budget; Code Review Agent 158,947 B). Live Chrome dev smoke verified dense drawer (~0.829 alpha), stable 59px clearance while open, Escape focus return, 320px normal-text fit, and 920→921px auto-close/centered desktop return.
+- **OPEN QUESTION / owner gate —** Default Turbopack optimization stalled; targeted Playwright could not bind localhost (EPERM) and ran no browser assertions. Fresh default export and three-engine regression/axe gates, including new enlarged-text, forced-color and Resume-focus coverage, remain required. No agent commit, push, merge or deployment. [Full audit evidence and rerun commands](rebuild-02/42-adaptive-navbar-recommendation.md#11-follow-up-pre-production-audit-dl-229) · [OQ-31](open-questions.md#oq-31--adaptive-navbar-direction).

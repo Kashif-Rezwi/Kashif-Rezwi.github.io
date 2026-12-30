@@ -1,18 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import {
-  WORDMARK_DARK_INK,
-  WORDMARK_LIGHT_INK,
-  parseCssColor,
-  rectsOverlap,
-  resolveHeaderGlassState,
-  resolveWordmarkSplit,
-  type HeaderGlassState,
-  type SurfacePolarity,
-} from '@/lib/wordmark-contrast';
-
-const DENSE_SURFACE_SELECTOR = '[data-wordmark-surface], [data-portrait-blob], [data-skill-art]';
+import { createAdaptiveHeaderSync } from './adaptive-header';
 
 function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
   const button = header.querySelector<HTMLButtonElement>('#mobile-menu-btn');
@@ -58,10 +47,14 @@ function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>('a');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = link.hash && document.getElementById(link.hash.slice(1));
+      const samePage = link.origin === location.origin && link.pathname === location.pathname && link.search === location.search;
+      const anchor = samePage && link.hash && document.getElementById(link.hash.slice(1));
       if (anchor) {
         anchor.tabIndex = -1;
         anchor.focus({ preventScroll: true });
+      } else {
+        // In particular, Resume opens a new tab; don't strand focus in an inert drawer.
+        button.focus({ preventScroll: true });
       }
       setDrawer(false);
     },
@@ -69,9 +62,12 @@ function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
   );
 }
 
-function enhanceSectionNavigation(header: HTMLElement, signal: AbortSignal) {
+function createSectionNavigationSync(header: HTMLElement, signal: AbortSignal) {
   const links = header.querySelectorAll<HTMLAnchorElement>('[data-nav-section]');
+  const sectionIds = new Set(Array.from(links, (link) => link.dataset.navSection));
+  const sections = document.querySelectorAll<HTMLElement>('main > section[id]');
   let activeSection: string | undefined;
+
   function setActiveSection(sectionId?: string) {
     if (sectionId === activeSection) return;
     activeSection = sectionId;
@@ -81,44 +77,30 @@ function enhanceSectionNavigation(header: HTMLElement, signal: AbortSignal) {
     }
   }
 
-  const sectionIds = new Set(Array.from(links, (link) => link.dataset.navSection));
-  const sections = document.querySelectorAll<HTMLElement>('main > section[id]');
-  const nav = header.querySelector('nav');
-  let scrollFrame = 0;
+  const syncHash = () => {
+    const hash = window.location.hash.slice(1);
+    if (hash && sectionIds.has(hash)) setActiveSection(hash);
+  };
+
   if (sections.length) {
-    const syncHash = () => {
-      const hash = window.location.hash.slice(1);
-      if (hash && sectionIds.has(hash)) setActiveSection(hash);
-    };
-    const syncScrollPosition = () => {
-      const readingLine = (nav?.getBoundingClientRect().height ?? 0) + window.innerHeight * 0.25;
-      let current = sections[0]?.id;
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top > readingLine) break;
-        current = section.id;
-      }
-      setActiveSection(sectionIds.has(current) ? current : undefined);
-    };
-    const requestSync = () => {
-      if (scrollFrame) return;
-      scrollFrame = requestAnimationFrame(() => {
-        scrollFrame = 0;
-        syncScrollPosition();
-      });
-    };
     syncHash();
-    syncScrollPosition();
-    window.addEventListener('scroll', requestSync, { passive: true, signal });
-    window.addEventListener('resize', requestSync, { signal });
     window.addEventListener('hashchange', syncHash, { signal });
   } else if (document.querySelector('main [data-case-study]')) {
     setActiveSection('work');
   }
 
-  signal.addEventListener('abort', () => {
-    cancelAnimationFrame(scrollFrame);
-    setActiveSection(undefined);
-  }, { once: true });
+  signal.addEventListener('abort', () => setActiveSection(undefined), { once: true });
+
+  return (navRect: DOMRect) => {
+    if (!sections.length) return;
+    const readingLine = navRect.bottom + window.innerHeight * 0.25;
+    let current = sections[0]?.id;
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top > readingLine) break;
+      current = section.id;
+    }
+    setActiveSection(sectionIds.has(current) ? current : undefined);
+  };
 }
 
 function enhanceTheme(header: HTMLElement, signal: AbortSignal) {
@@ -129,202 +111,83 @@ function enhanceTheme(header: HTMLElement, signal: AbortSignal) {
   }
 
   syncThemeControls(root.dataset.theme ?? 'system');
-  for (const radio of radios) {
-    radio.addEventListener(
-      'change',
-      () => {
-        if (!radio.checked) return;
-        const theme = radio.value;
-        const url = new URL(location.href);
-        if (url.searchParams.has('theme')) {
-          url.searchParams.delete('theme');
-          history.replaceState(history.state, '', url);
-        }
-        try {
-          localStorage.setItem('portfolio-theme', theme);
-        } catch {
-          // The preference remains active for this document.
-        }
-        if (theme === 'light' || theme === 'dark') {
-          root.dataset.theme = theme;
-          root.style.colorScheme = theme;
-        } else {
-          delete root.dataset.theme;
-          root.style.removeProperty('color-scheme');
-        }
-        syncThemeControls(theme);
-        window.dispatchEvent(new CustomEvent('portfolio-theme-change', { detail: theme }));
-      },
-      { signal },
-    );
-  }
-}
-
-function isSurfacePolarity(value: string | undefined): value is SurfacePolarity {
-  return value === 'dark' || value === 'light' || value === 'midtone' || value === 'mixed';
-}
-
-function enhanceAdaptiveHeader(header: HTMLElement, signal: AbortSignal) {
-  const logo = header.querySelector<HTMLAnchorElement>('a[data-cursor="magnetic"]');
-  const visual = logo?.querySelector<HTMLElement>('[data-wordmark]');
-
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const reducedTransparency = matchMedia('(prefers-reduced-transparency: reduce)');
-  const forcedColors = matchMedia('(forced-colors: active)');
-  const colorScheme = matchMedia('(prefers-color-scheme: light)');
-
-  let frame = 0;
-  let lastGlassState: HeaderGlassState | '' = '';
-  let lastActive = false;
-  let lastInk = '';
-  let lastClip = '';
-
-  const clearSplit = () => {
-    if (!logo) return;
-    if (lastActive) {
-      delete logo.dataset.wordmarkSplit;
-      lastActive = false;
+  header.addEventListener('change', (event) => {
+    const radio = event.target;
+    if (!(radio instanceof HTMLInputElement) || !radio.matches('[data-theme-control]') || !radio.checked) return;
+    const theme = radio.value;
+    const url = new URL(location.href);
+    if (url.searchParams.has('theme')) {
+      url.searchParams.delete('theme');
+      history.replaceState(history.state, '', url);
     }
-    if (lastClip) {
-      logo.style.removeProperty('--logo-split-clip');
-      lastClip = '';
+    try {
+      localStorage.setItem('portfolio-theme', theme);
+    } catch {
+      // The preference remains active for this document.
     }
-    if (lastInk) {
-      logo.style.removeProperty('--logo-split-ink');
-      lastInk = '';
+    if (theme === 'light' || theme === 'dark') {
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme;
+    } else {
+      delete root.dataset.theme;
+      root.style.removeProperty('color-scheme');
     }
-  };
-
-  const sync = () => {
-    frame = 0;
-    const headerRect = header.getBoundingClientRect();
-
-    // Single DOM pass collects busy-media intersections for both glass state and wordmark splits.
-    const denseRects: DOMRect[] = [];
-    const headerWordmarkHits: { rect: DOMRect; polarity: SurfacePolarity }[] = [];
-    for (const node of document.querySelectorAll<HTMLElement>(DENSE_SURFACE_SELECTOR)) {
-      const rect = node.getBoundingClientRect();
-      if (!rectsOverlap(headerRect, rect)) continue;
-      denseRects.push(rect);
-      const polarity = node.dataset.wordmarkSurface;
-      if (isSurfacePolarity(polarity)) headerWordmarkHits.push({ rect, polarity });
-    }
-
-    const nextGlassState = resolveHeaderGlassState({
-      scrollY: window.scrollY,
-      headerRect,
-      denseRects,
-    });
-    if (nextGlassState !== lastGlassState) {
-      header.dataset.glassState = nextGlassState;
-      lastGlassState = nextGlassState;
-    }
-
-    if (
-      !logo ||
-      !visual ||
-      !headerWordmarkHits.length ||
-      reducedMotion.matches ||
-      reducedTransparency.matches ||
-      forcedColors.matches
-    ) {
-      clearSplit();
-      return;
-    }
-
-    const wordmarkRect = visual.getBoundingClientRect();
-    const surfaces = headerWordmarkHits.filter(({ rect }) => rectsOverlap(wordmarkRect, rect));
-    if (!surfaces.length) {
-      clearSplit();
-      return;
-    }
-
-    // Only read computed styles when a marked surface actually overlaps the wordmark.
-    const headerGlass = parseCssColor(getComputedStyle(header).backgroundColor);
-    if (!headerGlass || headerGlass[3] >= 0.98) {
-      clearSplit();
-      return;
-    }
-
-    const parsedInk = parseCssColor(getComputedStyle(logo).color);
-    const isLightTheme =
-      document.documentElement.dataset.theme === 'light' ||
-      (!document.documentElement.dataset.theme && colorScheme.matches);
-    const baseInk = parsedInk
-      ? ([parsedInk[0], parsedInk[1], parsedInk[2]] as const)
-      : isLightTheme
-        ? WORDMARK_DARK_INK
-        : WORDMARK_LIGHT_INK;
-
-    const next = resolveWordmarkSplit({
-      wordmarkRect,
-      baseInk,
-      headerGlass,
-      surfaces,
-    });
-
-    if (!next.active) {
-      clearSplit();
-      return;
-    }
-
-    if (next.ink !== lastInk) {
-      logo.style.setProperty('--logo-split-ink', next.ink);
-      lastInk = next.ink;
-    }
-    if (next.clip !== lastClip) {
-      logo.style.setProperty('--logo-split-clip', next.clip);
-      lastClip = next.clip;
-    }
-    if (!lastActive) {
-      logo.dataset.wordmarkSplit = 'active';
-      lastActive = true;
-    }
-  };
-
-  const requestSync = () => {
-    if (frame) return;
-    frame = requestAnimationFrame(sync);
-  };
-
-  sync();
-  window.addEventListener('scroll', requestSync, { passive: true, signal });
-  window.addEventListener('resize', requestSync, { signal });
-  window.addEventListener('portfolio-theme-change', requestSync, { signal });
-  header.addEventListener(
-    'transitionend',
-    (event) => {
-      if (event.target === header && event.propertyName.startsWith('background')) {
-        requestSync();
-      }
-    },
-    { signal },
-  );
-  reducedMotion.addEventListener('change', requestSync, { signal });
-  reducedTransparency.addEventListener('change', requestSync, { signal });
-  forcedColors.addEventListener('change', requestSync, { signal });
-  colorScheme.addEventListener('change', requestSync, { signal });
-
-  signal.addEventListener(
-    'abort',
-    () => {
-      cancelAnimationFrame(frame);
-      clearSplit();
-      delete header.dataset.glassState;
-    },
-    { once: true },
-  );
+    syncThemeControls(theme);
+    window.dispatchEvent(new CustomEvent('portfolio-theme-change', { detail: theme }));
+  }, { signal });
 }
 
 export default function HeaderEnhancements() {
   useEffect(() => {
     const header = document.getElementById('site-header');
-    if (!header) return;
+    const nav = header?.querySelector<HTMLElement>('nav[aria-label="Primary"]');
+    if (!header || !nav) return;
     const controller = new AbortController();
-    enhanceDrawer(header, controller.signal);
-    enhanceSectionNavigation(header, controller.signal);
-    enhanceTheme(header, controller.signal);
-    enhanceAdaptiveHeader(header, controller.signal);
+    const { signal } = controller;
+    const root = document.documentElement;
+
+    enhanceDrawer(header, signal);
+    enhanceTheme(header, signal);
+    const syncSection = createSectionNavigationSync(header, signal);
+
+    let frame = 0;
+    const sync = () => {
+      frame = 0;
+      const rect = nav.getBoundingClientRect();
+      syncSection(rect);
+      syncAdaptive(rect);
+    };
+    const requestSync = () => {
+      if (!frame) frame = requestAnimationFrame(sync);
+    };
+    const syncAdaptive = createAdaptiveHeaderSync(header, requestSync, signal);
+
+    // The fixed header can grow when text is enlarged. Measure only the primary row,
+    // never the expandable drawer, so opening the menu cannot shift page content.
+    let lastClearance = '';
+    const syncClearance = () => {
+      const height = nav.getBoundingClientRect().height + parseFloat(getComputedStyle(header).borderBottomWidth);
+      const next = `${Math.ceil(height)}px`;
+      if (next !== lastClearance) {
+        root.style.setProperty('--header-height-measured', next);
+        lastClearance = next;
+      }
+    };
+    const observer = new ResizeObserver(() => {
+      syncClearance();
+      requestSync();
+    });
+    observer.observe(nav, { box: 'border-box' });
+    syncClearance();
+    sync();
+    window.addEventListener('scroll', requestSync, { passive: true, signal });
+    window.addEventListener('resize', requestSync, { signal });
+    signal.addEventListener('abort', () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      root.style.removeProperty('--header-height-measured');
+    }, { once: true });
+
     return () => controller.abort();
   }, []);
 

@@ -13,11 +13,11 @@ const sectionLinks = [
   ['contact', 'Contact'],
 ] as const;
 
-function ResumeLink({ className, mobile = false }: { className: string; mobile?: boolean }) {
+function ResumeLink({ mobile = false }: { mobile?: boolean }) {
   return (
     <a
       href={resumeViewUrl}
-      className={mobile ? `${className} ${styles.accent} link-rail` : `${className} ${styles.accent}`}
+      className={mobile ? `${styles['mobile-nav-link']} ${styles.accent} link-rail` : `${styles['nav-link']} ${styles.accent}`}
       target="_blank"
       rel="noopener noreferrer"
       data-resume-link=""
@@ -46,14 +46,15 @@ function ResumeLink({ className, mobile = false }: { className: string; mobile?:
   );
 }
 
-function NavigationItems({ className, mobile = false }: { className: string; mobile?: boolean }) {
+function NavigationItems({ mobile = false }: { mobile?: boolean }) {
+  const className = mobile ? `${styles['mobile-nav-link']} link-rail` : styles['nav-link'];
   return (
     <>
       {sectionLinks.map(([id, label]) => (
         <li key={id}>
           <a
             href={withBase(`#${id}`)}
-            className={mobile ? `${className} link-rail` : className}
+            className={className}
             data-nav-section={id}
           >
             <span className={styles['nav-label']}>{label}</span>
@@ -62,7 +63,7 @@ function NavigationItems({ className, mobile = false }: { className: string; mob
       ))}
       {mobile && (
         <li>
-          <ResumeLink className={className} mobile />
+          <ResumeLink mobile />
         </li>
       )}
     </>
@@ -85,10 +86,10 @@ export default function Header() {
           </a>
         </div>
         <ul className={styles['nav-links']} role="list">
-          <NavigationItems className={styles['nav-link']} />
+          <NavigationItems />
         </ul>
         <div className={styles['nav-tools']}>
-          <ResumeLink className={styles['nav-link']} />
+          <ResumeLink />
           <ThemeControl />
         </div>
         <button
@@ -107,7 +108,7 @@ export default function Header() {
 
       <nav id="mobile-nav" className={styles['mobile-nav']} aria-label="Mobile" inert>
         <ul role="list">
-          <NavigationItems className={styles['mobile-nav-link']} mobile />
+          <NavigationItems mobile />
         </ul>
         <div className={styles['mobile-nav-theme']}>
           <ThemeControl idPrefix="menu-" />

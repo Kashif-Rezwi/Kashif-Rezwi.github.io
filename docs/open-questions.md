@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-222, default Turbopack exports and full 3-engine + live WebGL Playwright qualification passed; foreground Safari visual check, Lighthouse/GPU sweeps and non-Classic contrast review remain open; DL-213 adaptive navbar proposal open).
+- **Last updated** — 2026-12-30 (DL-229, navbar qualification rerun pending; separate OQ-28/OQ-30 gates unchanged).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -155,7 +155,7 @@
 
 ## OQ-31 — Adaptive navbar direction
 
-- **READY FOR OWNER SIGN-OFF — Owner (Kashif).** On 2026-12-30, all 5 steps of **Option B** (`DL-223`–`DL-227`, committed in `2f6a947`..`a3521f8` on `update-navbar`, matching local `origin/update-navbar`) plus the **`DL-228`** pre-production maintainability audit (6 staged code/test cleanups, `196,742` gzip JS B, `31/31` active 3-engine targeted tests, `108/108` contrast checks, `52/52` unit tests, `0` scroll style reads) passed locally. Remaining gate: owner review and PR/merge approval (`update-navbar` → `develop`). [Full Step 1–5 + DL-228 evidence](rebuild-02/42-adaptive-navbar-recommendation.md).
+- **OPEN QUESTION — Owner/implementer (Kashif).** Option B Steps 1–5 and DL-228 passed prior qualification and are committed in `adda613` on `update-navbar` (matching local origin). DL-229 follow-up hardening is implemented but unstaged. Fresh strict static checks, Webpack export/payload budget and live Chrome normal-text drawer smoke passed; default Turbopack optimization stalled and the production Playwright server could not bind localhost (EPERM). Run `npm run build`, `npm run report:payload -- --check`, and `npm run test:browser -- --workers=3` in a normal local environment, verifying new text-enlargement/anchor, forced-color, dense drawer, Resume-focus, and existing cross-browser cursor/theme/no-script/axe regressions. Owner review and PR/merge approval required after fresh proof. [Full evidence and commands](rebuild-02/42-adaptive-navbar-recommendation.md#11-follow-up-pre-production-audit-dl-229).
 
 ## Source safety record
 

@@ -61,7 +61,7 @@
 }
 
 :root {
-  --header-height: 65px;
+  --header-height: var(--header-height-measured, 65px);
   --section-padding-block: clamp(2.5rem, 6.25vw, 5rem);
   --section-min-height: calc(100dvh - var(--header-height));
   --nanodes-font-mono: var(--font-mono);
@@ -74,7 +74,7 @@
 }
 
 @media (max-width: 640px) {
-  :root { --header-height: 59px; }
+  :root { --header-height: var(--header-height-measured, 59px); }
 }
 
 /* The no-script header is in normal flow, so no fixed-header clearance is needed. */

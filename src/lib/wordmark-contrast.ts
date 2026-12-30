@@ -3,13 +3,6 @@ export type RGBA = readonly [number, number, number, number];
 export type SurfacePolarity = 'dark' | 'light' | 'midtone' | 'mixed';
 export type HeaderGlassState = 'rest' | 'scrolled' | 'dense';
 
-export interface GlassStateInput {
-  scrollY: number;
-  headerRect: RectLike;
-  denseRects: readonly RectLike[];
-  restThresholdPx?: number;
-}
-
 /** Returns true when two axis-aligned rectangles have positive overlap area. */
 export function rectsOverlap(a: RectLike, b: RectLike): boolean {
   return (
@@ -32,12 +25,9 @@ export function rectsOverlap(a: RectLike, b: RectLike): boolean {
  * - `rest`: top of page (`scrollY <= 12`) over clean, uniform canvas.
  * - `scrolled`: balanced frosted glass while reading text/card sections.
  */
-export function resolveHeaderGlassState(input: GlassStateInput): HeaderGlassState {
-  const { scrollY, headerRect, denseRects, restThresholdPx = 12 } = input;
-  for (const rect of denseRects) {
-    if (rectsOverlap(headerRect, rect)) return 'dense';
-  }
-  return scrollY <= restThresholdPx ? 'rest' : 'scrolled';
+export function resolveHeaderGlassState(scrollY: number, dense: boolean): HeaderGlassState {
+  if (dense) return 'dense';
+  return scrollY <= 12 ? 'rest' : 'scrolled';
 }
 
 export interface RectLike {
@@ -114,43 +104,27 @@ export function compositeOver(fg: RGBA, backdrop: RGB): RGB {
   ];
 }
 
-function parseAlpha(raw: string | undefined): number | null {
-  if (raw === undefined) return 1;
-  const parsed = raw.endsWith('%') ? parseFloat(raw) / 100 : parseFloat(raw);
-  return Number.isFinite(parsed) ? clampUnit(parsed) : null;
+function parseComponent(raw: string, scale: number): number {
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?%?$/i.test(raw)) return NaN;
+  return raw.endsWith('%') ? parseFloat(raw) * scale / 100 : Number(raw) * scale;
 }
 
-/**
- * Parses computed CSS rgb()/rgba() or srgb color() strings into an RGBA tuple.
- * Supports both legacy comma syntax and modern space/slash syntax.
- */
+/** Parse the CSSOM's legacy RGB and modern sRGB serializations; fail closed for other color spaces. */
 export function parseCssColor(value: string): RGBA | null {
   const trimmed = value.trim().toLowerCase();
-  if (!trimmed || trimmed === 'transparent') return [0, 0, 0, 0];
+  if (trimmed === 'transparent') return [0, 0, 0, 0];
 
-  const rgbMatch = trimmed.match(/^rgba?\(\s*([^)]+)\s*\)$/);
-  if (rgbMatch) {
-    const parts = rgbMatch[1].replace(/\s*\/\s*/, ' ').split(/[\s,]+/).filter(Boolean);
-    if (parts.length < 3 || parts.length > 4) return null;
-    const nums = parts.slice(0, 3).map((p) => (p.endsWith('%') ? (parseFloat(p) / 100) * 255 : parseFloat(p)));
-    const alpha = parseAlpha(parts[3]);
-    if (nums.some((n) => !Number.isFinite(n)) || alpha === null) return null;
-    return [clampByte(nums[0]), clampByte(nums[1]), clampByte(nums[2]), alpha];
-  }
+  const rgb = trimmed.match(/^rgba?\(\s*([^)]+)\s*\)$/);
+  const srgb = trimmed.match(/^color\(\s*srgb\s+([^)]+)\s*\)$/);
+  const channels = (rgb ?? srgb)?.[1].trim().replace(/\s*\/\s*/, ' ').split(/[\s,]+/);
+  if (!channels || channels.length < 3 || channels.length > 4) return null;
 
-  const srgbMatch = trimmed.match(/^color\(\s*srgb\s+([^)]+)\s*\)$/);
-  if (srgbMatch) {
-    const parts = srgbMatch[1].replace(/\s*\/\s*/, ' ').split(/\s+/).filter(Boolean);
-    if (parts.length < 3 || parts.length > 4) return null;
-    const r = parseFloat(parts[0]) * 255;
-    const g = parseFloat(parts[1]) * 255;
-    const b = parseFloat(parts[2]) * 255;
-    const alpha = parseAlpha(parts[3]);
-    if (![r, g, b].every(Number.isFinite) || alpha === null) return null;
-    return [clampByte(r), clampByte(g), clampByte(b), alpha];
-  }
-
-  return null;
+  const [r, g, b] = channels.slice(0, 3).map(raw =>
+    parseComponent(raw, srgb || raw.endsWith('%') ? 255 : 1),
+  );
+  const alpha = channels[3] === undefined ? 1 : parseComponent(channels[3], 1);
+  if (![r, g, b, alpha].every(Number.isFinite)) return null;
+  return [clampByte(r), clampByte(g), clampByte(b), clampUnit(alpha)];
 }
 
 function intersectSplitRect(wordmarkRect: RectLike, surfaceRect: RectLike): { clip: string; area: number } | null {

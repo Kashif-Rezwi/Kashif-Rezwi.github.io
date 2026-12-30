@@ -29,7 +29,12 @@ test('parseCssColor parses rgb, rgba, modern slash syntax, color(srgb), and tran
   assert.deepEqual(parseCssColor('rgba(255, 255, 255, 0.14)'), [255, 255, 255, 0.14]);
   assert.deepEqual(parseCssColor('rgb(15 15 15 / 62%)'), [15, 15, 15, 0.62]);
   assert.deepEqual(parseCssColor('color(srgb 1 1 1 / 0.25)'), [255, 255, 255, 0.25]);
+  assert.deepEqual(parseCssColor('color(srgb 50% 0% 100% / 75%)'), [127.5, 0, 255, 0.75]);
+  assert.deepEqual(parseCssColor('rgb(100% 0% 50% / 25%)'), [255, 0, 127.5, 0.25]);
   assert.equal(parseCssColor('not-a-color'), null);
+  assert.equal(parseCssColor('rgba(1, 2, 3, 0.5oops)'), null);
+  assert.equal(parseCssColor(''), null);
+  assert.equal(parseCssColor('oklab(0.4 0.1 0.2 / 0.5)'), null);
 });
 
 test('compositeOver and contrastRatio compute exact WCAG contrast values', () => {
@@ -125,11 +130,11 @@ test('resolveHeaderGlassState selects rest, scrolled, or dense tiers accurately'
   assert.equal(rectsOverlap(headerRect, edgeTouching), false);
   assert.equal(rectsOverlap(headerRect, touchingMedia), true);
   assert.equal(rectsOverlap(headerRect, { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }), false);
-  assert.equal(resolveHeaderGlassState({ scrollY: 0, headerRect, denseRects: [] }), 'rest');
-  assert.equal(resolveHeaderGlassState({ scrollY: 12, headerRect, denseRects: [disjointMedia] }), 'rest');
-  assert.equal(resolveHeaderGlassState({ scrollY: 13, headerRect, denseRects: [disjointMedia] }), 'scrolled');
-  assert.equal(resolveHeaderGlassState({ scrollY: 420, headerRect, denseRects: [] }), 'scrolled');
-  // Even at scrollY = 0 (e.g., short landscape viewport), intersecting media promotes glass straight to dense.
-  assert.equal(resolveHeaderGlassState({ scrollY: 0, headerRect, denseRects: [touchingMedia] }), 'dense');
-  assert.equal(resolveHeaderGlassState({ scrollY: 980, headerRect, denseRects: [touchingMedia] }), 'dense');
+  assert.equal(resolveHeaderGlassState(0, false), 'rest');
+  assert.equal(resolveHeaderGlassState(12, rectsOverlap(headerRect, disjointMedia)), 'rest');
+  assert.equal(resolveHeaderGlassState(13, rectsOverlap(headerRect, disjointMedia)), 'scrolled');
+  assert.equal(resolveHeaderGlassState(420, false), 'scrolled');
+  // Even at scrollY = 0, intersecting media promotes glass straight to dense.
+  assert.equal(resolveHeaderGlassState(0, rectsOverlap(headerRect, touchingMedia)), 'dense');
+  assert.equal(resolveHeaderGlassState(980, rectsOverlap(headerRect, touchingMedia)), 'dense');
 });

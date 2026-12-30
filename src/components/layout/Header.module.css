@@ -19,7 +19,7 @@ header.glass-role-utility[data-glass-state='rest'] {
 }
 
 header.glass-role-utility[data-glass-state='dense'],
-header.glass-role-utility:has(#mobile-nav[data-open='true']) {
+header.glass-role-utility:has(> :where(.mobile-nav)[data-open='true']) {
   background: var(--glass-utility-dense-bg);
   border-bottom-color: var(--glass-utility-dense-border);
 }
@@ -77,7 +77,7 @@ header.glass-role-utility::before {
   max-width: 72rem;
   min-height: 64px;
   margin-inline: auto;
-  padding: 0 1.5rem;
+  padding: 0.25rem 1.5rem;
 }
 
 .nav-brand {
@@ -190,7 +190,7 @@ header.glass-role-utility::before {
   display: inline-block;
 }
 /* #13 Directional GPU-composited underline sweep on hover/focus. */
-.nav-label::after {
+.nav-link .nav-label::after {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -222,11 +222,8 @@ header.glass-role-utility::before {
 
 /* #15 Inverting controls + #31 upward fill wipe on compact Header Resume CTA. */
 .nav-link.accent {
-  position: relative;
   isolation: isolate;
   overflow: hidden;
-  display: inline-flex;
-  align-items: center;
   gap: 0.35rem;
   color: var(--color-accent-text);
   padding: 0.25rem 0.65rem 0.25rem 0.725rem;
@@ -263,7 +260,7 @@ header.glass-role-utility::before {
   .nav-link:not(.accent)::after {
     transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .nav-label::after {
+  .nav-link .nav-label::after {
     transition: transform 0.38s cubic-bezier(0.22, 0.8, 0.22, 1);
   }
   .nav-link.accent::before {
@@ -290,7 +287,7 @@ header.glass-role-utility::before {
     background: var(--button-fill);
     color: var(--button-ink);
   }
-  .nav-label::after {
+  .nav-link .nav-label::after {
     transform: none;
     opacity: 0;
   }
@@ -323,16 +320,14 @@ header.glass-role-utility::before {
 
 /* Balanced 3-zone desktop flex layout: equal side growth centers primary links to 0px,
    while flex-wrap + min-width: max-content wraps cleanly at 200% text zoom in all engines. */
-@media (min-width: 921px) {
+@media (width > 920px) {
   .primary-nav {
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem 1.5rem;
-    padding-block: 0.25rem;
   }
   .nav-brand {
     flex: 1 0 0%;
-    min-width: max-content;
   }
   .nav-links {
     flex: 0 0 auto;
@@ -353,6 +348,7 @@ header.glass-role-utility::before {
   align-items: center;
   justify-content: center;
   gap: 5px;
+  flex-shrink: 0;
   min-width: 44px;
   min-height: 44px;
   margin-left: auto;
@@ -471,9 +467,17 @@ header.glass-role-utility::before {
 }
 
 /* Switch cleanly to the spacious drawer at tablet widths (matching the 921px 3-zone flex layout). */
-@media (max-width: 920px) {
+@media (width <= 920px) {
+  .primary-nav {
+    column-gap: min(1.5rem, 2vw);
+  }
+  .nav-brand {
+    min-width: 0;
+  }
   .logo {
     font-size: 1.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .nav-links,
   .nav-tools {
@@ -512,7 +516,9 @@ header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn {
     padding-block: 0.875rem;
   }
 
-  @media (max-width: 920px) {
+  header.glass-role-utility .nav-tools :global([data-theme-group]) { display: none; }
+
+  @media (width <= 920px) {
     header.glass-role-utility .nav-links {
       display: flex;
       flex-wrap: wrap;
@@ -524,7 +530,6 @@ header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn {
       display: flex;
       margin-left: 0;
     }
-    header.glass-role-utility .nav-tools :global([data-theme-group]) { display: none; }
     header.glass-role-utility .primary-nav {
       flex-wrap: wrap;
       gap: 0.5rem 1rem;

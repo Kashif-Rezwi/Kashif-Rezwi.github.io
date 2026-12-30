@@ -1,8 +1,10 @@
 import { createRequire } from 'node:module';
 import type { AxeResults, RunOptions } from 'axe-core';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { parseCssColor } from '../src/lib/wordmark-contrast';
 
 const axeScript = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const alphaOf = (color: string) => parseCssColor(color)?.[3] ?? NaN;
 
 const studies = [
   'better-dev', 'code-review-agent', 'interactive-lessons', 'lingo-agent',
@@ -351,7 +353,7 @@ for (const path of pages) {
   });
 }
 
-test('resume enhancement keeps viewer and download actions separate', async ({ page }) => {
+async function recordResumeActions(page: Page) {
   await page.addInitScript(() => {
     const recorded: string[] = [];
     const record = (url: string) => {
@@ -368,6 +370,10 @@ test('resume enhancement keeps viewer and download actions separate', async ({ p
       else click.call(this);
     };
   });
+}
+
+test('resume enhancement keeps viewer and download actions separate', async ({ page }) => {
+  await recordResumeActions(page);
   await page.goto('./resume/');
   await expect(page.locator('html')).toHaveAttribute('data-resume-ready', '');
   await page.getByRole('link', { name: 'Download PDF and open the viewer' }).click();
@@ -1544,12 +1550,6 @@ test('adaptive header glass transitions rest -> scrolled -> dense and respects f
   const denseBg = await header.evaluate(el => getComputedStyle(el).backgroundColor);
 
   // Alpha monotonically deepens: rest < scrolled < dense.
-  const alphaOf = (color: string) => {
-    const srgb = color.match(/\/\s*([\d.]+)\s*\)$/);
-    if (srgb) return parseFloat(srgb[1]);
-    const parts = color.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)/);
-    return parts ? parseFloat(parts[1]) : 1;
-  };
   expect(alphaOf(restBg)).toBeLessThan(alphaOf(scrolledBg));
   expect(alphaOf(scrolledBg)).toBeLessThan(alphaOf(denseBg));
   expect(alphaOf(denseBg)).toBeGreaterThanOrEqual(0.8);
@@ -1670,6 +1670,7 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
       linksToolsOverlap: overlap(list, tools),
       toolsTopSafe: tools.top >= 4,
       toolsClipped: tools.right > window.innerWidth - 1,
+      clearanceMatches: Math.abs(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - nav.getBoundingClientRect().bottom - 1) <= 1,
     };
   })).toEqual({
     overflowX: 0,
@@ -1678,6 +1679,67 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
     linksToolsOverlap: false,
     toolsTopSafe: true,
     toolsClipped: false,
+    clearanceMatches: true,
   });
+
+  // Native hash navigation must honor the now taller primary row, not the original 65 px token.
+  await page.evaluate(() => { location.hash = 'about'; });
+  await expect.poll(() => page.evaluate(() => {
+    const header = document.getElementById('site-header')!.getBoundingClientRect();
+    const section = document.getElementById('about')!.getBoundingClientRect();
+    return Math.abs(section.top - header.bottom);
+  })).toBeLessThanOrEqual(1);
+
+  // Narrow text enlargement must retain the whole wordmark and a usable menu target.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect.poll(() => page.evaluate(() => {
+    const header = document.getElementById('site-header')!.getBoundingClientRect();
+    const logo = document.querySelector('#site-header [data-wordmark]')!.getBoundingClientRect();
+    const menu = document.getElementById('mobile-menu-btn')!.getBoundingClientRect();
+    return {
+      fits: logo.left >= header.left && logo.right <= menu.left + 1 && menu.right <= header.right + 1,
+      tapTarget: menu.width >= 44 && menu.height >= 44,
+      clearanceMatches: Math.abs(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - header.bottom) <= 1,
+    };
+  })).toEqual({ fits: true, tapTarget: true, clearanceMatches: true });
   await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+  await expect.poll(() => page.evaluate(() => ({
+    height: Math.round(document.getElementById('site-header')!.getBoundingClientRect().height),
+    clearance: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+  }))).toEqual({ height: 59, clearance: 59 });
+});
+
+test('mobile drawer uses dense glass without shifting clearance and restores focus after Resume', async ({ page }) => {
+  await recordResumeActions(page);
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./?theme=dark');
+  const header = page.locator('#site-header');
+  const button = page.locator('#mobile-menu-btn');
+  const drawer = page.locator('#mobile-nav');
+  await expect(header).toHaveAttribute('data-glass-state', 'rest');
+  const restAlpha = alphaOf(await header.evaluate(el => getComputedStyle(el).backgroundColor));
+  const before = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
+  await button.click();
+  await expect(drawer).toHaveAttribute('data-open', 'true');
+  await expect.poll(async () => alphaOf(await header.evaluate(el => getComputedStyle(el).backgroundColor))).toBeGreaterThanOrEqual(0.8);
+  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))).toBe(before);
+  expect(restAlpha).toBeLessThan(0.8);
+
+  // Open-drawer selectors must not override reduced-transparency/forced-color fallbacks.
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(header).toHaveCSS('backdrop-filter', 'none');
+  expect(alphaOf(await header.evaluate(el => getComputedStyle(el).backgroundColor))).toBe(1);
+  await page.emulateMedia({ forcedColors: 'none' });
+
+  // The enhanced Resume opens the viewer and triggers a separate download. Stub
+  // both without leaving the local page or touching a third-party service.
+  await expect(page.locator('html')).toHaveAttribute('data-resume-ready', '');
+  const resume = drawer.locator('[data-resume-link]');
+  await resume.focus();
+  await resume.press('Enter');
+  await expect(page.locator('body')).toHaveAttribute('data-resume-actions', /drive\.google\.com\/file.+export=download/);
+  await expect(drawer).toHaveAttribute('inert', '');
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
 });

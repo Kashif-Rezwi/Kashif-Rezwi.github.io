@@ -78,3 +78,16 @@
 :global(html:not([data-theme])) .choice-system {
   color: var(--color-accent-text);
 }
+
+/* Preserve a visible selected segment when forced colors flatten ordinary fills. */
+@media (forced-colors: active) {
+  .theme-control-thumb {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .theme-input:checked + .theme-choice {
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
