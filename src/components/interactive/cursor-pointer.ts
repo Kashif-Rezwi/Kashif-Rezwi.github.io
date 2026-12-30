@@ -5,6 +5,7 @@ import {
   type CursorMagnetHome,
 } from './cursor-magnet';
 import {
+  coversControlBox,
   getControlRect,
   isSameControl,
   resolveWrapRadius,
@@ -169,6 +170,7 @@ export function trackPointer(
   layers: PointerLayers,
   focusBridge: FocusBridge,
   onWrappedChange?: (control: Element | null) => void,
+  onCoveredChange?: (control: Element | null) => void,
 ) {
   const { blob, invertPath, strokeSvg, strokePath, dot, outerFluidClass } = layers;
   const controller = new AbortController();
@@ -202,6 +204,7 @@ export function trackPointer(
   let hitElement: Element | null = null;
   let observedRevealEl: Element | null = null;
   let wrappedControl: Element | null = null;
+  let coveredControl: Element | null = null;
   let motion: ReturnType<typeof createCursorMotion> | undefined;
   let frame = 0;
   let lastAdvancedTime = -1;
@@ -411,10 +414,17 @@ export function trackPointer(
     }
   }
 
+  function syncCoveredControl(next: Element | null) {
+    if (next === coveredControl) return;
+    coveredControl = next;
+    onCoveredChange?.(next);
+  }
+
   function syncWrappedControl(nextTarget: ReturnType<typeof getTarget>) {
     const next = nextTarget && nextTarget !== 'off' ? nextTarget.control : null;
     if (next === wrappedControl) return;
     wrappedControl = next;
+    syncCoveredControl(null);
     onWrappedChange?.(next);
   }
 
@@ -604,12 +614,7 @@ export function trackPointer(
 
   function onFocusChange(reason: FocusChangeReason = 'sync') {
     if (document.hidden) return;
-    if (reason === 'blur') {
-      windowBlurred = true;
-      pointerInside = false;
-      dragging = false;
-      clearReveal('blur', true);
-    }
+    if (reason === 'blur') onWindowBlur();
     const now = performance.now();
     const focus = focusBridge.getSanctuary();
     if (focus && focus.inView) {
@@ -1269,6 +1274,13 @@ export function trackPointer(
       magnet?.release(time);
     }
     syncNavDepth(nextBodyUnder, false);
+    // Target selection alone is insufficient: the morph must actually cover
+    // the control before Focus Gooey can suppress the ordinary focus cue.
+    syncCoveredControl(
+      target && motion && !motion.pose.fluidActive && !blob.hidden &&
+      !(bodyUnderNav && target.control.closest('#site-header, [data-cursor-lab]')) &&
+      coversControlBox(motion.pose, target.bounds) ? target.control : null,
+    );
     if (isTraveling && motion && !motion.isTraveling()) {
       dirty = true;
       wake();
@@ -1282,6 +1294,7 @@ export function trackPointer(
   }
 
   function hide(reason: RevealClearReason = 'hide') {
+    syncCoveredControl(null);
     clearReveal(reason);
     motion = undefined;
     lastAdvancedTime = -1;
@@ -1347,6 +1360,12 @@ export function trackPointer(
     const keepPortrait = !hasFocus && !!getCursorMagnet()?.getHome();
     clearTarget(now, !keepPortrait);
     startReturnToSanctuary(now);
+  }
+
+  function onWindowBlur() {
+    if (windowBlurred) return;
+    windowBlurred = true;
+    leave('blur');
   }
 
   function visibility() {
@@ -1713,10 +1732,7 @@ export function trackPointer(
     clearReveal('route', true);
     invalidate();
   }, options);
-  window.addEventListener('blur', () => {
-    windowBlurred = true;
-    leave('blur');
-  }, { signal: controller.signal });
+  window.addEventListener('blur', onWindowBlur, { signal: controller.signal });
   window.addEventListener('focus', () => {
     windowBlurred = false;
   }, { signal: controller.signal });

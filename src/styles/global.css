@@ -128,7 +128,7 @@
     color: var(--color-accent-light);
   }
 
-  html:not([data-focus-goo='true']) :focus-visible {
+  html:not([data-focus-goo='true']) :is(:focus-visible, [data-focus-goo-keyboard]:focus) {
     outline: 2px solid var(--color-accent-text);
     outline-offset: 3px;
     border-radius: var(--radius-control);
@@ -631,8 +631,8 @@
   .js-reveal .reveal { opacity: 1; transform: none; }
 }
 
-/* Unlayered so it also overrides third-party focus styles (e.g. nanodes/styles.css) when Focus Gooey is active. */
-html[data-focus-goo='true'] :focus-visible {
+/* Suppress fallback only after a custom wrapper actually covers the active control. */
+html[data-focus-goo='true'] :is(:focus-visible, [data-focus-goo-keyboard]:focus) {
   outline: none;
 }
 

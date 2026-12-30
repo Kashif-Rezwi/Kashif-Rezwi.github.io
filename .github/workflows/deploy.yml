@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   validate:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/validate.yml
     with:
       production-artifact: true
@@ -23,6 +24,7 @@ jobs:
       GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-latest
     permissions:

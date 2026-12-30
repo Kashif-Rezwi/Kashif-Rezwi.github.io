@@ -177,10 +177,14 @@ export default function HeaderEnhancements() {
           const clearance = parseFloat(lastClearance);
           // Native fragment positioning can be reapplied during late layout.
           // Recheck on the existing scroll/resize scheduler, retrying only an
-          // occluded leading edge within the brief navigation window.
-          if (top >= 0 && top < clearance - 1) {
-            window.scrollBy({ top: top - clearance, behavior: 'instant' });
-            requestSync();
+          // alignment error within the brief navigation window.
+          const alignmentError = top - clearance;
+          if (top >= 0 && Math.abs(alignmentError) > 1) {
+            const before = window.scrollY;
+            window.scrollBy({ top: alignmentError, behavior: 'instant' });
+            // A clamped scroll cannot converge by repeating the same frame.
+            // Future scroll/resize events still recheck the anchor.
+            if (window.scrollY !== before) requestSync();
           }
         }
       }

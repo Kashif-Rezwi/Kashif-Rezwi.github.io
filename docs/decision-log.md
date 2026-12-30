@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-235).
+- **Last updated** — 2026-12-30 (DL-240).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2092,3 +2092,48 @@
 - **Decision:** Expose the existing image-generation command as `npm run prepare:images`, reuse it from development and production builds, and execute it before unit tests in the shared validator. Keep the generated-file assertions intact so CI continues validating the actual generated portrait assets.
 - **VERIFIED — Proof:** All 55 unit tests, lint, typecheck and a production build (14 static routes) pass after the change. A fresh development server returns HTTP 200 for the home route. The reported `ElasticCursor` and `ActionButton` modules exist in the checkout; the import errors did not reproduce on fresh startup. Remote CI and deployment have not been rerun.
 - **Owner gate:** Changes are uncommitted on `main` pending review. No push or deployment.
+
+## DL-236 — Correct cross-browser Playwright deployment failures
+
+- **Date and authority:** 2026-12-30; owner reported a production deployment failure in Playwright. Local correction only; no commit, push or deployment.
+- **VERIFIED — Git truth:** Production run `52714688907` failed on `main` at `6dc6db9`; follow-up CI run `52714980511` failed on `develop` at `b3bfe16`. The current local branch is clean at `main`/`origin/main` `6dc6db9` before these edits.
+- **VERIFIED — Diagnosis:** CI traces show five locator clicks on the continuously animated portrait each waiting several seconds, exceeding the knock detector's 2.4-second window. Other failures combined stale pre-hover click coordinates, exact-pixel cursor assertions under animation, and a 30-second budget exhausted by a long multi-route scenario. The navbar test subtracted `window.innerWidth`, which includes the scrollbar, from `scrollWidth`, producing a false overflow result on Linux.
+- **Decision:** Keep the application interaction and browser coverage. Wait for the portrait and click-listener readiness, send five real mouse clicks at the measured portrait center, use Playwright actionability for route clicks while asserting the captured actual click point, allow a 3px cursor-centering tolerance with bounded polling, and give the long cursor journeys 60 seconds. Measure horizontal overflow against `documentElement.clientWidth`. Extend the existing 1.5-second hash correction to correct either side of the header clearance; retain its 1px alignment assertion and cancellation on user input.
+- **VERIFIED — Proof:** `npm run typecheck`, `npm run lint`, `git diff --check`, and a fresh Turbopack build (14/14 static routes) passed. The 15 focused cursor/navbar tests passed across Chromium, Firefox and WebKit; the complete root browser suite passed 135/135 with two workers. A fresh preview served home and case-study routes with HTTP 200. Remote CI and deployment have not been rerun. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-236--cross-browser-playwright-deployment-corrections--2026-12-30).
+- **Owner gate:** Changes are uncommitted on `main` for review. No staging, commit, push, merge or deployment.
+
+## DL-237 — Restrict portfolio deployments to `main`
+
+- **Date and authority:** 2026-12-30; owner requested removal of the `develop` branch deployment.
+- **VERIFIED — Current deployment paths:** `deploy.yml` publishes on pushes to `main` and also accepts manual dispatch. Before this change, a manual dispatch selected from another branch could run the workflow there. Both the validation and deploy jobs now require `github.ref == 'refs/heads/main'`. GitHub Pages' `github-pages` environment currently permits `main` and the retained `gh-pages` rollback branch, not `develop`.
+- **VERIFIED — Preview status:** The former `Kashif-Rezwi/portfolio-preview` repository and `https://kashif-rezwi.github.io/portfolio-preview/` both return 404. In this repository, pushes to `develop` run CI validation only; the `PREVIEW_BASE`/`PUBLIC_PREVIEW` export remains only for path and indexing regression tests and is not published.
+- **Decision:** Keep `develop` integration and CI checks, but prohibit all non-`main` refs from the production workflow. Remove stale instructions for deploying the companion preview; preserve its historical launch record.
+- **Proof:** Inspected `.github/workflows/deploy.yml`, `ci.yml`, and `validate.yml`; queried the GitHub Pages environment policy and recent deployment workflow runs; checked the companion repository API and former preview URL. Parsed the workflow YAML and asserted its push trigger and both job guards are `main`-only; `git diff --check` passed.
+- **Owner gate:** Owner authorized a commit and push to `main` to apply this guard and trigger GitHub Actions. No workflow dispatch from `develop`.
+
+
+## DL-238 — Separate cursor focus ownership and accessible coverage (Phase A)
+
+- **Date and authority:** 2026-12-30; owner approved Phase A following the read-only recurring Playwright CI failure audit. No Phase B/C, commit, push, merge or deployment approval.
+- **VERIFIED — Intake:** Clean `main` at `c5896e7` matching local `origin/main`; owner-reported 130/135 browser passes, WebKit focus-layer hidden assertion after Tab then script focus. The recent cursor corrections changed browser tests rather than the underlying focus controller.
+- **Decision:** Bind keyboard takeover to a trusted navigation-key focus transition; preserve explicit keyboard-origin visibility across direct focus transfers independently of takeover, and treat window/scroll restoration as synchronization. Distinguish controller readiness from actual wrapper coverage; maintain accessible fallback until coverage, including same-control pointer handoff. Reuse existing motion and CSS gates without modifying colors, timing, navbar, test timeout/retry/tolerance or CI configuration.
+- **VERIFIED — Proof:** Node 22.20.0 typecheck, lint, 63/63 unit tests (eight new deterministic controller tests), 108/108 modeled contrast checks, Webpack export 14/14 and strict payload gate (Home 199,330 gzip JS B; 3,737 B below limit). Playwright discovery 135 cases. Default Turbopack on Node 26 and pinned Node 22 stalled and was interrupted; targeted CI-mode preview listener blocked by EPERM before assertions.
+- **OPEN QUESTION / owner gate:** Native browser event ordering, pixel behavior, the reported failure set and fresh Node 22 default build remain unverified. Existing mixed programmatic-focus test expectations need Phase B alignment with real keyboard traversal without weakening coverage. No staging, commit, push, merge or deployment. [Phase A plan, implementation and proof](rebuild-02/38-repository-pre-production-audit.md#dl-238--cursor-focus-ownership-and-accessible-coverage-phase-a) · [OQ-30](open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance).
+
+
+## DL-239 — Real browser input and isolated cursor scenarios (Phase B)
+
+- **Date and authority:** 2026-12-30; owner explicitly approved Phase B after Phase A. No approval for Phase C, production changes, commit, push or deployment.
+- **VERIFIED — Git truth:** Phase A was staged at initial orientation and was owner-committed during orientation; clean `main` at `01d3531`, matching local `origin/main` before Phase B edits.
+- **Decision:** Replace mixed Tab/script-focus journeys with genuine native traversal from known existing adjacent controls (except deliberate script-focus regression); isolate elasticity, focus, shade, lifecycle and portrait failure cases rather than increasing test budgets. Observe actual focus target, paint geometry, media-query events, input delivery and request outcomes. Simulated blur/focus and stationary pointerover remain clearly named event-contract checks, not claims of physical OS interaction. Preserve all behavioral and numerical gates, CI config, production visuals and implementation.
+- **VERIFIED — Proof:** Node 22.20.0 typecheck, lint, 63/63 unit, 108/108 modeled contrast, 14/14 Webpack export and unchanged strict payload (Home 199,330 gzip JS B); 170 default, 59 cursor/contrast, 12 companion and 15 WebGL registered cases. Targeted CI-mode browser listener EPERM before assertions; standalone Chromium/Firefox/WebKit launch probes also failed in sandbox. No native or remote CI repair claim.
+- **OPEN QUESTION / owner gate:** Default-bundler build and native repeated two-worker cursor/contrast, full matrix and real OS-window qualification pending. Additional isolated cases should report no unexpected capability skips. Review Phase B first, then separately approve the Phase C cleanup/release qualification. No agent staging, commit, push, merge or deployment. [Plan, proof and commands](rebuild-02/38-repository-pre-production-audit.md#dl-239--real-browser-input-and-isolated-cursor-scenarios-phase-b) · [OQ-30](open-questions.md#oq-30--cursor-lens-art-direction-and-acceptance).
+
+## DL-240 — Historical workaround cleanup and qualification (Phase C)
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved Phase C after owner-committed Phase B (`505e53b`). Target proven remaining lifecycle/coverage defects and needless scheduling, not blanket reversions; preserve trace-backed behavior and exact browser assertions.
+- **Plan:** Deterministic before/after focus controller regressions; minimal controller and anchor scheduler changes; clean native hash-navigation setup; static, build, payload and runtime qualification. [Evidence and scope](rebuild-02/38-repository-pre-production-audit.md#dl-240--historical-workaround-cleanup-and-qualification-phase-c).
+- **Boundary:** No staging, commit, push, merge or deployment; blocked native evidence must remain explicitly open.
+- **VERIFIED — Implementation and proof:** Four failing focus-controller assertions before the patch, 11/11 after; shared suspension, same-target keyboard marker preservation, immediate fallback release, correct opacity repaint, clamped-anchor scheduling guard and removal of redundant test history mutation. Node 22 strict typecheck/lint, 66/66 units, 108/108 modeled contrast, both 14/14 Webpack exports and payload checks (root Home 199,362 gzip JS B, companion 199,463 B); browser registration unchanged.
+- **OPEN QUESTION / owner gate:** Default optimization stalled and interrupted; CI-mode full browser run blocked before assertions by localhost EPERM. Owner to run native qualification per evidence, then review before committing or releasing. Do not infer CI repair from unit/static results or remove trace-backed assertions/workarounds without evidence.

@@ -1,5 +1,5 @@
-import { publishFocusRevealPose } from './cursor-reveal';
-import { createFocusMotion, type FocusTarget } from './elastic-motion';
+import { publishFocusRevealPose } from './cursor-reveal.ts';
+import { createFocusMotion, type FocusTarget } from './elastic-motion.ts';
 
 export interface FocusOrigin {
   cx: number;
@@ -46,16 +46,23 @@ export function isSameControl(pointerControl: Element | null, focusEl: Element |
   );
 }
 
-function isFocusVisible(el: Element | null): el is HTMLElement | SVGElement {
-  if (!(el instanceof HTMLElement || el instanceof SVGElement) || !el.isConnected || el.closest('[inert]')) {
-    return false;
-  }
-  try {
-    return el.matches(':focus-visible');
-  } catch {
-    return false;
-  }
+function isFocusControl(el: EventTarget | null): el is HTMLElement | SVGElement {
+  return (el instanceof HTMLElement || el instanceof SVGElement) &&
+    el !== document.body && el !== document.documentElement &&
+    el.isConnected && !el.closest('[inert]');
 }
+
+/** An indicator must cover the actual control, not merely have a visible layer. */
+export function coversControlBox(
+  pose: { x: number; y: number; width: number; height: number },
+  target: Pick<FocusTarget, 'cx' | 'cy' | 'width' | 'height'>,
+  scale = 1,
+) {
+  return Math.abs(pose.x - target.cx) + target.width / 2 <= pose.width * scale / 2 &&
+    Math.abs(pose.y - target.cy) + target.height / 2 <= pose.height * scale / 2;
+}
+
+const FOCUS_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', ' ', 'Escape']);
 
 /** Match concentric pill radii for capsule controls while keeping rectangular controls crisp. */
 export function resolveWrapRadius(el: Element, height: number, pad: number, fallback: number) {
@@ -87,6 +94,7 @@ function hasRunningAnimation(el: Element | null) {
 export function trackFocus(
   focusLayer: HTMLElement,
   getWrappedPointerControl: () => Element | null,
+  getCoveredPointerControl: () => Element | null,
   onSanctuaryChange?: (reason: FocusChangeReason) => void,
 ) {
   const controller = new AbortController();
@@ -97,9 +105,16 @@ export function trackFocus(
   let dirty = true;
   let frame = 0;
   let cached: FocusTarget | null = null;
+  let sampledActive: Element | null = null;
   let windowBlurred = false;
-  let hadKeyInput = false;
-  let pendingKeyboardFocus = false;
+  // A key can confer ownership only on a focus transition it actually causes.
+  // Keyboard-origin visibility survives pointer travel; ownership does not.
+  let navigationKey: string | null = null;
+  let keyboardFocus: HTMLElement | SVGElement | null = null;
+  let pendingKeyboardTarget: HTMLElement | SVGElement | null = null;
+  let transferredKeyboardFocus: HTMLElement | SVGElement | null = null;
+  let pointerX = NaN;
+  let pointerY = NaN;
   let lastWidth = -1;
   let lastHeight = -1;
   let lastRadius = -1;
@@ -109,7 +124,6 @@ export function trackFocus(
   let lastOpacity = '';
   let lastUnderNav: boolean | null = null;
   let notifiedEl: HTMLElement | SVGElement | null = null;
-  let notifiedInView = false;
   const sanctuary: FocusSanctuary = {
     cx: 0,
     cy: 0,
@@ -121,18 +135,47 @@ export function trackFocus(
     el: focusLayer,
   };
 
-  document.documentElement.dataset.focusGoo = 'true';
+  const root = document.documentElement;
+  root.dataset.focusGooReady = 'true';
+
+  function setCoverage(covered: boolean) {
+    if (covered) {
+      if (root.dataset.focusGoo !== 'true') root.dataset.focusGoo = 'true';
+    } else if (root.dataset.focusGoo !== undefined) {
+      delete root.dataset.focusGoo;
+    }
+  }
+
+  function setKeyboardFocus(el: HTMLElement | SVGElement | null) {
+    if (keyboardFocus === el) return;
+    keyboardFocus?.removeAttribute('data-focus-goo-keyboard');
+    keyboardFocus = el;
+    keyboardFocus?.setAttribute('data-focus-goo-keyboard', '');
+  }
+
+  function clearKeyboardTransition() {
+    navigationKey = null;
+    pendingKeyboardTarget = null;
+    transferredKeyboardFocus = null;
+  }
 
   function wake() {
-    if (!frame && !document.hidden) frame = requestAnimationFrame(render);
+    if (!frame && !document.hidden && !windowBlurred) frame = requestAnimationFrame(render);
   }
 
   function invalidate() {
+    // A hidden focus layer can claim coverage only while the pointer covers
+    // the same control. Restore its fallback before the next frame if it stops.
+    if (focusLayer.hidden && root.dataset.focusGoo === 'true' &&
+        !isSameControl(getCoveredPointerControl(), document.activeElement)) {
+      setCoverage(false);
+    }
     dirty = true;
     wake();
   }
 
-  function hide() {
+  function hide(coveredByPointer = false) {
+    setCoverage(coveredByPointer);
     if (!focusLayer.hidden) focusLayer.hidden = true;
     lastX = lastY = NaN;
     lastScale = 1;
@@ -151,12 +194,6 @@ export function trackFocus(
   }
 
   function refreshCached() {
-    if (windowBlurred) {
-      dirty = false;
-      cached = null;
-      syncObserved(null);
-      return false;
-    }
     const activeEl = document.activeElement;
     if (isSameControl(getWrappedPointerControl(), activeEl)) {
       dirty = false;
@@ -164,11 +201,15 @@ export function trackFocus(
       syncObserved(null);
       return true;
     }
-    if (dirty || (observedEl && !observedEl.isConnected)) {
+    if (dirty || sampledActive !== activeEl || (observedEl && !observedEl.isConnected)) {
       dirty = false;
-      const focusEl = isFocusVisible(activeEl) ? activeEl : null;
+      sampledActive = activeEl;
+      const focusEl = isFocusControl(activeEl) &&
+        (activeEl === keyboardFocus || activeEl.matches(':focus-visible')) ? activeEl : null;
       cached = focusEl ? getFocusTarget(focusEl) : null;
-      syncObserved(cached ? focusEl : null);
+      // Keep observing a temporarily zero-sized focused control so that layout
+      // recovery can wake the wrapper without requiring another focus event.
+      syncObserved(focusEl);
     }
     return false;
   }
@@ -208,24 +249,20 @@ export function trackFocus(
 
   function notifyIfChanged(current: FocusSanctuary | null, overrideReason?: FocusChangeReason) {
     const nextEl = current && current.inView ? current.el : null;
-    const nextInView = !!(current && current.inView);
-    if (nextEl === notifiedEl && nextInView === notifiedInView) {
-      if (!nextEl) pendingKeyboardFocus = false;
-      return;
-    }
-    const reason: FocusChangeReason = overrideReason ?? (nextEl && pendingKeyboardFocus ? 'keyboard' : 'sync');
-    pendingKeyboardFocus = false;
+    const reason: FocusChangeReason = overrideReason ??
+      (nextEl && nextEl === pendingKeyboardTarget ? 'keyboard' : 'sync');
+    pendingKeyboardTarget = null;
+    if (nextEl === notifiedEl && reason !== 'keyboard') return;
     notifiedEl = nextEl;
-    notifiedInView = nextInView;
     onSanctuaryChange?.(reason);
   }
 
   function render(time: number) {
     frame = 0;
-    if (document.hidden) return;
+    if (document.hidden || windowBlurred) return;
     if (refreshCached()) {
       motion.reset();
-      hide();
+      hide(isSameControl(getCoveredPointerControl(), document.activeElement));
       notifyIfChanged(null);
       return;
     }
@@ -236,9 +273,7 @@ export function trackFocus(
 
     if (pose.opacity <= 0) {
       hide();
-      if (!cached) {
-        syncObserved(null);
-      } else if (moving || animating) {
+      if (moving || animating) {
         if (animating) dirty = true;
         wake();
       }
@@ -283,11 +318,12 @@ export function trackFocus(
         : `translate3d(${pose.x}px, ${pose.y}px, 0) translate(-50%, -50%)`;
     }
     const opacity = pose.opacity < 0.999 ? pose.opacity.toFixed(3) : '';
-    if (opacity !== lastOpacity) {
+    if (focusLayer.hidden || opacity !== lastOpacity) {
       lastOpacity = opacity;
       focusLayer.style.opacity = opacity;
     }
     if (focusLayer.hidden) focusLayer.hidden = false;
+    setCoverage(!!current && !!cached && pose.opacity === 1 && coversControlBox(pose, cached, pose.scale));
     publishFocusRevealPose(
       true,
       pose.x,
@@ -305,17 +341,22 @@ export function trackFocus(
     if (moving || animating) wake();
   }
 
-  function onVisibility() {
-    if (document.hidden) {
-      hadKeyInput = false;
-      pendingKeyboardFocus = false;
-      if (frame) {
-        cancelAnimationFrame(frame);
-        frame = 0;
-      }
-      return;
+  function suspend(reason?: FocusChangeReason) {
+    clearKeyboardTransition();
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
     }
-    invalidate();
+    cached = null;
+    syncObserved(null);
+    motion.reset();
+    hide();
+    notifyIfChanged(null, reason);
+  }
+
+  function onVisibility() {
+    if (document.hidden) suspend();
+    else invalidate();
   }
 
   function invalidateIfActive() {
@@ -323,52 +364,69 @@ export function trackFocus(
   }
 
   function onFocusIn() {
-    windowBlurred = false;
-    pendingKeyboardFocus = hadKeyInput;
+    const active = document.activeElement;
+    const fromKeyboard = navigationKey !== null && !windowBlurred && !document.hidden && isFocusControl(active);
+    navigationKey = null;
+    // Repeated focusin or a script transfer from a confirmed keyboard target
+    // may preserve visibility without taking ownership of the mouse cursor.
+    setKeyboardFocus(isFocusControl(active) &&
+      (fromKeyboard || active === keyboardFocus || active === transferredKeyboardFocus) ? active : null);
+    transferredKeyboardFocus = null;
+    pendingKeyboardTarget = fromKeyboard ? active : active === pendingKeyboardTarget ? pendingKeyboardTarget : null;
+    setCoverage(false);
     invalidate();
   }
 
-  function onFocusOut() {
-    pendingKeyboardFocus = false;
+  function onFocusOut(event: FocusEvent) {
+    transferredKeyboardFocus = keyboardFocus && isFocusControl(event.relatedTarget) ? event.relatedTarget : null;
+    // Coalesced transfers before the next paint are still the same unconsumed
+    // keyboard transition; transfers after notification are ordinary syncs.
+    pendingKeyboardTarget = pendingKeyboardTarget === keyboardFocus ? transferredKeyboardFocus : null;
+    setKeyboardFocus(null);
+    setCoverage(false);
     invalidate();
   }
 
-  function onPointerDown() {
-    windowBlurred = false;
-    hadKeyInput = false;
-    pendingKeyboardFocus = false;
-    invalidateIfActive();
+  function onPointerMove(event: PointerEvent) {
+    if (event.clientX === pointerX && event.clientY === pointerY) return;
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    clearKeyboardTransition();
+  }
+
+  function onPointerDown(event: PointerEvent) {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    clearKeyboardTransition();
+    setKeyboardFocus(null);
+    setCoverage(false);
+    invalidate();
   }
 
   function onWindowBlur() {
     windowBlurred = true;
-    hadKeyInput = false;
-    pendingKeyboardFocus = false;
-    cached = null;
-    syncObserved(null);
-    motion.reset();
-    hide();
-    notifyIfChanged(null, 'blur');
+    suspend('blur');
   }
 
   function onWindowFocus() {
     if (!windowBlurred) return;
     windowBlurred = false;
     // Restoring window focus re-syncs any focused control without treating it as a fresh Tab press.
-    hadKeyInput = false;
-    pendingKeyboardFocus = false;
+    clearKeyboardTransition();
     invalidate();
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    windowBlurred = false;
-    if (event.key === 'Tab' || (!event.metaKey && !event.ctrlKey && !event.altKey)) {
-      hadKeyInput = true;
-    }
-    const active = document.activeElement;
-    if (observedEl || motion.pose.opacity > 0 || (active && active !== document.body && active !== document.documentElement)) {
-      invalidate();
-    }
+    navigationKey = event.isTrusted && !event.metaKey && !event.ctrlKey &&
+      (event.key === 'Tab' || (!event.altKey && FOCUS_KEYS.has(event.key))) ? event.key : null;
+    // Native :focus-visible may change without a focusin (e.g. keyboard input
+    // on an already focused radio). Re-read it but do not manufacture ownership.
+    invalidate();
+  }
+
+  function onKeyUp(event: KeyboardEvent) {
+    if (event.key === navigationKey) navigationKey = null;
+    if (isFocusControl(document.activeElement)) invalidate();
   }
 
   function onMotionEvent(event: Event) {
@@ -379,8 +437,10 @@ export function trackFocus(
 
   document.addEventListener('focusin', onFocusIn, options);
   document.addEventListener('focusout', onFocusOut, options);
+  document.addEventListener('pointermove', onPointerMove, options);
   document.addEventListener('pointerdown', onPointerDown, options);
   document.addEventListener('keydown', onKeyDown, options);
+  document.addEventListener('keyup', onKeyUp, options);
   document.addEventListener('click', invalidateIfActive, options);
   document.addEventListener('scroll', invalidateIfActive, options);
   document.addEventListener('transitionrun', onMotionEvent, options);
@@ -403,8 +463,9 @@ export function trackFocus(
     observer.disconnect();
     motion.reset();
     notifiedEl = null;
-    notifiedInView = false;
-    delete document.documentElement.dataset.focusGoo;
+    clearKeyboardTransition();
+    setKeyboardFocus(null);
+    delete root.dataset.focusGooReady;
     hide();
   };
   return { stop, invalidate, getSanctuary, pulse };

@@ -123,7 +123,7 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('./?theme=dark');
+  await page.goto('./');
   const header = page.locator('#site-header');
   await expect(header).toHaveAttribute('data-enhanced', '');
 
@@ -184,14 +184,14 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
       const menuRect = menuStyle.display !== 'none' ? menuBtn.getBoundingClientRect() : null;
       return {
         height: Math.round(h.getBoundingClientRect().height),
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        overflowX: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         drawerVisible: !!menuRect,
         menuTapOk: !menuRect || Math.min(menuRect.width, menuRect.height) >= 44,
         logoWraps: nav.querySelector('a')!.getClientRects().length > 1,
         logoOverlapsLinks: !!listRect && logo.right > listRect.left - 2,
         logoOverlapsMenu: !!menuRect && logo.right > menuRect.left - 4,
         linksOverlapResume: !!listRect && !!resumeRect && listRect.right > resumeRect.left - 2,
-        themeClipped: !!themeRect && themeRect.right > window.innerWidth - 4,
+        themeClipped: !!themeRect && themeRect.right > document.documentElement.clientWidth - 4,
       };
     }), { message: `layout at ${width}px` }).toEqual({
       height: expectedHeight,
@@ -218,6 +218,7 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
   // 200% root text zoom on 1440px desktop wraps cleanly via flexbox without overlap or clipping in all engines.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.evaluate(async () => { await document.fonts.ready; });
   await expect.poll(() => page.evaluate(() => {
     const nav = document.querySelector('#site-header nav[aria-label="Primary"]')!;
     const logo = nav.querySelector('a')!.getBoundingClientRect();
@@ -225,12 +226,12 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
     const tools = nav.querySelector('[data-resume-link]')!.parentElement!.getBoundingClientRect();
     const overlap = (a: DOMRect, b: DOMRect) => a.right > b.left + 1 && a.left < b.right - 1 && a.bottom > b.top + 1 && a.top < b.bottom - 1;
     return {
-      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      overflowX: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
       logoToolsOverlap: overlap(logo, tools),
       logoLinksOverlap: overlap(logo, list),
       linksToolsOverlap: overlap(list, tools),
       toolsTopSafe: tools.top >= 4,
-      toolsClipped: tools.right > window.innerWidth - 1,
+      toolsClipped: tools.right > document.documentElement.clientWidth - 1,
       clearanceMatches: Math.abs(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - nav.getBoundingClientRect().bottom - 1) <= 1,
     };
   })).toEqual({
@@ -268,16 +269,29 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
 
   // A user-activated native link must land at the same clearance after text resize.
   await page.evaluate(() => { location.hash = 'home'; });
+  await expect(page).toHaveURL(/#home$/);
   await header.locator('nav[aria-label="Primary"]').getByRole('link', { name: 'About', exact: true }).click();
-  await expect.poll(async () => Math.abs((await anchorGeometry()).delta)).toBeLessThanOrEqual(1);
+  await expect(page).toHaveURL(/#about$/);
+  await expect(header).toHaveAttribute('data-enhanced', '', { timeout: 15_000 });
+  try {
+    await expect.poll(async () => Math.abs((await anchorGeometry()).delta)).toBeLessThanOrEqual(1);
+  } catch (error) {
+    await test.info().attach('activated-anchor-geometry', { body: JSON.stringify(await anchorGeometry()), contentType: 'application/json' });
+    throw error;
+  }
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
 
   // User scrolling within the correction window must take precedence, even
   // while the section's leading edge is still underneath the fixed header.
+  const scrollBeforeUserInput = (await anchorGeometry()).scrollY;
   await page.mouse.move(900, 500);
   await page.mouse.wheel(0, 40);
-  await expect.poll(async () => (await anchorGeometry()).delta).toBeLessThan(-15);
+  await expect.poll(async () => (await anchorGeometry()).scrollY - scrollBeforeUserInput).toBeGreaterThan(15);
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  expect((await anchorGeometry()).delta).toBeLessThan(-15);
+  expect((await anchorGeometry()).scrollY).toBeGreaterThan(scrollBeforeUserInput + 15);
 
   // Narrow text enlargement must retain the whole wordmark and a usable menu target.
   await page.setViewportSize({ width: 320, height: 700 });
