@@ -639,10 +639,16 @@ html[data-focus-goo='true'] :is(:focus-visible, [data-focus-goo-keyboard]:focus)
   outline: none;
 }
 
-html[data-focus-goo='true'] .nanodes-branding:focus-visible::before {
+/* Keyboard fallback and custom coverage must exchange paint immediately.
+   Leave the dependency's background transition intact for unfocused hover. */
+.nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus)::before {
+  transition: none;
+}
+
+html[data-focus-goo='true'] .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus)::before {
   background: transparent;
 }
 
-html[data-focus-goo='true'] .nanodes-display > .nanodes-branding:focus-visible {
+html[data-focus-goo='true'] .nanodes-display > .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus) {
   color: light-dark(#7461b6, #c5baff);
 }

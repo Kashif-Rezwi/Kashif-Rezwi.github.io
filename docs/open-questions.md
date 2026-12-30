@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-248, matching Ubuntu CI failure analysis pending).
+- **Last updated** — 2026-12-30 (DL-251, corrected-source Ubuntu CI gate pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -171,7 +171,7 @@
 
 - **D2 portrait fallback test — VERIFIED / local targeted gate closed (DL-243):** Owner supplied successful 14/14 production build, payload gate, and 9/9 cross-browser executions in 19.5s at two workers, zero retries and three repeats. Local ignored result file confirms pass/no failed tests; clean intake `5571a15` on `develop` matches local `origin/develop`. D1 native qualification (can be covered by D3 stress), full matrix and remote CI traces remain open; D3 separately owner-gated. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-243--d2-native-validation-closure).
 
-- **D3 regression qualification — OPEN QUESTION (DL-248, CI failed):** Owner CLI verifies completed run 52788241286 failure at exact corrected SHA `fe922a2`. Native local targeted 21/21, stress 183/183, full 175/175 all pass. Failed workflow step and reason not yet known; agent GitHub API unavailable/no matching local trace. Owner to obtain failed step/status, logs and retained browser artifact if present. Do not patch or rerun blindly; distinguish companion preview, setup/build/static checks and actual root browser failures. Deployment remains gated. [Evidence/commands](rebuild-02/38-repository-pre-production-audit.md#dl-248--matching-ubuntu-ci-failed-evidence-required).
+- **D3 regression qualification — OPEN QUESTION (DL-251, CI only):** Nanodes local corrective gate closed: targeted 9/9 and full 175/175, fresh Turbopack build and payload pass, both ignored result markers independently confirmed. Correction externally staged at `3c5e78c`, not yet committed/pushed; main remains unchanged. Owner review/commit/push to develop then verify uninterrupted matching Ubuntu workflow. Previous CI 174/175 on older SHA is historical; no claim new Ubuntu success. No deployment until owner approval. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-251--close-nanodes-local-corrective-gate).
 
 ## OQ-31 — Adaptive navbar direction
 

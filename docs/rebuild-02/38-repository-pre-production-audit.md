@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-248).
+- **Last updated:** 2026-12-30 (DL-251).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -655,3 +655,42 @@ gh run download 52788241286 -R Kashif-Rezwi/Kashif-Rezwi.github.io -n browser-tr
 ```
 
 **OPEN QUESTION —** Failed step and cause unknown. Artifact download may report absent if run failed outside browser tests. Preserve evidence locally; no production/test/CI edits, no agent staging, commit, push, merge or deploy.
+
+## DL-249 — Nanodes focus paint handoff audit
+
+**VERIFIED — Orient / CI evidence:** Owner downloaded `temp/ci-traces/52788241286/failed.log` and sole failed trace ZIP. Clean `develop` at `3c5e78c` matching local `origin/develop` (only four canonical docs changed since CI-tested `fe922a2`); main/local origin main/merge base `25a8dad`. CI Ubuntu run 52788241286 used Node 22.24.0 versus owner 22.20.0. Lint, 73/73 units, modeled contrast, installation, companion export/payload and 12/12 preview, root export/payload (Home 197,782 gzip script B), root browser 174/175 in 6.3m at two workers. Only WebKit `tests/cursor.spec.ts:615`, final Nanodes branding `::before` background value `rgba(197, 186, 255, 0.675)` vs `rgba(0, 0, 0, 0)`. No other original movement/focus/portrait or reveal-axe failures in this CI run.
+
+**VERIFIED — Trace:** Actual `Alt+Tab` at 285202.5ms, branding focus assertion succeeds 285259.0ms, marker assertion 285273.9ms, focus layer visible 285288.6ms. Root `data-focus-goo` absent in snapshot 285304.7ms, present by 285344.6ms; coverage assertion succeeds 285334.8ms; outline none 285361.1ms; final immediate background assertion fails at 285385.3ms. Branding keyboard marker present. Coverage is correctly gated by `cursor-focus.ts` geometry/full opacity; no evidence of stranded focus, pointer ownership or lost cursor clock in this run.
+
+**VERIFIED — CSS source/history:** Actual CSS from trace ZIP contains `.nanodes-branding:before{...transition:background-color .155s;...}`, vendor focus background dark #c5baff (197,186,255), app `html[data-focus-goo=true] .nanodes-branding:focus-visible:before{background:0 0}` without transition override. Locked `nanodes` 0.1.3 local CSS confirms `155ms ease`, with normal hover behavior and reduced-motion override. `cbd416f` added Nanodes-specific coverage styling; `01d3531` expanded general focus outline selectors to native `:focus-visible` OR `[data-focus-goo-keyboard]:focus`, but did not align Nanodes background/text selectors. No evidence native selector mismatch caused this particular failure; matching hue and partial alpha indicate vendor transition. Under CSS ease, a full-alpha-to-transparent 155ms transition reaches 0.675 about 33ms into animation (illustrative model, not measured frame time).
+
+**INFERRED — Root cause:** A true paint handoff mismatch: fallback pill may legally appear before custom coverage, but once coverage is true it must disappear immediately; inherited vendor transition keeps it partly visible. Slower/different WebKit command/frame cadence exposes this race. Test one-shot immediate assertion is valid given the stated no-double-inversion contract; changing to eventual polling would mask the actual overlap. Exact animation start/opacity sequence not directly instrumented in trace. No reason to change Ubuntu image/Node version, clock, retries or timeouts based on this evidence.
+
+**Proposed minimal correction (owner-gated):** In `src/styles/global.css` disable only the Nanodes pseudo-element background transition while keyboard-focused (native `:focus-visible` OR `[data-focus-goo-keyboard]:focus`), not global animations or unfocused hover. This ensures both fallback restoration and coverage suppression are immediate while focussed. Align the two covered Nanodes selectors with the same marker-aware predicate; preserve colors, capsule size, label/width animation, forced-colors/reduced-motion fallback and dependency. In `tests/cursor.spec.ts` retain existing immediate exact transparent assertion and add deterministic computed transition contract plus coverage-loss/native fallback verification, preserving focus/geometry assertions; no sleeps/polling to hide double paint. First rerun targeted test on Chromium/Firefox/WebKit (three repeats, no retries: 9 executions), then full native suite and matching uninterrupted Ubuntu CI; verify hover/uncovered fallback remains functional. No files changed except documentation in audit; no agent staging/commit/push/merge/deploy. Await approval.
+
+## DL-250 — Immediate Nanodes focus paint handoff
+
+**VERIFIED — Orient / approved scope:** Owner approved DL-249 correction. `develop` intake `3c5e78c`, local `origin/develop` matches; `main`/local origin main and merge base `25a8dad`; prior DL-249 documentation externally staged, preserve index. Owner CI trace and log remain intact in ignored temp.
+
+**Decide / build:** Polling for eventual transparency would conceal the overlap; disabling a transition only in the covered rule would leave a fade-in on coverage loss. Instead use unlayered `.nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus)::before { transition: none; }` independent of coverage, and align both covered background/foreground rules with same predicate. Vendor focus background/forced colors, motion of width/label and all unfocused hover transitions retained. No dependency, cursor controller/clock, timeout, CI or unrelated design edits. In existing `tests/cursor.spec.ts` case retain first-sample exact transparent assertion and require pseudo transition `none`. Synthetic lifecycle blur (existing helper, DOM focus unchanged) checks hidden custom layer, absent coverage, retained keyboard marker, immediate native dark pill if native focus-visible or ordinary outline if marker-only. Window focus re-sync checks immediate transparency again; trusted reverse Tab checks unfocused pseudo transition property returns to `background-color`. Existing test registration count unchanged.
+
+**VERIFIED — Proof:** PostCSS read before/after source, dependency style and new exported CSS confirms previous rule only changed background, new focus-only `transition:none` and marker-aware transparent/text rules emitted in build. Strict TypeScript including unused declarations, zero-warning lint, 73/73 units, 24/24 standard, 84/84 glass contrast. Fresh Node 22.20.0 Webpack (selected due prior default sandbox stalls) 14/14 export; payload Home 199,553 gzip script B (3,514 B budget headroom), case 159,885 B; unchanged script payload compared to DL-246 Webpack. Test discovery 9 targeted, 183 cursor stress, 175 full. Native target attempted against fresh export, listener EPERM before any assertion. No claim of native success; actual historical transition phase remains inferred.
+
+**OPEN QUESTION — Owner native qualification:**
+
+```sh
+nvm use
+npm run build && npm run report:payload -- --check && \
+CI=1 npm run test:browser -- tests/cursor.spec.ts \
+  --grep 'keyboard focus wraps hero controls' \
+  --workers=2 --retries=0 --repeat-each=3 --output=temp/d3-nanodes-targeted-results && \
+CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/d3-nanodes-full-results
+```
+
+Expected 9/9 targeted then 175/175 full, no unexpected skips. Previous 183/183 stress gate was passed at previous source SHA; optional same 183 matrix after this localized CSS change. After native results, owner-approved source push on develop and uninterrupted exact-sha Ubuntu workflow. Do not merge or deploy without owner gate. No agent staging/commit/push/merge/deploy.
+
+## DL-251 — Close Nanodes local corrective gate
+
+**VERIFIED — Orient / proof:** Owner terminal Node 22.20.0/npm 10.9.3, fresh default Turbopack 14/14 static pages and payload gate (Home 197,782 gzip script B, case 161,076 B, identical script payload to DL-247; 5,285 B headroom). Native targeted 9/9 in 26.3s (three browser engines × three repeats), full 175/175 in 3.5m, two workers/no retries/no skips. Independently inspected ignored `temp/d3-nanodes-targeted-results/.last-run.json` and `temp/d3-nanodes-full-results/.last-run.json`: both passed, empty failed-tests arrays. Intake `develop` at `3c5e78c6c465753a9c874394e86250935552e96f` equals local `origin/develop`; staged DL-249/250 docs and corrective CSS/test changes not yet committed; main/local origin main/merge base `25a8dad`. No agent index changes.
+
+**Decide:** Local DL-250 correction gate closed; no additional source edits indicated. Previous 183/183 stress passed at earlier source SHA, not rerun for this specific CSS delta; further local repeats cannot replace environment-specific CI. Owner review, commit/push to develop only, then verify exact new full SHA in completed Ubuntu CI. Let workflow run uninterrupted; if failure, inspect actual logs and traces before considering additional changes. No merge/deploy without separate owner gate; no agent staging/commit/push/merge/deploy.

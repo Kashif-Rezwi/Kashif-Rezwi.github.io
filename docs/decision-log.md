@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-248).
+- **Last updated** — 2026-12-30 (DL-251).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2195,3 +2195,24 @@
 - **VERIFIED — Evidence:** Owner CLI shows completed CI run 52788241286 conclusion `failure`, exact head `fe922a27b7d3680b992e6c364358e5a8b864d4d5`. Develop/local origin develop match; main/local origin main `25a8dad`; previous DL-247 docs externally staged, no agent index writes. Local D3 gates passed.
 - **Decision:** Keep deployment blocked. Inspect failed job/step/log and retained trace before any new source or test change; do not infer failure category from overall workflow conclusion or blindly rerun.
 - **OPEN QUESTION —** Agent `gh run view` metadata and `--log-failed` unable to connect to API; no matching local artifact. Owner authenticated terminal retrieval required. [Commands](rebuild-02/38-repository-pre-production-audit.md#dl-248--matching-ubuntu-ci-failed-evidence-required). No agent staging, commit, push, merge, deploy.
+
+## DL-249 — Audit Nanodes focus paint handoff
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Clean develop `3c5e78c` matches local origin; docs-only since `fe922a2`, main `25a8dad`. Owner run 52788241286 log + retained sole WebKit trace confirm companion 12/12 and root 174/175. One immediate pseudo-background assertion fails with violet alpha 0.675 after actual focus, marker, coverage and outline checks passed. Trace CSS contains vendor 155ms background-color transition and coverage transparent override retaining it, Phase A marker selector omission in Nanodes-specific rules.
+- **INFERRED — Cause:** Fractional alpha is consistent with native focus pill fading while Gooey coverage already enabled. Exact transition clock not captured, but actual exported CSS transition conflict is verified.
+- **Proposed decision / owner gate:** Scope corrective change to focused Nanodes pseudo-background transition and covered selectors, no dependency or cursor clock changes. Keep original immediate transparent assertion and add zero-transition contract plus fallback verification; no test sleeps, timeouts or retries. Await owner approval before source edits. [Audit and plan](rebuild-02/38-repository-pre-production-audit.md#dl-249--nanodes-focus-paint-handoff-audit).
+
+## DL-250 — Immediate Nanodes focus paint handoff
+
+- **Date:** 2026-12-30
+- **Decision:** Owner approved DL-249 minimal correction. Remove the focused pseudo-element transition independently of coverage, so fallback both appears and disappears synchronously while focused; preserve unfocused hover and native vendor fallback colors. Align the two covered selectors with controller marker/native focus predicate. Keep exact immediate assertion and add focused transition property, fallback/restoration on lifecycle signals, unfocused transition contract; no new tests, sleeps, retries or CI changes.
+- **VERIFIED — Evidence:** `develop` `3c5e78c` matches local origin, main `25a8dad`; DL-249 docs externally staged, no agent index edits. Parsed actual before/after CSS and exported compiled CSS preserve targeted focus-only rule, vendor 155ms original. Strict typecheck/lint, 73/73 unit, 108/108 modeled contrast, fresh Webpack 14/14 and payload Home 199,553 gzip JS B unchanged vs prior Webpack. Discovery 9 targeted, 183 stress, 175 full.
+- **OPEN QUESTION / owner gate:** Native target stopped before assertions at preview localhost EPERM. Default Turbopack not attempted after previous stalls; owner fresh default build and target/full validation then actual matching Ubuntu CI. No production physics, dependency or CI changes, no agent staging/commit/push/merge/deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-250--immediate-nanodes-focus-paint-handoff).
+
+## DL-251 — Close Nanodes local corrective gate
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner fresh Node 22.20.0 Turbopack 14/14, payload 197,782 gzip script B Home (5,285 B headroom), case 161,076 B, unchanged vs prior owner export. Targeted 9/9 in 26.3s, full 175/175 in 3.5m, two workers, zero retries and no skips; both ignored result markers passed, no failed tests. `develop` intake `3c5e78c` matches local `origin/develop`, corrected CSS/test and prior docs externally staged, main/local origin main `25a8dad`.
+- **Decision:** Close local corrective gate. Do not further change source/tests or repeat previous stress gate as a substitute for Ubuntu. Owner review and commit/push to develop, let matching CI finish.
+- **OPEN QUESTION —** New corrected-source CI result pending. No agent staging, commit, push, merge or deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-251--close-nanodes-local-corrective-gate).

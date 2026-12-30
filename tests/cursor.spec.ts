@@ -611,8 +611,43 @@ test('keyboard focus wraps hero controls, stack rows and Nanodes without double 
   await expect(focus).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
   await expect(nanodesBranding).toHaveCSS('outline-style', 'none');
-  const brandingBeforeBg = await nanodesBranding.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
-  expect(brandingBeforeBg).toBe('rgba(0, 0, 0, 0)');
+  const coveredPaint = await nanodesBranding.evaluate(el => {
+    const style = getComputedStyle(el, '::before');
+    return { background: style.backgroundColor, transition: style.transitionProperty };
+  });
+  // Coverage means no double-painted frame, not eventual transparency.
+  expect(coveredPaint.background).toBe('rgba(0, 0, 0, 0)');
+  expect(coveredPaint.transition).toBe('none');
+
+  // Losing coverage must restore a fallback immediately, without changing
+  // the actual focused element. Native focus-visible gets Nanodes' pill;
+  // marker-only keyboard focus gets the portfolio's outline fallback.
+  await dispatchWindowLifecycle(page, 'blur');
+  await expect(focus).toBeHidden();
+  await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo', 'true');
+  await expect(nanodesBranding).toBeFocused();
+  await expect(nanodesBranding).toHaveAttribute('data-focus-goo-keyboard', '');
+  const fallbackPaint = await nanodesBranding.evaluate(el => {
+    const style = getComputedStyle(el, '::before');
+    return {
+      nativeFocusVisible: el.matches(':focus-visible'),
+      background: style.backgroundColor,
+      transition: style.transitionProperty,
+      outline: getComputedStyle(el).outlineStyle,
+    };
+  });
+  expect(fallbackPaint.transition).toBe('none');
+  if (fallbackPaint.nativeFocusVisible) expect(fallbackPaint.background).toBe('rgb(197, 186, 255)');
+  else expect(fallbackPaint.outline).toBe('solid');
+
+  await dispatchWindowLifecycle(page, 'focus');
+  await expect(focus).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
+  expect(await nanodesBranding.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  await page.keyboard.press(tabKey(browserName, true));
+  await expect(nanodesGlyph).toBeFocused();
+  // Once keyboard focus leaves, the dependency's ordinary hover transition remains.
+  expect(await nanodesBranding.evaluate(el => getComputedStyle(el, '::before').transitionProperty)).toBe('background-color');
 });
 
 test('secondary route Tab focus restores native outlines on reduced motion', async ({ page, browserName }) => {
