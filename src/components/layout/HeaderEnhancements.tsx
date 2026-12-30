@@ -153,6 +153,7 @@ export default function HeaderEnhancements() {
     let frame = 0;
     let clearanceDirty = true;
     let lastClearance = '';
+    let checkAnchor = false;
     const sync = () => {
       frame = 0;
       const rect = nav.getBoundingClientRect();
@@ -165,6 +166,20 @@ export default function HeaderEnhancements() {
         if (next !== lastClearance) {
           root.style.setProperty('--header-height-measured', next);
           lastClearance = next;
+        }
+      }
+      if (checkAnchor) {
+        checkAnchor = false;
+        const target = document.getElementById(location.hash.slice(1));
+        if (target?.matches('main > section[id]')) {
+          const top = target.getBoundingClientRect().top;
+          const clearance = parseFloat(lastClearance);
+          // A native instant fragment jump can retain the previous clearance
+          // after text enlargement. Only correct a leading edge still under
+          // the fixed primary rail; leave other restored scroll positions alone.
+          if (top >= 0 && top < clearance - 1) {
+            window.scrollBy({ top: top - clearance, behavior: 'instant' });
+          }
         }
       }
       syncSection(rect);
@@ -186,6 +201,12 @@ export default function HeaderEnhancements() {
     sync();
     window.addEventListener('scroll', requestSync, { passive: true, signal });
     window.addEventListener('resize', requestMeasure, { signal });
+    window.addEventListener('hashchange', () => {
+      // Never interrupt a smooth native navigation or track ordinary scrolling.
+      if (getComputedStyle(root).scrollBehavior !== 'auto') return;
+      checkAnchor = true;
+      requestSync();
+    }, { signal });
     signal.addEventListener('abort', () => {
       cancelAnimationFrame(frame);
       observer.disconnect();

@@ -10,7 +10,7 @@
 
 ---
 
-- **Last updated** — 2026-12-14.
+- **Last updated** — 2026-12-30.
 - **Related** — [Operating contract](./AGENTS.md) · [Migration and verification](./docs/engineering/nextjs-migration.md).
 
 ## Overview
@@ -125,10 +125,12 @@ Run `npm run fetch:github` to refresh the snapshot. If a token is missing or the
 | `npm run build` | Prepares images and favicons, then exports the site to `out/` |
 | `npm run preview` | Serves the compiled export at `http://127.0.0.1:4321` |
 | `npm run lint` | Runs ESLint with zero warnings allowed |
-| `npm run test:unit` | Validates content and snapshot fixtures |
-| `npm run report:payload` | Reports exported HTML and compressed script sizes |
-| `npm run test:browser` | Runs export and browser regressions after building |
-| `npm run typecheck` | Checks strict TypeScript types after the build |
+| `npm run test:unit` | Checks content, geometry, interaction math, cache, contrast and payload contracts |
+| `npm run report:payload -- --check` | Enforces export payload and deferred-artwork budgets |
+| `npm run test:browser` | Runs the default three-engine export and interaction suite after building |
+| `npm run test:browser:preview` | Runs the companion base-path and indexing smoke suite after building |
+| `npm run test:browser:webgl` | Runs only the opt-in hardware/cache regressions across the three engines |
+| `npm run typecheck` | Checks strict TypeScript types locally (also checked by the production build) |
 | `npm run check:contrast` | Checks base and interactive color tokens |
 | `npm run check:glass-contrast` | Checks rendered glass recipes against text contrast targets |
 | `npm run favicon` | Re-generates all circular browser favicons from `src/assets/portrait.jpg` |
@@ -149,14 +151,14 @@ npm run test:unit
 npm run check:contrast
 npm run check:glass-contrast
 PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build
-CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium --grep @preview
+PREVIEW_BASE=/portfolio-preview npm run report:payload -- --check
+CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser:preview
 npm run build
-npm run typecheck
-npm run report:payload
+npm run report:payload -- --check
 CI=true npm run test:browser
 ```
 
-The companion export runs the base-path and indexing smoke checks; the root export runs the complete Chromium, Firefox and WebKit suite. See the [deployment model](docs/engineering/branching-and-deploys.md#ci-in-this-repository) and the [verification record](docs/rebuild-02/38-repository-pre-production-audit.md).
+The companion export runs the base-path and indexing smoke checks; the root export runs browser-specific interaction regressions on Chromium, Firefox and WebKit, with shared export/axe checks on Chromium. Both exports must pass the strict payload gate. Separately run `npm run test:browser:webgl` against the root export on a WebGL-capable machine for release qualification; it selects only the hardware and cache regressions, not the default suite. See the [deployment model](docs/engineering/branching-and-deploys.md#ci-in-this-repository) and the [verification record](docs/rebuild-02/38-repository-pre-production-audit.md).
 
 ---
 

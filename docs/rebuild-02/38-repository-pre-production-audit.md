@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-28.
+- **Last updated:** 2026-12-30 (DL-232).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -351,3 +351,58 @@ Expect 12 companion passes; 106 root passes and 50 existing skips, zero failures
 | Total | 118 | 50 | 0 | — |
 
 The results exactly match the intended streamlined registration counts. All standard local checks are qualified; the 50 existing intentional skips remain unchanged. Local `main` and `origin/main` are still at `eedfe70`, with the owner-staged workflow/test changes pending commit. This is local browser evidence, not fresh Linux GitHub Actions or Pages deployment evidence. Owner review/commit/push and successful remote validation/deployment remain required; OQ-28 retains separate opt-in WebGL, Lighthouse and dependency advisory qualification. Documentation-only follow-up; no agent staging, commit, push or deployment.
+
+
+## DL-232 — Test suite and CI audit — 2026-12-30
+
+**Orient — VERIFIED:** Clean `update-skills-section` intake at owner-committed `3bbad6f` (matching local origin tracking ref; `6b7e6c7` develop base). Review all 13 existing test files (10 unit, 3 browser), fixtures, scripts and the shared CI/deployment gate. The owner's latest native terminal output reports 14/14 Turbopack routes and passing strict payload/deferred-artwork gate (Home 196,927 gzip JS bytes, 6,140 B headroom; case study 160,221 B), followed by 10/12 targeted browser passes: all three wordmark/ResizeObserver tests, Firefox/WebKit zoom anchors, all three independent hardware cases and Chromium/Firefox cache tests. The Chromium trace records `sectionTop=65.03125`, `headerBottom=150.390625`, computed padding `151px`, signed delta `−85.359375px`. WebKit lost all three cache seed entries during navigation while the model response was still held; the loader had not pruned them.
+
+**Decide / plan:** Deleting files by count would remove fast distinct contracts, and making all browser tests Chromium-only would miss real engine bugs demonstrated by the owner's logs. Instead keep unit-level coverage, exercise engine-sensitive behavior in all three engines, consolidate duplicate template and viewport permutations, and select capability and static-export cases at discovery rather than scheduling known skips. Maintain actual production behavior and exact regression tolerances; no new dependency, retry, blanket browser exemption, deployment change or relaxed payload budget. Done when strict static checks, both builds/payload gates, test inventory and targeted/full runtime suites pass; any blocked runtime remains an explicit owner gate.
+
+**Build — test inventory:**
+
+| Area | Keep / consolidate |
+|---|---|
+| 10 unit files / 55 cases | All retained: distinct content/snapshot, interaction math, portrait/keyboard/GLB/keycap geometry, cache, contrast and payload contracts. All 55 execute in about 0.3s; no dead or redundant unit file identified. |
+| Site / exports | Move navbar and cursor into dedicated specs, keep site/route assertions, derive the published slugs from source Markdown and schema, deduplicate repeated asset/fragment requests within each crawl while checking each fragment. All ten public/fallback routes keep link, status, overflow and axe checks; full 15-width sweep for four distinct templates, six widths for other article content. Motion-enabled article regression once per engine on one representative case. |
+| Navbar | Merge duplicate wordmark layout assertions into balanced three-zone sweep; retain motion-enabled 1440→320→1440, enlarged text, 920/921 breakpoint, semantic/contrast/zero-error, forced color, no-script, theme, Escape/Resume focus and dense glass. |
+| Cursor | Preserve all distinct physics, hover/focus/XOR, pixel contrast, portrait and responsive interactions across engines. Move shared axe and Resume utilities into test-only helpers. |
+| Skills | Keep every authored note in Chromium and longest combined title/note per category in each other engine; merge brand hover into existing local focus regression (representatives from each category, both themes). Keep core/All filters, keyboard, fallback, accessibility and layout. |
+| WebGL | Five real hardware/cache scenarios across all engines, now individually tagged; no default skips and no repetition of ordinary Skills tests on opt-in run. Keep pruning distinct from hardware. |
+| Axe | Shared runner, same existing tag selections (Skills scoped rules unchanged); all 10 routes both themes at 390px, four distinct layouts also desktop (40→28 scans). |
+
+| Test discovery | Previous | Revised |
+|---|---:|---:|
+| Default root scheduled | 219 | 135 |
+| Expected routine exclusions/skips | 59 | 0 |
+| Default root expected executable | 160 | 135 |
+| Companion Chromium | 12 | 12 |
+| Separate WebGL-only gate | Previously mixed with ordinary Skills tests | 15 |
+| Unit | 55 | 55 |
+
+Root registrations decrease 38.4%; expected executed cases decrease 15.6%, before further reduction in repeated viewport/axe/note loops. These are discovery counts, not observed CI runtime savings. Device capability-dependent pixel tests may still conditionally skip. Physical browser/device and rendered contrast/performance checks remain separate. Spec count increases from three to five for domain ownership; the two helpers centralize existing setup, rather than deleting useful coverage simply to reduce file count.
+
+**Build — follow-up on the exact reported failures:** `HeaderEnhancements.tsx` uses the existing frame scheduler to inspect an instant section hash landing once: if the section's leading edge is under the current fixed-header clearance, correct the displacement. Smooth navigation, unrelated fragments and ordinary scrolling are not intercepted. The Skills cache test seeds same-document storage while its first network model response is held. It verifies all three seeds, selective deletion `[false,true,true]`, current revision persistence and reload reuse; a reload network request is only permitted when inspection confirms the model absent/unavailable, at most once. A fallback is annotated; no production storage logic changes and the deterministic shared-loader contract remains.
+
+**Build — CI:** Keep the shared validation workflow and its deployment dependency. `@chromium` static/single-engine checks and `@webgl` cases are excluded at project discovery as appropriate. New package scripts select companion/opt-in tests. Both builds enforce the existing payload and deferred-artwork policy (previously root report-only), the Next production build already typechecks the test-inclusive `tsconfig.json`, so a separate post-build `tsc` is unnecessary in CI; keep `npm run typecheck` for local use. CI concurrency is scoped to the ref and cancels only superseded CI, not production deployment. Browser traces retained on failure. No changes to required-check job name, trigger scope or production artifact workflow.
+
+**Prove — VERIFIED:** Fresh Node 22.20.0 strict typecheck and zero-warning lint, 55/55 unit, 108/108 modeled contrast, 135 default/12 companion/15 WebGL test discovery and git whitespace checks. Root and companion Webpack production exports both 14/14; strict payload/deferred-artwork gates both passed (Home 198,774 / 198,875 gzip JS B; 4,293 / 4,192 B headroom; representative case 159,109 / 159,188 B). Live Chrome controlled 200% text probe simulating trace landing: section 65px with header 149.8984375px and padding 150px; one hash correction lands at 150px, subsequent ordinary scroll reaches 50px without snapping back. The probe was removed. This controlled diagnostic does not replace the exact native headless navigation regression.
+
+**OPEN QUESTION — Remaining gate:** The fresh default Turbopack optimization did not finish within the sandbox's 35-second probe; the targeted Playwright run failed before assertions with `listen EPERM 127.0.0.1:4321`. No new browser pass or CI timing claimed. Native Mac/Linux shell qualification, in order:
+
+```sh
+npm run build && npm run report:payload -- --check && \
+TEST_SKILLS_WEBGL=1 npm run test:browser -- --grep 'adaptive wordmark|balanced 3-zone|GLB cache|live MacBook preserves' --workers=2
+```
+
+Once all 12 targeted cases pass, run the consolidated gates on the relevant exports:
+
+```sh
+npm run test:browser -- --workers=3
+npm run test:browser:webgl -- --workers=2
+PREVIEW_BASE=/portfolio-preview PUBLIC_PREVIEW=1 npm run build
+PREVIEW_BASE=/portfolio-preview npm run report:payload -- --check
+CI=true PREVIEW_BASE=/portfolio-preview npm run test:browser:preview
+```
+
+Expect 135 default cases, 15 opt-in WebGL, 12 companion cases, no unplanned skips or failures. Independent physical touch/browser zoom, foreground Safari, manual rendered contrast and performance qualification remain required; see OQ-26/28/31. External staging appeared while this task was underway; the agent did not stage or modify the index and will not commit, push, merge or deploy. Owner review remains required.

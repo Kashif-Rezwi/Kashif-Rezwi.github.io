@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-231).
+- **Last updated** — 2026-12-30 (DL-232).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2058,3 +2058,12 @@
 - **Decision —** Reuse the header frame scheduler instead of writing root layout during ResizeObserver delivery or replacing native navigation. Preserve exact anchor and zero-error gates, add signed geometry and user-activated link coverage. Separate cache persistence from hardware assertions; use same-origin HTML, serialized seed writes and pre-response cross-navigation check, preserve selective pruning and require real reload reuse. Add a deterministic unit test of the actual shared loader; no speculative production cache rewrite.
 - **VERIFIED — Proof:** Strict typecheck/lint, 55/55 unit, 108/108 modeled contrast, root/companion Webpack export (14/14 each) and strict payload/deferred-artwork gates (198,688/198,789 gzip JS B). Chrome dev resize/zoom/hash smoke measured 0.1015625 px anchor delta and 59 px mobile reset; baseline dev also passed, so it is not a reproduction of the original failures.
 - **OPEN QUESTION —** Fresh default build stalled in sandbox; live Playwright server/listener and browser launch blocked. The anchor/ResizeObserver root cause and WebKit cache persistence remain unqualified until the focused 12-case native run and remaining full suites pass. No hidden skips, relaxed tolerances, agent commit, push, merge or deployment. [Remediation evidence and commands](rebuild-02/36-skills-ux-audit.md#targeted-browser-remediation-pass--2026-12-30-dl-231).
+
+
+## DL-232 — Evidence-based test-suite consolidation and CI hardening
+
+- **Date and authority** — 2026-12-30. Owner supplied a further native validation log and explicitly requested removal of redundant tests and CI cleanup. No commit, PR, merge or deployment authorized.
+- **VERIFIED — Intake:** `update-skills-section` at `3bbad6f` matching local origin tracking ref; native default 14/14/payload passed, targeted 10/12. Chromium trace shows `−85.359375px` enlarged-text anchor delta despite computed 151px clearance; WebKit loses all cache seeds across documents before application persistence/pruning can begin. All independent real hardware and ResizeObserver cases passed.
+- **Decision —** Preserve 55 distinct unit cases and three-engine interactive checks. Consolidate representative article/viewport/axe, wordmark and skill-note/hover coverage; split site/navbar/cursor responsibilities and share fixtures. Register only applicable tests (219→135 default; 15 opt-in hardware/cache; 12 companion). Activate existing strict payload gates on both exports, drop duplicate post-build TypeScript step and cancel superseded CI without altering production deployment. Correct instant occluded section anchors once via current scheduler; test same-document selective pruning and actual reload cache availability, not guaranteed browser retention.
+- **VERIFIED — Proof:** Strict typecheck/lint, 55/55 units, 108/108 modeled contrast, exact test listings, both 14/14 Webpack exports and strict payload gates (root/companion 198,774/198,875 gzip JS B). Controlled live Chrome stale-anchor probe corrected 65→150px and preserved subsequent scroll. Git diff hygiene passes.
+- **OPEN QUESTION / owner gate —** Default Turbopack build stalled within the sandbox probe; Playwright server binding denied before assertions. Require focused 12-case, default 135-case, opt-in 15-case and companion 12-case native runs plus separate release qualifications; no new pass claimed. External staging noted; no agent staging, commit, push, merge or deployment. [Canonical evidence and native commands](rebuild-02/38-repository-pre-production-audit.md#dl-232--test-suite-and-ci-audit--2026-12-30).

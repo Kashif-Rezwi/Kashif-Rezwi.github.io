@@ -34,15 +34,15 @@ jobs:
           PUBLIC_PREVIEW: '1'
         run: |
           npm run build
-          npm run test:browser -- --project=chromium --grep @preview
+          npm run report:payload -- --check
+          npm run test:browser:preview
       - name: Refresh the production contribution snapshot
         if: inputs.production-artifact
         run: npm run fetch:github
         env:
           GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
       - run: npm run build
-      - run: npm run typecheck
-      - run: npm run report:payload
+      - run: npm run report:payload -- --check
       - run: npm run test:browser
       - name: Upload browser traces
         if: failure()

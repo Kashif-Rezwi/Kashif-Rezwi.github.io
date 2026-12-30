@@ -2,7 +2,7 @@
 
 - **Purpose** — Help a visitor identify the full stack within three seconds and discover the keyboard without a tutorial.
 - **Authority** — Owner request for audit, approval of the design direction and subsequent explicit implementation approval. Work must remain local without staging, committing or pushing.
-- **Last updated** — 2026-12-30 (DL-231, targeted browser-remediation pass; production qualification pending)
+- **Last updated** — 2026-12-30 (DL-232, cache qualification and test consolidation; production qualification pending)
 - **Related** — [Status](../project-status.md) · [Audit decision](../decision-log.md#dl-153--review-skills-before-implementation) · [Approved direction](../decision-log.md#dl-154--confirm-skills-design-direction-for-planning) · [Implementation gate](../open-questions.md#oq-24--approve-skills-implementation-specification) · [Workflow](../engineering/engineering-workflow.md)
 
 **INFERRED** — Keep both views. The first thing I can describe is the computer. The first thing a hiring manager needs is the combination of interface, server and data skills. The cleanest fix is to make the existing names easier to read and give a key press a useful payoff. Adding more motion alone would draw even more attention to the hardware.
@@ -673,3 +673,7 @@ PREVIEW_BASE=/portfolio-preview npm run test:browser -- --project=chromium --gre
 ```
 
 Keep OQ-26, OQ-28, OQ-30 and OQ-31 release/owner gates open. If a targeted assertion fails, retain its trace and signed geometry/cache checkpoint output; do not loosen tests. All DL-231 changes local and unstaged; no agent commits, pushes, merges or deployment.
+
+### DL-232 follow-up — test and CI consolidation
+
+The owner-supplied targeted run at `3bbad6f` passed all three independent live hardware cases; the remaining WebKit cache check lost its seed entries across documents before the GLB response was released. The revised independent test measures selective pruning and persistence in one document and actual availability on return, without changing the loader or relaxing its stale-cache contract. The complete suite evaluation, navbar follow-up, validation evidence and release commands live in the [canonical repository-wide test and CI audit](38-repository-pre-production-audit.md#dl-232--test-suite-and-ci-audit--2026-12-30). OQ-26 remains open pending the new native runtime proof.
