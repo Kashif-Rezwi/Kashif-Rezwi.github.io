@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-251).
+- **Last updated** — 2026-12-30 (DL-252).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2216,3 +2216,11 @@
 - **VERIFIED — Evidence:** Owner fresh Node 22.20.0 Turbopack 14/14, payload 197,782 gzip script B Home (5,285 B headroom), case 161,076 B, unchanged vs prior owner export. Targeted 9/9 in 26.3s, full 175/175 in 3.5m, two workers, zero retries and no skips; both ignored result markers passed, no failed tests. `develop` intake `3c5e78c` matches local `origin/develop`, corrected CSS/test and prior docs externally staged, main/local origin main `25a8dad`.
 - **Decision:** Close local corrective gate. Do not further change source/tests or repeat previous stress gate as a substitute for Ubuntu. Owner review and commit/push to develop, let matching CI finish.
 - **OPEN QUESTION —** New corrected-source CI result pending. No agent staging, commit, push, merge or deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-251--close-nanodes-local-corrective-gate).
+
+
+## DL-252 — Investigate single remaining idle-roaming CI failure before rationalization
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Clean `develop` `f88fa55` matches local origin, main `25a8dad`. Owner root CI log 174/175, only Chromium idle portrait movement predicate (line 75), before any mouse movement, fails; previous Nanodes and other assertions no longer reported failing in this run. Exact remote run ID/SHA and trace unavailable. Focused Node 22.20.0 units 29/29; sampled production motion models advance at 16.7–1000ms fixed cadences. Live SVG bounds predicate conflates translation and contour changes; bare timeout does not prove zero movement.
+- **Decision:** Per owner's request, investigate this failure before rationalizing tests. Retain existing gate/coverage for now; obtain exact CI evidence and distinguish runtime regression from predicate measurement/scheduling. No repeated full suite, speculative fixes, increased timeouts, retries or removal of a failing assertion just to pass CI.
+- **OPEN QUESTION —** Owner download matching failed run metadata/log/trace; audit then present targeted solution and complete separate test rationalization proposal. No production/test/workflow edits, agent staging, commit, push, merge or deployment. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-252--remaining-idle-roaming-ci-failure-before-test-rationalization).

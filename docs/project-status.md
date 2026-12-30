@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-251, Nanodes local qualification passed; Ubuntu CI pending).
+- **Last updated** — 2026-12-30 (DL-252, remaining idle-roaming CI failure under audit).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-252 final CI failure review.** Clean intake `develop` `f88fa55` matching local origin; main/local origin main `25a8dad`. Owner supplied root Playwright 174/175 (7.3m), sole failure Chromium line 75 before any pointer input, in initial autonomous portrait movement; prior Nanodes/accessibility/focus failures not reported in this run. Exact run ID/SHA and matching trace not available locally; GitHub API connection unavailable. Focused Node 22.20.0 tests 29/29; read-only model simulation progresses at 16.7–1000ms fixed cadences, not proof of actual browser timing. **OPEN QUESTION —** Owner retrieve matching failed log/trace; distinguish runtime scheduling from fragile SVG bounds predicate before proceeding with test rationalization. No production/test/workflow edits, retries, timeout changes, agent staging, commit, push, merge or deploy. [DL-252 evidence](rebuild-02/38-repository-pre-production-audit.md#dl-252--remaining-idle-roaming-ci-failure-before-test-rationalization).
 
 **VERIFIED — DL-251 Nanodes local corrective qualification passed.** Owner fresh Node 22.20.0 Turbopack export 14/14, payload Home 197,782 gzip script B (203,067 B budget), case 161,076 B unchanged vs prior owner build. Targeted 9/9 (three engines × three repetitions, 26.3s), full 175/175 (3.5m), two workers/zero retries, no skips. Both ignored result markers inspected and passed with empty failed-tests lists. Intake `develop` at `3c5e78c` matches local `origin/develop`; DL-249/250 docs and both corrective source/test files externally staged, not yet committed/pushed; main/local `origin/main` and merge base remain `25a8dad`. Agent preserves index, only records proof. **OPEN QUESTION —** Owner review and commit/push corrected source to develop, uninterrupted matching Ubuntu workflow (companion/root checks) before release approval. Previous 183/183 stress at preceding SHA remains historical, not repeated for this CSS-only correction. No agent staging, commit, push, merge or deployment. [DL-251 proof](rebuild-02/38-repository-pre-production-audit.md#dl-251--close-nanodes-local-corrective-gate).
 
