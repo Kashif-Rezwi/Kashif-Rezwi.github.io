@@ -6,6 +6,7 @@ import { technicalSkills } from '../src/data/skills';
 import { skillInventory } from '../src/data/spare-keycaps';
 
 import { expectNoAxeViolations } from './helpers/axe';
+import { tabFrom, tabKey } from './helpers/cursor';
 const skillEntries = skillInventory(technicalSkills);
 const sizes = [[320,568],[375,667],[390,844],[768,1024],[912,700],[1024,768],[1280,720],[1440,900]] as const;
 
@@ -545,7 +546,7 @@ test('keyboard focus and contrast pass axe in Skills in both themes and views', 
   }
 });
 
-test('Skills uses local focus cues instead of nested or full-surface outlines', async ({page})=>{
+test('Skills uses local focus cues instead of nested or full-surface outlines', async ({page, browserName})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.setViewportSize({width:1440,height:900});
   await page.route('**/skills/headless-13.glb*',route=>route.abort());
@@ -569,11 +570,10 @@ test('Skills uses local focus cues instead of nested or full-surface outlines', 
     // Keyboard focus uses a compact solid dot and fill, without a perimeter or underline.
     await page.mouse.move(10, 10);
     const next=core.getByRole('button',{name:'Next.js',exact:true});
-    // Enter keyboard modality with a genuine Tab, then focus the target.
-    // Native Tab order varies with browser/platform keyboard settings.
+    // Reduced motion disables the custom focus marker; verify native Tab directly.
     await react.focus();
-    await page.keyboard.press('Tab');
-    await next.focus();
+    await expect(react).toBeFocused();
+    await page.keyboard.press(tabKey(browserName));
     await expect(next).toBeFocused();
     await page.keyboard.press('Space');
     await expect(next).toBeFocused();
@@ -948,7 +948,7 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
   await expect(rail.locator('[data-skill-id]')).toHaveCount(16);
 });
 
-test('MacBook internals cutaway loads lazily, preserves gooey appearance, works under Focus Gooey, and degrades cleanly', { tag: '@webgl' }, async ({ page, browser }) => {
+test('MacBook internals cutaway loads lazily, preserves gooey appearance, works under Focus Gooey, and degrades cleanly', { tag: '@webgl' }, async ({ page, browser, browserName }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -993,16 +993,15 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, works 
   await skills.getByRole('button', { name: 'Try typing', exact: true }).click();
   await expect(stage).not.toHaveAttribute('data-cutaway-active', 'true');
   await page.keyboard.press('Escape');
-  await skills.locator('[data-skill-rail]').getByRole('button', { name: 'Docker', exact: true }).focus();
-  await page.keyboard.press('Tab');
-  await canvas.focus();
+  await tabFrom(page, skills.locator('[data-skill-rail]').getByRole('button', { name: 'Docker', exact: true }), canvas, browserName);
   await expect(stage).toHaveAttribute('data-cutaway-active', 'true', { timeout: 5000 });
   await expect(stage).toHaveAttribute('data-cutaway-mode', 'focus', { timeout: 5000 });
 
   // Hovering the mouse gooey ON TOP of the Focus-wrapped 3D MacBook enters XOR mode
   // (outer MacBook layer inside mouse gooey, X-ray internals everywhere else inside Focus Gooey).
-  await page.mouse.move(box.x + box.w * 0.56, box.y + box.h * 0.42);
-  await page.mouse.move(box.x + box.w * 0.58, box.y + box.h * 0.43);
+  const focusedCanvasBox = (await canvas.boundingBox())!;
+  await page.mouse.move(focusedCanvasBox.x + focusedCanvasBox.width * 0.56, focusedCanvasBox.y + focusedCanvasBox.height * 0.42);
+  await page.mouse.move(focusedCanvasBox.x + focusedCanvasBox.width * 0.58, focusedCanvasBox.y + focusedCanvasBox.height * 0.43);
   await expect(stage).toHaveAttribute('data-cutaway-mode', 'xor', { timeout: 5000 });
 
   // Switching Core -> All clears 3D cutaway cleanly and enables matching scissor-switch X-ray on all 35 individual keys.
@@ -1024,12 +1023,11 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, works 
 
   // Tab-focusing All Skills surface reveals scissor-switch X-ray across all 35 keys; hovering mouse gooey on top enters XOR mode.
   await page.mouse.move(8, 8);
-  await skills.getByRole('button', { name: 'All skills', exact: true }).focus();
-  await page.keyboard.press('Tab');
-  await kitSurface.focus();
+  await tabFrom(page, skills.locator('[data-kit-rail] [data-skill-id]').last(), kitSurface, browserName);
   await expect(kitSurface).toHaveAttribute('data-kit-xray-mode', 'focus', { timeout: 5000 });
-  await page.mouse.move(capBox.x + capBox.w * 0.5, capBox.y + capBox.h * 0.5);
-  await page.mouse.move(capBox.x + capBox.w * 0.5 + 3, capBox.y + capBox.h * 0.5 + 2);
+  const focusedCapBox = (await sampleCap.boundingBox())!;
+  await page.mouse.move(focusedCapBox.x + focusedCapBox.width * 0.5, focusedCapBox.y + focusedCapBox.height * 0.5);
+  await page.mouse.move(focusedCapBox.x + focusedCapBox.width * 0.5 + 3, focusedCapBox.y + focusedCapBox.height * 0.5 + 2);
   await expect(kitSurface).toHaveAttribute('data-kit-xray-mode', 'xor', { timeout: 5000 });
   await expect(kitSurface.locator(`svg[data-cap-xray="${sampleCapId}"] [data-cap-xray-group]`)).toHaveAttribute('mask', /url\(#/);
   const xor = kitSurface.locator(`svg[data-cap-xray="${sampleCapId}"] [data-cap-xray-xor]`);

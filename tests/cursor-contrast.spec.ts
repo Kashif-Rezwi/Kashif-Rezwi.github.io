@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import sharp from 'sharp';
+import { cursorCapabilities, tabFrom } from './helpers/cursor';
 
 type RGB = [number, number, number];
 
@@ -76,9 +77,7 @@ for (const theme of ['dark', 'light']) {
     await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: theme as 'dark' | 'light' });
     // Secondary route avoids the Hero roaming-cursor handoff or an incidental WebGL load.
     await page.goto(`./resume/?theme=${theme}`);
-    const eligible = await page.evaluate(() =>
-      matchMedia('(hover: hover) and (pointer: fine) and (forced-colors: none)').matches &&
-      (CSS.supports('backdrop-filter', 'invert(1)') || CSS.supports('-webkit-backdrop-filter', 'invert(1)')));
+    const { pointer: eligible } = await cursorCapabilities(page);
     test.skip(!eligible, 'Requires fine pointer and backdrop inversion');
     const outer = page.locator('[data-cursor-layer="outer"]');
     const dot = page.locator('[data-cursor-layer="dot"]');
@@ -97,6 +96,9 @@ for (const theme of ['dark', 'light']) {
         swatch.id = `contrast-${tag}`;
         swatch.dataset.cursor = tag === 'div' ? 'free' : 'wrap';
         swatch.style.cssText = 'display:flex;height:70px;width:180px;padding:0;border:0;border-radius:0;justify-content:flex-end';
+        // The free swatch is the fixture's adjacent keyboard starting point.
+        // Tab must actually navigate to the button, never focus it by script.
+        if (tag === 'div') swatch.tabIndex = 0;
         if (tag === 'button') {
           swatch.setAttribute('aria-label', 'Contrast test swatch');
           (swatch as HTMLButtonElement).type = 'button';
@@ -142,9 +144,8 @@ for (const theme of ['dark', 'light']) {
       }
 
       await page.mouse.move(100, 180);
-      await page.keyboard.press('Tab');
-      await button.focus();
-      await expect(button).toBeFocused();
+      await tabFrom(page, page.locator('#contrast-div'), button, browserName);
+      await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
       await expectLayerCoversTarget(focus, button);
       if (compositesBackdropInScreenshots) {
         await assertInvertedPixels(page, 440, 355, expected);
