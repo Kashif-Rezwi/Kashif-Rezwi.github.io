@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-229, navbar qualification rerun pending; separate OQ-28/OQ-30 gates unchanged).
+- **Last updated** — 2026-12-30 (DL-230, fresh Skills production qualification pending on integrated branch; separate release gates unchanged).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -95,6 +95,8 @@
 - **OPEN QUESTION** — Final automated Playwright runs could not launch Chromium, Firefox or WebKit in the restricted execution environment. The available interactive browser was used for WebGL, responsive and interaction checks instead. DL-159 independently ran scoped axe on the production export in both themes and both views with zero violations; its color-contrast rule remained incomplete and needs manual review. DL-160 added a passing 40-icon palette check and live viewport key previews; its focused Chromium launch still failed before assertions. DL-161 verified the revised 37-entry directory and alignment across 20 responsive combinations; its focused Chromium launch also failed before assertions. Full automated regression/axe qualification, actual 200% browser zoom, physical touch, fallback/reduced-motion browser assertions, Lighthouse and CLS/LCP comparison remain unverified; the optional human three-second recall exercise was not conducted.
 - **Resolution** — Run the focused Skills browser suite and full regression suite on an unrestricted browser environment, review scoped axe and performance results, and validate physical touch and zoom before release. See the [implementation verification](rebuild-02/36-skills-ux-audit.md#implementation-and-verification--2026-12-27-dl-155). No staging, commit, push or deployment without a subsequent owner decision.
 
+**DL-230 follow-up (2026-12-30) — OPEN QUESTION:** `update-skills-section` at `43c88a2` contains committed navbar work and inherits Skills from `develop`. Fresh local Skills correctness/performance cleanup passed 54 unit tests, 108 modeled contrast checks, strict typecheck/lint, both Webpack static/payload gates and live Chrome interaction checks. Default optimization stalled and the WebGL-enabled Playwright preview failed with EPERM before assertions. Owner/implementer: rerun the default root/companion exports, strict payload and full Chromium/Firefox/WebKit suites, including the new literal text, clip/XOR and All Skills/header regressions, plus opt-in WebGL, axe and remaining physical touch/zoom/foreground Safari/FPS qualification. [Audit and exact rerun commands](rebuild-02/36-skills-ux-audit.md#integrated-skills-pre-production-audit--2026-12-30-dl-230). Local unstaged work; no merge/deploy.
+
 ## OQ-27 — Section spacing vs one section per viewport
 
 - **Owner** — Kashif.
@@ -156,6 +158,8 @@
 ## OQ-31 — Adaptive navbar direction
 
 - **OPEN QUESTION — Owner/implementer (Kashif).** Option B Steps 1–5 and DL-228 passed prior qualification and are committed in `adda613` on `update-navbar` (matching local origin). DL-229 follow-up hardening is implemented but unstaged. Fresh strict static checks, Webpack export/payload budget and live Chrome normal-text drawer smoke passed; default Turbopack optimization stalled and the production Playwright server could not bind localhost (EPERM). Run `npm run build`, `npm run report:payload -- --check`, and `npm run test:browser -- --workers=3` in a normal local environment, verifying new text-enlargement/anchor, forced-color, dense drawer, Resume-focus, and existing cross-browser cursor/theme/no-script/axe regressions. Owner review and PR/merge approval required after fresh proof. [Full evidence and commands](rebuild-02/42-adaptive-navbar-recommendation.md#11-follow-up-pre-production-audit-dl-229).
+
+- **DL-230 git update / integration:** DL-229 is now committed at `a151b02` on local `update-navbar` and merged in `update-skills-section` at `43c88a2`. DL-230 adds All Skills dense-glass synchronization; live Chrome passes the overlap smoke check, but the current combined branch still requires fresh default/export and three-engine validation before owner sign-off.
 
 ## Source safety record
 

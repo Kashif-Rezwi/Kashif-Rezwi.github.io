@@ -2,10 +2,10 @@
 // into each individual All Skills keycap's local SVG viewBox (across scatter rotation,
 // hover/highlight scale, drag offsets, and Tidy/Scatter transitions).
 
-export const KEYCAP_XRAY_VIEW_W = 100;
-export const KEYCAP_XRAY_VIEW_H = 98;
+const KEYCAP_XRAY_VIEW_W = 100;
+const KEYCAP_XRAY_VIEW_H = 98;
 
-export type Linear2d = [number, number, number, number];
+type Linear2d = [number, number, number, number];
 
 /** Parse the 2x2 linear component [a, b, c, d] of a CSS `matrix(...)` or `matrix3d(...)` string. */
 export function parseCss2dLinear(transform: string | null | undefined): Linear2d {
@@ -80,8 +80,6 @@ export function computeKeycapFluidMatrix(
   poseY: number,
   origin: number,
   scale: number,
-  viewW = KEYCAP_XRAY_VIEW_W,
-  viewH = KEYCAP_XRAY_VIEW_H,
 ): string | null {
   if (localW <= 0 || localH <= 0 || rectWidth <= 0 || rectHeight <= 0 || scale <= 0) {
     return null;
@@ -97,8 +95,8 @@ export function computeKeycapFluidMatrix(
 
   const cx = rectLeft + rectWidth * 0.5;
   const cy = rectTop + rectHeight * 0.5;
-  const sx = viewW / localW;
-  const sy = viewH / localH;
+  const sx = KEYCAP_XRAY_VIEW_W / localW;
+  const sy = KEYCAP_XRAY_VIEW_H / localH;
 
   const ma = sx * ia * scale;
   const mb = sy * ib * scale;
@@ -106,8 +104,8 @@ export function computeKeycapFluidMatrix(
   const md = sy * id * scale;
   const dx = poseX - cx - origin * scale;
   const dy = poseY - cy - origin * scale;
-  const me = viewW * 0.5 + sx * (ia * dx + ic * dy);
-  const mf = viewH * 0.5 + sy * (ib * dx + id * dy);
+  const me = KEYCAP_XRAY_VIEW_W * 0.5 + sx * (ia * dx + ic * dy);
+  const mf = KEYCAP_XRAY_VIEW_H * 0.5 + sy * (ib * dx + id * dy);
 
   if (
     !Number.isFinite(ma) || !Number.isFinite(mb) ||
@@ -117,4 +115,70 @@ export function computeKeycapFluidMatrix(
     return null;
   }
   return `matrix(${ma.toFixed(4)} ${mb.toFixed(4)} ${mc.toFixed(4)} ${md.toFixed(4)} ${me.toFixed(2)} ${mf.toFixed(2)})`;
+}
+
+/**
+ * One paint cache per cap. A clip path and an XOR mask are different SVG nodes;
+ * changing mode must refresh both the path and matrix even when the contour
+ * version and pointer position haven't changed.
+ */
+export function createKeycapXrayPainter(
+  svg: SVGSVGElement,
+  group: SVGGElement,
+  clipPath: SVGPathElement,
+  xorPath: SVGPathElement,
+  clipUrl: string,
+  maskUrl: string,
+) {
+  let mode: 'off' | 'full' | 'clip' | 'xor' = 'off';
+  let opacity = '0';
+  let lastPathVersion = -1;
+  let lastTransform = '';
+
+  function setMode(next: typeof mode) {
+    if (mode === next) return;
+    mode = next;
+    lastPathVersion = -1;
+    lastTransform = '';
+    if (mode === 'clip') {
+      group.removeAttribute('mask');
+      group.setAttribute('clip-path', clipUrl);
+    } else if (mode === 'xor') {
+      group.removeAttribute('clip-path');
+      group.setAttribute('mask', maskUrl);
+    } else {
+      group.removeAttribute('clip-path');
+      group.removeAttribute('mask');
+    }
+  }
+
+  function setOpacity(next: string) {
+    if (opacity === next) return;
+    opacity = next;
+    svg.style.opacity = next;
+  }
+
+  return {
+    off() {
+      setMode('off');
+      setOpacity('0');
+    },
+    full(nextOpacity: string) {
+      setMode('full');
+      setOpacity(nextOpacity);
+    },
+    masked(next: 'clip' | 'xor', nextOpacity: string, version: number, path: string, matrix: string) {
+      setMode(next);
+      const target = next === 'clip' ? clipPath : xorPath;
+      if (lastPathVersion !== version) {
+        lastPathVersion = version;
+        target.setAttribute('d', path);
+      }
+      if (lastTransform !== matrix) {
+        lastTransform = matrix;
+        target.setAttribute('transform', matrix);
+      }
+      setOpacity(nextOpacity);
+    },
+  };
 }

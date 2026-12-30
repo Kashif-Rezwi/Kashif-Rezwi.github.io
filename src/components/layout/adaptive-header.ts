@@ -9,7 +9,7 @@ import {
   type SurfacePolarity,
 } from '@/lib/wordmark-contrast';
 
-const DENSE_SURFACE_SELECTOR = '[data-wordmark-surface], [data-portrait-blob], [data-skill-art]';
+const DENSE_SURFACE_SELECTOR = '[data-wordmark-surface], [data-portrait-blob], [data-skill-art], [data-kit-surface]';
 
 function isSurfacePolarity(value: string | undefined): value is SurfacePolarity {
   return value === 'dark' || value === 'light' || value === 'midtone' || value === 'mixed';
@@ -111,6 +111,14 @@ export function createAdaptiveHeaderSync(header: HTMLElement, requestSync: () =>
     }
   };
 
+  // All Skills mounts on intent, while the Core artwork remains in the hidden deck.
+  // A scoped observer refreshes paint even if the view changes without a scroll.
+  const skills = document.querySelector('#skills [data-skill-toolbar]')?.parentElement;
+  const viewObserver = skills ? new MutationObserver(requestSync) : null;
+  if (skills && viewObserver) {
+    viewObserver.observe(skills, { childList: true });
+  }
+
   window.addEventListener('portfolio-theme-change', requestSync, { signal });
   header.addEventListener('transitionend', (event) => {
     if (event.target === header && event.propertyName === 'background-color') requestSync();
@@ -119,6 +127,7 @@ export function createAdaptiveHeaderSync(header: HTMLElement, requestSync: () =>
     media.addEventListener('change', requestSync, { signal });
   }
   signal.addEventListener('abort', () => {
+    viewObserver?.disconnect();
     clearSplit();
     delete header.dataset.glassState;
   }, { once: true });

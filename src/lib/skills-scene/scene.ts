@@ -279,7 +279,6 @@ export async function mount(
       pickCacheValid = false;
       lastPickObject = null;
       cachedCanvasRect = null;
-      cutaway?.invalidateRect();
     }
 
     function getCanvasRect(): DOMRect {
@@ -371,6 +370,7 @@ export async function mount(
       mainModel: model,
       mainCamera: camera,
       canvas,
+      getCanvasRect,
       stage,
       eligibleMaterials: cutawayMaterials,
       internalsUrl,

@@ -860,6 +860,12 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
   await page.keyboard.press('Enter');
   await expect(skills.locator('[data-sky-sent]')).toHaveCount(1);
   await expect(skills.locator('[data-sky-sent]')).toHaveText('hello');
+  await page.keyboard.type('constructor');
+  await page.keyboard.press('Enter');
+  await expect(skills.locator('[data-sky-sent]')).toHaveText('constructor');
+  await page.keyboard.type('__proto__');
+  await page.keyboard.press('Enter');
+  await expect(skills.locator('[data-sky-sent]')).toHaveText('__proto__');
   await expect(skills.locator('[data-sky-departing]')).toHaveCount(0);
   await skills.getByRole('button',{name:'Close typing',exact:true}).click();
   await expect(skills.locator('[data-sky-hud]')).toHaveCount(0);
@@ -979,6 +985,9 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, works 
   await page.mouse.move(capBox.x + capBox.w * 0.5 + 3, capBox.y + capBox.h * 0.5 + 2);
   await expect(kitSurface).toHaveAttribute('data-kit-xray-mode', 'xor', { timeout: 5000 });
   await expect(kitSurface.locator(`svg[data-cap-xray="${sampleCapId}"] [data-cap-xray-group]`)).toHaveAttribute('mask', /url\(#/);
+  const xor = kitSurface.locator(`svg[data-cap-xray="${sampleCapId}"] [data-cap-xray-xor]`);
+  await expect(xor).toHaveAttribute('d', /^M/);
+  await expect(xor).toHaveAttribute('transform', /^matrix\(/);
 
   await skills.getByRole('button', { name: 'Core skills', exact: true }).click();
   await expect(canvas).toBeVisible();
@@ -1008,4 +1017,22 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, works 
   await expect(dStage).not.toHaveAttribute('data-cutaway-active', 'true');
   await expect(dSkills.getByRole('button', { name: 'Retry 3D' })).toHaveCount(0);
   await degradedCtx.close();
+});
+
+test('adaptive navbar recognizes the lazy All Skills artwork as a dense surface', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
+  await page.goto('./?theme=dark#skills');
+  const skills = page.locator('#skills');
+  await skills.getByRole('button', { name: 'All skills', exact: true }).click();
+  const surface = skills.locator('[data-kit-surface]');
+  await expect(surface).toBeVisible();
+  await surface.evaluate(el => {
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: Math.round(top - 20), behavior: 'instant' });
+  });
+  await expect(page.locator('#site-header')).toHaveAttribute('data-glass-state', 'dense');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.locator('#site-header')).toHaveAttribute('data-glass-state', 'rest');
 });

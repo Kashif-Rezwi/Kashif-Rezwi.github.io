@@ -8,7 +8,7 @@ import type { SkillEntry, SpareBucket } from '@/data/skill-inventory';
 import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import { useMacBookRenderer } from '@/components/skills/useMacBookRenderer';
 import { useSkyNotes } from '@/components/skills/useSkyNotes';
-import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode } from '@/lib/skill-keyboard';
+import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode, resolveSkillTypingText } from '@/lib/skill-keyboard';
 import { shouldSkipPrewarm } from '@/lib/skill-renderer';
 import { dispatchCursorLabUnlock } from '@/components/interactive/cursor-shades';
 import type { KeyPressEvent, SceneControls } from '@/lib/skills-scene/scene';
@@ -39,14 +39,6 @@ function warmKeycapKit() {
   }
 }
 
-const EASTER_EGGS: Record<string, string> = {
-  headless: 'Headless MacBook · 100% keyboard, 0% screen',
-  slabtop: 'Slabtop mode active · no display needed',
-  macbook: 'Headless MacBook Air · display sold separately',
-  screen: 'Display not found — running headless',
-  display: 'Display not found — running headless',
-  lid: 'Lid removed for extra aerodynamics',
-};
 const SHADE_LAB_COMMANDS = new Set(['gooey', 'prism', 'shades']);
 const PASSIVE_CHARS: Record<string, string> = {
   Space: ' ', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
@@ -191,7 +183,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl, intern
       note('Shades unlocked · pick a cursor shade', true);
       return;
     }
-    note(EASTER_EGGS[normalized] ?? value, true);
+    note(resolveSkillTypingText(value), true);
   }, [setDraft, note]);
 
   const handlePress = useCallback((event: KeyPressEvent) => {

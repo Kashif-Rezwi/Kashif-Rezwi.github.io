@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createCameraRig } from '../src/lib/skills-scene/camera.ts';
 import {
   computeKeycapFluidMatrix,
+  createKeycapXrayPainter,
   multiply2dLinear,
   parseCss2dLinear,
   rectsOverlap,
@@ -589,4 +590,41 @@ test('keycap X-ray transform maps rotated and scaled fluid contours into local k
     assert.ok(Math.abs(vxActual - vxExpected) < 0.05, `X mismatch: ${vxActual} vs ${vxExpected}`);
     assert.ok(Math.abs(vyActual - vyExpected) < 0.05, `Y mismatch: ${vyActual} vs ${vyExpected}`);
   }
+});
+
+
+test('keycap X-ray refreshes distinct SVG targets on clip/XOR changes without cursor motion', () => {
+  const element = () => ({
+    attrs: new Map(),
+    writes: 0,
+    setAttribute(key, value) { this.writes++; this.attrs.set(key, value); },
+    removeAttribute(key) { this.writes++; this.attrs.delete(key); },
+  });
+  const svg = { style: { opacity: '0' } };
+  const group = element();
+  const clip = element();
+  const xor = element();
+  const paint = createKeycapXrayPainter(svg, group, clip, xor, 'url(#clip)', 'url(#xor)');
+  const path = 'M 0 0 L 10 10 Z';
+  const matrix = 'matrix(1 0 0 1 5 4)';
+  paint.masked('clip', '0.8', 12, path, matrix);
+  assert.equal(group.attrs.get('clip-path'), 'url(#clip)');
+  assert.equal(clip.attrs.get('d'), path);
+  assert.equal(clip.attrs.get('transform'), matrix);
+  const unchanged = group.writes + clip.writes;
+  paint.masked('clip', '0.8', 12, path, matrix);
+  assert.equal(group.writes + clip.writes, unchanged, 'unchanged frames must not rewrite SVG geometry');
+  paint.masked('xor', '1', 12, path, matrix);
+  assert.equal(group.attrs.has('clip-path'), false);
+  assert.equal(group.attrs.get('mask'), 'url(#xor)');
+  assert.equal(xor.attrs.get('d'), path);
+  assert.equal(xor.attrs.get('transform'), matrix);
+  paint.full('1');
+  assert.equal(group.attrs.has('mask'), false);
+  paint.masked('clip', '0.8', 12, path, matrix);
+  assert.equal(group.attrs.get('clip-path'), 'url(#clip)');
+  assert.equal(clip.attrs.get('d'), path);
+  paint.off();
+  assert.equal(svg.style.opacity, '0');
+  assert.equal(group.attrs.size, 0);
 });
