@@ -5,7 +5,9 @@ import {
   WORDMARK_DARK_INK,
   WORDMARK_LIGHT_INK,
   parseCssColor,
+  resolveHeaderGlassState,
   resolveWordmarkSplit,
+  type HeaderGlassState,
   type SurfacePolarity,
 } from '@/lib/wordmark-contrast';
 
@@ -162,19 +164,22 @@ function isSurfacePolarity(value: string | undefined): value is SurfacePolarity 
 function enhanceAdaptiveWordmark(header: HTMLElement, signal: AbortSignal) {
   const logo = header.querySelector<HTMLAnchorElement>('a[data-cursor="magnetic"]');
   const visual = logo?.querySelector<HTMLElement>('[data-wordmark]');
-  if (!logo || !visual) return;
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const reducedTransparency = matchMedia('(prefers-reduced-transparency: reduce)');
   const forcedColors = matchMedia('(forced-colors: active)');
   const colorScheme = matchMedia('(prefers-color-scheme: light)');
 
+  const DENSE_SURFACE_SELECTOR = '[data-wordmark-surface], [data-portrait-blob], [data-skill-art]';
+
   let frame = 0;
+  let lastGlassState: HeaderGlassState | '' = '';
   let lastActive = false;
   let lastInk = '';
   let lastClip = '';
 
   const clearSplit = () => {
+    if (!logo) return;
     if (lastActive) {
       delete logo.dataset.wordmarkSplit;
       lastActive = false;
@@ -191,7 +196,28 @@ function enhanceAdaptiveWordmark(header: HTMLElement, signal: AbortSignal) {
 
   const sync = () => {
     frame = 0;
-    if (reducedMotion.matches || reducedTransparency.matches || forcedColors.matches) {
+    const headerRect = header.getBoundingClientRect();
+
+    // Update the context-aware adaptive glass tier in the same rAF frame (zero extra listeners).
+    const denseNodes = document.querySelectorAll<HTMLElement>(DENSE_SURFACE_SELECTOR);
+    const denseRects: DOMRect[] = [];
+    for (const node of denseNodes) {
+      const rect = node.getBoundingClientRect();
+      if (rect.bottom <= headerRect.top || rect.top >= headerRect.bottom) continue;
+      if (rect.right <= headerRect.left || rect.left >= headerRect.right) continue;
+      denseRects.push(rect);
+    }
+    const nextGlassState = resolveHeaderGlassState({
+      scrollY: window.scrollY,
+      headerRect,
+      denseRects,
+    });
+    if (nextGlassState !== lastGlassState) {
+      header.dataset.glassState = nextGlassState;
+      lastGlassState = nextGlassState;
+    }
+
+    if (!logo || !visual || reducedMotion.matches || reducedTransparency.matches || forcedColors.matches) {
       clearSplit();
       return;
     }
@@ -295,6 +321,7 @@ function enhanceAdaptiveWordmark(header: HTMLElement, signal: AbortSignal) {
     () => {
       cancelAnimationFrame(frame);
       clearSplit();
+      delete header.dataset.glassState;
     },
     { once: true },
   );

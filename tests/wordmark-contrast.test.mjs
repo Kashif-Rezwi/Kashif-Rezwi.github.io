@@ -9,6 +9,7 @@ import {
   computeSplitClip,
   contrastRatio,
   parseCssColor,
+  resolveHeaderGlassState,
   resolveWordmarkSplit,
 } from '../src/lib/wordmark-contrast.ts';
 
@@ -112,4 +113,18 @@ test('Variant C contrast guardrail blocks unsafe splits on dense glass, opaque f
     });
     assert.equal(clamped.active, false, `${polarity} must stay clamped`);
   }
+});
+
+test('resolveHeaderGlassState selects rest, scrolled, or dense tiers accurately', () => {
+  const headerRect = { left: 0, top: 0, right: 1440, bottom: 65, width: 1440, height: 65 };
+  const disjointMedia = { left: 100, top: 120, right: 500, bottom: 420, width: 400, height: 300 };
+  const touchingMedia = { left: 100, top: 48, right: 500, bottom: 348, width: 400, height: 300 };
+
+  assert.equal(resolveHeaderGlassState({ scrollY: 0, headerRect, denseRects: [] }), 'rest');
+  assert.equal(resolveHeaderGlassState({ scrollY: 12, headerRect, denseRects: [disjointMedia] }), 'rest');
+  assert.equal(resolveHeaderGlassState({ scrollY: 13, headerRect, denseRects: [disjointMedia] }), 'scrolled');
+  assert.equal(resolveHeaderGlassState({ scrollY: 420, headerRect, denseRects: [] }), 'scrolled');
+  // Even at scrollY = 0 (e.g., short landscape viewport), intersecting media promotes glass straight to dense.
+  assert.equal(resolveHeaderGlassState({ scrollY: 0, headerRect, denseRects: [touchingMedia] }), 'dense');
+  assert.equal(resolveHeaderGlassState({ scrollY: 980, headerRect, denseRects: [touchingMedia] }), 'dense');
 });

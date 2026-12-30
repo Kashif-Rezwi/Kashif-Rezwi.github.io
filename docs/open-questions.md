@@ -155,7 +155,7 @@
 
 ## OQ-31 — Adaptive navbar direction
 
-- **PARTIALLY RESOLVED / OPEN QUESTION — Owner (Kashif).** On 2026-12-30 (DL-223), owner approved **Option B** starting with **Step 1 (Adaptive Wordmark)** and selected **Variant C (Hybrid Contrast-Guarded Split-Clip)** after reviewing the isolated preview lab. Step 1 is implemented and verified locally (`Header.tsx`, `Header.module.css`, `HeaderEnhancements.tsx`, `src/lib/wordmark-contrast.ts`). Open owner gates: Step 1 review, followed by Step 2 (adaptive glass material), Step 3 (3-zone layout), Step 4 (responsive breakpoint), and Step 5 (final integration audit). [Recommendation & Step 1 evidence](rebuild-02/42-adaptive-navbar-recommendation.md).
+- **PARTIALLY RESOLVED / OPEN QUESTION — Owner (Kashif).** On 2026-12-30, owner approved **Option B** with **Step 1 (Adaptive Wordmark — Variant C, DL-223)** and **Step 2 (Adaptive Glass Material — 3-tier utility rail, DL-224)** both implemented and verified locally (`Header.tsx`, `Header.module.css`, `HeaderEnhancements.tsx`, `src/lib/wordmark-contrast.ts`, `src/styles/global.css`). Open owner gates: Step 2 review, followed by Step 3 (balanced 3-zone desktop layout), Step 4 (responsive breakpoint), and Step 5 (final integration audit). [Recommendation & Step 1–2 evidence](rebuild-02/42-adaptive-navbar-recommendation.md).
 
 ## Source safety record
 

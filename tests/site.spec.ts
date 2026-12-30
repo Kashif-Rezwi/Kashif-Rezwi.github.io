@@ -1510,3 +1510,49 @@ test('adaptive wordmark (Variant C) preserves header geometry, single DOM text, 
   });
   expect(pageErrors).toEqual([]);
 });
+
+test('adaptive header glass transitions rest -> scrolled -> dense and respects forced colors', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./?theme=dark');
+  const header = page.locator('#site-header');
+  await expect(header).toHaveAttribute('data-enhanced', '');
+
+  // 1. Clean top of Hero: airy rest state.
+  await expect(header).toHaveAttribute('data-glass-state', 'rest');
+  const restBg = await header.evaluate(el => getComputedStyle(el).backgroundColor);
+
+  // 2. Scrolled into About (text & glass cards): balanced scrolled state.
+  await page.evaluate(() => {
+    const aboutTop = document.getElementById('about')!.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: Math.round(aboutTop - 65), behavior: 'instant' });
+  });
+  await expect(header).toHaveAttribute('data-glass-state', 'scrolled');
+  const scrolledBg = await header.evaluate(el => getComputedStyle(el).backgroundColor);
+
+  // 3. Scrolling directly over a dark Work cover image: dense frosted state.
+  await page.evaluate(() => {
+    const cover = document.querySelector('#work [data-wordmark-surface]')!;
+    const coverTop = cover.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: Math.round(coverTop - 20), behavior: 'instant' });
+  });
+  await expect(header).toHaveAttribute('data-glass-state', 'dense');
+  const denseBg = await header.evaluate(el => getComputedStyle(el).backgroundColor);
+
+  // Alpha monotonically deepens: rest < scrolled < dense.
+  const alphaOf = (color: string) => {
+    const srgb = color.match(/\/\s*([\d.]+)\s*\)$/);
+    if (srgb) return parseFloat(srgb[1]);
+    const parts = color.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)/);
+    return parts ? parseFloat(parts[1]) : 1;
+  };
+  expect(alphaOf(restBg)).toBeLessThan(alphaOf(scrolledBg));
+  expect(alphaOf(scrolledBg)).toBeLessThan(alphaOf(denseBg));
+  expect(alphaOf(denseBg)).toBeGreaterThanOrEqual(0.8);
+
+  // 4. Forced colors disables backdrop-filter and paints an opaque system surface across all states.
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(header).toHaveCSS('backdrop-filter', 'none');
+  const forcedBg = await header.evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(alphaOf(forcedBg)).toBe(1);
+});

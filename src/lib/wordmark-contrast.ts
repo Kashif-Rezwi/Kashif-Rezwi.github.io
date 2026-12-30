@@ -1,6 +1,40 @@
 export type RGB = readonly [number, number, number];
 export type RGBA = readonly [number, number, number, number];
 export type SurfacePolarity = 'dark' | 'light' | 'midtone' | 'mixed';
+export type HeaderGlassState = 'rest' | 'scrolled' | 'dense';
+
+export interface GlassStateInput {
+  scrollY: number;
+  headerRect: RectLike;
+  denseRects: readonly RectLike[];
+  restThresholdPx?: number;
+}
+
+/**
+ * Classifies `#site-header`'s adaptive glass tier from scroll offset and
+ * busy-media intersections (`WorkCard` / case-study covers, portrait blob,
+ * 3D Skills canvas):
+ * - `dense`: any high-contrast image or 3D surface overlaps the header band.
+ * - `rest`: top of page (`scrollY <= 12`) over clean, uniform canvas.
+ * - `scrolled`: balanced frosted glass while reading text/card sections.
+ */
+export function resolveHeaderGlassState(input: GlassStateInput): HeaderGlassState {
+  const { scrollY, headerRect, denseRects, restThresholdPx = 12 } = input;
+  if (headerRect.width > 0 && headerRect.height > 0) {
+    for (const rect of denseRects) {
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      if (
+        rect.bottom > headerRect.top &&
+        rect.top < headerRect.bottom &&
+        rect.right > headerRect.left &&
+        rect.left < headerRect.right
+      ) {
+        return 'dense';
+      }
+    }
+  }
+  return scrollY <= restThresholdPx ? 'rest' : 'scrolled';
+}
 
 export interface RectLike {
   left: number;

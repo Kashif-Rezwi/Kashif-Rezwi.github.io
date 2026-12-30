@@ -10,7 +10,35 @@ header.glass-role-utility {
   /* Keep the header border on the bottom edge, including during focus. */
   border: 0;
   border-bottom: 1px solid var(--glass-utility-border);
-  transition: background var(--duration-base) ease, border-color var(--duration-base) ease;
+}
+
+/* Adaptive glass tiers: airy over clean canvas, balanced on scroll, dense over busy media. */
+header.glass-role-utility[data-glass-state='rest'] {
+  background: var(--glass-utility-rest-bg);
+  border-bottom-color: var(--glass-utility-rest-border);
+}
+
+header.glass-role-utility[data-glass-state='scrolled'] {
+  background: var(--glass-utility-bg);
+  border-bottom-color: var(--glass-utility-border);
+}
+
+header.glass-role-utility[data-glass-state='dense'],
+header.glass-role-utility:has(#mobile-nav[data-open='true']) {
+  background: var(--glass-utility-dense-bg);
+  border-bottom-color: var(--glass-utility-dense-border);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  header.glass-role-utility {
+    transition: background-color var(--duration-base) ease, border-color var(--duration-base) ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header.glass-role-utility {
+    transition: none;
+  }
 }
 
 header.glass-role-utility::before {
@@ -18,16 +46,30 @@ header.glass-role-utility::before {
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  header.glass-role-utility {
+  header.glass-role-utility,
+  header.glass-role-utility[data-glass-state] {
     background: var(--glass-bg-solid);
+    border-bottom-color: var(--glass-utility-border);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  header.glass-role-utility {
+  header.glass-role-utility,
+  header.glass-role-utility[data-glass-state] {
     background: var(--glass-bg-solid);
+    border-bottom-color: var(--glass-utility-border);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  header.glass-role-utility,
+  header.glass-role-utility[data-glass-state] {
+    background: Canvas;
+    border-bottom-color: CanvasText;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
