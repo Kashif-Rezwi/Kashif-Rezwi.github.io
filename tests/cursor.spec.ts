@@ -1,7 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { expectNoAxeViolations } from './helpers/axe';
 
+async function expectCursorAt(cursor: Locator, x: number, y: number, tolerance = 3) {
+  await expect.poll(async () => {
+    const box = await cursor.boundingBox();
+    return box ? Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y) : Infinity;
+  }, { timeout: 10_000 }).toBeLessThanOrEqual(tolerance);
+}
+
 test('elastic cursor wraps controls without intercepting input and resets on preference changes', async ({ page, browserName }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
   await page.goto('./?theme=dark');
@@ -47,10 +55,7 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await expect(stroke).toHaveCSS('color', 'rgb(255, 255, 255)');
     await expect.poll(() => stroke.locator('path').getAttribute('d')).toMatch(/^M .+ C .+ Z$/);
     await expect(dot).toHaveCSS('width', '12px');
-    await expect.poll(async () => {
-      const box = await outer.boundingBox();
-      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-    }).toEqual([80, 180]);
+    await expectCursorAt(outer, 80, 180);
     await expect(dot).toHaveCSS('mix-blend-mode', 'difference');
     for (const layer of [outer, stroke, dot]) {
       await expect(layer).toHaveCSS('pointer-events', 'none');
@@ -111,10 +116,7 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
   if (eligible) {
     await expect(dot).toBeVisible();
     await expect(outer).toBeVisible();
-    await expect.poll(async () => {
-      const box = await outer.boundingBox();
-      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-    }).toEqual([84, 200]);
+    await expectCursorAt(outer, 84, 200);
 
     // Non-focus keys while idle on the canvas keep both outer gooey and dot visible in place.
     await page.keyboard.press('k');
@@ -134,10 +136,7 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await page.mouse.move(110, 240);
     await expect(dot).toBeVisible();
     await expect(outer).toBeVisible();
-    await expect.poll(async () => {
-      const box = await outer.boundingBox();
-      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-    }).toEqual([110, 240]);
+    await expectCursorAt(outer, 110, 240);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
     await expect(focus).toBeHidden();
 
@@ -162,15 +161,9 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     // Re-entering across the viewport updates the pointer dot immediately while the gooey detaches from the portrait and swims over.
     await page.mouse.move(432, 215);
     await expect(dot).toBeVisible();
-    await expect.poll(async () => {
-      const box = await dot.boundingBox();
-      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-    }).toEqual([432, 215]);
+    await expectCursorAt(dot, 432, 215);
     await expect(outer).toBeVisible();
-    await expect.poll(async () => {
-      const box = await outer.boundingBox();
-      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-    }).toEqual([432, 215]);
+    await expectCursorAt(outer, 432, 215);
 
     const droplet = portrait.locator('[data-portrait-droplet]');
     await portrait.scrollIntoViewIfNeeded();
@@ -288,10 +281,7 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await page.mouse.move(160, 420);
     await expect(outer).toBeVisible();
     await expect(dot).toBeVisible();
-    await expect.poll(async () => {
-      const box = await outer.boundingBox();
-      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-    }).toEqual([160, 420]);
+    await expectCursorAt(outer, 160, 420);
     // Switching windows (blur) from #contact swims the gooey off the top edge toward Hero without scrolling the page.
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     await expect(outer).toBeHidden();
@@ -340,10 +330,7 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await expect(outer).toBeVisible();
     const launchBox = await outer.boundingBox();
     expect(launchBox && launchBox.y + launchBox.height / 2).toBeLessThan(480);
-    await expect.poll(async () => {
-      const box = await outer.boundingBox();
-      return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-    }).toEqual([160, 520]);
+    await expectCursorAt(outer, 160, 520);
     // Leaving viewport via pointer exit from #contact also sends the gooey up off-screen with zero scroll.
     const preLeaveY = await page.evaluate(() => window.scrollY);
     await page.mouse.move(-5, 520);
@@ -354,6 +341,7 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
 });
 
 test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary routes', async ({ page, browserName }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
   await page.goto('./work/code-review-agent/?theme=dark');
@@ -374,10 +362,7 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
   await expect(outer).toBeVisible();
   const caseLaunch = await outer.boundingBox();
   expect(caseLaunch && caseLaunch.y + caseLaunch.height / 2).toBeLessThan(330);
-  await expect.poll(async () => {
-    const box = await outer.boundingBox();
-    return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-  }).toEqual([220, 360]);
+  await expectCursorAt(outer, 220, 360);
   // Slowly gliding the active cursor up toward and across the navbar stays OVER the navbar the whole way (never dips under or snaps!).
   for (const stepY of [140, 90, 75, 65, 32]) {
     await page.mouse.move(320, stepY);
@@ -385,10 +370,7 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
     await expect(outer).toHaveCSS('z-index', '90');
   }
   await page.mouse.move(220, 360);
-  await expect.poll(async () => {
-    const box = await outer.boundingBox();
-    return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-  }).toEqual([220, 360]);
+  await expectCursorAt(outer, 220, 360);
 
   // Non-focus keys keep the active cursor calmly in place.
   await page.keyboard.press('a');
@@ -407,10 +389,7 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
   await page.mouse.move(520, 360);
   await expect(outer).toBeVisible();
   await expect(dot).toBeVisible();
-  await expect.poll(async () => {
-    const box = await outer.boundingBox();
-    return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-  }).toEqual([520, 360]);
+  await expectCursorAt(outer, 520, 360);
 
   // Leaving viewport with Focus Gooey visible absorbs into Focus Gooey; clearing Focus Gooey retreats behind navbar.
   await page.mouse.move(-5, 360);
@@ -438,10 +417,7 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
   await expect(outer).toBeHidden();
   await page.mouse.move(140, 260);
   await expect(outer).toBeVisible();
-  await expect.poll(async () => {
-    const box = await outer.boundingBox();
-    return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-  }).toEqual([140, 260]);
+  await expectCursorAt(outer, 140, 260);
   await page.mouse.move(-5, 260);
   await expect(outer).toBeHidden();
   await expect(dot).toBeHidden();
@@ -450,21 +426,31 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
   await page.goto('./?theme=dark');
   const caseStudyLink = page.locator('#work a[data-cursor="wrap"][href*="work/code-review-agent"]').first();
   await caseStudyLink.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  const linkBox = (await caseStudyLink.boundingBox())!;
-  const clickX = Math.round(linkBox.x + linkBox.width / 2);
-  const clickY = Math.round(linkBox.y + linkBox.height / 2);
-  await page.mouse.move(clickX, clickY);
+  await caseStudyLink.hover();
   await expect(outer).toBeVisible();
+  const clickPointKey = '__playwrightCursorClickPoint';
+  await page.evaluate((key) => {
+    document.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element) || !event.target.closest('#work a[data-cursor="wrap"][href*="work/code-review-agent"]')) return;
+      sessionStorage.setItem(key, `${event.clientX},${event.clientY}`);
+    }, { capture: true, once: true });
+  }, clickPointKey);
   await Promise.all([
     page.waitForURL(/\/work\/code-review-agent\/?/),
-    page.mouse.click(clickX, clickY),
+    caseStudyLink.click(),
   ]);
   await expect(outer).toBeVisible();
   await expect(outer).toHaveCSS('z-index', '90');
-  await expect.poll(async () => {
-    const box = await outer.boundingBox();
-    return box && Math.hypot((box.x + box.width / 2) - clickX, (box.y + box.height / 2) - clickY);
-  }).toBeLessThan(8);
+  const clickPoint = await page.evaluate((key) => {
+    const point = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    if (!point) return null;
+    const [x, y] = point.split(',').map(Number);
+    return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  }, clickPointKey);
+  expect(clickPoint).not.toBeNull();
+  if (!clickPoint) throw new Error('Case study click coordinates must be captured before navigation');
+  await expectCursorAt(outer, clickPoint.x, clickPoint.y, 8);
 
   // Same seamless handoff works in reverse (clicking "← Work" back to Home /#work) and across reload.
   await page.reload();
@@ -476,7 +462,7 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
   await page.mouse.move(backX, backY);
   await Promise.all([
     page.waitForURL(/#work/),
-    page.mouse.click(backX, backY),
+    backToWork.click(),
   ]);
   await expect(outer).toBeVisible();
 });
@@ -664,7 +650,14 @@ test('hidden cursor shade card defaults to Classic, stays absent until triggered
   await expect(lab).toHaveCount(0);
   const portrait = page.locator('[data-portrait-blob]');
   await expect(portrait).toBeVisible();
-  for (let i = 0; i < 5; i++) await portrait.click();
+  await expect(page.locator('html')).toHaveAttribute('data-resume-ready', '');
+  await expect(portrait).toHaveAttribute('data-blob-enhanced', 'true');
+  const portraitBox = await portrait.boundingBox();
+  expect(portraitBox).not.toBeNull();
+  if (!portraitBox) throw new Error('Portrait must be visible to receive the knock clicks');
+  const portraitX = portraitBox.x + portraitBox.width / 2;
+  const portraitY = portraitBox.y + portraitBox.height / 2;
+  for (let i = 0; i < 5; i++) await page.mouse.click(portraitX, portraitY);
   await expect(lab).toBeVisible();
 
   // Verify axe WCAG 2.2 AA compliance in both dark and light themes while the Shades card is open.
@@ -678,6 +671,7 @@ test('hidden cursor shade card defaults to Classic, stays absent until triggered
 });
 
 test('window switches, stationary clicks, and scroll-back never strand the cursor or hijack it into stale Tab focus', async ({ page, browserName }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
   await page.goto('./?theme=dark');
@@ -711,10 +705,7 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(dot).toBeVisible();
   await expect(outer).toBeVisible();
-  await expect.poll(async () => {
-    const box = await outer.boundingBox();
-    return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-  }).toEqual([420, 260]);
+  await expectCursorAt(outer, 420, 260);
 
   // 2. Stationary pointerover after leaving wakes the cursor from Profile Gooey without needing a mouse wiggle.
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
@@ -734,10 +725,7 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
   });
   await expect(dot).toBeVisible();
   await expect(outer).toBeVisible();
-  await expect.poll(async () => {
-    const box = await outer.boundingBox();
-    return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-  }).toEqual([260, 240]);
+  await expectCursorAt(outer, 260, 240);
 
   // 2b. Stationary click (pointerdown + pointerup without moving) also wakes the cursor cleanly from Profile Gooey.
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
@@ -759,10 +747,7 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
   });
   await expect(dot).toBeVisible();
   await expect(outer).toBeVisible();
-  await expect.poll(async () => {
-    const box = await outer.boundingBox();
-    return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-  }).toEqual([290, 240]);
+  await expectCursorAt(outer, 290, 240);
 
   // 3. Scrolling a previously Tab-focused link out of view and back into view never steals an active mouse cursor.
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
@@ -776,10 +761,7 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
   await expect(focus).toBeVisible();
   await expect(outer).toBeVisible();
   await expect(dot).toBeVisible();
-  await expect.poll(async () => {
-    const box = await outer.boundingBox();
-    return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
-  }).toEqual([320, 240]);
+  await expectCursorAt(outer, 320, 240);
 });
 
 test('portrait and teammate raw skeletons reveal on roaming and hover without altering gooey shape, size, or color inversion', async ({ page, browserName }) => {

@@ -177,9 +177,10 @@ export default function HeaderEnhancements() {
           const clearance = parseFloat(lastClearance);
           // Native fragment positioning can be reapplied during late layout.
           // Recheck on the existing scroll/resize scheduler, retrying only an
-          // occluded leading edge within the brief navigation window.
-          if (top >= 0 && top < clearance - 1) {
-            window.scrollBy({ top: top - clearance, behavior: 'instant' });
+          // alignment error within the brief navigation window.
+          const alignmentError = top - clearance;
+          if (top >= 0 && Math.abs(alignmentError) > 1) {
+            window.scrollBy({ top: alignmentError, behavior: 'instant' });
             requestSync();
           }
         }

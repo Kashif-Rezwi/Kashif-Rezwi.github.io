@@ -184,14 +184,14 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
       const menuRect = menuStyle.display !== 'none' ? menuBtn.getBoundingClientRect() : null;
       return {
         height: Math.round(h.getBoundingClientRect().height),
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         drawerVisible: !!menuRect,
         menuTapOk: !menuRect || Math.min(menuRect.width, menuRect.height) >= 44,
         logoWraps: nav.querySelector('a')!.getClientRects().length > 1,
         logoOverlapsLinks: !!listRect && logo.right > listRect.left - 2,
         logoOverlapsMenu: !!menuRect && logo.right > menuRect.left - 4,
         linksOverlapResume: !!listRect && !!resumeRect && listRect.right > resumeRect.left - 2,
-        themeClipped: !!themeRect && themeRect.right > window.innerWidth - 4,
+        themeClipped: !!themeRect && themeRect.right > document.documentElement.clientWidth - 4,
       };
     }), { message: `layout at ${width}px` }).toEqual({
       height: expectedHeight,
@@ -225,12 +225,12 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
     const tools = nav.querySelector('[data-resume-link]')!.parentElement!.getBoundingClientRect();
     const overlap = (a: DOMRect, b: DOMRect) => a.right > b.left + 1 && a.left < b.right - 1 && a.bottom > b.top + 1 && a.top < b.bottom - 1;
     return {
-      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       logoToolsOverlap: overlap(logo, tools),
       logoLinksOverlap: overlap(logo, list),
       linksToolsOverlap: overlap(list, tools),
       toolsTopSafe: tools.top >= 4,
-      toolsClipped: tools.right > window.innerWidth - 1,
+      toolsClipped: tools.right > document.documentElement.clientWidth - 1,
       clearanceMatches: Math.abs(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - nav.getBoundingClientRect().bottom - 1) <= 1,
     };
   })).toEqual({
@@ -269,7 +269,12 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
   // A user-activated native link must land at the same clearance after text resize.
   await page.evaluate(() => { location.hash = 'home'; });
   await header.locator('nav[aria-label="Primary"]').getByRole('link', { name: 'About', exact: true }).click();
-  await expect.poll(async () => Math.abs((await anchorGeometry()).delta)).toBeLessThanOrEqual(1);
+  try {
+    await expect.poll(async () => Math.abs((await anchorGeometry()).delta)).toBeLessThanOrEqual(1);
+  } catch (error) {
+    await test.info().attach('activated-anchor-geometry', { body: JSON.stringify(await anchorGeometry()), contentType: 'application/json' });
+    throw error;
+  }
 
   // User scrolling within the correction window must take precedence, even
   // while the section's leading edge is still underneath the fixed header.

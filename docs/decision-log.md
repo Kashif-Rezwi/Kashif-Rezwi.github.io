@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-235).
+- **Last updated** — 2026-12-30 (DL-236).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2092,3 +2092,12 @@
 - **Decision:** Expose the existing image-generation command as `npm run prepare:images`, reuse it from development and production builds, and execute it before unit tests in the shared validator. Keep the generated-file assertions intact so CI continues validating the actual generated portrait assets.
 - **VERIFIED — Proof:** All 55 unit tests, lint, typecheck and a production build (14 static routes) pass after the change. A fresh development server returns HTTP 200 for the home route. The reported `ElasticCursor` and `ActionButton` modules exist in the checkout; the import errors did not reproduce on fresh startup. Remote CI and deployment have not been rerun.
 - **Owner gate:** Changes are uncommitted on `main` pending review. No push or deployment.
+
+## DL-236 — Correct cross-browser Playwright deployment failures
+
+- **Date and authority:** 2026-12-30; owner reported a production deployment failure in Playwright. Local correction only; no commit, push or deployment.
+- **VERIFIED — Git truth:** Production run `52714688907` failed on `main` at `6dc6db9`; follow-up CI run `52714980511` failed on `develop` at `b3bfe16`. The current local branch is clean at `main`/`origin/main` `6dc6db9` before these edits.
+- **VERIFIED — Diagnosis:** CI traces show five locator clicks on the continuously animated portrait each waiting several seconds, exceeding the knock detector's 2.4-second window. Other failures combined stale pre-hover click coordinates, exact-pixel cursor assertions under animation, and a 30-second budget exhausted by a long multi-route scenario. The navbar test subtracted `window.innerWidth`, which includes the scrollbar, from `scrollWidth`, producing a false overflow result on Linux.
+- **Decision:** Keep the application interaction and browser coverage. Wait for the portrait and click-listener readiness, send five real mouse clicks at the measured portrait center, use Playwright actionability for route clicks while asserting the captured actual click point, allow a 3px cursor-centering tolerance with bounded polling, and give the long cursor journeys 60 seconds. Measure horizontal overflow against `documentElement.clientWidth`. Extend the existing 1.5-second hash correction to correct either side of the header clearance; retain its 1px alignment assertion and cancellation on user input.
+- **VERIFIED — Proof:** `npm run typecheck`, `npm run lint`, `git diff --check`, and a fresh Turbopack build (14/14 static routes) passed. The 15 focused cursor/navbar tests passed across Chromium, Firefox and WebKit; the complete root browser suite passed 135/135 with two workers. A fresh preview served home and case-study routes with HTTP 200. Remote CI and deployment have not been rerun. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-236--cross-browser-playwright-deployment-corrections--2026-12-30).
+- **Owner gate:** Changes are uncommitted on `main` for review. No staging, commit, push, merge or deployment.
