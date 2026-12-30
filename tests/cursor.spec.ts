@@ -49,8 +49,11 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
     await expect(dot).toBeHidden();
     const initialPortraitBox = (await portrait.boundingBox())!;
-    const p1 = await orbFillRect();
-    expect(Math.min(p1.width, p1.height)).toBeLessThan(36);
+    let p1 = await orbFillRect();
+    await expect.poll(async () => {
+      p1 = await orbFillRect();
+      return Math.min(p1.width, p1.height);
+    }).toBeLessThan(36);
     expect(p1.x + p1.rectW / 2).toBeGreaterThan(initialPortraitBox.x);
     expect(p1.x + p1.rectW / 2).toBeLessThan(initialPortraitBox.x + initialPortraitBox.width);
     await expect.poll(async () => {
