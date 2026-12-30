@@ -315,7 +315,7 @@ export async function mount(
     }
 
     function canAcceptReveal(): boolean {
-      return canDraw() && inView && !typingMode && drag === null;
+      return canDraw() && inView && drag === null;
     }
 
     let inRenderFrame = false;
@@ -339,9 +339,9 @@ export async function mount(
       inRenderFrame = true;
       wakePending = false;
       try {
-        // Order pointer/reveal contour advance ahead of WebGL draw for the exact same timestamp.
-        advanceCursorForFrame(now);
+        // Advance the rig first so contour eligibility and interior projection use its current pose.
         const keepRunning = tick(dt);
+        advanceCursorForFrame(now);
         cutaway?.prepareFrame();
         try {
           renderer.render(scene, camera);
@@ -611,7 +611,6 @@ export async function mount(
     function setTypingView() {
       normalizeYaw();
       typingMode = true;
-      cutaway?.clear('disqualified');
       setTarget(0, typingPitch);
     }
 

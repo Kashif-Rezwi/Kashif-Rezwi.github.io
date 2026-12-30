@@ -50,7 +50,6 @@ function startPortraitBlob(
   haloPathEl: SVGPathElement,
   dropletEl: SVGCircleElement,
   scanSrc: string | undefined,
-  scanStage: HTMLDivElement | null,
   scanLayer: HTMLDivElement | null,
   scanClipPath: SVGPathElement | null,
 ) {
@@ -87,8 +86,6 @@ function startPortraitBlob(
   let scanLoadToken = 0;
   let waitingBaseLoad = false;
   let contourVisible = false;
-  let lastHaloClipPath = '';
-  let appliedHaloClipPath = '';
   let lastScanPathVersion = -1;
   let lastScanTransform = '';
   let lastScanOpacity = '';
@@ -98,7 +95,6 @@ function startPortraitBlob(
   const activeContour = {
     poseX: 0,
     poseY: 0,
-    baseRadius: 14,
     scale: 1,
     weight: 0,
     fluidPath: '',
@@ -168,10 +164,6 @@ function startPortraitBlob(
     lastScanPathVersion = -1;
     lastScanTransform = '';
     lastScanOpacity = '';
-    if (scanStage && appliedHaloClipPath) {
-      appliedHaloClipPath = '';
-      scanStage.style.clipPath = '';
-    }
     if (scanLayer) {
       if (!scanLayer.hidden) scanLayer.hidden = true;
       scanLayer.style.opacity = '';
@@ -184,7 +176,7 @@ function startPortraitBlob(
   }
 
   function syncScanVisual() {
-    if (!contourVisible || !scanStage || !scanLayer || !scanClipPath || scanState !== 'ready' || activeContour.weight <= 0) {
+    if (!contourVisible || !scanLayer || !scanClipPath || scanState !== 'ready' || activeContour.weight <= 0) {
       return;
     }
     resolveLivePhotoOrigin(
@@ -196,22 +188,6 @@ function startPortraitBlob(
       appliedPhotoShiftY,
       livePhotoOrigin,
     );
-    // Only clip .scanStage to the closed Cornflower halo when the gooey approaches the outer rim;
-    // when strictly inside the halo (100% of roaming and most face/chest sweeps), skip nested CSS path() rasterization.
-    const distFromHalo = Math.hypot(
-      activeContour.poseX - (cx + appliedHaloShiftX),
-      activeContour.poseY - (cy + appliedHaloShiftY),
-    );
-    const needsRimClip = distFromHalo + activeContour.baseRadius * activeContour.scale + 6 > size * 0.48;
-    if (needsRimClip) {
-      if (lastHaloClipPath && lastHaloClipPath !== appliedHaloClipPath) {
-        appliedHaloClipPath = lastHaloClipPath;
-        scanStage.style.clipPath = `path("${lastHaloClipPath}")`;
-      }
-    } else if (appliedHaloClipPath) {
-      appliedHaloClipPath = '';
-      scanStage.style.clipPath = '';
-    }
     if (activeContour.pathVersion !== lastScanPathVersion) {
       lastScanPathVersion = activeContour.pathVersion;
       scanClipPath.setAttribute('d', activeContour.fluidPath);
@@ -320,8 +296,7 @@ function startPortraitBlob(
     } else {
       pathState.dropRadius = 0;
     }
-    const { photoPath, haloPath, haloClipPath } = buildPortraitPaths(size, time, pathState);
-    lastHaloClipPath = haloClipPath;
+    const { photoPath, haloPath } = buildPortraitPaths(size, time, pathState);
     photo.style.clipPath = `path("${photoPath}")`;
     haloPathEl.setAttribute('d', haloPath);
     if (!enhanced) {
@@ -459,7 +434,7 @@ function startPortraitBlob(
   }
 
   const revealSurface: RevealSurface | null =
-    scanSrc && scanStage && scanLayer && scanClipPath
+    scanSrc && scanLayer && scanClipPath
       ? {
           kind: 'portrait',
           element: photo,
@@ -471,13 +446,24 @@ function startPortraitBlob(
           getBounds() {
             if (boundsDirty || size <= 0 || isParentAnimating()) readBounds();
             if (size <= 0) return null;
-            const r = size * BLOB_BASE_RATIO + 4;
+            const r = size * BLOB_BASE_RATIO + Math.abs(pathState.lobeAmp) + Math.abs(pathState.rippleAmp) + 4;
             const hcx = cx + appliedHaloShiftX;
             const hcy = cy + appliedHaloShiftY;
             liveHaloBounds.left = hcx - r;
             liveHaloBounds.top = hcy - r;
             liveHaloBounds.right = hcx + r;
             liveHaloBounds.bottom = hcy + r;
+            // The photo extends above the halo, and fusion can pull its lower edge beyond the base circle.
+            liveHaloBounds.top = Math.min(liveHaloBounds.top, basePhotoTop + appliedPhotoShiftY);
+            if (pathState.dropRadius > 2.5) {
+              const dx = cx + pathState.dropOffsetX;
+              const dy = cy + pathState.dropOffsetY;
+              const dr = pathState.dropRadius + 4;
+              liveHaloBounds.left = Math.min(liveHaloBounds.left, dx - dr);
+              liveHaloBounds.right = Math.max(liveHaloBounds.right, dx + dr);
+              liveHaloBounds.top = Math.min(liveHaloBounds.top, dy - dr);
+              liveHaloBounds.bottom = Math.max(liveHaloBounds.bottom, dy + dr);
+            }
             return liveHaloBounds;
           },
           canReveal() {
@@ -489,7 +475,6 @@ function startPortraitBlob(
           onContour(snap: Readonly<RevealContourSnapshot>) {
             activeContour.poseX = snap.poseX;
             activeContour.poseY = snap.poseY;
-            activeContour.baseRadius = snap.baseRadius;
             activeContour.scale = snap.scale;
             activeContour.weight = snap.weight;
             activeContour.fluidPath = snap.fluidPath;
@@ -597,7 +582,6 @@ export default function PortraitBlob({ className, scanSrc, children }: Props) {
   const haloGroupRef = useRef<SVGGElement>(null);
   const haloPathRef = useRef<SVGPathElement>(null);
   const dropletRef = useRef<SVGCircleElement>(null);
-  const scanStageRef = useRef<HTMLDivElement>(null);
   const scanLayerRef = useRef<HTMLDivElement>(null);
   const scanClipPathRef = useRef<SVGPathElement>(null);
 
@@ -634,7 +618,6 @@ export default function PortraitBlob({ className, scanSrc, children }: Props) {
             haloPath,
             droplet,
             scanSrc,
-            scanStageRef.current,
             scanLayerRef.current,
             scanClipPathRef.current,
           )
@@ -672,16 +655,14 @@ export default function PortraitBlob({ className, scanSrc, children }: Props) {
                 </clipPath>
               </defs>
             </svg>
-            <div ref={scanStageRef} className={styles.scanStage} aria-hidden="true">
-              <div
-                ref={scanLayerRef}
-                hidden
-                aria-hidden="true"
-                data-portrait-scan=""
-                className={styles.scanLayer}
-                style={{ clipPath: `url(#${scanClipId})`, WebkitClipPath: `url(#${scanClipId})` }}
-              />
-            </div>
+            <div
+              ref={scanLayerRef}
+              hidden
+              aria-hidden="true"
+              data-portrait-scan=""
+              className={styles.scanLayer}
+              style={{ clipPath: `url(#${scanClipId})`, WebkitClipPath: `url(#${scanClipId})` }}
+            />
           </>
         )}
       </div>

@@ -1155,10 +1155,21 @@ test('portrait and teammate raw skeletons reveal on roaming and hover without al
     }).toBe(true);
     await expect.poll(() => avatar.locator('clipPath path').getAttribute('d')).toMatch(/^M .+ A .+ Z$/);
   }
-  const firstAvatarLink = page.locator('#testimonials a:has([data-avatar-reveal])').first();
-  await expect(firstAvatarLink).toHaveAttribute('href', /linkedin\.com/);
-  await tabFrom(page, firstAvatarLink.locator('..').locator('a').last(), firstAvatarLink, browserName, true);
-  await expect(focus).toBeVisible();
+  await page.mouse.move(120, 260);
+  for (let i = 0; i < 2; i++) {
+    const link = page.locator('#testimonials a:has([data-avatar-reveal])').nth(i);
+    const avatar = avatars.nth(i);
+    const nameLink = link.locator('..').locator('a').last();
+    await expect(link).toHaveAttribute('href', /linkedin\.com/);
+    await tabFrom(page, nameLink, link, browserName, true);
+    await expect(focus).toBeVisible();
+    await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
+    await expect(avatar.locator('[data-avatar-scan]')).toBeVisible();
+    await expect.poll(() => avatar.locator('clipPath path').getAttribute('d')).toMatch(/^M .+ A .+ Z$/);
+    await page.keyboard.press(tabKey(browserName));
+    await expect(nameLink).toBeFocused();
+    await expect(avatar).not.toHaveAttribute('data-avatar-scan-active', 'true');
+  }
 
   // 5. Desktop compact 220px wrapper (900px viewport) also aligns cleanly in light theme.
   await page.setViewportSize({ width: 900, height: 844 });
@@ -1173,6 +1184,49 @@ test('portrait and teammate raw skeletons reveal on roaming and hover without al
   await expect(scanLayer).toBeVisible();
 
   expect(pageErrors).toEqual([]);
+});
+
+test('teammate focus-only scan loads on intent and survives pointer eligibility changes', async ({ page, browserName }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 760, height: 844 });
+  const scanRequests: string[] = [];
+  page.on('request', req => {
+    if (/testimonials\/[^/]+-scan-\d+\.avif/.test(req.url())) scanRequests.push(req.url());
+  });
+  await page.goto('./?theme=dark#testimonials');
+  expect(await cursorCapabilities(page)).toEqual({ focus: true, pointer: false });
+  const link = page.locator('#testimonials a:has([data-avatar-reveal])').first();
+  const avatar = link.locator('[data-avatar-reveal]');
+  const nameLink = link.locator('..').locator('a').last();
+  await avatar.scrollIntoViewIfNeeded();
+  await expect(avatar).toBeVisible();
+  await expect(avatar.locator('[data-avatar-scan] img')).toHaveCount(0);
+  expect(scanRequests).toEqual([]);
+
+  await tabFrom(page, nameLink, link, browserName, true);
+  await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
+  const scan = avatar.locator('[data-avatar-scan] img');
+  await expect(scan).toBeVisible();
+  const decodedImage = await scan.evaluateHandle(el => el);
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await avatar.scrollIntoViewIfNeeded();
+    expect(await cursorCapabilities(page)).toEqual({ focus: true, pointer: true });
+    await expect(link).toBeFocused();
+    await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
+    expect(await scan.evaluate((el, original) => el === original, decodedImage)).toBe(true);
+
+    await page.setViewportSize({ width: 760, height: 844 });
+    await avatar.scrollIntoViewIfNeeded();
+    await expect(link).toBeFocused();
+    await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
+    expect(await scan.evaluate((el, original) => el === original, decodedImage)).toBe(true);
+    await page.keyboard.press(tabKey(browserName));
+    await expect(nameLink).toBeFocused();
+    await expect(avatar.locator('[data-avatar-scan]')).toBeHidden();
+  } finally {
+    await decodedImage.dispose();
+  }
 });
 
 test('portrait Save-Data skips the scan request during real roaming and hover', async ({ page }) => {

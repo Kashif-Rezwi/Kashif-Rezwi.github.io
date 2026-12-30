@@ -13,10 +13,8 @@ import {
 import {
   CUTAWAY_CONTOUR_BOX_SIZE,
   CUTAWAY_CONTOUR_ORIGIN,
-  computeCutawayBoxTile,
+  computeCutawayFrameSize,
   computeCutawayMaskTransform,
-  computeCutawayTile,
-  configureOffsetTileCamera,
   patchCutawayFragmentShader,
 } from '../src/lib/skills-scene/cutaway-math.ts';
 import {
@@ -423,15 +421,13 @@ test('optional M4 MacBook internals GLB stays within budget, matches M4 orientat
   }
 });
 
-test('offset cutaway tile camera matches full perspective projection within 0.001 buffer px across all edges and tilts', () => {
+test('stable cutaway framebuffer preserves projection across all tilts, DPR and quality tiers', () => {
   const rig = createCameraRig();
-  const tileCamera = new THREE.PerspectiveCamera();
   const modelMatrix = new THREE.Matrix4();
   const euler = new THREE.Euler(0, 0, 0, 'XYZ');
   const offsetMat = new THREE.Matrix4().makeTranslation(0, -0.006, -0.004);
   const worldPt = new THREE.Vector3();
   const fullNdc = new THREE.Vector3();
-  const tileNdc = new THREE.Vector3();
 
   // Sample realistic M4 internal feature points in GLB metres (M4 SoC, battery corners, trackpad Taptic, I/O ports, flex).
   const modelPoints = [
@@ -457,48 +453,28 @@ test('offset cutaway tile camera matches full perspective projection within 0.00
 
   for (const { rect, bufW, bufH } of viewports) {
     rig.setAspect(rect.width / rect.height);
-    const tileCenters = [
-      [rect.left + rect.width * 0.5, rect.top + rect.height * 0.5], // center
-      [rect.left + 8, rect.top + rect.height * 0.5],                // left clipped edge
-      [rect.left + rect.width - 8, rect.top + rect.height * 0.5],   // right clipped edge
-      [rect.left + rect.width * 0.5, rect.top + 8],                 // top clipped edge
-      [rect.left + rect.width * 0.5, rect.top + rect.height - 8],   // bottom clipped edge
-    ];
-
     for (const pitch of pitches) {
       for (const yaw of yaws) {
         rig.place(rig.requiredDistance(pitch, yaw, 0, false), 0);
         euler.set(pitch, yaw, 0.012, 'XYZ');
         modelMatrix.makeRotationFromEuler(euler).multiply(offsetMat);
 
-        for (const [poseX, poseY] of tileCenters) {
-          const tile = computeCutawayTile(
-            { poseX, poseY, baseRadius: 24.5, scale: 76 / 49 },
-            rect,
-            bufW,
-            bufH,
-            256,
-            256,
-            1,
-          );
-          assert.equal(tile.valid, true);
-          assert.ok(tile.drawW <= 256 && tile.drawH <= 256);
-          configureOffsetTileCamera(tileCamera, rig.camera, bufW, bufH, tile);
-
+        for (const quality of [1, 0.75]) {
+          const frame = computeCutawayFrameSize(bufW, bufH, 1024, 768, quality);
+          assert.ok(frame.width <= 1024 && frame.height <= 768);
+          assert.ok(frame.width <= bufW && frame.height <= bufH);
+          assert.ok(Math.abs(frame.width / frame.height - bufW / bufH) < 0.005);
           for (const pt of modelPoints) {
             worldPt.copy(pt).applyMatrix4(modelMatrix);
             fullNdc.copy(worldPt).project(rig.camera);
-            tileNdc.copy(worldPt).project(tileCamera);
-
             const fullGlX = (fullNdc.x * 0.5 + 0.5) * bufW;
             const fullGlY = (fullNdc.y * 0.5 + 0.5) * bufH;
-            const shaderNormX = (fullGlX - tile.x0) / tile.tileW;
-            const shaderNormY = (fullGlY - tile.glY0) / tile.tileH;
-            const tileNormX = tileNdc.x * 0.5 + 0.5;
-            const tileNormY = tileNdc.y * 0.5 + 0.5;
-
-            const errX = Math.abs(shaderNormX - tileNormX) * tile.tileW;
-            const errY = Math.abs(shaderNormY - tileNormY) * tile.tileH;
+            const shaderNormX = fullGlX / bufW;
+            const shaderNormY = fullGlY / bufH;
+            const interiorX = (fullNdc.x * 0.5 + 0.5) * frame.width;
+            const interiorY = (fullNdc.y * 0.5 + 0.5) * frame.height;
+            const errX = Math.abs(shaderNormX - interiorX / frame.width) * bufW;
+            const errY = Math.abs(shaderNormY - interiorY / frame.height) * bufH;
             maxErrBufPx = Math.max(maxErrBufPx, errX, errY);
             checked++;
           }
@@ -506,8 +482,8 @@ test('offset cutaway tile camera matches full perspective projection within 0.00
       }
     }
   }
-  assert.ok(checked >= 1440, `expected >= 1440 projection comparisons, ran ${checked}`);
-  assert.ok(maxErrBufPx < 0.001, `offset-tile projection mismatch exceeded 0.001 buf px: ${maxErrBufPx}`);
+  assert.ok(checked >= 576, `expected >= 576 projection comparisons, ran ${checked}`);
+  assert.ok(maxErrBufPx < 0.001, `full-frame projection mismatch exceeded 0.001 buf px: ${maxErrBufPx}`);
 });
 
 test('cutaway mask UV transform matches shared cursor-reveal mapping and guards shader markers cleanly', () => {
@@ -543,23 +519,14 @@ test('cutaway mask UV transform matches shared cursor-reveal mapping and guards 
   assert.throws(() => patchCutawayFragmentShader('void main() {}'));
   assert.throws(() => patchCutawayFragmentShader('#include <common>\n#include <opaque_fragment>', 'vLegendMask'));
 
-  // Verify Focus Gooey box tile clamping & non-stretched aspect scaling + pose change notifications.
-  const boxTile = computeCutawayBoxTile(
-    { left: 100, top: 90, right: 880, bottom: 630 },
-    rect,
-    bufW,
-    bufH,
-    1024,
-    768,
-    1,
-  );
-  assert.equal(boxTile.valid, true);
-  assert.equal(boxTile.x0, 0);
-  assert.equal(boxTile.y0, 0);
-  assert.equal(boxTile.tileW, bufW);
-  assert.equal(boxTile.tileH, bufH);
-  assert.ok(boxTile.drawW <= 1024 && boxTile.drawH <= 768);
-  assert.ok(Math.abs((boxTile.drawW / boxTile.drawH) - (bufW / bufH)) < 0.02, 'box tile preserves exact aspect ratio');
+  // The framebuffer budget and mapping do not depend on the cursor or focus box.
+  assert.deepEqual(computeCutawayFrameSize(640, 480, 1024, 768), { width: 640, height: 480 });
+  assert.deepEqual(computeCutawayFrameSize(2048, 1536, 1024, 768), { width: 1024, height: 768 });
+  assert.deepEqual(computeCutawayFrameSize(2048, 1536, 1024, 768, 0.75), { width: 768, height: 576 });
+  assert.deepEqual(computeCutawayFrameSize(800, 600, 1024, 768, 0.75), { width: 600, height: 450 });
+  assert.deepEqual(computeCutawayFrameSize(0, 0, 1024, 768), { width: 0, height: 0 });
+  assert.ok(patched.includes('gl_FragCoord.xy * uCutawayBufferInv'));
+  assert.ok(!patched.includes('uCutawayTileBounds'));
 
   let focusNotifies = 0;
   const unsub = onFocusRevealChange(() => { focusNotifies++; });

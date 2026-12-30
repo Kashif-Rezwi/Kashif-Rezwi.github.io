@@ -373,7 +373,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl, intern
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) exitTyping();
         }}>
           <div className={styles.canvasBox} data-ready={engine === 'ready'}>
-            {mountScene && <canvas ref={canvas} tabIndex={engine === 'ready' ? 0 : -1}
+            {mountScene && <canvas ref={canvas} data-focus-goo-tab-only="" tabIndex={engine === 'ready' ? 0 : -1}
               aria-label={typing ? 'MacBook typing surface. Escape to exit.' : 'MacBook keyboard. Arrow keys rotate, letter keys preview, Home resets view.'}
               onPointerDown={(event) => event.currentTarget.focus({ preventScroll: true })}
               onBlur={() => controls.current?.releaseAllHeld()}

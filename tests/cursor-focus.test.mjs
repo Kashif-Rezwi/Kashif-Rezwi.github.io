@@ -332,3 +332,82 @@ test('coverage requires the current control box to fit within the painted indica
   assert.equal(coversControlBox({ ...pose, x: 109 }, target), false);
   assert.equal(coversControlBox(pose, target, 0.8), false);
 });
+
+test('Tab-only artwork ignores native focus-visible after pointer focus, typing and other navigation keys', () => {
+  withController(({ a, b, layer, root, focus, key, pointer, settle, controller }) => {
+    a.setAttribute('data-focus-goo-tab-only');
+    pointer('pointerdown');
+    focus(a, true);
+    for (const name of ['d', 'ArrowRight', 'Home', 'Enter', ' ']) {
+      key('keydown', name);
+      key('keyup', name);
+      settle();
+      assert.equal(layer.hidden, true);
+      assert.equal(controller.getSanctuary(), null);
+      assert.equal(root.dataset.focusGoo, undefined);
+      assert.equal(a.hasAttribute('data-focus-goo-keyboard'), false);
+    }
+
+    // Keyboard activation of another control may transfer DOM focus to the
+    // artwork for typing, but cannot lend that control's wrapper ownership.
+    key('keydown');
+    focus(b);
+    key('keyup');
+    settle();
+    key('keydown', 'Enter');
+    focus(a, true);
+    key('keyup', 'Enter');
+    settle();
+    assert.equal(layer.hidden, true);
+    assert.equal(controller.getSanctuary(), null);
+
+    // Also reject a script transfer before a pending Tab transition paints.
+    key('keydown');
+    focus(b);
+    key('keyup');
+    focus(a, true);
+    settle();
+    assert.equal(a.hasAttribute('data-focus-goo-keyboard'), false);
+    assert.equal(layer.hidden, true);
+  });
+});
+
+test('Tab-only artwork wraps on actual Tab arrival and restores only until pointer activation', () => {
+  withController(({ a, b, layer, root, focus, key, pointer, settle, emit, window, document, controller }) => {
+    a.setAttribute('data-focus-goo-tab-only');
+    focus(b, true);
+    key('keydown', 'Tab', false);
+    focus(a, true);
+    key('keyup');
+    settle();
+    assert.equal(layer.hidden, true);
+
+    focus(b);
+    key('keydown');
+    focus(a);
+    key('keyup');
+    settle();
+    assert.equal(controller.getSanctuary()?.el, a);
+    assert.equal(root.dataset.focusGoo, 'true');
+
+    key('keydown', 'd');
+    key('keyup', 'd');
+    pointer('pointermove', 80, 90);
+    settle();
+    assert.equal(layer.hidden, false, 'real Tab focus persists while using keyboard and pointer hover');
+
+    emit(window, 'blur');
+    emit(window, 'focus');
+    emit(document, 'focusin');
+    settle();
+    assert.equal(layer.hidden, false, 'window restoration preserves an actual Tab arrival');
+    pointer('pointerdown');
+    assert.equal(layer.hidden, true, 'pointer activation instantly removes the full-surface wrapper');
+    a.visibleFocus = true;
+    key('keydown', 'ArrowRight');
+    key('keyup', 'ArrowRight');
+    settle();
+    assert.equal(layer.hidden, true, 'browser focus-visible cannot resurrect the artwork wrapper');
+    assert.equal(controller.getSanctuary(), null);
+  });
+});

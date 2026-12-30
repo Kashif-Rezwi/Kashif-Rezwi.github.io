@@ -2310,3 +2310,25 @@
 - **Decision:** Owner approved a scoped audit and cleanup on develop; correct verified no-hover keyboard paint/contrast issues, remove unreachable parent-focus selector and duplicated declarations, retain existing CSS/marker architecture and accessible fallbacks. Atomic test geometry reads preserve exact dimensions, scoped first-paint observer removes global test mutation, one new Chromium-only extended touch-keyboard case. No changes to 99-case gate, workflow, physics, tab order, retries or timeouts.
 - **VERIFIED —** Node 22 lint/types, 74/74 unit, 108/108 contrast, Webpack 14/14 export and strict payload (199,554 B), desktop Chrome light-mode real Tab/Shift+Tab Skills and title paint plus coverage, discovery 99/179. No agent stage, commit, push, merge or deploy.
 - **OPEN QUESTION —** Owner native default build, targeted and gate validation (restricted Turbopack stalled and preview listen EPERM); explicit release approval thereafter. [Findings, evidence and command](rebuild-02/38-repository-pre-production-audit.md#dl-263--pre-production-audit-of-keyboard-hover-parity).
+
+
+## DL-264 — X-ray consistency and rendering stability
+
+- **Date:** 2026-12-31
+- **Decision:** Owner requested matching teammate keyboard/pointer X-rays, continuous lower hero scan and steadier MacBook X-ray. Reuse paired existing assets and painted cursor poses; full person-matte scan clipped with base photo; replace moving projection tiles with one adaptive bounded same-camera framebuffer. Preserve cursor design, models, focus order, lazy/fallback contracts and CI policy.
+- **VERIFIED —** Chrome desktop avatar focus/leave, lower blazer and keyboard/battery reveal smoke; lint/types, 74/74 unit, 108/108 modeled contrast, Webpack 14/14 and payload PASS (200,154 B). No source artwork/model binary or dependency changes; no agent stage/commit/push/merge/deploy.
+- **OPEN QUESTION —** Restricted Playwright listener EPERM; qualify default native build, targeted three-engine/WebGL cases and routine gate; measure actual motion/GPU performance. [Plan and evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-264--x-ray-consistency-and-rendering-stability).
+
+
+## DL-265 — MacBook canvas Tab-only wrapping
+
+- **Date:** 2026-12-31
+- **Decision:** Owner requested only real Tab arrival to fully wrap MacBook. Opt in explicitly within shared focus controller rather than blur, disable focus or mask symptoms in CSS. Pointer cutaway remains available during typing; real keyboard focus, hover physics and drag safeguards retained.
+- **VERIFIED —** Live Chrome click/keyboard typing with native focus-visible true and full wrapper hidden; genuine Shift+Tab full cutaway, click/arrow/Home returns to mouse cutaway. Node 22 lint/types, 76/76 unit, 108/108 contrast, Webpack 14/14 and payload PASS (200,237 B). Owner-staged DL-264 index unchanged.
+- **OPEN QUESTION —** Native extended three-engine WebGL + DL-264 qualification and routine gate; production Playwright listener EPERM. No agent stage, commit, push, merge or deploy. [Plan and evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-265--macbook-canvas-tab-only-wrapping).
+
+
+## DL-266 — Combined X-ray / Tab-only pre-production audit (2026-12-31)
+- **VERIFIED —** Owner requested cleanup of the current X-ray + Tab-only changes. Retain existing design, cursor ownership, lazy loads and release gates; consolidate one-shot cutaway allocation/failure/disposal, eliminate uncancellable shader compile polling, redundant frame/light state and inactive geometry work, preserve decoded avatar across pointer breakpoint changes. Extended responsive regression and actual request-failure observation instead of a fixed sleep.
+- **VERIFIED —** Node 22 lint/types/unused-code checks, 76/76 unit, 108/108 contrast; root and prefix Webpack 14/14 static pages and payload PASS (200,238 B / 200,339 B vs 203,067 B). Chrome dev smoke confirmed avatar focus/XOR, focus-only narrow→wide→narrow, lower hero scan and MacBook pointer/typing/Tab/XOR/handoff. Discovery 12 targeted, 99 gate, 182 default extended, 12 preview. All 19 owner-staged intake paths preserved byte-for-byte.
+- **OPEN QUESTION —** Restricted default build stalled at optimization; bounded attempt stopped. Production Playwright listener EPERM; native default build, targeted/gate/extended verification and native GPU/first-use latency comparison remain required. No agent stage, commit, push, merge or deploy. [Plan and evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-266--combined-x-ray--tab-only-pre-production-audit).

@@ -62,6 +62,12 @@ export function coversControlBox(
     Math.abs(pose.y - target.cy) + target.height / 2 <= pose.height * scale / 2;
 }
 
+// Interactive artwork may need DOM focus for typing and dragging without any
+// full-surface inversion. Only a trusted Tab arrival qualifies for its wrapper.
+function requiresTabArrival(el: Element) {
+  return el.hasAttribute('data-focus-goo-tab-only');
+}
+
 const FOCUS_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', ' ', 'Escape']);
 
 /** Match concentric pill radii for capsule controls while keeping rectangular controls crisp. */
@@ -205,7 +211,7 @@ export function trackFocus(
       dirty = false;
       sampledActive = activeEl;
       const focusEl = isFocusControl(activeEl) &&
-        (activeEl === keyboardFocus || activeEl.matches(':focus-visible')) ? activeEl : null;
+        (activeEl === keyboardFocus || (!requiresTabArrival(activeEl) && activeEl.matches(':focus-visible'))) ? activeEl : null;
       cached = focusEl ? getFocusTarget(focusEl) : null;
       // Keep observing a temporarily zero-sized focused control so that layout
       // recovery can wake the wrapper without requiring another focus event.
@@ -366,12 +372,15 @@ export function trackFocus(
 
   function onFocusIn() {
     const active = document.activeElement;
-    const fromKeyboard = navigationKey !== null && !windowBlurred && !document.hidden && isFocusControl(active);
+    const control = isFocusControl(active);
+    const tabOnly = control && requiresTabArrival(active);
+    const fromKeyboard = control && navigationKey !== null && (!tabOnly || navigationKey === 'Tab') &&
+      !windowBlurred && !document.hidden;
     navigationKey = null;
     // Repeated focusin or a script transfer from a confirmed keyboard target
-    // may preserve visibility without taking ownership of the mouse cursor.
-    setKeyboardFocus(isFocusControl(active) &&
-      (fromKeyboard || active === keyboardFocus || active === transferredKeyboardFocus) ? active : null);
+    // may preserve visibility; Tab-only artwork never inherits a transfer.
+    setKeyboardFocus(control &&
+      (fromKeyboard || active === keyboardFocus || (!tabOnly && active === transferredKeyboardFocus)) ? active : null);
     transferredKeyboardFocus = null;
     pendingKeyboardTarget = fromKeyboard ? active : active === pendingKeyboardTarget ? pendingKeyboardTarget : null;
     setCoverage(false);
@@ -379,7 +388,8 @@ export function trackFocus(
   }
 
   function onFocusOut(event: FocusEvent) {
-    transferredKeyboardFocus = keyboardFocus && isFocusControl(event.relatedTarget) ? event.relatedTarget : null;
+    transferredKeyboardFocus = keyboardFocus && isFocusControl(event.relatedTarget) &&
+      !requiresTabArrival(event.relatedTarget) ? event.relatedTarget : null;
     // Coalesced transfers before the next paint are still the same unconsumed
     // keyboard transition; transfers after notification are ordinary syncs.
     pendingKeyboardTarget = pendingKeyboardTarget === keyboardFocus ? transferredKeyboardFocus : null;
@@ -399,6 +409,12 @@ export function trackFocus(
     pointerX = event.clientX;
     pointerY = event.clientY;
     clearKeyboardTransition();
+    // A pointer press ends a Tab-only artwork wrapper immediately, not by
+    // leaving a fading full-canvas inversion over the next pointer action.
+    if (keyboardFocus && requiresTabArrival(keyboardFocus)) {
+      motion.reset();
+      hide();
+    }
     setKeyboardFocus(null);
     setCoverage(false);
     invalidate();

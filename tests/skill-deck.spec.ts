@@ -1022,20 +1022,65 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, works 
   });
   expect(gooeyUnchanged).toEqual({ strokeTransform: null, invertOpacity: '1', dotOpacity: '1' });
 
-  // Typing clears cutaway cleanly; exiting typing and Tab-focusing canvas activates full-canvas Focus Gooey X-ray.
-  await skills.getByRole('button', { name: 'Try typing', exact: true }).click();
-  await expect(stage).not.toHaveAttribute('data-cutaway-active', 'true');
+  // Sweep across the key matrix and batteries without reloading or disqualifying the cutaway.
+  for (const [x, y] of [[0.43, 0.43], [0.56, 0.48], [0.65, 0.65], [0.32, 0.65]]) {
+    await page.mouse.move(box.x + box.w * x, box.y + box.h * y, { steps: 4 });
+    await expect(stage).toHaveAttribute('data-cutaway-mode', 'mouse');
+    await expect(stage).toHaveAttribute('data-cutaway-ready', 'true');
+  }
+  expect(internalsFetches).toBe(1);
+
+  // Pointer or keyboard activation of Try typing transfers DOM focus, not
+  // Tab ownership. Typing must keep the free X-ray instead of inverting the canvas.
+  const focusLayer = page.locator('body > [data-cursor-layer="focus"]');
+  const outer = page.locator('body > [data-cursor-layer="outer"]');
+  const tryTyping = skills.getByRole('button', { name: 'Try typing', exact: true });
+  await tryTyping.click();
+  await expect(canvas).toBeFocused();
+  await page.keyboard.type('df');
+  await expect(skills.locator('[data-sky-typed]')).toHaveText('df');
+  await expect(canvas).not.toHaveAttribute('data-focus-goo-keyboard', '');
+  await expect(focusLayer).toBeHidden();
+  await canvas.scrollIntoViewIfNeeded();
+  const typingBox = (await canvas.boundingBox())!;
+  await page.mouse.move(typingBox.x + typingBox.width * 0.50, typingBox.y + typingBox.height * 0.46, { steps: 4 });
+  await expect(stage).toHaveAttribute('data-cutaway-mode', 'mouse');
+  await expect(outer).toHaveAttribute('data-reveal-kind', 'macbook');
+  await expect(focusLayer).toBeHidden();
   await page.keyboard.press('Escape');
-  await tabFrom(page, skills.locator('[data-skill-rail]').getByRole('button', { name: 'Docker', exact: true }), canvas, browserName);
+  await expect(tryTyping).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(canvas).toBeFocused();
+  await page.keyboard.type('df');
+  await expect(skills.locator('[data-sky-typed]')).toHaveText('df');
+  await expect(canvas).not.toHaveAttribute('data-focus-goo-keyboard', '');
+  await expect(focusLayer).toBeHidden();
+  await page.keyboard.press('Escape');
+
+  // Only a genuine Tab arrival activates the full-canvas Focus Gooey X-ray.
+  await tabFrom(page, tryTyping, canvas, browserName, true);
   await expect(stage).toHaveAttribute('data-cutaway-active', 'true', { timeout: 5000 });
   await expect(stage).toHaveAttribute('data-cutaway-mode', 'focus', { timeout: 5000 });
 
   // Hovering the mouse gooey ON TOP of the Focus-wrapped 3D MacBook enters XOR mode
   // (outer MacBook layer inside mouse gooey, X-ray internals everywhere else inside Focus Gooey).
+  await canvas.scrollIntoViewIfNeeded();
   const focusedCanvasBox = (await canvas.boundingBox())!;
   await page.mouse.move(focusedCanvasBox.x + focusedCanvasBox.width * 0.56, focusedCanvasBox.y + focusedCanvasBox.height * 0.42);
   await page.mouse.move(focusedCanvasBox.x + focusedCanvasBox.width * 0.58, focusedCanvasBox.y + focusedCanvasBox.height * 0.43);
   await expect(stage).toHaveAttribute('data-cutaway-mode', 'xor', { timeout: 5000 });
+
+  // Pointer activation revokes the Tab wrapper; arrow/letter input on the
+  // still-focused canvas must not resurrect it.
+  await page.mouse.click(focusedCanvasBox.x + focusedCanvasBox.width * 0.15, focusedCanvasBox.y + focusedCanvasBox.height * 0.15);
+  await expect(canvas).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Home');
+  await expect(canvas).not.toHaveAttribute('data-focus-goo-keyboard', '');
+  await expect(focusLayer).toBeHidden();
+  await page.mouse.move(focusedCanvasBox.x + focusedCanvasBox.width * 0.52, focusedCanvasBox.y + focusedCanvasBox.height * 0.43, { steps: 4 });
+  await expect(stage).toHaveAttribute('data-cutaway-mode', 'mouse');
+  await expect(focusLayer).toBeHidden();
 
   // Switching Core -> All clears 3D cutaway cleanly and enables matching scissor-switch X-ray on all 35 individual keys.
   await skills.getByRole('button', { name: 'All skills', exact: true }).click();
@@ -1088,9 +1133,13 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, works 
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   });
+  const failedInternals = degraded.waitForEvent('requestfailed', req =>
+    /skills\/headless-13-internals\.glb/.test(req.url()),
+  );
   await degraded.mouse.move(dBox.x + dBox.w * 0.48, dBox.y + dBox.h * 0.40);
   await degraded.mouse.move(dBox.x + dBox.w * 0.50, dBox.y + dBox.h * 0.42);
-  await degraded.waitForTimeout(450);
+  await failedInternals;
+  await expect(dSkills.locator('[data-ready=true] canvas')).toBeVisible();
   await expect(dStage).not.toHaveAttribute('data-cutaway-ready', 'true');
   await expect(dStage).not.toHaveAttribute('data-cutaway-active', 'true');
   await expect(dSkills.getByRole('button', { name: 'Retry 3D' })).toHaveCount(0);
