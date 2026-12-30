@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-252).
+- **Last updated** — 2026-12-30 (DL-253).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2224,3 +2224,11 @@
 - **VERIFIED — Evidence:** Clean `develop` `f88fa55` matches local origin, main `25a8dad`. Owner root CI log 174/175, only Chromium idle portrait movement predicate (line 75), before any mouse movement, fails; previous Nanodes and other assertions no longer reported failing in this run. Exact remote run ID/SHA and trace unavailable. Focused Node 22.20.0 units 29/29; sampled production motion models advance at 16.7–1000ms fixed cadences. Live SVG bounds predicate conflates translation and contour changes; bare timeout does not prove zero movement.
 - **Decision:** Per owner's request, investigate this failure before rationalizing tests. Retain existing gate/coverage for now; obtain exact CI evidence and distinguish runtime regression from predicate measurement/scheduling. No repeated full suite, speculative fixes, increased timeouts, retries or removal of a failing assertion just to pass CI.
 - **OPEN QUESTION —** Owner download matching failed run metadata/log/trace; audit then present targeted solution and complete separate test rationalization proposal. No production/test/workflow edits, agent staging, commit, push, merge or deployment. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-252--remaining-idle-roaming-ci-failure-before-test-rationalization).
+
+
+## DL-253 — Trace-backed diagnosis and risk-based Playwright rationalization proposal
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Run 52795300497 log confirms `f88fa55` checkout on develop, root 174/175. First SVG poll evaluation 5,418.488ms exceeded five-second predicate; inner matcher succeeded ~426ms after deadline. DOM transforms changed by ~82.48px during captured interval, proving roaming proceeded. Exact command latency cause not profiled. Owner committed DL-252 docs at `a78efd1` during intake, local origin matches, main remains `25a8dad`. Playwright discovery 175 normal/12 prefix/15 WebGL; 73 units passed CI.
+- **Recommendation (pending owner approval):** Preserve unit, all export/payload, modeled/rendered contrast and axe plus cross-engine functional flows; isolate decorative SVG predicate from mixed cursor test and prove motion deterministically plus meaningful extended browser sanity check. Proposed mandatory 99/175 existing executions, extended ordinary full 178 after split, 12 prefix moved to manual extended validation; routine total 187→99. Keep shared validator, main-only deployment, trace retention, no added retries/deadlines/production changes. Explicit per-scenario classification and implementation/verification plan recorded.
+- **OPEN QUESTION —** Owner approve changed release-gate policy; then implement test-only and workflow changes on develop, confirm exact discovery and native/Ubuntu proof before release. No source/test/workflow edits, staging, commit, push, merge or deploy in this audit. [Evidence and full inventory](rebuild-02/38-repository-pre-production-audit.md#dl-253--close-idle-roaming-trace-audit-rationalize-playwright-release-gates).

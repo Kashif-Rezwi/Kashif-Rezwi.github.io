@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-252, remaining idle-roaming CI failure under audit).
+- **Last updated** — 2026-12-30 (DL-253, trace diagnosis closed; rationalization plan awaiting approval).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-253 trace audit closed; test rationalization proposed.** Owner downloaded matching CI run `52795300497` at `f88fa55`: initial roaming is actually moving (~82.48px between captured transforms), poll RPC exceeds 5s and inner comparison succeeds after deadline. No demonstrated production physics freeze. Exact latency source not profiled. Local develop now `a78efd1` (owner-committed DL-252 docs, matches local origin; main remains `25a8dad`). Discovery: 175 normal runs, 12 prefix, 15 opt-in WebGL. Proposed risk-based release gate 99 executions, full normal 178 after one mixed-test split, prefix suite manual extended only, all 73 units retained plus planned deterministic roam regression. **OPEN QUESTION —** Owner approve mandatory/extended gate change before implementation and fresh native/Ubuntu qualification; do not deploy based on historical 174/175. No code/test/CI edits, agent stage, commit, push, merge or deploy. [Trace, per-scenario matrix, implementation plan](rebuild-02/38-repository-pre-production-audit.md#dl-253--close-idle-roaming-trace-audit-rationalize-playwright-release-gates).
 
 **VERIFIED — DL-252 final CI failure review.** Clean intake `develop` `f88fa55` matching local origin; main/local origin main `25a8dad`. Owner supplied root Playwright 174/175 (7.3m), sole failure Chromium line 75 before any pointer input, in initial autonomous portrait movement; prior Nanodes/accessibility/focus failures not reported in this run. Exact run ID/SHA and matching trace not available locally; GitHub API connection unavailable. Focused Node 22.20.0 tests 29/29; read-only model simulation progresses at 16.7–1000ms fixed cadences, not proof of actual browser timing. **OPEN QUESTION —** Owner retrieve matching failed log/trace; distinguish runtime scheduling from fragile SVG bounds predicate before proceeding with test rationalization. No production/test/workflow edits, retries, timeout changes, agent staging, commit, push, merge or deploy. [DL-252 evidence](rebuild-02/38-repository-pre-production-audit.md#dl-252--remaining-idle-roaming-ci-failure-before-test-rationalization).
 

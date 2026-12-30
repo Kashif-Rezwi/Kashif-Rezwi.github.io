@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-252, final idle-roaming failure evidence pending).
+- **Last updated** — 2026-12-30 (DL-253, trace reviewed; release-gate decision pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -174,6 +174,8 @@
 - **D3 regression qualification — OPEN QUESTION (DL-251, CI only):** Nanodes local corrective gate closed: targeted 9/9 and full 175/175, fresh Turbopack build and payload pass, both ignored result markers independently confirmed. Correction externally staged at `3c5e78c`, not yet committed/pushed; main remains unchanged. Owner review/commit/push to develop then verify uninterrupted matching Ubuntu workflow. Previous CI 174/175 on older SHA is historical; no claim new Ubuntu success. No deployment until owner approval. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-251--close-nanodes-local-corrective-gate).
 
 - **D3 follow-up — OPEN QUESTION (DL-252, remaining CI failure):** Owner reports 174/175, only Chromium initial portrait roaming predicate at line 75. Corrected source is locally committed `f88fa55` matching local origin/develop; exact failed run SHA/ID not yet verified. Unit/model motion proof passes but cannot distinguish browser scheduling from SVG measurement starvation. Owner download matching GitHub Actions failed log and browser trace; implementer inspect trace before deciding correction and completing rationalization audit. Release remains gated; no app/test/CI edits. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-252--remaining-idle-roaming-ci-failure-before-test-rationalization).
+
+- **D3 follow-up — VERIFIED trace diagnosis / OPEN QUESTION policy (DL-253):** Matching run 52795300497 at `f88fa55`: first SVG evaluation took 5.42s and late numerical comparison passed; moving transforms confirm no freeze. Exact scheduler/renderer/selector latency cause not profiled. Owner/implementer: approve explicit 99-case mandatory / extended test policy, implement separated coverage and verify on matching native/Ubuntu runs; actual runtime benefit and release remain unverified. This supersedes the DL-252 missing-artifact blocker. [Full evidence and plan](rebuild-02/38-repository-pre-production-audit.md#dl-253--close-idle-roaming-trace-audit-rationalize-playwright-release-gates).
 
 ## OQ-31 — Adaptive navbar direction
 

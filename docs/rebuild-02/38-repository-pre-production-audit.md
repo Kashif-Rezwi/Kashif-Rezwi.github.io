@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-252).
+- **Last updated:** 2026-12-30 (DL-253).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -707,3 +707,120 @@ Expected 9/9 targeted then 175/175 full, no unexpected skips. Previous 183/183 s
 **INFERRED — Test design assessment:** Sampling live SVG bounds with cross-process polling is a poor primary release contract for decorative organic motion. But this observation alone does not justify removing the test or declaring the failure harmless: real animation starvation remains possible. Preserve meaningful initial state, input/non-interception, hover, preference, focus and fallback coverage. During rationalization consider deterministic seeded full roaming+fluid motion tests plus a separately classified browser integration check measuring actual translation (rather than path bounds) with diagnostics and no arbitrary additional sleeps/timeouts. If trace shows genuine scheduling failure, correct and regression-test that production cause first. If trace shows predicate/measurement starvation, correct or rationalize the assertion on evidence.
 
 **OPEN QUESTION — Owner/implementer gate:** Retrieve latest failing CI run metadata, failed log and `browser-traces` artifact into ignored `temp/ci-traces/<run-id>/`. Inspect test trace timestamps/results for locator evaluations, page visibility, screenshots and outer layer style/path snapshots (and any console errors), compare against prior successful state and distinguish command timeout from render freeze. No further full-suite reruns requested until trace audit; no retries, timeout, app/test/workflow edits or weakening assertions. After evidence, present focused recommendation and proceed to separate test rationalization audit, considering mandatory smoke vs extended visual/cross-browser checks. No agent stage, commit, push, merge or deploy.
+
+
+## DL-253 — Close idle-roaming trace audit; rationalize Playwright release gates
+
+**VERIFIED — Orient:** Owner approved the recommended sequence. At intake the DL-252 docs were staged externally; during the read-only audit the owner committed them at `a78efd12f4fb3367c08fc0349fd5d8d10a055467`, matching local origin/develop, clean before this record. Diff from `f88fa55` is only the four DL-252 documents. Main/local origin main and merge base remain `25a8dad`. No agent index changes. Scope: confirm latest failure, inventory existing checks, propose a smaller shared release gate and preserve non-gating coverage. No production design changes, dependency changes or deployment.
+
+### D3 final failure — resolved diagnosis, not a green CI result
+
+**VERIFIED — Actual matching CI run:** The owner downloaded `temp/ci-traces/52795300497/` with failed log, error context and trace ZIP. GitHub log confirms the validator ref and checkout are exactly `f88fa557c6aafbdc57fda99e4f3ef39cb5508661` on develop, Ubuntu Linux/Playwright 1.65.1, two workers. 73 unit checks passed, both builds/payload gates passed and 12/12 companion browser checks passed. Root browser 174/175 in 7.3m; the sole failure is `cursor.spec.ts:75`. No deploy job on develop.
+
+**VERIFIED — Trace (monotonic times in ms):**
+
+| Event | Start | Finish | Evidence |
+|---|---:|---:|---|
+| Initial SVG bounds sample | 6258.755 | 7311.620 | 1052.865ms, valid initial geometry |
+| Poll (5s budget) | 7313.094 | 12312.722 | Deadline expired |
+| First predicate locator evaluation | 7320.110 | 12738.598 | 5418.488ms; returned 425.876ms after deadline |
+| Inner numerical matcher | 12738.886 | 12738.993 | `toBeGreaterThan(2)` succeeded, no error in trace |
+
+Library-side locator resolution span 7320.4–11728.5ms (~4.41s) also consumes most of the budget. DOM snapshots show outer translate3d (1173.72, 472.4) at 6340.6ms, (1169.78, 441.954) at 9532.6ms, and (1105.6, 425.895) at 12199.1ms. The latter two endpoints of the sampled interval are ~82.48 CSS px apart relative to the 6340.6ms starting position. No mouse input in the trace. Combined with late successful matcher, this establishes that the orb moved and the assertion failed on delivery of the sample, not on failure to move. The exact per-process cause of selector/evaluation latency (CPU contention, browser operation/trace cost, renderer load) remains **OPEN QUESTION**; the trace is not a CPU profile. No evidence justifies changes to animation time, focus ownership, CSS, or increasing deadlines.
+
+### Current inventory — verified by actual Playwright discovery
+
+Node 22.20.0 `CI=1 npm run test:browser -- --list` yields 77 distinct normal scenario instances, 175 browser executions across five files. Separate `test:browser:preview -- --list` = 12 Chromium executions from two files (subset of normal scenarios, run against a second export); `test:browser:webgl -- --list` = 15 (five opt-in cases × three engines). Normal CI schedules 187 browser executions and two exports, before any opt-in WebGL. Current workflow uses one shared validator, root build also typechecks, lint/73 unit/108 modeled contrast checks, strict payload budgets; all useful and retained. No active companion deployment (see branching-and-deploys); the path-prefix build is a test-only contract. The current default `test:browser` covers Chromium/Firefox/WebKit; existing `@chromium` exemptions apply to static crawl/axe/CLS. No retries configured; 2 CI workers / 4 local. Prior DL-232 consolidation already removed duplicate tests; no wholesale file deletion warranted. 73 inexpensive units completed in ~1.3s in this runner log; keep all. Cursor and contrast comprise 61/175 executions, ~35%, including decorative and essential accessibility contracts. The observed worst failure was a single predicate RPC >5s inside a long omnibus test.
+
+### Classification / recommended first-stage gate
+
+**INFERRED — Recommended policy, owner approval required:** Keep deterministic assertions mandatory. Retain critical real-browser flows across the same three engines, and retain all route/axe/contrast coverage (including hidden Shade Lab axe) using already-existing browser restrictions. Move only exhaustive decoration, precision sweeps, fault permutations and redundant combinations into a manually run extended matrix; don't erase cases or soften assertions. One exception is the mixed line-45 case: split essential behavior from visual choreography, and replace the proven-fragile live SVG roam predicate by deterministic full portrait+fluid clock coverage plus an extended browser-side translation sanity check with diagnostic evidence. Do not merely move the same known timeout to another workflow.
+
+The table uses original file line references for all 77 normal scenario instances; group counts include generated cases and current engines. G = tag `@gate`; E = retained extended (ordinary full suite remains runnable); S = split into G + E. For tagged cases, existing `@chromium` is kept, not added to engine-sensitive tests. The split adds one new extended scenario (three executions) while preserving original contracts. No new permanent browser-specific skips.
+
+| File / original line(s) | Scenario | Tier | Rationale |
+|---|---|---|---|
+| cursor.spec.ts:45 | Elastic wraps, input, preferences and initial portrait | S | G: real click, non-interception, themes, pointer eligibility/viewport and reduced-motion restore. E: initial small orb placement, depth/shape, organic motion, exact dimensions and icon morph, sanctuary return and non-focus key visual continuity. Existing 2px directionless SVG poll replaced as described below. |
+| :154 | Keyboard merge and portrait detach at 769px | E | Multi-step transition choreography; real keyboard and preference boundaries still G. |
+| :270 | Content wraps/offscreen sanctuary at 769px | E | Exhaustive travel/geometry; G continues pointer and scroll coverage. |
+| :377 | Secondary route sanctuary navigation | E | Decorative return choreography; secondary route native fallback G. |
+| :502 | Real Tab navbar focus | G | Native keyboard access and focus coverage. |
+| :550 | Hero, stack, Nanodes keyboard/no double paint | G | Actual historical accessibility regression; exact handoff retained. |
+| :653 | Secondary native outline under reduced motion | G | Accessibility fallback. |
+| :675 | Hidden shade card/persistence | E | Optional hidden personalization; preserve behavior and persistence check. |
+| :743 | Five real knocks | E | Hidden discovery gesture, timing-sensitive; not core site access. |
+| :787 (4) | Shade Lab axe both themes/motion | G | Preserve full accessibility for exposed picker. |
+| :803 | Window blur/focus | G | Prevent active pointer from being hijacked. |
+| :829 | Stationary pointerover | E | Lifecycle edge variant, preserve this distinct signal regression. |
+| :854 | Stationary mouse down/up | E | Lifecycle edge variant, preserve distinct regression. |
+| :872 | Scroll-back ownership | G | Prevent stale Tab focus on normal scrolling. |
+| :894 | Programmatic focus ownership | G | Protect keyboard indication during active pointer. |
+| :922 | Portrait/teammate skeleton + shape/paint | E | Visual reveal matrix; expensive, fault/geometry details retained. |
+| :1093 | Portrait Save-Data scan | E | Optional artwork networking; unit gating retained. |
+| :1120 | Scan request failure | E | Optional artwork fallback, previously corrected test kept for targeted release qualification. |
+| cursor-contrast.spec.ts:69 (2) | Classic rendered contrast both themes | G | Real compositor verification plus geometry in other engines; cannot replace with modeled contrast or axe alone. |
+| navbar.spec.ts:7 | Wordmark split-clip and exact visual geometry | E | Unit contrast/clip and G responsive nav retain safety; detailed art direction is extended. |
+| :81 | Header glass state and forced colors | G | Forced-color and opaque fallback (keep whole existing test initially). |
+| :121 | Desktop navbar, zoom and responsive anchor geometry | G | Preserves previously caught real overlap/zoom/anchor bug; keep whole test initially rather than weaken 1px check. |
+| :316 | Mobile drawer and Resume focus return | G | Common navigation and accessibility. |
+| :351 | Short drawer/theme/Escape focus | G | Small-screen keyboard accessibility. |
+| :377 | No-script links/Resume | G | Progressive enhancement. |
+| :401 | Theme override persistence | G | Visitor preference. |
+| site.spec.ts:23 | Reveal initialization | G | Real axe/visibility regression; not just decoration. |
+| :51 | Case study readability with motion | G | Content accessibility. |
+| :69 (10) | All exported route/link/status/overflow | G | Every public route and 404; no sampling reduction initially. |
+| :105 | Exact spacing and viewport geometry matrix | E | Detailed design constants; route overflow remains G. |
+| :160 | Every section isolation/anchor geometry | E | All-section precise framing repeated across browsers; desktop normal/zoom nav and mobile deep link remain G. |
+| :187 | Mobile Contact deep link | G | Essential navigation. |
+| :200 | Narrow project tag wrapping | E | Fine layout; global overflow and real links G. |
+| :218 | Contribution calendar scroll affordance | E | Secondary widget; preserve independent keyboard/scroll check. |
+| :232 | Dot matrix canvas lifecycle | E | Decorative performance and bitmap detail. |
+| :254 | Contact ASCII interactive widget | E | Optional display, not contact action; keyboard semantics remain tested in extended. |
+| :267 | Indexing/robots/sitemap/base | G | Search discovery/export correctness. |
+| :291 (10) | Axe every route/both themes | G | Do not downscope accessibility. |
+| :303 | Resume download/view actions | G | Essential recruiter action. |
+| :311 | Contact mount CLS | E | Extended perf measurement; payload and layout gates remain. |
+| :330 | Contact copy/status | G | Essential contact action/accessibility. |
+| skill-deck.spec.ts:22 | Lazy All intent/delay/cancel | E | Exhaustive network state permutation; budgets and Core usability G. |
+| :65 | All chunk error/retry | G | Usability on optional asset failure. |
+| :89 | All Save-Data/delayed focus | E | Distinct network/accessibility edge case preserved in extended. |
+| :161 | Core inspection/WebGL failure/All fallback | G | Skills content remains accessible when graphics fail. |
+| :188 | Skills paths and notes | G | Root asset correctness; also in prefix matrix. |
+| :203 | All 35 entries/caps/filter/inspection | E | Detailed interaction matrix; unit catalog & core/All behavior G. |
+| :360 | All notes and clear state | E | Repeated content permutations. |
+| :425 | Exact section height/tabs/detail changes | E | Visual stability geometry. |
+| :489 (2) | Both Skills views extensive responsive matrix | E | Full viewport design matrix, root overflow G. |
+| :524 | No-JS skill disclosure | G | Core/All content without enhancement. |
+| :534 | Skills axe both themes/views | G | Actual rendered accessibility. |
+| :549 | Skills local focus cues | G | Protect real keyboard focus. |
+| :639,656,728,793,951 (5 opt-in) | WebGL live renderer/cache/hardware/cutaway | E (opt-in) | Already only explicitly selected; retain 15 separate executions and require on relevant change. |
+| :1067 | Dense header over lazy All artwork | E | Expanded decorative glass integration. |
+
+**VERIFIED — Candidate counts:** Matched proposed G/S original lines against actual listing (read-only, not yet implemented). Baseline allocation below is exact, estimated final full count includes one additional extended split. No other planned test additions except one deterministic unit.
+
+| File | Current | Proposed mandatory | Existing deferred |
+|---|---:|---:|---:|
+| Cursor | 55 | 25 | 30 |
+| Cursor contrast | 6 | 6 | 0 |
+| Navbar | 21 | 18 | 3 |
+| Site | 55 | 36 | 19 |
+| Skills | 38 | 14 | 24 |
+| Total | 175 | 99 | 76 |
+
+After split: G 99; ordinary full 178; E-only 79; WebGL-only 15; test-only prefix 12. Normal CI 187 → 99 browser executions (47.1% fewer; root-only 43.4% fewer); unit 73 → 74. One production export instead of two per routine validation. These are discovery projections, not measured post-change runtime. Keep 99 as conservative initial gate rather than chase a smaller arbitrary count; review timing/risk later. No promise of a particular deployment duration.
+
+### Competing approaches and workflow proposal (owner-gated)
+
+- Remove Playwright entirely: fastest but loses real link/keyboard/contact/Resume/accessibility/runtime evidence; reject.
+- Run everything in Chromium alone or increase retries/timeouts: simpler on paper but hides known WebKit/Firefox regressions or masks measurement failure; reject.
+- Tier shared validation: retain actual risk-based release tests in every relevant engine; full graphics/lifecycle matrices available separately. Best balance. A non-gating extended failure is still a tracked defect requiring evaluation; severe findings stop promotion.
+
+**Implementation plan (pending explicit next-phase approval):**
+
+1. **Test-only correction and tagging.** Add one deterministic unit to `tests/animation-clock.test.mjs` using real seeded `samplePortraitRoam`, portrait physics and fluid motion over fixed numerical times/cadences; check finite geometry, merged mode, no escape, displacement/containment under regular/slow/irregular frames. Split line-45 existing regression into essential G and extended decorative case using real DOM and app. In E, measure actual outer translation rather than path bounding corner; sample via a single page-side observation of changing inline transforms on real animation frames, return timestamps/initial-final positions and visibility in failure diagnostics; do not add test-only app hooks, arbitrary waits, new deadline increases or retries. Compare center displacement; require actual movement in an observable active page, keep idle static geometry and existing exact style assertions, no reduction in physics coverage. Move remaining decorative assertions as table specifies, preserving the input/preferences gate with actual user action. Tag eligible scenarios across five existing specs with `@gate` using supported test options and preserve `@preview`, `@chromium`, `@webgl`. Audit exact discovery membership (no accidental omission/duplicate registration); add no new dependencies. No production code expected.
+
+2. **CI architecture.** In `package.json` add `test:browser:gate` with `playwright test --grep @gate`; keep `test:browser` (full suite), existing preview/WebGL commands unchanged; optionally expose extended-only via grep-invert @gate only if needed (not necessary to ship). In shared `.github/workflows/validate.yml` add boolean `extended` default false, run the companion build/payload/12 tests only for extended mode; root build, payload, lint, generated asset prep, unit, modeled contrast and artifact upload retained. For root use gate by default, full suite for extended (not gate plus full in same run). In `.github/workflows/ci.yml` allow manual `workflow_dispatch` to request extended branch validation, pass true only for manual CI dispatch, use separate concurrency group so automatic pushes don't cancel a requested extended investigation. Keep production deploy main-only, same gate on CI + deployment, no new publishing permissions or new workflow file. Existing browser install all three remains because gate still includes all three; keep traces on failures. WebGL retains existing opt-in script; run when renderer/asset changes. Companion preview currently has no active endpoint, so no everyday deployment dependency; run on path/indexing changes and before changes to base/export behavior. Keep preview capability, do not remove code or weaken noindex checks.
+
+3. **Prove before releasing.** With pinned Node 22: lint, typecheck, units (expected 74), both contrast scripts, fresh root export 14/14, strict payload; list G 99, full 178, E 79, preview 12, WebGL 15; verify no expected engine omitted, every prior scenario maps to retained scope, no unintended gate skip. Run focused corrected cursor scenario on all engines (three repeats, zero retries, two workers; inspect any trace), native gate, full normal once, preview once, real WebGL for relevant change (no false claims of GPU qualification). Verify same SHA uninterrupted develop automatic gate and manual extended run before main promotion; compare actual step durations to 7.3m previous root, report measured result and any remaining failures. No timeout/retry increase or tolerance relaxation to force a pass. If environment prevents local launch, owner runs native commands; no commit/push/merge/deploy without their separate approval. Update existing `docs/engineering/branching-and-deploys.md` as implementation changes actual policy; no doc/code drift.
+
+**OPEN QUESTION — Owner gate:** Approve this explicit risk-based change to mandatory-vs-extended validation before editing tests/scripts/workflows. Trace proves the remaining historical test failed on measurement delivery; not proof of a future pass, and genuine page rendering latency deserves monitoring. No code/test/workflow files edited in this audit; only the four canonical audit documents. No agent staging, commit, push, merge or deployment.
