@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-260).
+- **Last updated** — 2026-12-30 (DL-261).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2288,3 +2288,11 @@
 - **VERIFIED — Evidence:** develop `3285928` matches local origin; tested E4 `ea4853b` and manual `7c2f76d` documentation-only predecessors, identical app/test trees; main `25a8dad` unchanged and ancestor. Owner manual CI run 52805152751, job 163452394358 completed success on `7c2f76d` with workflow_dispatch, 7m55s validation, 12/12 prefix (5.9s), 178/178 root (6.2m), both strict payload passes, all common checks passed; essential-only, contribution refresh, failure traces and Pages artifact steps skipped. Prior native markers still passed. E3 full and E4 automatic routine both green; E4 job duration down 48.7% (8m9s to 4m11s).
 - **Decision:** Close E5.1, E5.2A and E5.2B; no additional native stress or dispatch required on unchanged implementation. Keep action runtime warning as separate maintenance.
 - **OPEN QUESTION —** E5.3 release-readiness review, explicit owner promotion decision, actual production-only contribution refresh/Pages publish validation and post-publish smoke. No production result claim. Documentation only; previous owner-staged docs preserved, new record unstaged, no agent stage/commit/push/dispatch/merge/deploy. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-260--e52b-extended-ci-passed-qualification-complete).
+
+
+## DL-261 — E5.3 final release-readiness review
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner approved review only. Owner externally committed/pushed preceding docs at `469eefedcbbcd9da23c4e15cd6c2536abf12a1ac` matching local origin/develop; main `25a8dad` ancestor, docs-only successors to qualified E4/manual SHA. Reviewed all 23 changed paths and scoped app/tests/CI diffs, no deploy YAML/assets/lockfile/Next or Playwright configuration delta. Fresh discovery 99/178/12/15, existing qualified root payload 197,782 gzip JS B, valid cached contribution schema, git diff checks. Main-only guard, root gate and dependent Pages publication preserved. Prior native/hosted qualification complete. Remote Pages API unavailable; no production execution.
+- **Decision:** Conditional GO for owner-approved PR promotion after remote preflight, prefer normal reviewed merge over direct push, no redundant stress or unrelated action update. Treat production refresh/cache, required gate/artifact/publish and live smoke as release execution gates, not established successes. Use last actually healthy deployed SHA as rollback target; earlier main may have failed deployments. Never blindly reset/force-push or change Pages source.
+- **OPEN QUESTION —** Owner confirm current remote refs and Pages source/environment/required checks, contribution credential metadata/cache fallback and last healthy published SHA; explicitly authorize merge and monitor actual production run plus live smoke. Documentation only; no agent stage, commit, push, dispatch, merge or deploy. [Review and runbook](rebuild-02/38-repository-pre-production-audit.md#dl-261--e53-final-release-readiness-review).

@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-260, native and hosted qualification complete; E5.3 release review pending).
+- **Last updated** — 2026-12-30 (DL-261, E5.3 review complete; owner production approval and remote preflight pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -190,6 +190,8 @@
 - **E5 hosted timing / extended result — VERIFIED / OPEN QUESTION (DL-259):** Owner logs confirm E3 12+178 passed, 8m9s; E4 99 passed, 4m11s, one payload gate vs two. Manual CI dispatch on develop accepted; supersedes prior trigger-availability blocker. Owner to return the already-dispatched run ID/SHA/status and completed extended counts and skip-state evidence before E5.3. Agent API still inaccessible. Both green runs flag checkout@v4/setup-node@v4 Node 20 action runtime deprecation; owner/implementer assess separately under approved maintenance scope; no speculative action upgrade or promotion. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-259--e52a-hosted-timing-proof-and-accepted-extended-dispatch).
 
 - **E5 extended closeout — VERIFIED / OPEN QUESTION (DL-260):** Owner manual workflow_dispatch 52805152751 completed success on E4-equivalent `7c2f76d`, 12+178 and both payloads passed, correct skipped essential-only and production-only steps. Supersedes all E5.1/E5.2 pending qualification blockers. Owner/implementer: perform E5.3 release-readiness review and separate promotion approval; no actual production run or live smoke performed. Action-version maintenance remains separately scoped. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-260--e52b-extended-ci-passed-qualification-complete).
+
+- **E5.3 release review — VERIFIED / OPEN QUESTION (DL-261):** Local review complete and conditional GO recommendation; qualified implementation unchanged at local owner-pushed `469eefe`. Owner: check current remote refs, Pages source/environment rules, no conflicting deployment, contribution secret metadata/cache fallback, and identify last genuinely healthy published SHA (previous main HEAD not automatically a rollback target). Explicit promotion approval before main merge; confirm production-only refresh/gate/upload/publish and actual live smoke; action-runtime update separately. Direct API unavailable, no production success claim. [Release and rollback checklist](rebuild-02/38-repository-pre-production-audit.md#dl-261--e53-final-release-readiness-review).
 
 ## OQ-31 — Adaptive navbar direction
 
