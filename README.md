@@ -29,7 +29,7 @@ It showcases deep, evidence-based case studies of production and personal system
 - **CSS-First Design Tokens (Tailwind v4)**: Configured via `@theme` in `src/styles/global.css`, driving a unified "Calm Engineering Ledger" aesthetic with dark and light themes, layered glass materials (`.glass`, `.glass-panel`, `.glass-card`), ambient glow fields, and hardware-accelerated transitions.
 - **Contrast and browser checks** — The scripts read the shared CSS palette. Playwright and axe verify rendered pages, keyboard behavior and both color schemes.
 - **Build-Time GraphQL Data Harvesting**: Instead of shipping client-side API calls that leak access tokens or trigger third-party rate limits, `scripts/fetch-github-contributions.mjs` queries GitHub's GraphQL API at compile time to snapshot the last 52 weeks of contributions into `src/data/github-contributions.json`. The calendar renders as pure static inline SVG.
-- **Build-Time Asset Pipelines**: Automated SVG and image composition scripts powered by `sharp` generate circular, accent-bordered browser favicons across multiple resolutions (`scripts/make-favicon.mjs`) and Open Graph social share cards (`scripts/make-og-card.mjs`).
+- **Build-Time Asset Pipelines**: Automated SVG and image composition scripts powered by `sharp` generate circular, accent-bordered inverted-skeleton browser and install icons across multiple resolutions (`scripts/make-favicon.mjs`) and Open Graph social share cards (`scripts/make-og-card.mjs`).
 - **Strict Evidence-Backed Content Governance**: Governed by a root-level operating contract ([`AGENTS.md`](./AGENTS.md)), append-only decision record ([`docs/decision-log.md`](./docs/decision-log.md)), and claim registry ([`docs/research/evidence-ledger.md`](./docs/research/evidence-ledger.md)). No metrics, seniority levels, or project outcomes are ever exaggerated or fabricated.
 
 ---
@@ -122,7 +122,7 @@ Run `npm run fetch:github` to refresh the snapshot. If a token is missing or the
 | Command | Action |
 |---|---|
 | `npm run dev` | Starts the Next.js development server at `http://localhost:3000` |
-| `npm run build` | Prepares images and favicons, then exports the site to `out/` |
+| `npm run build` | Prepares images, then exports the site to `out/` |
 | `npm run preview` | Serves the compiled export at `http://127.0.0.1:4321` |
 | `npm run lint` | Runs ESLint with zero warnings allowed |
 | `npm run test:unit` | Checks content, geometry, interaction math, cache, contrast and payload contracts |
@@ -133,7 +133,7 @@ Run `npm run fetch:github` to refresh the snapshot. If a token is missing or the
 | `npm run typecheck` | Checks strict TypeScript types locally (also checked by the production build) |
 | `npm run check:contrast` | Checks base and interactive color tokens |
 | `npm run check:glass-contrast` | Checks rendered glass recipes against text contrast targets |
-| `npm run favicon` | Re-generates all circular browser favicons from `src/assets/portrait.jpg` |
+| `npm run favicon` | Regenerates the tracked browser and install icons from `src/assets/portrait-scan.png` |
 | `npm run fetch:github` | Queries the GitHub GraphQL API and refreshes `src/data/github-contributions.json` |
 
 ---

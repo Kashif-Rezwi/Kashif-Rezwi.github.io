@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-233).
+- **Last updated** — 2026-12-30 (DL-234).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2076,3 +2076,11 @@
 - **Decision:** Preserve native hash links and exact tolerances; bounded 1.5s settling window using existing frame/scroll/resize scheduler for instant main-section hashes only, cancelled on user input or new hash. No browser exception, persistent scroll override, CI/test count change or cache rewrite. Extend existing regression with diagnostic context and wheel non-interference.
 - **VERIFIED — Proof:** Strict typecheck/lint, 55/55 unit, 108/108 modeled contrast, root/companion Webpack 14/14 and strict payload/deferred-artwork gates (198,867/198,968 gzip JS B).
 - **OPEN QUESTION / owner gate:** Local browser listener denied before assertions. Native three-engine balanced navbar regression and remaining consolidated/physical release gates required; no agent staging, commit, push, merge or deployment. [Evidence and rerun command](rebuild-02/38-repository-pre-production-audit.md#dl-233--remaining-webkit-enlarged-text-anchor-qualification).
+
+
+## DL-234 — Align browser tab identity with full-stack positioning
+
+- **Date and authority:** 2026-12-30; owner requested the final browser title and inverted skeleton icon, supplying the current job-board headline and four candidate titles.
+- **VERIFIED — Git truth:** Clean `update-skills-section` at `1175bd4` matching local origin tracking ref; DL-233 owner-committed; develop base `6b7e6c7`.
+- **Decision:** Choose `Kashif Rezwi — Full Stack Developer`, preserving the description, secondary page titles, social-share image and all visible content. Use the existing portrait scan with the owner-confirmed hero-style head-and-shoulders crop, tightened to the shoulder/clavicle line without lower ribs, invert RGB without altering alpha, and retain the blue circular rim with a pale backing for small-size readability. Generate all existing tracked ICO/PNG icons from one master, align manifest name and use a versioned favicon URL. Extend existing indexing assertions; no extra test case or dependency.
+- **VERIFIED — Proof:** Visually inspected final ICO 16/32 and 180px touch icon, exact frame/PNG dimensions, deterministic regeneration, strict typecheck/lint, 55/55 units, both 14/14 Webpack exports and unchanged strict JS payload values; exact exported title, base-correct versioned icon linkage and manifest assets verified for both exports. Existing 135/12 discovery counts unchanged. Runtime indexing check blocked by local listener EPERM; prior release gates remain open. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-234--browser-tab-identity-and-inverted-skeleton-favicon). No agent staging, commit, push, merge or deployment.

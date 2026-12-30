@@ -238,7 +238,13 @@ test('Contact mounts near view and responds to keyboard activation', async ({ pa
 
 test('indexing metadata and both sitemap files match the export base', { tag: ['@preview', '@chromium'] }, async ({ page, request, baseURL }) => {
   const preview = new URL(baseURL!).pathname !== '/';
+  const path = new URL(baseURL!).pathname;
   await page.goto('./');
+  await expect(page).toHaveTitle('Kashif Rezwi — Full Stack Developer');
+  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href', `${path}favicon.ico?v=skeleton-headshot`);
+  const manifestResponse = await request.get('./manifest.webmanifest');
+  expect(manifestResponse.ok()).toBeTruthy();
+  expect((await manifestResponse.json()).name).toBe('Kashif Rezwi — Full Stack Developer');
   if (preview) await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
   else await expect(page.locator('meta[name=robots]')).toHaveCount(0);
   await page.goto('./work/unknown/');
@@ -247,7 +253,6 @@ test('indexing metadata and both sitemap files match the export base', { tag: ['
   const index = await (await request.get('./sitemap-index.xml')).text();
   const map = await (await request.get('./sitemap-0.xml')).text();
   const robots = await (await request.get('./robots.txt')).text();
-  const path = new URL(baseURL!).pathname;
   expect(index).toContain(`${path}sitemap-0.xml`);
   expect(map.match(/<loc>/g)).toHaveLength(studies.length + 2);
   for (const slug of studies) expect(map).toContain(`${path}work/${slug}/`);

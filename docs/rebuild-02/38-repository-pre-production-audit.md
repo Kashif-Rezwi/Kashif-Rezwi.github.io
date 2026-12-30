@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-233).
+- **Last updated:** 2026-12-30 (DL-234).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -426,3 +426,12 @@ npm run test:browser -- --grep 'balanced 3-zone' --workers=2
 ```
 
 Expect 3/3, then run default 135, opt-in WebGL 15 and companion 12 as documented above. The owner's earlier 11/12 and independent hardware/cache passes are evidence for the previous revision only. Full qualification and other physical/contrast/performance release checks remain open. No agent staging, commit, push, merge or deploy.
+
+
+### DL-234 — Browser tab identity and inverted skeleton favicon
+
+**VERIFIED — Intake:** Clean `update-skills-section` at `1175bd4`, matching local origin tracking ref; develop merge base `6b7e6c7`. Owner explicitly requested a final browser-tab title/portrait change, provided current job-board positioning and title candidates. DL-233 is owner-committed; no additional native browser qualification results supplied.
+
+**Decide / plan:** Choose the owner's clean/classic `Kashif Rezwi — Full Stack Developer` rather than the full-length availability/stack headline, retaining the existing metadata description and individual page titles. The initial tight skull crop was visually clear at tiny sizes, but the owner requested the hero portrait’s head-and-shoulders framing and explicitly confirmed retaining the inverted skeleton. After reviewing the wider framing, the owner requested no lower body. Use a tighter 580px square crop showing the head, neck and shoulder/clavicle line without the lower rib cage, exact RGB negation (alpha preserved), a pale contrasting disk and the existing cornflower-blue circular rim. The tighter framing improves skull legibility at 16px while retaining the portrait silhouette. No new image source, generated career claim, runtime JS, on-page portrait, OG artwork or navigation change. Regenerate the four existing tracked browser/install assets from one 512px master, keep relative manifest paths, and version the icon link to refresh caches. Extend the existing indexing smoke, not the number of cases.
+
+**VERIFIED — Proof:** Inspected tight skull, wider head-and-shoulders and five tighter collarbone framing alternatives at 16px and/or 180px, then verified the final shoulder-only framing and regenerated all four assets. Repeated generation produced byte-identical output; ICO has both transparent 16×16 and 32×32 PNG frames, 180/192/512 PNGs have expected dimensions. Strict typecheck, lint, 55/55 units, both 14/14 Webpack exports, strict payload gates (Home 198,867/198,968 gzip JS B, unchanged from matching DL-233 exports). Independently parsed root and companion HTML head/manifest and verified exact title, matching OG title, versioned base-correct icon URL, all four byte-identical copied public icons, and unchanged OG artwork. README generator/build instructions reflect tracked assets. Test discovery remains 135 default and 12 companion; indexing runtime attempt blocked by local preview listener EPERM. Existing production/default-bundler and browser release gates remain open. No staging, commit, push, merge or deploy.

@@ -3,48 +3,53 @@ import { resolve } from 'node:path';
 import sharp from 'sharp';
 
 const ACCENT_RGB = [100, 149, 237];
-const BORDER = 16; // 16px border on all sides
-
+const BACKGROUND = '#e7edf6';
+const BORDER = 16;
 const SIZE = 512;
-const portraitSrc = resolve(process.cwd(), 'src/assets/portrait.png');
+const scanSrc = resolve(process.cwd(), 'src/assets/portrait-scan.png');
+// Keep the skull, neck and shoulder line; crop out the rib cage on the 880×1173 scan.
+const HEAD_CROP = { left: 143, top: 68, width: 580, height: 580 };
 const outDir = resolve(process.cwd(), 'public');
 
 function circleSvg(w, h, cx, cy, r, fill) {
   return `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/></svg>`;
 }
 
-async function makeOne(src, size, border) {
-  const portraitSize = size - 2 * border;
-  const radius = size / 2;
-  const cx = size / 2;
-  const cy = size / 2;
+async function makeBadge() {
+  const portraitSize = SIZE - 2 * BORDER;
+  const radius = SIZE / 2;
 
-  const borderBuf = Buffer.from(circleSvg(size, size, cx, cy, radius, `rgb(${ACCENT_RGB.join(',')})`));
+  const borderBuf = Buffer.from(circleSvg(SIZE, SIZE, radius, radius, radius, `rgb(${ACCENT_RGB.join(',')})`));
 
   // Sharp needs a raster mask with the same dimensions as the portrait.
   const maskPng = await sharp(Buffer.from(circleSvg(portraitSize, portraitSize, portraitSize / 2, portraitSize / 2, portraitSize / 2, 'white')))
     .png()
     .toBuffer();
 
-  const portrait = await sharp(src)
-    .resize(portraitSize, portraitSize, { fit: 'cover', position: 'top' })
-    .ensureAlpha(1)
+  const head = await sharp(scanSrc)
+    .extract(HEAD_CROP)
+    .negate({ alpha: false })
+    .resize(portraitSize, portraitSize)
+    .png()
+    .toBuffer();
+  const portrait = await sharp({
+    create: {
+      width: portraitSize,
+      height: portraitSize,
+      channels: 4,
+      background: BACKGROUND,
+    },
+  })
+    .composite([{ input: head }])
+    .png()
+    .toBuffer();
+  const masked = await sharp(portrait)
     .composite([{ input: maskPng, blend: 'dest-in' }])
     .png()
     .toBuffer();
 
-  return sharp({
-    create: {
-      width: size,
-      height: size,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
-    .composite([
-      { input: borderBuf, blend: 'over', left: 0, top: 0 },
-      { input: portrait, blend: 'over', left: border, top: border },
-    ])
+  return sharp(borderBuf)
+    .composite([{ input: masked, left: BORDER, top: BORDER }])
     .png()
     .toBuffer();
 }
@@ -76,14 +81,14 @@ function buildPngIco(pngBuffers) {
 }
 
 async function makeFavicon() {
-  const hero512 = await makeOne(portraitSrc, SIZE, BORDER);
+  const badge = await makeBadge();
 
   for (const [name, size] of [
     ['apple-touch-icon.png', 180],
     ['android-chrome-192x192.png', 192],
     ['android-chrome-512x512.png', SIZE],
   ]) {
-    const buf = await sharp(hero512)
+    const buf = await sharp(badge)
       .resize(size, size, { fit: 'contain' })
       .ensureAlpha(1)
       .png()
@@ -92,9 +97,8 @@ async function makeFavicon() {
     console.log(`T2  wrote ${name} (${size}x${size})`);
   }
 
-  const f16 = await makeOne(portraitSrc, 16, Math.max(1, Math.round(16 * BORDER / SIZE)));
-  const f32 = await makeOne(portraitSrc, 32, Math.max(2, Math.round(32 * BORDER / SIZE)));
-  writeFileSync(resolve(outDir, 'favicon.ico'), buildPngIco([f16, f32]));
+  const frames = await Promise.all([16, 32].map(size => sharp(badge).resize(size, size).png().toBuffer()));
+  writeFileSync(resolve(outDir, 'favicon.ico'), buildPngIco(frames));
   console.log('T2  wrote favicon.ico (16 + 32)');
 
   console.log('T2  favicon generation complete.');

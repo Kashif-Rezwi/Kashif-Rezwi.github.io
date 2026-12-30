@@ -14,7 +14,7 @@ import { technicalSkills } from '@/data/skills';
 const description =
   'Full Stack Developer with 2+ years delivering SaaS interfaces, workflows, APIs, and production support. Personal projects in AI applications and developer tools.';
 
-export const metadata = pageMetadata('', 'Kashif Rezwi · Portfolio', description);
+export const metadata = pageMetadata('', 'Kashif Rezwi — Full Stack Developer', description);
 
 const published = getPublishedWork();
 const testimonials = getTestimonials();
