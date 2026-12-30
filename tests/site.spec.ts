@@ -911,7 +911,7 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
     await expect.poll(async () => {
       const fb = await focus.boundingBox();
       return fb && [
-        Math.round(fb.x + fb.width / 2 - (aboutBox.x + aboutBox.width / 2)),
+        Math.round(fb.x + fb.width / 2 - (aboutBox.x + aboutBox.width / 2)) || 0,
         Math.round(fb.width),
         Math.round(fb.height),
       ];
@@ -1406,5 +1406,107 @@ test('portrait and teammate raw skeletons reveal on roaming and hover without al
   expect(baseComplete).toBe(true);
   const fallbackRim = await strokePath.boundingBox();
   expect(fallbackRim && Math.min(fallbackRim.width, fallbackRim.height)).toBeLessThan(38);
+  expect(pageErrors).toEqual([]);
+});
+
+test('adaptive wordmark (Variant C) preserves header geometry, single DOM text, and contrast-guarded split-clip', async ({ page, browserName }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', err => pageErrors.push(err.message));
+
+  await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./?theme=dark');
+  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
+
+  const logo = page.locator('#site-header nav[aria-label="Primary"] a').first();
+  const visual = logo.locator('[data-wordmark]');
+
+  // Single semantic text node, editorial sans typography, preserved magnetic hook.
+  await expect(logo).toHaveText('Kashif Rezwi');
+  await expect(logo).toHaveAttribute('aria-label', 'Kashif Rezwi home');
+  await expect(logo).toHaveAttribute('data-cursor', 'magnetic');
+  await expect(visual).toHaveAttribute('data-wordmark', 'Kashif Rezwi');
+  await expect(logo).toHaveCSS('font-size', '21px');
+  await expect(logo).toHaveCSS('font-weight', '600');
+
+  // Exact header height lock and zero horizontal overflow across desktop & mobile widths.
+  for (const [width, expectedHeight] of [[1440, 65], [1024, 65], [768, 65], [641, 65], [640, 59], [390, 59], [320, 59]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const metrics = await page.evaluate(() => {
+      const h = document.getElementById('site-header')!;
+      const nav = h.querySelector('nav[aria-label="Primary"]')!;
+      const logoEl = nav.querySelector('a')!;
+      const headerRect = h.getBoundingClientRect();
+      const logoRect = logoEl.getBoundingClientRect();
+      const navLinks = nav.querySelector('ul');
+      const linksRect = navLinks && getComputedStyle(navLinks).display !== 'none' ? navLinks.getBoundingClientRect() : null;
+      const menuBtn = document.getElementById('mobile-menu-btn');
+      const menuRect = menuBtn && getComputedStyle(menuBtn).display !== 'none' ? menuBtn.getBoundingClientRect() : null;
+      const themeGroup = h.querySelector('[data-theme-group]');
+      const themeRect = themeGroup && getComputedStyle(themeGroup).display !== 'none' ? themeGroup.getBoundingClientRect() : null;
+      return {
+        headerHeight: Math.round(headerRect.height),
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        logoWraps: logoEl.getClientRects().length > 1,
+        overlapsLinks: !!linksRect && logoRect.right > linksRect.left - 2,
+        overlapsMenu: !!menuRect && logoRect.right > menuRect.left - 4,
+        themeClipped: !!themeRect && themeRect.right > window.innerWidth - 4,
+        linksOverlapTheme: !!linksRect && !!themeRect && linksRect.right > themeRect.left - 2,
+      };
+    });
+    expect(metrics.headerHeight, `header height at ${width}px`).toBe(expectedHeight);
+    expect(metrics.overflowX, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(0);
+    expect(metrics.logoWraps, `wordmark wrap at ${width}px`).toBe(false);
+    expect(metrics.overlapsLinks, `wordmark/links overlap at ${width}px`).toBe(false);
+    expect(metrics.overlapsMenu, `wordmark/menu overlap at ${width}px`).toBe(false);
+    expect(metrics.themeClipped, `theme control clipped at ${width}px`).toBe(false);
+    expect(metrics.linksOverlapTheme, `links/theme overlap at ${width}px`).toBe(false);
+  }
+
+  // Variant C contrast guardrail: activates crisp #111111 split-clip over an airy light seam,
+  // clamps on midtones, and disengages ::after cleanly on keyboard focus.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => {
+    const h = document.getElementById('site-header')!;
+    h.style.background = 'rgba(255, 255, 255, 0.14)';
+    const logoRect = h.querySelector('[data-wordmark]')!.getBoundingClientRect();
+    const probe = document.createElement('div');
+    probe.id = 'wordmark-seam-probe';
+    probe.dataset.wordmarkSurface = 'light';
+    probe.style.cssText = `position:fixed;top:0;left:${Math.round(logoRect.left + logoRect.width / 2)}px;width:400px;height:120px;z-index:1;pointer-events:none;`;
+    document.body.appendChild(probe);
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect(logo).toHaveAttribute('data-wordmark-split', 'active');
+  const activeVars = await logo.evaluate(el => ({
+    ink: el.style.getPropertyValue('--logo-split-ink').trim(),
+    clip: el.style.getPropertyValue('--logo-split-clip').trim(),
+  }));
+  expect(activeVars.ink).toBe('#111111');
+  expect(activeVars.clip).toMatch(/^inset\(0\.0px 0\.0px 0\.0px \d+\.\dpx\)$/);
+  await expect.poll(() =>
+    visual.evaluate(el => parseFloat(getComputedStyle(el, '::after').opacity)),
+  ).toBeGreaterThan(0.95);
+
+  // Keyboard focus disengages the split layer so Focus Gooey inverts cleanly.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(logo).toBeFocused();
+  await expect.poll(() =>
+    visual.evaluate(el => parseFloat(getComputedStyle(el, '::after').opacity)),
+  ).toBeLessThan(0.05);
+
+  // Midtone surface clamps back to base ink cleanly.
+  await page.evaluate(() => {
+    const probe = document.getElementById('wordmark-seam-probe')!;
+    probe.dataset.wordmarkSurface = 'midtone';
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect(logo).not.toHaveAttribute('data-wordmark-split', 'active');
+
+  // Cleanup probe & verify zero errors.
+  await page.evaluate(() => {
+    document.getElementById('wordmark-seam-probe')?.remove();
+    document.getElementById('site-header')!.style.removeProperty('background');
+  });
   expect(pageErrors).toEqual([]);
 });

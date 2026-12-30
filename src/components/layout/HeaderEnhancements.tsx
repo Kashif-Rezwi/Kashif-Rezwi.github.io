@@ -1,6 +1,13 @@
 'use client';
 
 import { useEffect } from 'react';
+import {
+  WORDMARK_DARK_INK,
+  WORDMARK_LIGHT_INK,
+  parseCssColor,
+  resolveWordmarkSplit,
+  type SurfacePolarity,
+} from '@/lib/wordmark-contrast';
 
 function enhanceDrawer(header: HTMLElement, signal: AbortSignal) {
   const button = header.querySelector<HTMLButtonElement>('#mobile-menu-btn');
@@ -148,6 +155,151 @@ function enhanceTheme(header: HTMLElement, signal: AbortSignal) {
   }
 }
 
+function isSurfacePolarity(value: string | undefined): value is SurfacePolarity {
+  return value === 'dark' || value === 'light' || value === 'midtone' || value === 'mixed';
+}
+
+function enhanceAdaptiveWordmark(header: HTMLElement, signal: AbortSignal) {
+  const logo = header.querySelector<HTMLAnchorElement>('a[data-cursor="magnetic"]');
+  const visual = logo?.querySelector<HTMLElement>('[data-wordmark]');
+  if (!logo || !visual) return;
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedTransparency = matchMedia('(prefers-reduced-transparency: reduce)');
+  const forcedColors = matchMedia('(forced-colors: active)');
+  const colorScheme = matchMedia('(prefers-color-scheme: light)');
+
+  let frame = 0;
+  let lastActive = false;
+  let lastInk = '';
+  let lastClip = '';
+
+  const clearSplit = () => {
+    if (lastActive) {
+      delete logo.dataset.wordmarkSplit;
+      lastActive = false;
+    }
+    if (lastClip) {
+      logo.style.removeProperty('--logo-split-clip');
+      lastClip = '';
+    }
+    if (lastInk) {
+      logo.style.removeProperty('--logo-split-ink');
+      lastInk = '';
+    }
+  };
+
+  const sync = () => {
+    frame = 0;
+    if (reducedMotion.matches || reducedTransparency.matches || forcedColors.matches) {
+      clearSplit();
+      return;
+    }
+
+    const nodes = document.querySelectorAll<HTMLElement>('[data-wordmark-surface]');
+    if (!nodes.length) {
+      clearSplit();
+      return;
+    }
+
+    const headerStyle = getComputedStyle(header);
+    const headerGlass = parseCssColor(headerStyle.backgroundColor);
+    if (!headerGlass || headerGlass[3] >= 0.98) {
+      clearSplit();
+      return;
+    }
+
+    const logoStyle = getComputedStyle(logo);
+    const parsedInk = parseCssColor(logoStyle.color);
+    const isLightTheme =
+      document.documentElement.dataset.theme === 'light' ||
+      (!document.documentElement.dataset.theme && colorScheme.matches);
+    const baseInk = parsedInk
+      ? ([parsedInk[0], parsedInk[1], parsedInk[2]] as const)
+      : isLightTheme
+        ? WORDMARK_DARK_INK
+        : WORDMARK_LIGHT_INK;
+
+    const wordmarkRect = visual.getBoundingClientRect();
+    if (wordmarkRect.width <= 0 || wordmarkRect.height <= 0) {
+      clearSplit();
+      return;
+    }
+
+    const surfaces: { rect: DOMRect; polarity: SurfacePolarity }[] = [];
+    for (const node of nodes) {
+      const polarity = node.dataset.wordmarkSurface;
+      if (!isSurfacePolarity(polarity)) continue;
+      const rect = node.getBoundingClientRect();
+      if (rect.bottom <= wordmarkRect.top || rect.top >= wordmarkRect.bottom) continue;
+      if (rect.right <= wordmarkRect.left || rect.left >= wordmarkRect.right) continue;
+      surfaces.push({ rect, polarity });
+    }
+
+    if (!surfaces.length) {
+      clearSplit();
+      return;
+    }
+
+    const next = resolveWordmarkSplit({
+      wordmarkRect,
+      baseInk,
+      headerGlass,
+      surfaces,
+    });
+
+    if (!next.active) {
+      clearSplit();
+      return;
+    }
+
+    if (next.ink !== lastInk) {
+      logo.style.setProperty('--logo-split-ink', next.ink);
+      lastInk = next.ink;
+    }
+    if (next.clip !== lastClip) {
+      logo.style.setProperty('--logo-split-clip', next.clip);
+      lastClip = next.clip;
+    }
+    if (!lastActive) {
+      logo.dataset.wordmarkSplit = 'active';
+      lastActive = true;
+    }
+  };
+
+  const requestSync = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(sync);
+  };
+
+  sync();
+  window.addEventListener('scroll', requestSync, { passive: true, signal });
+  window.addEventListener('resize', requestSync, { signal });
+  window.addEventListener('portfolio-theme-change', requestSync, { signal });
+  header.addEventListener(
+    'transitionend',
+    (event) => {
+      if (event.target === header && event.propertyName.startsWith('background')) {
+        requestSync();
+      }
+    },
+    { signal },
+  );
+  reducedMotion.addEventListener('change', requestSync, { signal });
+  reducedTransparency.addEventListener('change', requestSync, { signal });
+  forcedColors.addEventListener('change', requestSync, { signal });
+  colorScheme.addEventListener('change', requestSync, { signal });
+
+  signal.addEventListener(
+    'abort',
+    () => {
+      cancelAnimationFrame(frame);
+      clearSplit();
+    },
+    { once: true },
+  );
+}
+
 export default function HeaderEnhancements() {
   useEffect(() => {
     const header = document.getElementById('site-header');
@@ -156,6 +308,7 @@ export default function HeaderEnhancements() {
     enhanceDrawer(header, controller.signal);
     enhanceSectionNavigation(header, controller.signal);
     enhanceTheme(header, controller.signal);
+    enhanceAdaptiveWordmark(header, controller.signal);
     return () => controller.abort();
   }, []);
 

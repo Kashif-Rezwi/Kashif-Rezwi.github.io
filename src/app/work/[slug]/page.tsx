@@ -88,7 +88,7 @@ export default async function CaseStudyPage({ params }: Props) {
 
       {sources ? (
         <div className="container-site">
-          <figure className={styles['case-cover']}>
+          <figure className={styles['case-cover']} data-wordmark-surface="dark">
             <StaticImage
               sources={sources}
               alt={`${title} project screenshot`}

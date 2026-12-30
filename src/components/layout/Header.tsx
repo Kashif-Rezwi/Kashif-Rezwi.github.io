@@ -64,7 +64,13 @@ export default function Header() {
     <header id="site-header" className={`${styles['glass-role-utility']} glass-role-utility`}>
       <nav className={styles['primary-nav']} aria-label="Primary">
         <a href={base} className={styles.logo} aria-label="Kashif Rezwi home" data-cursor="magnetic">
-          <span data-cursor-visual="" className="inline-block">Kashif Rezwi</span>
+          <span
+            data-cursor-visual=""
+            data-wordmark="Kashif Rezwi"
+            className={styles['logo-visual']}
+          >
+            Kashif Rezwi
+          </span>
         </a>
         <ul className={styles['nav-links']} role="list">
           <NavigationItems className={styles['nav-link']} />
