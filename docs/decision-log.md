@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-234).
+- **Last updated** — 2026-12-30 (DL-235).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2084,3 +2084,11 @@
 - **VERIFIED — Git truth:** Clean `update-skills-section` at `1175bd4` matching local origin tracking ref; DL-233 owner-committed; develop base `6b7e6c7`.
 - **Decision:** Choose `Kashif Rezwi — Full Stack Developer`, preserving the description, secondary page titles, social-share image and all visible content. Use the existing portrait scan with the owner-confirmed hero-style head-and-shoulders crop, tightened to the shoulder/clavicle line without lower ribs, invert RGB without altering alpha, and retain the blue circular rim with a pale backing for small-size readability. Generate all existing tracked ICO/PNG icons from one master, align manifest name and use a versioned favicon URL. Extend existing indexing assertions; no extra test case or dependency.
 - **VERIFIED — Proof:** Visually inspected final ICO 16/32 and 180px touch icon, exact frame/PNG dimensions, deterministic regeneration, strict typecheck/lint, 55/55 units, both 14/14 Webpack exports and unchanged strict JS payload values; exact exported title, base-correct versioned icon linkage and manifest assets verified for both exports. Existing 135/12 discovery counts unchanged. Runtime indexing check blocked by local listener EPERM; prior release gates remain open. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-234--browser-tab-identity-and-inverted-skeleton-favicon). No agent staging, commit, push, merge or deployment.
+
+## DL-235 — Prepare generated assets before unit validation
+
+- **Date and authority:** 2026-12-30; owner reported a failed production deployment. Local correction only; this does not authorize commit, push or deployment.
+- **VERIFIED — Failure:** Production run `52712931187` failed unit test 32 because `src/data/generated-images.json` and `public/generated/portrait-scan.avif` are ignored build outputs, while the shared validator ran unit tests before any image preparation.
+- **Decision:** Expose the existing image-generation command as `npm run prepare:images`, reuse it from development and production builds, and execute it before unit tests in the shared validator. Keep the generated-file assertions intact so CI continues validating the actual generated portrait assets.
+- **VERIFIED — Proof:** All 55 unit tests, lint, typecheck and a production build (14 static routes) pass after the change. A fresh development server returns HTTP 200 for the home route. The reported `ElasticCursor` and `ActionButton` modules exist in the checkout; the import errors did not reproduce on fresh startup. Remote CI and deployment have not been rerun.
+- **Owner gate:** Changes are uncommitted on `main` pending review. No push or deployment.

@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - name: Prepare generated assets for unit tests
+        run: npm run prepare:images
       - run: npm run test:unit
       - run: npm run check:contrast
       - run: npm run check:glass-contrast

@@ -7,10 +7,11 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "node scripts/prepare-images.mjs && next dev",
+    "prepare:images": "node scripts/prepare-images.mjs",
+    "dev": "npm run prepare:images && next dev",
     "fetch:github": "node scripts/fetch-github-contributions.mjs",
     "favicon": "node scripts/make-favicon.mjs",
-    "build": "node scripts/prepare-images.mjs && next build",
+    "build": "npm run prepare:images && next build",
     "preview": "node scripts/preview.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:glass-contrast": "node scripts/check-glass-contrast.mjs",

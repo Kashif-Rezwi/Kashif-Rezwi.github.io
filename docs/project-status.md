@@ -2,11 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2026-12-30 (DL-234, final tab identity; production qualification pending).
+- **Last updated** — 2026-12-30 (DL-235, generated-asset validation order; owner review pending).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
+**VERIFIED — DL-235 production validation failure diagnosed and corrected locally; owner review pending.** Production run `52712931187` failed its unit-test step because the test validating the portrait-scan AVIF reads the ignored `src/data/generated-images.json`, but clean CI ran unit tests before generating the manifest and AVIFs. Exposed the existing image-preparation command and added it before unit tests in the shared validator; all 55 unit tests, lint, typecheck, and the production build (14 static routes) passed. The reported `ElasticCursor` and `ActionButton` imports exist in this checkout; a fresh `npm run dev` served `/` with HTTP 200 and did not reproduce either module error. Changes remain uncommitted on `main`; no push or deployment. [DL-235](decision-log.md#dl-235--prepare-generated-assets-before-unit-validation).
 
 **VERIFIED — DL-234 browser-tab identity implemented.** Clean intake at owner-committed `1175bd4` on `update-skills-section`, matching local origin tracking ref (develop base `6b7e6c7`). Home title `Kashif Rezwi — Full Stack Developer` aligns with owner-supplied job-board positioning; existing description and case-study titles retained. Owner-confirmed inverted head-and-shoulder-line crop without lower rib cage from the existing scan, blue circular rim, pale disk, versioned base-correct favicon, matching install icons and manifest. 16/32 ICO frames and 180/192/512 PNG dimensions verified; deterministic generation; strict typecheck/lint, 55/55 units, both 14/14 Webpack exports and unchanged strict JS payload values; parsed root/companion metadata and copied assets. Runtime indexing blocked by listener EPERM; pre-existing browser and release gates remain open. No agent staging, commit, push, merge or deploy. [DL-234 evidence](rebuild-02/38-repository-pre-production-audit.md#dl-234--browser-tab-identity-and-inverted-skeleton-favicon).
 
