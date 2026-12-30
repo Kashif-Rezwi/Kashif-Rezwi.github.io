@@ -1303,17 +1303,15 @@ test('portrait and teammate raw skeletons reveal on roaming and hover without al
   for (let i = 0; i < 2; i++) {
     const avatar = avatars.nth(i);
     await avatar.scrollIntoViewIfNeeded();
-    // Wait for scroll-reveal entrance transitions on #testimonials to finish before reading live coordinates.
-    await expect.poll(() =>
-      avatar.evaluate(el => {
-        let cur: Element | null = el;
-        while (cur && cur !== document.body) {
-          if (cur.getAnimations?.().some(a => a.playState === 'running')) return false;
-          cur = cur.parentElement;
-        }
-        return true;
-      }),
-    ).toBe(true);
+    // Wait for scroll-reveal entrance transitions on #testimonials to stop shifting the avatar vertically.
+    let prevY = NaN;
+    await expect.poll(async () => {
+      const boxNow = await avatar.boundingBox();
+      if (!boxNow) return false;
+      const settled = Number.isFinite(prevY) && Math.abs(boxNow.y - prevY) < 0.5;
+      prevY = boxNow.y;
+      return settled;
+    }, { intervals: [150, 150, 150, 200] }).toBe(true);
     const aBox = (await avatar.boundingBox())!;
     // First hover just below-right of the avatar so the gooey stays unwrapped fluid while overlapping its lower edge.
     await page.mouse.move(aBox.x + aBox.width / 2 + 12, aBox.y + aBox.height + 10, { steps: 8 });

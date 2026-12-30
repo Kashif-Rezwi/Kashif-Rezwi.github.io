@@ -174,18 +174,84 @@ export interface ContourScreenBounds {
   height: number;
 }
 
+export interface FocusRevealPose {
+  active: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: number;
+  opacity: number;
+  target: Element | null;
+}
+
 type RegistryListener = () => void;
 type ClearRequestListener = (token: number, reason: RevealClearReason) => void;
 type RevealFrameDriver = (time: number) => void;
 type SnapshotReader = (token?: number) => Readonly<RevealContourSnapshot> | null;
+type FocusPoseListener = () => void;
 
 let nextRevealToken = 1;
 const registeredSurfaces = new Set<RegisteredRevealSurface>();
 const magnetEntries = new WeakMap<RevealSurface, RegisteredRevealSurface>();
 const registryListeners = new Set<RegistryListener>();
 const clearRequestListeners = new Set<ClearRequestListener>();
+const focusPoseListeners = new Set<FocusPoseListener>();
 let activeFrameDriver: RevealFrameDriver | null = null;
 let activeSnapshotReader: SnapshotReader | null = null;
+const activeFocusPose: FocusRevealPose = {
+  active: false,
+  x: 0,
+  y: 0,
+  width: 0,
+  height: 0,
+  radius: 12,
+  opacity: 0,
+  target: null,
+};
+
+export function publishFocusRevealPose(
+  active: boolean,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+  opacity: number,
+  target: Element | null,
+): void {
+  const changed =
+    activeFocusPose.active !== active ||
+    activeFocusPose.target !== target ||
+    Math.abs(activeFocusPose.x - x) > 0.05 ||
+    Math.abs(activeFocusPose.y - y) > 0.05 ||
+    Math.abs(activeFocusPose.width - width) > 0.05 ||
+    Math.abs(activeFocusPose.height - height) > 0.05 ||
+    Math.abs(activeFocusPose.radius - radius) > 0.05 ||
+    Math.abs(activeFocusPose.opacity - opacity) > 0.002;
+  activeFocusPose.active = active;
+  activeFocusPose.x = x;
+  activeFocusPose.y = y;
+  activeFocusPose.width = width;
+  activeFocusPose.height = height;
+  activeFocusPose.radius = radius;
+  activeFocusPose.opacity = opacity;
+  activeFocusPose.target = target;
+  if (changed) {
+    for (const listener of focusPoseListeners) listener();
+  }
+}
+
+export function getFocusRevealPose(): Readonly<FocusRevealPose> {
+  return activeFocusPose;
+}
+
+export function onFocusRevealChange(listener: FocusPoseListener): () => void {
+  focusPoseListeners.add(listener);
+  return () => {
+    focusPoseListeners.delete(listener);
+  };
+}
 
 function notifyRegistryChange() {
   for (const listener of registryListeners) listener();

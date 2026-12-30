@@ -47,11 +47,12 @@ const CORE_GROUPS = [
   { label: 'Tools', ids: ['testinglibrary', 'git', 'docker'] },
 ] as const;
 
-export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
+export default function SkillDeck({ keys, inventory, allLayout, modelUrl, internalsUrl }: {
   keys: DeckKey[];
   inventory: readonly SkillEntry[];
   allLayout: readonly PlacedKeycap[];
   modelUrl: string;
+  internalsUrl?: string;
 }) {
   const hydrated = useSyncExternalStore(subscribe, inBrowser, onServer);
   const [view, setView] = useState<'core' | 'all'>('core');
@@ -206,7 +207,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl }: {
     setRotated(false);
   }, [clearNote, exitTyping]);
   const { engine, mountScene, retry } = useMacBookRenderer({
-    hydrated, core, keys, modelUrl, canvas, controls, onAttach: attachControls, selected: selectedRef, onPress: pressRef,
+    hydrated, core, keys, modelUrl, internalsUrl, canvas, controls, onAttach: attachControls, selected: selectedRef, onPress: pressRef,
     onChange: handleSceneChange, onTransform: setRotated, onFailure: handleSceneFailure,
   });
 

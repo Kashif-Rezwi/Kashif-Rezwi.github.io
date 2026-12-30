@@ -16,6 +16,7 @@ interface SkillAssets {
 
 const CACHE_NAME = 'skills-3d-v1';
 const memoryCache = new Map<string, SkillAssets>();
+const internalsCache = new Map<string, Promise<ArrayBuffer>>();
 
 /** True when the browser supports WebGL2. */
 export function canRunSkillRenderer(): boolean {
@@ -120,4 +121,22 @@ export function warmSkillAssets(modelUrl: string): SkillAssets {
   entry.model.catch(evict);
   memoryCache.set(modelUrl, entry);
   return entry;
+}
+
+/**
+ * On-demand cached loader for the optional MacBook internals GLB.
+ * Never bundled into base prewarm; deduplicates concurrent requests and evicts failures cleanly.
+ */
+export function loadSkillInternals(internalsUrl: string): Promise<ArrayBuffer> {
+  const hit = internalsCache.get(internalsUrl);
+  if (hit) return hit;
+
+  const request = fetchCachedModel(internalsUrl);
+  request.catch(() => {
+    if (internalsCache.get(internalsUrl) === request) {
+      internalsCache.delete(internalsUrl);
+    }
+  });
+  internalsCache.set(internalsUrl, request);
+  return request;
 }

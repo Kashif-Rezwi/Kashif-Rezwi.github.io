@@ -23,7 +23,6 @@ import {
   type CursorMagnetHome,
 } from './cursor-magnet';
 import {
-  advanceCursorForFrame,
   formatLocalContourSvgTransform,
   notifyRevealSurfaceChange,
   type RevealContourSnapshot,
@@ -99,6 +98,7 @@ function startPortraitBlob(
   const activeContour = {
     poseX: 0,
     poseY: 0,
+    baseRadius: 14,
     scale: 1,
     weight: 0,
     fluidPath: '',
@@ -196,9 +196,21 @@ function startPortraitBlob(
       appliedPhotoShiftY,
       livePhotoOrigin,
     );
-    if (lastHaloClipPath && lastHaloClipPath !== appliedHaloClipPath) {
-      appliedHaloClipPath = lastHaloClipPath;
-      scanStage.style.clipPath = `path("${lastHaloClipPath}")`;
+    // Only clip .scanStage to the closed Cornflower halo when the gooey approaches the outer rim;
+    // when strictly inside the halo (100% of roaming and most face/chest sweeps), skip nested CSS path() rasterization.
+    const distFromHalo = Math.hypot(
+      activeContour.poseX - (cx + appliedHaloShiftX),
+      activeContour.poseY - (cy + appliedHaloShiftY),
+    );
+    const needsRimClip = distFromHalo + activeContour.baseRadius * activeContour.scale + 6 > size * 0.48;
+    if (needsRimClip) {
+      if (lastHaloClipPath && lastHaloClipPath !== appliedHaloClipPath) {
+        appliedHaloClipPath = lastHaloClipPath;
+        scanStage.style.clipPath = `path("${lastHaloClipPath}")`;
+      }
+    } else if (appliedHaloClipPath) {
+      appliedHaloClipPath = '';
+      scanStage.style.clipPath = '';
     }
     if (activeContour.pathVersion !== lastScanPathVersion) {
       lastScanPathVersion = activeContour.pathVersion;
@@ -386,7 +398,6 @@ function startPortraitBlob(
   function tick(time: number) {
     frame = 0;
     if (!isActive()) return;
-    if (contourVisible) advanceCursorForFrame(time);
     if (boundsDirty || size <= 0 || isParentAnimating()) readBounds();
     if (size > 0 && lastPaintedTime !== time) {
       paint(time, physics.step(cx, cy, size, pointerX, pointerY, time, pointerFree));
@@ -477,6 +488,7 @@ function startPortraitBlob(
           onContour(snap: Readonly<RevealContourSnapshot>) {
             activeContour.poseX = snap.poseX;
             activeContour.poseY = snap.poseY;
+            activeContour.baseRadius = snap.baseRadius;
             activeContour.scale = snap.scale;
             activeContour.weight = snap.weight;
             activeContour.fluidPath = snap.fluidPath;

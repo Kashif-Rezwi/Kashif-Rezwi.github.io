@@ -61,6 +61,7 @@ export default function AvatarSkeletonReveal({ scanSrc, scanSrcSet, className, c
       const controller = new AbortController();
       const baseImg = container.querySelector<HTMLImageElement>('img');
       let disposed = false;
+      let inView = false;
       let scanState: ScanState = 'idle';
       let loadToken = 0;
       let lastClipKey = '';
@@ -133,6 +134,9 @@ export default function AvatarSkeletonReveal({ scanSrc, scanSrcSet, className, c
         preserveCursorAppearance: true,
         revealOnOverlap: true,
         instantClip: true,
+        getBounds() {
+          return inView ? container.getBoundingClientRect() : null;
+        },
         canReveal() {
           if (scanState === 'idle') ensureLoaded();
           return scanState === 'ready';
@@ -203,14 +207,14 @@ export default function AvatarSkeletonReveal({ scanSrc, scanSrcSet, className, c
       if ('IntersectionObserver' in window) {
         intersectionObserver = new IntersectionObserver(
           ([entry]) => {
-            if (entry.isIntersecting) {
-              ensureLoaded();
-              intersectionObserver?.disconnect();
-            }
+            inView = entry.isIntersecting;
+            if (inView) ensureLoaded();
           },
           { rootMargin: '240px' },
         );
         intersectionObserver.observe(container);
+      } else {
+        inView = true;
       }
 
       cleanup = () => {

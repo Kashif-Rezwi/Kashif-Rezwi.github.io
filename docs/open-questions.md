@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-211, shared gooey contour implemented; portrait & MacBook art gates remain open).
+- **Last updated** — 2026-12-30 (DL-214, Sequence 4 3D MacBook Air M4 X-ray cutaway implemented locally pending owner visual sign-off; DL-213 adaptive navbar proposal open).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -144,9 +144,13 @@
 
 ## OQ-30 — Cursor lens art direction and acceptance
 
-- **OPEN QUESTION — Owner (Kashif).** Sequence 1 (`ffdfb8c`, `CursorShadeLab`) and Sequence 2 ([DL-211](decision-log.md#dl-211--shared-gooey-contour-engine-and-reveal-surface-adapter-sequence-2), shared gooey contour engine) are implemented locally on `develop`. The two media art/overlay gates below remain open before Sequences 3 and 4.
-- **Portrait review** — Confirm deliberate hover on the hero only, with neutral automatic roaming and ordinary testimonial links. Approve a pose-matched illustrative overlay at both desktop sizes before integrating it. An ordinary photograph cannot establish individual skeletal anatomy.
-- **MacBook review** — Confirm an original M4-inspired cutaway. Accept the component layout and projected alignment at rest and at an angle before detailing or enabling it. Keep ordinary keyboard interactions available throughout.
+- **OPEN QUESTION — Owner (Kashif).** Sequence 1 (`ffdfb8c`, `CursorShadeLab`), Sequence 2 (`a133f93`, [DL-211](decision-log.md#dl-211--shared-gooey-contour-engine-and-reveal-surface-adapter-sequence-2)), Sequence 3 (`681c47d` + local follow-ups, [DL-212](decision-log.md#dl-212--raw-skeleton-portrait--teammate-reveals-with-exact-backgrounds-geometric-overlap-and-untouched-gooey-behavior-sequence-3)), and Sequence 4 (local, [DL-214](decision-log.md#dl-214--3d-macbook-air-m4-dbrand-calibrated-monochrome-x-ray-cutaway-with-unchanged-gooey-and-focus-gooey-reveal-sequence-4)) are implemented on `develop`.
+- **Portrait review — Resolved 2026-12-30 (DL-212):** Owner directed raw hyper-detailed skeletons only (zero human elements) across Kashif's Hero portrait and both teammates (`Adithya Santhosh`, `Thanga Balaji S`) preserving each image's exact original background, revealing consistently on geometric gooey overlap (roaming, direct hover, lower-blazer/bridge, unwrapped fluid overlap, and wrapped avatar links) while leaving gooey shape, size, and color inversion completely untouched.
+- **MacBook review — Implemented locally, awaiting final owner sign-off (DL-214):** Per owner directives, implemented the dbrand-calibrated monochrome M4 MacBook Air X-ray cutaway (`public/skills/headless-13-internals.glb`, `370.6 KiB`, exterior `headless-13.glb` byte-identical) with dual-theme polarity (Light X-ray in Dark theme, Dark X-ray in Light theme), unchanged 50 px mouse gooey, and full-chassis live 3D Focus Gooey reveal, passing all static, unit (`42/42`), contrast (`48/48`), preview (`12/12`), live WebGL (`13/13`), and three-engine (`130 passed`, `0` failures) checks. Awaiting owner sign-off before Sequence 5 and any commit.
+
+## OQ-31 — Adaptive navbar direction
+
+- **OPEN QUESTION — Owner (Kashif).** Approve the recommended fixed, contrast-safe adaptive glass rail, or request a wordmark-only or floating-bar alternative. Approve visual preview before production implementation. The exact contrast treatment and responsive breakpoint remain open pending fixture and browser evidence. [Recommendation](rebuild-02/42-adaptive-navbar-recommendation.md).
 
 ## Source safety record
 

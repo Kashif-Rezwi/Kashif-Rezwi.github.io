@@ -707,3 +707,119 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
   await expect(skills.getByRole('button',{name:'Retry 3D'})).toBeVisible();
   await expect(rail.locator('[data-skill-id]')).toHaveCount(16);
 });
+
+test('MacBook internals cutaway loads lazily, preserves gooey appearance, works under Focus Gooey, and degrades cleanly', async ({ page, browser }) => {
+  test.skip(process.env.TEST_SKILLS_WEBGL !== '1', 'Requires WebGL2 support');
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  let internalsFetches = 0;
+  page.on('request', (req) => {
+    if (/skills\/headless-13-internals\.glb/.test(req.url())) internalsFetches += 1;
+  });
+
+  await page.goto('./#skills');
+  const skills = page.locator('#skills');
+  const stage = skills.locator('[data-skill-stage]');
+  const canvas = skills.locator('canvas');
+  await expect(skills.locator('[data-ready=true] canvas')).toBeVisible({ timeout: 25000 });
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(stage).not.toHaveAttribute('data-cutaway-ready', 'true');
+  expect(internalsFetches, 'internals GLB must not be fetched in base prewarm').toBe(0);
+
+  const box = await canvas.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  });
+
+  // Hovering the MacBook loads internals lazily and reveals X-ray while leaving the gooey appearance untouched.
+  await page.mouse.move(box.x + box.w * 0.48, box.y + box.h * 0.40);
+  await page.mouse.move(box.x + box.w * 0.50, box.y + box.h * 0.42);
+  await expect(stage).toHaveAttribute('data-cutaway-ready', 'true', { timeout: 10000 });
+  await expect(stage).toHaveAttribute('data-cutaway-active', 'true', { timeout: 5000 });
+  expect(internalsFetches).toBe(1);
+  const gooeyUnchanged = await page.evaluate(() => {
+    const strokePath = document.querySelector('[data-cursor-layer="stroke"] path');
+    const invertPath = document.querySelector('[data-cursor-layer="outer"] path');
+    const dot = document.querySelector('[data-cursor-layer="dot"]');
+    return {
+      strokeTransform: strokePath?.getAttribute('transform') ?? null,
+      invertOpacity: invertPath ? getComputedStyle(invertPath).opacity : null,
+      dotOpacity: dot ? getComputedStyle(dot).opacity : null,
+    };
+  });
+  expect(gooeyUnchanged).toEqual({ strokeTransform: null, invertOpacity: '1', dotOpacity: '1' });
+
+  // Typing clears cutaway cleanly; exiting typing and Tab-focusing canvas activates full-canvas Focus Gooey X-ray.
+  await skills.getByRole('button', { name: 'Try typing', exact: true }).click();
+  await expect(stage).not.toHaveAttribute('data-cutaway-active', 'true');
+  await page.keyboard.press('Escape');
+  await skills.locator('[data-skill-rail]').getByRole('button', { name: 'Docker', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await canvas.focus();
+  await expect(stage).toHaveAttribute('data-cutaway-active', 'true', { timeout: 5000 });
+  await expect(stage).toHaveAttribute('data-cutaway-mode', 'focus', { timeout: 5000 });
+
+  // Hovering the mouse gooey ON TOP of the Focus-wrapped 3D MacBook enters XOR mode
+  // (outer MacBook layer inside mouse gooey, X-ray internals everywhere else inside Focus Gooey).
+  await page.mouse.move(box.x + box.w * 0.56, box.y + box.h * 0.42);
+  await page.mouse.move(box.x + box.w * 0.58, box.y + box.h * 0.43);
+  await expect(stage).toHaveAttribute('data-cutaway-mode', 'xor', { timeout: 5000 });
+
+  // Switching Core -> All clears 3D cutaway cleanly and enables matching scissor-switch X-ray on all 35 individual keys.
+  await skills.getByRole('button', { name: 'All skills', exact: true }).click();
+  await expect(stage).not.toHaveAttribute('data-cutaway-active', 'true');
+  const kitSurface = skills.locator('[data-kit-surface]');
+  await expect(kitSurface).toBeVisible();
+  const sampleCap = kitSurface.locator('button[data-cap-id]').first();
+  const sampleCapId = await sampleCap.getAttribute('data-cap-id');
+  const capBox = await sampleCap.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  });
+  await page.mouse.move(capBox.x + capBox.w * 0.5, capBox.y + capBox.h * 0.5);
+  await page.mouse.move(capBox.x + capBox.w * 0.5 + 3, capBox.y + capBox.h * 0.5 + 2);
+  await expect(kitSurface).toHaveAttribute('data-kit-xray-active', 'true', { timeout: 5000 });
+  await expect(kitSurface).toHaveAttribute('data-kit-xray-mode', 'mouse', { timeout: 5000 });
+  await expect(kitSurface.locator(`svg[data-cap-xray="${sampleCapId}"] [data-cap-xray-group]`)).toHaveAttribute('clip-path', /url\(#/);
+
+  // Tab-focusing All Skills surface reveals scissor-switch X-ray across all 35 keys; hovering mouse gooey on top enters XOR mode.
+  await page.mouse.move(8, 8);
+  await skills.getByRole('button', { name: 'All skills', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await kitSurface.focus();
+  await expect(kitSurface).toHaveAttribute('data-kit-xray-mode', 'focus', { timeout: 5000 });
+  await page.mouse.move(capBox.x + capBox.w * 0.5, capBox.y + capBox.h * 0.5);
+  await page.mouse.move(capBox.x + capBox.w * 0.5 + 3, capBox.y + capBox.h * 0.5 + 2);
+  await expect(kitSurface).toHaveAttribute('data-kit-xray-mode', 'xor', { timeout: 5000 });
+  await expect(kitSurface.locator(`svg[data-cap-xray="${sampleCapId}"] [data-cap-xray-group]`)).toHaveAttribute('mask', /url\(#/);
+
+  await skills.getByRole('button', { name: 'Core skills', exact: true }).click();
+  await expect(canvas).toBeVisible();
+
+  // Verify graceful degradation in an isolated context (empty Cache Storage) when internals GLB is unavailable.
+  const degradedCtx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'dark',
+    reducedMotion: 'no-preference',
+  });
+  const degraded = await degradedCtx.newPage();
+  await degraded.route('**/skills/headless-13-internals.glb*', (route) => route.abort());
+  await degraded.goto(page.url());
+  const dSkills = degraded.locator('#skills');
+  const dStage = dSkills.locator('[data-skill-stage]');
+  const dCanvas = dSkills.locator('canvas');
+  await expect(dSkills.locator('[data-ready=true] canvas')).toBeVisible({ timeout: 25000 });
+  await dCanvas.scrollIntoViewIfNeeded();
+  const dBox = await dCanvas.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  });
+  await degraded.mouse.move(dBox.x + dBox.w * 0.48, dBox.y + dBox.h * 0.40);
+  await degraded.mouse.move(dBox.x + dBox.w * 0.50, dBox.y + dBox.h * 0.42);
+  await degraded.waitForTimeout(450);
+  await expect(dStage).not.toHaveAttribute('data-cutaway-ready', 'true');
+  await expect(dStage).not.toHaveAttribute('data-cutaway-active', 'true');
+  await expect(dSkills.getByRole('button', { name: 'Retry 3D' })).toHaveCount(0);
+  await degradedCtx.close();
+});

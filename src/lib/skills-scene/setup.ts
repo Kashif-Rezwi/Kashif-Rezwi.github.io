@@ -364,17 +364,49 @@ export function prepareScene(model: THREE.Group, keys: DeckKey[], maxAnisotropy:
   let isDarkTheme = true;
 
   const unibodyMesh = getMesh(model, 'Unibody');
+  const keywellMesh = getMesh(model, 'Keywell');
+  const polishedEdgesMesh = getMesh(model, 'Polished_edges');
+  const seamsMesh = getMesh(model, 'Seams');
   const trackpadMesh = getMesh(model, 'Trackpad_Glass');
   const glass = trackpadMesh.material as THREE.MeshStandardMaterial;
   const metal = unibodyMesh.material as THREE.MeshStandardMaterial;
-  const well = getMesh(model, 'Keywell').material as THREE.MeshStandardMaterial;
-  const edge = getMesh(model, 'Polished_edges').material as THREE.MeshStandardMaterial;
+  const well = keywellMesh.material as THREE.MeshStandardMaterial;
+  const edge = polishedEdgesMesh.material as THREE.MeshStandardMaterial;
+  const seamsMat = seamsMesh.material as THREE.MeshStandardMaterial;
   const plugMetal = plug.material as THREE.MeshStandardMaterial;
   const portInteriorObj = model.getObjectByName('Port_Interiors');
   const portMetal = portInteriorObj instanceof THREE.Mesh
     ? (portInteriorObj.material as THREE.MeshStandardMaterial)
     : null;
   const occluders: THREE.Object3D[] = [unibodyMesh, trackpadMesh];
+  const inspectableSurfaces = new Set<THREE.Object3D>([unibodyMesh, keywellMesh, trackpadMesh]);
+  const cutawayMaterials: Array<{
+    material: THREE.MeshStandardMaterial;
+    strength: number;
+    preserveVar?: 'logoMask' | 'vLegendMask';
+  }> = [
+    { material: metal, strength: 0.94 },
+    { material: edge, strength: 0.92 },
+    { material: well, strength: 0.95 },
+    { material: seamsMat, strength: 0.95 },
+    { material: glass, strength: 0.94 },
+  ];
+  for (const { cap } of switches.values()) {
+    inspectableSurfaces.add(cap);
+    cutawayMaterials.push({
+      material: cap.material as THREE.MeshStandardMaterial,
+      strength: 0.84,
+      preserveVar: 'logoMask',
+    });
+  }
+  for (const { cap } of passiveKeys.values()) {
+    inspectableSurfaces.add(cap);
+    cutawayMaterials.push({
+      material: cap.material as THREE.MeshStandardMaterial,
+      strength: 0.84,
+      preserveVar: 'vLegendMask',
+    });
+  }
 
   function finish(dark: boolean) {
     isDarkTheme = dark;
@@ -419,6 +451,8 @@ export function prepareScene(model: THREE.Group, keys: DeckKey[], maxAnisotropy:
     rig,
     shadow,
     occluders,
+    inspectableSurfaces,
+    cutawayMaterials,
     switches,
     passiveKeys,
     passiveDiffPool,

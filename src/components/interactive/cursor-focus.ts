@@ -1,3 +1,4 @@
+import { publishFocusRevealPose } from './cursor-reveal';
 import { createFocusMotion, type FocusTarget } from './elastic-motion';
 
 export interface FocusOrigin {
@@ -139,6 +140,7 @@ export function trackFocus(
     lastOpacity = '';
     lastUnderNav = null;
     delete focusLayer.dataset.underNav;
+    publishFocusRevealPose(false, 0, 0, 0, 0, 12, 0, null);
   }
 
   function syncObserved(el: HTMLElement | SVGElement | null) {
@@ -286,6 +288,16 @@ export function trackFocus(
       focusLayer.style.opacity = opacity;
     }
     if (focusLayer.hidden) focusLayer.hidden = false;
+    publishFocusRevealPose(
+      true,
+      pose.x,
+      pose.y,
+      pose.width * pose.scale,
+      pose.height * pose.scale,
+      pose.radius * pose.scale,
+      pose.opacity,
+      observedEl,
+    );
 
     notifyIfChanged(current);
 

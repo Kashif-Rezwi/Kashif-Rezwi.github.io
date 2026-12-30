@@ -62,6 +62,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
+  contain: strict;
   pointer-events: none;
   user-select: none;
 }
@@ -70,6 +71,7 @@
   position: absolute;
   inset: 0;
   background: var(--color-accent);
+  contain: strict;
   pointer-events: none;
   user-select: none;
 }

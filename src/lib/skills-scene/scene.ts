@@ -3,7 +3,9 @@
 // Coordinates in the GLB are metres.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { advanceCursorForFrame } from '@/components/interactive/cursor-reveal';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
+import { loadSkillInternals, shouldSkipPrewarm } from '@/lib/skill-renderer';
 import {
   createCameraRig,
   idleLookY,
@@ -13,6 +15,7 @@ import {
   typingLookY,
   typingPitch,
 } from './camera';
+import { createMacBookCutaway, type MacBookCutawayController } from './cutaway';
 import {
   createStudioEnvironment,
   ledPalette,
@@ -49,6 +52,7 @@ export interface SceneControls {
 interface MountOptions {
   signal: AbortSignal;
   modelBytes: Promise<ArrayBuffer>;
+  internalsUrl?: string;
   ready: () => void;
   change: (active: KeyId | null, pressed: KeyId | null) => void;
   transform: (rotated: boolean) => void;
@@ -104,7 +108,7 @@ function sameTarget(a: HitTarget | null, b: HitTarget | null): boolean {
 export async function mount(
   canvas: HTMLCanvasElement,
   keys: DeckKey[],
-  { signal, modelBytes, change, transform, keyPress, ready, fail }: MountOptions,
+  { signal, modelBytes, internalsUrl, change, transform, keyPress, ready, fail }: MountOptions,
 ): Promise<SceneControls> {
   // Clone the cached ArrayBuffer so GLTFLoader never mutates or detaches the shared buffer.
   const bytes = (await modelBytes).slice(0);
@@ -153,6 +157,7 @@ export async function mount(
 
   const cleanups: Array<() => void> = [];
   let shadowMesh: THREE.Mesh | null = null;
+  let cutaway: MacBookCutawayController | null = null;
   let rafId = 0;
   let disposed = false;
 
@@ -163,6 +168,8 @@ export async function mount(
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
+    cutaway?.dispose();
+    cutaway = null;
     for (const stop of cleanups) stop();
     scene.environment = null;
     envRT.dispose();
@@ -174,7 +181,7 @@ export async function mount(
 
   try {
     const {
-      rig, shadow, occluders, switches, passiveKeys, passiveDiffPool, capsLed, capsHalo,
+      rig, shadow, occluders, inspectableSurfaces, cutawayMaterials, switches, passiveKeys, passiveDiffPool, capsLed, capsHalo,
       plug, led, ledMat, magsafeHalo, magsafeLight, hoverLight, pressLight, finish, isDark, getShadowOpacity,
     } = prepareScene(model, keys, renderer.capabilities.getMaxAnisotropy());
     shadowMesh = shadow;
@@ -234,7 +241,13 @@ export async function mount(
     let velPitch = 0;
     let floatTime = 0;
     let floatMix = 0;
-    let inView = true;
+    const frame = canvas.parentElement!;
+    const initialFrameRect = frame.getBoundingClientRect();
+    let inView =
+      initialFrameRect.width > 0 &&
+      initialFrameRect.height > 0 &&
+      initialFrameRect.bottom > 0 &&
+      initialFrameRect.top < window.innerHeight;
     let paused = false;
     let lastFrameTime = 0;
     let drag: {
@@ -251,12 +264,64 @@ export async function mount(
       pointerType: string;
     } | null = null;
 
-    const frame = canvas.parentElement!;
     const stage = (frame.closest('[data-skill-stage]') ?? frame) as HTMLElement;
     let frameHeight = 0;
 
+    let lastPickX = Number.NaN;
+    let lastPickY = Number.NaN;
+    let lastPickObject: THREE.Object3D | null = null;
+    let pickCacheValid = false;
+    let cachedCanvasRect: DOMRect | null = null;
+
+    function invalidateGeometryCache() {
+      pickCacheValid = false;
+      lastPickObject = null;
+      cachedCanvasRect = null;
+      cutaway?.invalidateRect();
+    }
+
+    function getCanvasRect(): DOMRect {
+      cachedCanvasRect ??= canvas.getBoundingClientRect();
+      return cachedCanvasRect;
+    }
+
+    function pickFirstObject(clientX: number, clientY: number): THREE.Object3D | null {
+      if (pickCacheValid && Math.abs(clientX - lastPickX) <= 0.5 && Math.abs(clientY - lastPickY) <= 0.5) {
+        return lastPickObject;
+      }
+      const box = getCanvasRect();
+      if (!box.width || !box.height) return null;
+      cursor.set(
+        2 * (clientX - box.left) / box.width - 1,
+        1 - 2 * (clientY - box.top) / box.height,
+      );
+      ray.setFromCamera(cursor, camera);
+      const first = ray.intersectObjects(rayTargets, false)[0]?.object ?? null;
+      lastPickX = clientX;
+      lastPickY = clientY;
+      lastPickObject = first;
+      pickCacheValid = true;
+      return first;
+    }
+
+    function isInspectableAt(clientX: number, clientY: number): boolean {
+      const obj = pickFirstObject(clientX, clientY);
+      return obj !== null && inspectableSurfaces.has(obj);
+    }
+
+    function canAcceptReveal(): boolean {
+      return !disposed && !paused && inView && !document.hidden && !typingMode && drag === null;
+    }
+
+    let inRenderFrame = false;
+    let wakePending = false;
+
     function wake() {
       if (disposed || paused || rafId) return;
+      if (inRenderFrame) {
+        wakePending = true;
+        return;
+      }
       lastFrameTime = performance.now();
       rafId = requestAnimationFrame(renderFrame);
     }
@@ -266,16 +331,49 @@ export async function mount(
       if (disposed || paused) return;
       const dt = Math.min(Math.max((now - lastFrameTime) / 1000, 0), 0.05);
       lastFrameTime = now;
+      inRenderFrame = true;
+      wakePending = false;
       try {
+        // Order pointer/reveal contour advance ahead of WebGL draw for the exact same timestamp.
+        advanceCursorForFrame(now);
         const keepRunning = tick(dt);
-        renderer.render(scene, camera);
-        if (keepRunning && !disposed && !paused) {
+        cutaway?.prepareFrame();
+        try {
+          renderer.render(scene, camera);
+        } catch (renderError) {
+          // If an optional cutaway shader/resource ever faults on draw, roll back ONLY the cutaway.
+          if (cutaway?.recoverFromRenderError()) {
+            renderer.render(scene, camera);
+          } else {
+            throw renderError;
+          }
+        }
+        if ((keepRunning || wakePending) && !disposed && !paused && !rafId) {
           rafId = requestAnimationFrame(renderFrame);
         }
       } catch {
         fail();
+      } finally {
+        inRenderFrame = false;
+        wakePending = false;
       }
     }
+
+    cutaway = createMacBookCutaway({
+      renderer,
+      mainScene: scene,
+      mainModel: model,
+      mainCamera: camera,
+      canvas,
+      stage,
+      eligibleMaterials: cutawayMaterials,
+      internalsUrl,
+      loadInternals: loadSkillInternals,
+      shouldSkipLoad: shouldSkipPrewarm,
+      isInspectableAt,
+      canAcceptReveal,
+      onWake: wake,
+    });
 
     function setCapsLock(on: boolean) {
       if (capsLockOn === on && stage.dataset.capsLock === String(on)) return;
@@ -363,7 +461,9 @@ export async function mount(
     }
 
     function theme() {
-      finish(getComputedStyle(document.documentElement).colorScheme === 'dark');
+      const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
+      finish(dark);
+      cutaway?.setTheme(dark);
       ledsDirty = true;
       wake();
     }
@@ -505,6 +605,7 @@ export async function mount(
     function setTypingView() {
       normalizeYaw();
       typingMode = true;
+      cutaway?.clear('disqualified');
       setTarget(0, typingPitch);
     }
 
@@ -522,6 +623,7 @@ export async function mount(
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
+        cutaway?.clear('surface-unavailable');
         releaseDrag();
         releaseAllHeld();
         setPointerTarget(null);
@@ -567,6 +669,8 @@ export async function mount(
 
       rig.position.set(0, floatY, 0);
       rig.rotation.set(pitch + floatPitch, yaw + floatYaw, floatRoll);
+      rig.updateMatrixWorld(true);
+      invalidateGeometryCache();
 
       const neededDist = cameraRig.requiredDistance(pitch, yaw, lookY, typingMode);
       let nextDist = neededDist;
@@ -698,15 +802,8 @@ export async function mount(
     }
 
     function hit(event: PointerEvent | MouseEvent): HitTarget | null {
-      const box = canvas.getBoundingClientRect();
-      if (!box.width || !box.height) return null;
-      cursor.set(
-        2 * (event.clientX - box.left) / box.width - 1,
-        1 - 2 * (event.clientY - box.top) / box.height,
-      );
-      ray.setFromCamera(cursor, camera);
-      const first = ray.intersectObjects(rayTargets, false)[0];
-      return first ? hitTargets.get(first.object) ?? null : null;
+      const obj = pickFirstObject(event.clientX, event.clientY);
+      return obj ? hitTargets.get(obj) ?? null : null;
     }
 
     function releaseDrag() {
@@ -731,6 +828,7 @@ export async function mount(
 
     canvas.addEventListener('pointerdown', (event) => {
       if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      cutaway?.clear('pointerdown');
       const target = hit(event);
       const now = performance.now();
       drag = {
@@ -793,6 +891,9 @@ export async function mount(
       }
 
       if (event.pointerType === 'touch') return;
+      if (event.pointerType === 'mouse' && !event.buttons && canAcceptReveal()) {
+        cutaway?.requestLoad();
+      }
       const target = hit(event);
       canvas.style.cursor = target ? 'pointer' : 'grab';
       setPointerTarget(target);
@@ -845,6 +946,7 @@ export async function mount(
 
     canvas.addEventListener('pointerleave', resetPointer, { signal });
     const cancelPointer = (event: PointerEvent) => {
+      cutaway?.clear(event.type === 'lostpointercapture' ? 'capture-lost' : 'cancel');
       if (drag?.pointerId !== event.pointerId) return;
       releaseDrag();
       setPointerTarget(null);
@@ -852,11 +954,24 @@ export async function mount(
     canvas.addEventListener('pointercancel', cancelPointer, { signal });
     canvas.addEventListener('lostpointercapture', cancelPointer, { signal });
 
-    const onVisibility = () => { if (!document.hidden) wake(); };
-    window.addEventListener('blur', () => { releaseDrag(); releaseAllHeld(); setPointerTarget(null); }, { signal });
+    const onVisibility = () => {
+      if (document.hidden) cutaway?.clear('visibility');
+      else wake();
+    };
+    window.addEventListener('scroll', invalidateGeometryCache, { passive: true, signal });
+    window.addEventListener('resize', invalidateGeometryCache, { passive: true, signal });
+    window.addEventListener('blur', () => {
+      cutaway?.clear('blur');
+      releaseDrag();
+      releaseAllHeld();
+      setPointerTarget(null);
+    }, { signal });
     document.addEventListener('visibilitychange', onVisibility, { signal });
     preference.addEventListener('change', theme, { signal });
-    motion.addEventListener('change', () => wake(), { signal });
+    motion.addEventListener('change', () => {
+      if (motion.matches) cutaway?.clear('media');
+      wake();
+    }, { signal });
     const observer = new MutationObserver(theme);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     cleanups.push(
@@ -865,9 +980,11 @@ export async function mount(
       () => { for (const id of passivePulses.values()) clearTimeout(id); passivePulses.clear(); },
     );
 
-    const visibility = new IntersectionObserver(([entry]) => {
+    const visibility = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
       inView = entry?.isIntersecting ?? true;
       if (inView) wake();
+      else cutaway?.clear('offscreen');
     });
     visibility.observe(frame);
     cleanups.push(() => visibility.disconnect());
@@ -881,6 +998,7 @@ export async function mount(
       renderer.setSize(width, height, false);
       cameraRig.setAspect(width / height);
       cameraRig.place(Math.max(cameraRig.getDist(), cameraRig.requiredDistance(pitch, yaw, lookY, typingMode)), lookY);
+      invalidateGeometryCache();
     }
 
     theme();

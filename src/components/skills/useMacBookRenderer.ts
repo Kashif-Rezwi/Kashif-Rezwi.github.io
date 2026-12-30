@@ -10,6 +10,7 @@ interface Options {
   core: boolean;
   keys: DeckKey[];
   modelUrl: string;
+  internalsUrl?: string;
   canvas: RefObject<HTMLCanvasElement | null>;
   controls: RefObject<SceneControls | null>;
   onAttach: (scene: SceneControls | null) => void;
@@ -22,7 +23,7 @@ interface Options {
 
 /** Owns speculative loading, lazy mount, pause, retry and render-resource lifetime. */
 export function useMacBookRenderer({
-  hydrated, core, keys, modelUrl, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure,
+  hydrated, core, keys, modelUrl, internalsUrl, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure,
 }: Options) {
   const [engine, setEngine] = useState<'loading' | 'ready' | 'error'>('loading');
   const [shouldBoot, setShouldBoot] = useState(false);
@@ -84,6 +85,7 @@ export function useMacBookRenderer({
         signal,
         fail,
         modelBytes: assets.model,
+        internalsUrl,
         ready() {
           if (!signal.aborted) { clearTimeout(timer); setEngine('ready'); }
         },
@@ -103,7 +105,7 @@ export function useMacBookRenderer({
       clearTimeout(timer);
       dispose();
     };
-  }, [mountScene, shouldBoot, modelUrl, keys, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure]);
+  }, [mountScene, shouldBoot, modelUrl, internalsUrl, keys, canvas, controls, onAttach, selected, onPress, onChange, onTransform, onFailure]);
 
   const retry = () => { setEngine('loading'); setShouldBoot(true); };
   return { engine, mountScene, retry };
