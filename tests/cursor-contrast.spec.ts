@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import sharp from 'sharp';
 
 type RGB = [number, number, number];
@@ -45,9 +45,32 @@ async function assertInvertedPixels(page: Page, x: number, y: number, expected: 
   expect(contrast(...pixels), 'rendered patch contrast').toBeGreaterThanOrEqual(4.5);
 }
 
+async function expectLayerCoversTarget(layer: Locator, target: Locator) {
+  await expect(layer).toBeVisible();
+  await expect(layer).toHaveCSS('backdrop-filter', /^invert\((1|100%)\)$/);
+  await expect(layer).toHaveCSS('mix-blend-mode', 'normal');
+  await expect(layer).toHaveCSS('background-image', 'none');
+  await expect.poll(async () => {
+    const [layerBox, targetBox] = await Promise.all([layer.boundingBox(), target.boundingBox()]);
+    return Boolean(
+      layerBox &&
+      targetBox &&
+      layerBox.x <= targetBox.x + 1 &&
+      layerBox.y <= targetBox.y + 1 &&
+      layerBox.x + layerBox.width >= targetBox.x + targetBox.width - 1 &&
+      layerBox.y + layerBox.height >= targetBox.y + targetBox.height - 1,
+    );
+  }).toBe(true);
+}
+
 for (const theme of ['dark', 'light']) {
-  test(`Classic rendered contrast: ${theme} free, mouse wrap and keyboard wrap`, async ({ page }) => {
+  test(`Classic rendered contrast: ${theme} free, mouse wrap and keyboard wrap`, async ({ page, browserName }) => {
     test.setTimeout(60000);
+    // Playwright's Firefox/WebKit screenshot capture omits CSS backdrop-filter
+    // compositing (while still capturing mix-blend-mode: difference). Assert
+    // composited backdrop-filter pixels in Chromium and live geometry/filter
+    // parity across all three engines.
+    const compositesBackdropInScreenshots = browserName === 'chromium';
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: theme as 'dark' | 'light' });
     // Secondary route avoids the Hero roaming-cursor handoff or an incidental WebGL load.
@@ -112,15 +135,19 @@ for (const theme of ['dark', 'light']) {
 
       await page.mouse.move(440, 355);
       await expect(dot).toBeHidden();
-      await expect(outer).toHaveCSS('backdrop-filter', /^invert\((1|100%)\)$/);
-      await assertInvertedPixels(page, 440, 355, expected);
+      await expectLayerCoversTarget(outer, button);
+      if (compositesBackdropInScreenshots) {
+        await assertInvertedPixels(page, 440, 355, expected);
+      }
 
       await page.mouse.move(100, 180);
       await page.keyboard.press('Tab');
       await button.focus();
       await expect(button).toBeFocused();
-      await expect(focus).toBeVisible();
-      await assertInvertedPixels(page, 440, 355, expected);
+      await expectLayerCoversTarget(focus, button);
+      if (compositesBackdropInScreenshots) {
+        await assertInvertedPixels(page, 440, 355, expected);
+      }
       await button.evaluate(el => (el as HTMLElement).blur());
       await expect(focus).toBeHidden();
     }

@@ -33,8 +33,10 @@ function loadKeycapKit(): Promise<KitComponent> {
 }
 
 function warmKeycapKit() {
-  // Speculate only on genuine intent and connections that allow prewarming.
-  if (!shouldSkipPrewarm()) void loadKeycapKit().catch(() => { /* A deliberate activation can retry. */ });
+  // Speculate only when not yet loaded, on genuine intent, and on connections that allow prewarming.
+  if (!loadedKit && !shouldSkipPrewarm()) {
+    void loadKeycapKit().catch(() => { /* A deliberate activation can retry. */ });
+  }
 }
 
 const EASTER_EGGS: Record<string, string> = {
@@ -307,7 +309,12 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl, intern
     };
   }, [core, engine, cancelIntro]);
 
-  const resetCoreInteraction = () => {
+  const showAll = (component: KitComponent) => {
+    // A keyboard user may have moved into Core while the kit was downloading.
+    // Do not leave focus inside the stage that is about to become hidden.
+    if (deckRef.current?.contains(document.activeElement)) {
+      allSkillsButton.current?.focus({ preventScroll: true });
+    }
     cancelIntro();
     exitTyping();
     clearNote();
@@ -316,20 +323,11 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl, intern
     pin(null);
     setDetailOutside(false);
     controls.current?.preview(null);
-  };
-  const showAll = (component: KitComponent) => {
-    // A keyboard user may have moved into Core while the kit was downloading.
-    // Do not leave focus inside the stage that is about to become hidden.
-    if (deckRef.current?.contains(document.activeElement)) {
-      allSkillsButton.current?.focus({ preventScroll: true });
-    }
-    resetCoreInteraction();
     setView({ kind: 'all', Kit: component });
   };
   const switchView = (next: 'core' | 'all') => {
     if (next === 'core') {
       kitRequest.current += 1;
-      if (!core) resetCoreInteraction();
       if (view.kind !== 'core') setView({ kind: 'core' });
       return;
     }
