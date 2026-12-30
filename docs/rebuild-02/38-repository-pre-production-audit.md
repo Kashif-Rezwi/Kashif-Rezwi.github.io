@@ -2,7 +2,7 @@
 
 - **Purpose:** Final cross-repository cleanup and release-readiness evidence after the Skills and spacing refinements.
 - **Authority:** Owner's explicit audit/cleanup request; [AGENTS.md](../../AGENTS.md) and [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-242).
+- **Last updated:** 2026-12-30 (DL-243).
 - **Related:** [Decision log](../decision-log.md) · [Project status](../project-status.md) · [Spacing evidence](37-section-spacing-plan.md) · [Skills audit](36-skills-ux-audit.md).
 
 ## Orient / decide
@@ -565,3 +565,11 @@ CI=1 npm run test:browser -- tests/cursor.spec.ts \
 ```
 
 Expected 9/9, not yet verified. D1's 63-case gate, the 177 registration stress run, full 170 case suite, CI artifact analysis and remaining release checks are still open; no commit, push, merge or deployment.
+
+## DL-243 — D2 native validation closure
+
+**VERIFIED — Orient and proof:** Clean intake on `develop` at `5571a15` (matching local `origin/develop`; includes D1 at `0c9f187`); `main` and local `origin/main` at `25a8dad` (merge base). Owner reported the DL-242 command completed normally using Node 22.20.0/npm 10.9.3: Turbopack build generated 14/14 static pages, payload gate passed (Home 197,693 gzip script bytes vs 203,067 B limit, case study 160,987 B), and the exact D2 test passed 9/9 in 19.5s (three browser projects × three repeats, two workers, zero retries). Independently inspected ignored `temp/d2-browser-results/.last-run.json`: `status: passed`, `failedTests: []`. This closes the native local D2 gate that previously failed before assertions due to sandbox EPERM.
+
+**Decide / record:** Merely rerunning the narrow test would duplicate the supplied successful evidence. Full regression qualification is more valuable, but is separately owner-gated. Record the narrow local pass now; leave production, browser tests and CI configuration untouched. No new claim about CI-specific ownership or animation failures.
+
+**OPEN QUESTION — Next gate:** On explicit D3 approval, use the 177-execution cursor/contrast stress matrix (includes D1's target cases) and full 170-case browser suite without retries or unexpected skips. Require actual Ubuntu GitHub Actions qualification before release, distinguish historical CI trace findings from current pass evidence, and review remaining companion/release checks. Do not merge/deploy without owner approval. No agent staging, commit, push, merge or deployment.

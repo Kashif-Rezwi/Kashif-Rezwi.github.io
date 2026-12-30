@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-242, cursor D1/D2 native qualification and D3 pending).
+- **Last updated** — 2026-12-30 (DL-243, D2 native gate closed; D1/D3 pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -167,9 +167,9 @@
 
 - **Phase C recurring cursor CI correction — OPEN QUESTION (DL-240):** Owner/implementer (Kashif): Phase B owner-committed at `505e53b`. Four deterministic controller failures reproduced and fixed; no additional sleeps/retries or assertion weakening. All 66 unit, 108 modeled contrast, strict static, both Webpack builds and payload gates pass; default build interrupted during optimization and CI-mode full Playwright blocked by local EPERM. Remote CI logs unavailable. Required: native repeated cursor/contrast, enlarged-text navbar, full default/companion/opt-in, actual window switch, existing physical/rendered contrast and performance checks. [Rerun commands](rebuild-02/38-repository-pre-production-audit.md#dl-240--historical-workaround-cleanup-and-qualification-phase-c). Owner review before any commit/release.
 
-- **D1 active animation clock — OPEN QUESTION (DL-241):** Owner native Phase C stress returned 168/177; deployment 159/170. Confirmed control-model timing discontinuity fixed and seven new regression tests pass; D2 portrait assertion separately confirmed from all nine local traces but unchanged. Owner to retrieve remote artifact into ignored `temp/`, run native 63-case D1 gate and review before D2/release; sandbox API/server restrictions preclude claims of CI success. [D1 proof and commands](rebuild-02/38-repository-pre-production-audit.md#dl-241--active-animation-clock-correction-d1).
+- **D1 active animation clock — OPEN QUESTION (DL-241):** Owner native Phase C stress returned 168/177; deployment 159/170. Confirmed control-model timing discontinuity fixed and seven new regression tests pass; D2 portrait assertion separately confirmed from all nine local traces but unchanged. Owner to retrieve remote artifact into ignored `temp/`, run native 63-case D1 gate (or cover it within D3 stress) and review before release; D2 native targeted gate subsequently passed under DL-243; sandbox API/server restrictions preclude claims of CI success. [D1 proof and commands](rebuild-02/38-repository-pre-production-audit.md#dl-241--active-animation-clock-correction-d1).
 
-- **D2 portrait fallback test — OPEN QUESTION (DL-242):** Owner approved test-only correction; previously failed 9/9 local trial sampled non-resting elastic deformation. New atomic settled 28px/paint/location and failure fallback contract, all prior trace samples non-rest, deterministic D1 model proof and static checks pass. Native 9-case run blocked by localhost EPERM. D1/D2 native reruns then D3/full matrix and CI traces needed. D1 owner-committed at `0c9f187` during D2; D2 externally staged, not by agent. [D2 proof and rerun commands](rebuild-02/38-repository-pre-production-audit.md#dl-242--portrait-failure-fallback-contract-d2).
+- **D2 portrait fallback test — VERIFIED / local targeted gate closed (DL-243):** Owner supplied successful 14/14 production build, payload gate, and 9/9 cross-browser executions in 19.5s at two workers, zero retries and three repeats. Local ignored result file confirms pass/no failed tests; clean intake `5571a15` on `develop` matches local `origin/develop`. D1 native qualification (can be covered by D3 stress), full matrix and remote CI traces remain open; D3 separately owner-gated. [Evidence](rebuild-02/38-repository-pre-production-audit.md#dl-243--d2-native-validation-closure).
 
 ## OQ-31 — Adaptive navbar direction
 

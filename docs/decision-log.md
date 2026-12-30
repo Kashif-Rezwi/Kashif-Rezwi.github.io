@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-30 (DL-242).
+- **Last updated** — 2026-12-30 (DL-243).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2153,3 +2153,10 @@
 - **Plan:** [Trace-backed scope and proof](rebuild-02/38-repository-pre-production-audit.md#dl-242--portrait-failure-fallback-contract-d2). Existing owner-staged D1 index remains untouched; native D1/D2 and D3 qualification remain open.
 - **VERIFIED — Implementation and proof:** D2 only changes `tests/cursor.spec.ts`: canonical settled path and independent 28px two-axis extent, fill/rim alignment and pointer center, original 2px stroke/full opacity/no transform, absent reveal and visible base photo, hidden empty scan layer. All nine prior trace samples are non-rest paths despite matching unscaled fill/rim. D1 actual model reaches centered rest at 200ms cadence in 1.2s and 500ms cadence in 2.5s. Strict static, 73/73 units, 108/108 modeled contrast and existing root payload pass; nine target registrations, default 170 unchanged.
 - **OPEN QUESTION / owner gate:** Native D2 test blocked before assertions by localhost EPERM, D1 native qualification still open. Owner committed D1 during D2 at `0c9f187` (matching local `origin/develop`); agent did not stage or commit. External staging of D2 observed; no agent index writes. Rerun nine fault cases, then D1/D3 gates. No commit, push, merge or deployment.
+
+## DL-243 — Close the D2 native targeted gate
+
+- **Date:** 2026-12-30
+- **VERIFIED — Evidence:** Owner supplied successful Node 22.20.0 production Turbopack build (14/14 static pages), payload gate (Home 197,693 gzip script B; case 160,987 B), and 9/9 D2 native browser executions in 19.5s, three engines × three repeats, two workers, no retries. Local ignored result marker confirms passed status and empty failed-tests list. Intake `develop` at `5571a15` matches local `origin/develop`; D1 `0c9f187` is its parent and `main`/local `origin/main` remain `25a8dad`.
+- **Decision / status:** Record the D2 local targeted gate as passed; retain current production/test code unchanged. Do not treat the narrow pass as full CI or D1 lifecycle qualification. [Evidence and next gate](rebuild-02/38-repository-pre-production-audit.md#dl-243--d2-native-validation-closure).
+- **OPEN QUESTION / owner gate:** D3 stress, full suite, remote CI trace analysis and release qualification remain pending. D3 needs explicit owner approval. No agent staging, commit, push, merge or deployment.
