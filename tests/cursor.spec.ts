@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './helpers/axe';
 
 async function expectCursorAt(cursor: Locator, x: number, y: number, tolerance = 3) {
@@ -6,6 +6,17 @@ async function expectCursorAt(cursor: Locator, x: number, y: number, tolerance =
     const box = await cursor.boundingBox();
     return box ? Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y) : Infinity;
   }, { timeout: 10_000 }).toBeLessThanOrEqual(tolerance);
+}
+
+async function tabTo(page: Page, target: Locator, browserName: string) {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  const tabStops = await page.locator('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])').count();
+  for (let i = 0; i <= tabStops; i++) {
+    if (await target.evaluate(el => el === document.activeElement)) return;
+    await page.keyboard.press('Tab');
+  }
+  throw new Error('Target could not be reached with keyboard navigation');
 }
 
 test('elastic cursor wraps controls without intercepting input and resets on preference changes', async ({ page, browserName }) => {
@@ -38,8 +49,11 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
     await expect(dot).toBeHidden();
     const initialPortraitBox = (await portrait.boundingBox())!;
-    const p1 = await orbFillRect();
-    expect(Math.min(p1.width, p1.height)).toBeLessThan(36);
+    let p1 = await orbFillRect();
+    await expect.poll(async () => {
+      p1 = await orbFillRect();
+      return Math.min(p1.width, p1.height);
+    }).toBeLessThan(36);
     expect(p1.x + p1.rectW / 2).toBeGreaterThan(initialPortraitBox.x);
     expect(p1.x + p1.rectW / 2).toBeLessThan(initialPortraitBox.x + initialPortraitBox.width);
     await expect.poll(async () => {
@@ -673,7 +687,7 @@ test('hidden cursor shade card defaults to Classic, stays absent until triggered
   }
 });
 
-test('window switches, stationary clicks, and scroll-back never strand the cursor or hijack it into stale Tab focus', async ({ page }) => {
+test('window switches, stationary clicks, and scroll-back never strand the cursor or hijack it into stale Tab focus', async ({ page, browserName }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
@@ -690,9 +704,9 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
   // 1. Active cursor + keyboard focus (so BOTH Tab Focus Gooey and Profile Gooey exist), then switch desktop windows (blur).
   await page.mouse.move(340, 260);
   await expect(outer).toBeVisible();
-  await page.keyboard.press('Tab');
   const heroEmail = page.locator('#home a[href^="mailto:"]');
-  await heroEmail.focus();
+  await tabTo(page, heroEmail, browserName);
+  await expect(heroEmail).toBeFocused();
   await expect(focus).toBeVisible();
   await expect(outer).toBeHidden();
 
@@ -753,8 +767,8 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
   await expectCursorAt(outer, 290, 240);
 
   // 3. Scrolling a previously Tab-focused link out of view and back into view never steals an active mouse cursor.
-  await page.keyboard.press('Tab');
-  await heroEmail.focus();
+  await tabTo(page, heroEmail, browserName);
+  await expect(heroEmail).toBeFocused();
   await expect(focus).toBeVisible();
   await page.mouse.move(320, 240);
   await expect(outer).toBeVisible();
