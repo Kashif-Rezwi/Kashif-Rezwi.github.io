@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile, stat } from 'node:fs/promises';
 import { test } from 'node:test';
+import sharp from 'sharp';
 import {
   BLOB_BASE_RATIO,
   CONTACT_GAP_PX,
@@ -15,9 +18,13 @@ import {
   buildClosedBlobPath,
   buildPortraitPaths,
   createPortraitPhysics,
+  isPortraitPairingValid,
+  isPortraitScanAligned,
+  resolveLivePhotoOrigin,
   sampleBlobPoints,
   sampleHaloRadius,
   samplePortraitRoam,
+  shouldSkipPortraitScan,
 } from '../src/lib/portrait-blob.ts';
 
 const FRAME = 1000 / 60;
@@ -47,15 +54,18 @@ test('single-blob ooey-gooey contour breathes smoothly without clipping head and
   }
   assert.ok(globalMax - globalMin > 18, `expected expressive ooey-gooey radial swing > 18px, got ${globalMax - globalMin}`);
 
-  // Verify synchronized haloPath (closed) and open-top photoPath (unclipped top, lower arc glued with parallax).
-  const { photoPath, haloPath } = buildPortraitPaths(size, 4200, {
+  // Verify synchronized haloPath (closed), haloClipPath (closed halo in .photo local coords),
+  // and open-top photoPath (unclipped top, lower arc glued with parallax).
+  const { photoPath, haloPath, haloClipPath } = buildPortraitPaths(size, 4200, {
     lobeAmp: 14, lobeAngle: Math.PI / 2, rippleAmp: 6, rippleAngle: Math.PI / 2,
     photoShiftX: 4, photoShiftY: 10, haloShiftX: 4.6, haloShiftY: 11.5,
   });
   assert.ok(haloPath.startsWith('M ') && haloPath.endsWith(' Z'));
+  assert.ok(haloClipPath.startsWith('M ') && haloClipPath.endsWith(' Z'));
   assert.ok(photoPath.startsWith('M ') && photoPath.endsWith(' Z'));
+  assert.equal((haloClipPath.match(/ C /g) ?? []).length, VERTEX_COUNT);
   assert.equal((photoPath.match(/ C /g) ?? []).length, VERTEX_COUNT / 2);
-  assert.ok(!photoPath.includes('NaN') && !haloPath.includes('NaN'));
+  assert.ok(!photoPath.includes('NaN') && !haloPath.includes('NaN') && !haloClipPath.includes('NaN'));
 
   // Open-top photo clip must extend well above the head (y = -size) so hair is never clipped.
   const photoStartY = Number(photoPath.match(/^M -?\d+\.\d+ (-?\d+\.\d+)/)?.[1]);
@@ -87,8 +97,9 @@ test('single-blob ooey-gooey contour breathes smoothly without clipping head and
       dropRadius: CURSOR_DROPLET_RADIUS,
     });
     assert.ok(fused.haloPath.startsWith('M ') && fused.haloPath.endsWith(' Z'));
+    assert.ok(fused.haloClipPath.startsWith('M ') && fused.haloClipPath.endsWith(' Z'));
     assert.ok(fused.photoPath.startsWith('M ') && fused.photoPath.endsWith(' Z'));
-    assert.ok(!fused.haloPath.includes('NaN') && !fused.photoPath.includes('NaN'));
+    assert.ok(!fused.haloPath.includes('NaN') && !fused.haloClipPath.includes('NaN') && !fused.photoPath.includes('NaN'));
     const fusedStartY = Number(fused.photoPath.match(/^M -?\d+\.\d+ (-?\d+\.\d+)/)?.[1]);
     assert.ok(fusedStartY <= -size + 0.01, `expected open-top fused clip y <= -${size}, got ${fusedStartY}`);
     const fHaloCoords = fused.haloPath.match(/-?\d+\.\d+/g).map(Number);
@@ -218,4 +229,80 @@ test('samplePortraitRoam glides organically across the portrait interior while a
 
   assert.ok(maxX - minX > size * 0.42, `expected wide organic horizontal roam, got ${(maxX - minX).toFixed(1)}px`);
   assert.ok(maxY - minY > size * 0.38, `expected wide organic vertical roam, got ${(maxY - minY).toFixed(1)}px`);
+});
+
+test('portrait scan helpers enforce Save-Data gating, aspect alignment, revision pairing, and single photo-shift math', () => {
+  assert.equal(shouldSkipPortraitScan(null), false);
+  assert.equal(shouldSkipPortraitScan({ saveData: false, effectiveType: '4g' }), false);
+  assert.equal(shouldSkipPortraitScan({ saveData: true, effectiveType: '4g' }), true);
+  assert.equal(shouldSkipPortraitScan({ saveData: false, effectiveType: '2g' }), true);
+  assert.equal(shouldSkipPortraitScan({ saveData: false, effectiveType: 'slow-2g' }), true);
+
+  assert.equal(isPortraitScanAligned(480, 640, 480, 640), true);
+  assert.equal(isPortraitScanAligned(880, 1173, 480, 640), true);
+  assert.equal(isPortraitScanAligned(480, 640, 640, 480), false);
+  assert.equal(isPortraitScanAligned(480, 640, 0, 640), false);
+
+  const validHash = 'a'.repeat(64);
+  const staleHash = 'b'.repeat(64);
+  assert.equal(isPortraitPairingValid(validHash, 880, 1173, { portraitSha256: validHash, width: 880, height: 1173 }, 880, 1173), true);
+  assert.equal(isPortraitPairingValid(validHash, 880, 1173, { portraitSha256: staleHash, width: 880, height: 1173 }, 880, 1173), false);
+  assert.equal(isPortraitPairingValid(validHash, 880, 1173, { portraitSha256: validHash, width: 800, height: 1000 }, 880, 1173), false);
+  assert.equal(isPortraitPairingValid(validHash, 880, 1173, null, 880, 1173), false);
+
+  // If photoRect already includes appliedShift (6, -4) and next frame shifts to (9, -2),
+  // resolveLivePhotoOrigin applies the new shift exactly once (base 700, 180 -> 709, 178).
+  const origin = resolveLivePhotoOrigin(706, 176, 6, -4, 9, -2);
+  assert.deepEqual(origin, { x: 709, y: 178 });
+});
+
+test('generated portrait-scan AVIF matches portrait revision, dimensions, size budget, and person matte with zero spill', async () => {
+  const [portraitBytes, manifestRaw, scanStat] = await Promise.all([
+    readFile('src/assets/portrait.png'),
+    readFile('src/data/generated-images.json', 'utf8'),
+    stat('public/generated/portrait-scan.avif'),
+  ]);
+  const sha256 = createHash('sha256').update(portraitBytes).digest('hex');
+  const manifest = JSON.parse(manifestRaw);
+
+  assert.ok(manifest.portraitScan, 'manifest must publish verified portraitScan entry');
+  assert.equal(manifest.portraitScan.path, 'generated/portrait-scan.avif');
+  assert.equal(manifest.portraitScan.sourceSha256, sha256);
+  assert.ok(scanStat.size <= 100 * 1024, `portrait-scan.avif (${scanStat.size} bytes) exceeded 100 KiB budget`);
+
+  const [baseImg, scanImg] = await Promise.all([
+    sharp('public/generated/portrait.avif').ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+    sharp('public/generated/portrait-scan.avif').ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+  ]);
+  assert.equal(scanImg.info.width, baseImg.info.width);
+  assert.equal(scanImg.info.height, baseImg.info.height);
+  assert.equal(scanImg.info.width, manifest.portraitScan.width);
+  assert.equal(scanImg.info.height, manifest.portraitScan.height);
+
+  // Verify the person matte prevents any opaque spill onto transparent cornflower halo pixels.
+  let spillPixels = 0;
+  for (let i = 0; i < baseImg.data.length; i += 4) {
+    if (baseImg.data[i + 3] === 0 && scanImg.data[i + 3] > 8) spillPixels++;
+  }
+  assert.equal(spillPixels, 0, `expected zero halo spill pixels, found ${spillPixels}`);
+
+  // Verify paired teammate avatar skeleton scans match source SHA-256 hashes, dimensions, and size budgets.
+  assert.ok(manifest.avatarScans, 'manifest must publish verified teammate avatarScans');
+  const avatarScanMeta = JSON.parse(await readFile('src/assets/testimonials/scans.json', 'utf8'));
+  for (const filename of ['adithya_santhosh.jpeg', 'thanga_balaji_s.png']) {
+    const key = `/testimonials/${filename}`;
+    const variants = manifest.avatarScans[key];
+    assert.ok(Array.isArray(variants) && variants.length === 2, `missing avatarScans entry for ${key}`);
+    const sourceBytes = await readFile(`public/testimonials/${filename}`);
+    const sourceSha = createHash('sha256').update(sourceBytes).digest('hex');
+    assert.equal(avatarScanMeta[key]?.sourceSha256, sourceSha, `stale avatar scan hash for ${key}`);
+    assert.deepEqual(variants.map(v => v.width), [48, 96]);
+    for (const variant of variants) {
+      const avifPath = `public/${variant.path}`;
+      const [fileStat, meta] = await Promise.all([stat(avifPath), sharp(avifPath).metadata()]);
+      assert.equal(meta.width, variant.width);
+      assert.equal(meta.height, variant.height);
+      assert.ok(fileStat.size <= 12 * 1024, `${avifPath} (${fileStat.size} bytes) exceeded 12 KiB budget`);
+    }
+  }
 });

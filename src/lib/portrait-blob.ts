@@ -64,6 +64,69 @@ export interface PortraitPathState
   dropRadius?: number;
 }
 
+/** True when Save-Data or 2G connections advise skipping optional portrait scan downloads. */
+export function shouldSkipPortraitScan(
+  connection?: { saveData?: boolean; effectiveType?: string } | null,
+): boolean {
+  return Boolean(connection?.saveData) || /(^|-)2g$/.test(connection?.effectiveType ?? '');
+}
+
+/** Confirm decoded base portrait and scan plate share positive bounds and matching aspect ratio (within 2%). */
+export function isPortraitScanAligned(
+  baseWidth: number,
+  baseHeight: number,
+  scanWidth: number,
+  scanHeight: number,
+): boolean {
+  if (baseWidth <= 0 || baseHeight <= 0 || scanWidth <= 0 || scanHeight <= 0) return false;
+  const baseRatio = baseWidth / baseHeight;
+  const scanRatio = scanWidth / scanHeight;
+  return Math.abs(baseRatio - scanRatio) / baseRatio <= 0.02;
+}
+
+/** Validate that a portrait-scan companion matches the current portrait source hash and pixel dimensions. */
+export function isPortraitPairingValid(
+  portraitSha256: string,
+  baseWidth: number,
+  baseHeight: number,
+  scanMeta: { portraitSha256?: unknown; width?: unknown; height?: unknown } | null | undefined,
+  scanWidth: number,
+  scanHeight: number,
+): boolean {
+  return Boolean(
+    scanMeta &&
+    typeof scanMeta.portraitSha256 === 'string' &&
+    scanMeta.portraitSha256 === portraitSha256 &&
+    scanMeta.width === baseWidth &&
+    scanMeta.height === baseHeight &&
+    scanWidth === baseWidth &&
+    scanHeight === baseHeight,
+  );
+}
+
+/**
+ * Compute `.photo`'s live top-left viewport coordinates applying `photoShift` exactly once:
+ * subtracts the shift already reflected in `photoRect` and adds the current frame's shift.
+ */
+export function resolveLivePhotoOrigin(
+  photoRectLeft: number,
+  photoRectTop: number,
+  appliedShiftX: number,
+  appliedShiftY: number,
+  nextShiftX: number,
+  nextShiftY: number,
+  out?: BlobPoint,
+): BlobPoint {
+  const x = photoRectLeft - appliedShiftX + nextShiftX;
+  const y = photoRectTop - appliedShiftY + nextShiftY;
+  if (out) {
+    out.x = x;
+    out.y = y;
+    return out;
+  }
+  return { x, y };
+}
+
 /** Base radius of the single solid cornflower ooey-gooey blob relative to `.portrait-wrapper` width. */
 export const BLOB_BASE_RATIO = 0.555;
 /** Wrapper center in `.photo`'s local pixel box (`left: -12%; top: -1.5%`). */
@@ -131,6 +194,7 @@ const FUSE_RAW_Y = new Float64Array(FUSE_MAX_RAW);
 const FUSE_SMOOTH_X = new Float64Array(FUSE_SMOOTH_POINTS);
 const FUSE_SMOOTH_Y = new Float64Array(FUSE_SMOOTH_POINTS);
 const FUSE_RING: BlobPoint[] = Array.from({ length: FUSE_SMOOTH_POINTS }, () => ({ x: 0, y: 0 }));
+const FUSE_CLIP_RING: BlobPoint[] = Array.from({ length: FUSE_SMOOTH_POINTS }, () => ({ x: 0, y: 0 }));
 const FUSE_ANCHOR_WAVE = new Float64Array(VERTEX_COUNT);
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -620,8 +684,11 @@ function buildOpenTopFromFused(
 }
 
 /**
- * Build both synchronized vector paths for the single-blob portrait:
- * - `haloPath`: closed solid cornflower ooey-gooey blob (or smooth metaball union when fusing).
+ * Build synchronized vector paths for the single-blob portrait:
+ * - `haloPath`: closed solid cornflower ooey-gooey blob (or smooth metaball union when fusing) in `.haloSvg` coordinates.
+ * - `haloClipPath`: identical closed cornflower contour translated into `.photo`'s local box so the raw-skeleton reveal
+ *   replaces human photo pixels with solid `var(--color-accent)` cleanly inside the halo across Chromium, Firefox, and WebKit
+ *   without ever spilling outside the halo edge.
  * - `photoPath`: open-top clip path in `.photo`'s local box (offset by `haloShift - photoShift`)
  *   whose lower half matches `haloPath` identically so Kashif's extended blazer fills seamlessly
  *   into the rolling bottom contour and pulled metaball neck with zero seam or photo blur.
@@ -640,11 +707,14 @@ export function buildPortraitPaths(size: number, time: number, state: PortraitPa
       for (let i = 0; i < count; i++) {
         FUSE_RING[i].x = haloCenter + FUSE_SMOOTH_X[i];
         FUSE_RING[i].y = haloCenter + FUSE_SMOOTH_Y[i];
+        FUSE_CLIP_RING[i].x = clipCenterX + FUSE_SMOOTH_X[i];
+        FUSE_CLIP_RING[i].y = clipCenterY + FUSE_SMOOTH_Y[i];
       }
       const photoPath = buildOpenTopFromFused(count, clipCenterX, clipCenterY, -size, 80);
       if (photoPath) {
         return {
           haloPath: buildClosedBlobPath(count === FUSE_SMOOTH_POINTS ? FUSE_RING : FUSE_RING.slice(0, count)),
+          haloClipPath: buildClosedBlobPath(count === FUSE_SMOOTH_POINTS ? FUSE_CLIP_RING : FUSE_CLIP_RING.slice(0, count)),
           photoPath,
         };
       }
@@ -654,6 +724,7 @@ export function buildPortraitPaths(size: number, time: number, state: PortraitPa
   writeAnchorRing(size, time, state, haloCenter, haloCenter, SCRATCH_HALO, clipCenterX, clipCenterY, SCRATCH_CLIP);
   return {
     haloPath: buildClosedBlobPath(SCRATCH_HALO),
+    haloClipPath: buildClosedBlobPath(SCRATCH_CLIP),
     photoPath: buildOpenTopClipPath(SCRATCH_CLIP, -size, 40),
   };
 }

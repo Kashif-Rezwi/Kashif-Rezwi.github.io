@@ -34,11 +34,11 @@
   position: absolute;
   inset: -5.5%;
   z-index: 1;
+  overflow: hidden;
+  border-radius: 0 0 54% 46% / 0 0 52% 55%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  overflow: hidden;
-  border-radius: 0 0 54% 46% / 0 0 52% 55%;
 }
 
 .photo > img {
@@ -48,6 +48,44 @@
   margin-bottom: -52.553%;
   object-fit: cover;
   object-position: center bottom;
+}
+
+.scanClipSvg {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scanStage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+}
+
+.scanLayer {
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  pointer-events: none;
+  user-select: none;
+}
+
+.scanLayer[hidden] {
+  display: none;
+}
+
+.scanImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Desktop interactive mode: single 8-anchor ooey-gooey SVG blob + open-top bottom-hugging clipPath. */

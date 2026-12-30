@@ -19,6 +19,7 @@ const FRAME_MS = 1000 / 60;
 const STROKE_BASE_PX = 2;
 
 export type RevealSurfaceKind = 'portrait' | 'macbook';
+export type RevealContourShape = 'fluid' | 'box';
 export type RevealPhase = 'idle' | 'dwell' | 'opening' | 'open' | 'closing';
 
 export type RevealClearReason =
@@ -44,6 +45,8 @@ export interface RevealContourSnapshot {
   token: number;
   /** Active reveal surface category. */
   kind: RevealSurfaceKind;
+  /** Whether the live gooey cursor is currently a free fluid contour or a wrapped rounded box. */
+  shape: RevealContourShape;
   /** Frame timestamp in ms (rAF clock). */
   time: number;
   /** Current reveal envelope phase. */
@@ -51,9 +54,13 @@ export interface RevealContourSnapshot {
   /** Raw viewport pointer coordinates (CSS px). */
   rawX: number;
   rawY: number;
-  /** Fluid contour center in viewport coordinates (CSS px), matching pose.x / pose.y. */
+  /** Fluid contour or wrapped box center in viewport coordinates (CSS px), matching pose.x / pose.y. */
   poseX: number;
   poseY: number;
+  /** Live wrapped box width/height/radius in CSS px (used when shape === 'box'). */
+  boxWidth: number;
+  boxHeight: number;
+  boxRadius: number;
   /** Unscaled solver radius in CSS px (e.g., 14 on portrait orb, 24.5 free). */
   baseRadius: number;
   /** Local SVG coordinate origin (130). */
@@ -90,6 +97,24 @@ export interface RevealSurface {
   readonly element: Element;
   readonly targetAperturePx?: number;
   readonly referenceRadius?: number;
+  /** Optional dwell override in ms (defaults to REVEAL_DWELL_MS = 100). */
+  readonly dwellMs?: number;
+  /** Optional max lag during dwell in CSS px (defaults to REVEAL_DWELL_MAX_LAG_PX = 8). */
+  readonly dwellMaxLagPx?: number;
+  /** Optional max lag while open before collapsing (defaults to REVEAL_CLOSE_LAG_PX = 16). */
+  readonly closeLagPx?: number;
+  /** When true, allows revealing during autonomous roaming over the surface (e.g., Hero portrait gooey). */
+  readonly allowWhileRoaming?: boolean;
+  /** When true, keeps the gooey cursor's exact shape, size (scale = 1), fill, dot, and color inversion untouched. */
+  readonly preserveCursorAppearance?: boolean;
+  /** When true, allows revealing while the gooey wraps the target control (e.g., teammate avatar links). */
+  readonly allowWhileWrapped?: boolean;
+  /** When true, activates whenever the live gooey silhouette geometrically overlaps this surface (even when unwrapped/pointer outside). */
+  readonly revealOnOverlap?: boolean;
+  /** When true, reveals immediately at weight = 1 while overlapping and clears immediately once overlap ends (the live clip edge IS the transition). */
+  readonly instantClip?: boolean;
+  /** Optional custom viewport bounding box for geometric overlap tests (defaults to element.getBoundingClientRect()). */
+  getBounds?(): { left: number; top: number; right: number; bottom: number } | null;
   /** Optional readiness/hit filter (e.g., decoded portrait + merged, or MacBook chassis/key/trackpad hit). */
   canReveal?(ctx: RevealEligibilityContext): boolean;
   /** Receives the reused per-frame snapshot while reveal weight > 0. Copy any retained fields. */
@@ -120,6 +145,10 @@ export interface RevealStepInput {
   poseY: number;
   baseRadius: number;
   fluidPath: string;
+  shape?: RevealContourShape;
+  boxWidth?: number;
+  boxHeight?: number;
+  boxRadius?: number;
   intentAllowed: boolean;
   candidate: RegisteredRevealSurface | null;
   hit: Element | null;
@@ -132,6 +161,7 @@ export interface RevealStepOutput {
   phase: RevealPhase;
   scale: number;
   weight: number;
+  preserveCursorAppearance: boolean;
   needsFrame: boolean;
 }
 
@@ -178,10 +208,43 @@ export function defaultRevealBaseRadius(kind: RevealSurfaceKind): number {
   return kind === 'portrait' ? REVEAL_PORTRAIT_BASE_RADIUS : REVEAL_MACBOOK_BASE_RADIUS;
 }
 
-export function resolveRevealTargetScale(surface: Pick<RevealSurface, 'kind' | 'targetAperturePx' | 'referenceRadius'>): number {
+export function resolveRevealTargetScale(
+  surface: Pick<RevealSurface, 'kind' | 'targetAperturePx' | 'referenceRadius' | 'preserveCursorAppearance'>,
+): number {
+  if (surface.preserveCursorAppearance) return 1;
   const aperture = surface.targetAperturePx ?? defaultRevealAperture(surface.kind);
   const baseRadius = Math.max(1, surface.referenceRadius ?? defaultRevealBaseRadius(surface.kind));
   return Math.max(1, aperture / (2 * baseRadius));
+}
+
+/** Build an SVG rounded-rectangle path centered at (cx, cy) matching CSS border-radius. */
+export function formatRoundedRectSvgPath(
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+  radius: number,
+): string {
+  const w = Math.max(0, width);
+  const h = Math.max(0, height);
+  if (w <= 0 || h <= 0) return '';
+  const r = Math.min(Math.max(0, radius), w / 2, h / 2);
+  const left = cx - w / 2;
+  const top = cy - h / 2;
+  const right = left + w;
+  const bottom = top + h;
+  const rr = r.toFixed(2);
+  return (
+    `M ${(left + r).toFixed(2)} ${top.toFixed(2)}` +
+    ` H ${(right - r).toFixed(2)}` +
+    ` A ${rr} ${rr} 0 0 1 ${right.toFixed(2)} ${(top + r).toFixed(2)}` +
+    ` V ${(bottom - r).toFixed(2)}` +
+    ` A ${rr} ${rr} 0 0 1 ${(right - r).toFixed(2)} ${bottom.toFixed(2)}` +
+    ` H ${(left + r).toFixed(2)}` +
+    ` A ${rr} ${rr} 0 0 1 ${left.toFixed(2)} ${(bottom - r).toFixed(2)}` +
+    ` V ${(top + r).toFixed(2)}` +
+    ` A ${rr} ${rr} 0 0 1 ${(left + r).toFixed(2)} ${top.toFixed(2)} Z`
+  );
 }
 
 /** Shared single-source mapping: screen = poseCenter + scale * (p - [origin, origin]). */
@@ -353,11 +416,100 @@ export function resolveRevealSurface(
   return best;
 }
 
+export interface OverlapSurfaceBounds {
+  entry: RegisteredRevealSurface;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * Collect viewport bounds of all registered/magnet surfaces opting into `revealOnOverlap`.
+ * Reuses caller-owned scratch objects so geometry reads stay zero-allocation and staged before DOM writes.
+ */
+export function collectOverlapRevealBounds(
+  out: OverlapSurfaceBounds[],
+  magnetSurface?: RevealSurface | null,
+  viewportWidth = typeof window !== 'undefined' ? window.innerWidth : Infinity,
+  viewportHeight = typeof window !== 'undefined' ? window.innerHeight : Infinity,
+): number {
+  let count = 0;
+  const consider = (entry: RegisteredRevealSurface | null) => {
+    if (!entry || !entry.surface.revealOnOverlap || !entry.surface.element.isConnected) return;
+    const rect = entry.surface.getBounds
+      ? entry.surface.getBounds()
+      : entry.surface.element.getBoundingClientRect();
+    if (!rect) return;
+    if (
+      rect.right <= rect.left ||
+      rect.bottom <= rect.top ||
+      rect.bottom <= 0 ||
+      rect.top >= viewportHeight ||
+      rect.right <= 0 ||
+      rect.left >= viewportWidth
+    ) {
+      return;
+    }
+    if (count < out.length) {
+      const slot = out[count];
+      slot.entry = entry;
+      slot.left = rect.left;
+      slot.top = rect.top;
+      slot.right = rect.right;
+      slot.bottom = rect.bottom;
+    } else {
+      out.push({ entry, left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
+    }
+    count++;
+  };
+  consider(getMagnetRevealEntry(magnetSurface));
+  for (const entry of registeredSurfaces) consider(entry);
+  return count;
+}
+
+/**
+ * Pick the closest `revealOnOverlap` surface whose staged viewport rect intersects the live gooey bounds.
+ */
+export function pickOverlappingRevealSurface(
+  bounds: readonly OverlapSurfaceBounds[],
+  count: number,
+  gooLeft: number,
+  gooTop: number,
+  gooRight: number,
+  gooBottom: number,
+): RegisteredRevealSurface | null {
+  if (count <= 0) return null;
+  const gcx = (gooLeft + gooRight) / 2;
+  const gcy = (gooTop + gooBottom) / 2;
+  let best: RegisteredRevealSurface | null = null;
+  let bestDistSq = Infinity;
+  for (let i = 0; i < count; i++) {
+    const b = bounds[i];
+    if (b.right <= gooLeft || b.left >= gooRight || b.bottom <= gooTop || b.top >= gooBottom) {
+      continue;
+    }
+    const cx = (b.left + b.right) / 2;
+    const cy = (b.top + b.bottom) / 2;
+    const distSq = (cx - gcx) ** 2 + (cy - gcy) ** 2;
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      best = b.entry;
+    }
+  }
+  return best;
+}
+
 export function onRevealRegistryChange(listener: RegistryListener): () => void {
   registryListeners.add(listener);
   return () => {
     registryListeners.delete(listener);
   };
+}
+
+/** Wake the pointer tracker when a magnet-bridged reveal surface finishes decode or changes readiness. */
+export function notifyRevealSurfaceChange(): void {
+  notifyRegistryChange();
 }
 
 export function onRevealClearRequest(listener: ClearRequestListener): () => void {
@@ -423,12 +575,16 @@ export function createRevealController() {
   const snapshot: RevealContourSnapshot = {
     token: 0,
     kind: 'portrait',
+    shape: 'fluid',
     time: 0,
     phase: 'idle',
     rawX: 0,
     rawY: 0,
     poseX: 0,
     poseY: 0,
+    boxWidth: 0,
+    boxHeight: 0,
+    boxRadius: 0,
     baseRadius: REVEAL_PORTRAIT_BASE_RADIUS,
     origin: REVEAL_CONTOUR_ORIGIN,
     boxSize: REVEAL_CONTOUR_BOX_SIZE,
@@ -446,6 +602,7 @@ export function createRevealController() {
     phase: 'idle',
     scale: 1,
     weight: 0,
+    preserveCursorAppearance: false,
     needsFrame: false,
   };
 
@@ -455,6 +612,7 @@ export function createRevealController() {
     output.phase = phase;
     output.scale = 1;
     output.weight = 0;
+    output.preserveCursorAppearance = false;
     output.needsFrame = needsFrame;
     return output;
   }
@@ -541,31 +699,41 @@ export function createRevealController() {
         notifiedActive = false;
       }
 
-      if (progress <= 0) {
-        if (lagPx <= REVEAL_DWELL_MAX_LAG_PX) {
-          phase = 'dwell';
-          if (!enteredThisFrame) dwellMs += dt;
-          if (dwellMs >= REVEAL_DWELL_MS) {
-            const overflow = dwellMs - REVEAL_DWELL_MS;
-            progress = Math.min(1, overflow / REVEAL_OPEN_MS);
-            phase = progress >= 1 ? 'open' : 'opening';
-          }
-        } else {
-          // High-speed pass: reset dwell so transient glances never open an accidental scan.
-          dwellMs = 0;
-          phase = 'dwell';
-        }
-      } else if (
-        lagPx > REVEAL_CLOSE_LAG_PX ||
-        (phase === 'closing' && lagPx > REVEAL_DWELL_MAX_LAG_PX)
-      ) {
-        phase = 'closing';
-        progress = Math.max(0, progress - dt / REVEAL_COLLAPSE_MS);
+      const currentEntry = activeEntry ?? input.candidate;
+      if (currentEntry.surface.instantClip) {
+        progress = 1;
+        phase = 'open';
       } else {
-        progress = Math.min(1, progress + dt / REVEAL_OPEN_MS);
-        phase = progress >= 1 ? 'open' : 'opening';
+        const surfaceDwellMs = currentEntry.surface.dwellMs ?? REVEAL_DWELL_MS;
+        const surfaceDwellMaxLag = currentEntry.surface.dwellMaxLagPx ?? REVEAL_DWELL_MAX_LAG_PX;
+        const surfaceCloseLag = currentEntry.surface.closeLagPx ?? REVEAL_CLOSE_LAG_PX;
+
+        if (progress <= 0) {
+          if (lagPx <= surfaceDwellMaxLag) {
+            phase = 'dwell';
+            if (!enteredThisFrame) dwellMs += dt;
+            if (dwellMs >= surfaceDwellMs) {
+              const overflow = surfaceDwellMs <= 0 ? (enteredThisFrame ? FRAME_MS : dt) : dwellMs - surfaceDwellMs;
+              progress = Math.min(1, overflow / REVEAL_OPEN_MS);
+              phase = progress >= 1 ? 'open' : 'opening';
+            }
+          } else {
+            // High-speed pass: reset dwell so transient glances never open an accidental scan.
+            dwellMs = 0;
+            phase = 'dwell';
+          }
+        } else if (
+          lagPx > surfaceCloseLag ||
+          (phase === 'closing' && lagPx > surfaceDwellMaxLag)
+        ) {
+          phase = 'closing';
+          progress = Math.max(0, progress - dt / REVEAL_COLLAPSE_MS);
+        } else {
+          progress = Math.min(1, progress + dt / REVEAL_OPEN_MS);
+          phase = progress >= 1 ? 'open' : 'opening';
+        }
       }
-    } else if (activeEntry && progress > 0) {
+    } else if (activeEntry && progress > 0 && !activeEntry.surface.instantClip) {
       // Ordinary retreat off the inspectable region: collapse smoothly within 90 ms.
       phase = 'closing';
       progress = Math.max(0, progress - dt / REVEAL_COLLAPSE_MS);
@@ -584,9 +752,10 @@ export function createRevealController() {
     }
 
     if (!activeEntry || progress <= 0) {
+      const surfaceDwellMaxLag = activeEntry?.surface.dwellMaxLagPx ?? REVEAL_DWELL_MAX_LAG_PX;
       const keepTickingDwell =
         activeEntry !== null &&
-        (phase === 'opening' || (phase === 'dwell' && lagPx <= REVEAL_DWELL_MAX_LAG_PX));
+        (phase === 'opening' || (phase === 'dwell' && lagPx <= surfaceDwellMaxLag));
       return writeIdleOutput(keepTickingDwell);
     }
 
@@ -601,12 +770,16 @@ export function createRevealController() {
 
     snapshot.token = activeEntry.token;
     snapshot.kind = activeEntry.surface.kind;
+    snapshot.shape = input.shape ?? 'fluid';
     snapshot.time = input.time;
     snapshot.phase = phase;
     snapshot.rawX = input.rawX;
     snapshot.rawY = input.rawY;
     snapshot.poseX = input.poseX;
     snapshot.poseY = input.poseY;
+    snapshot.boxWidth = input.boxWidth ?? input.baseRadius * 2;
+    snapshot.boxHeight = input.boxHeight ?? input.baseRadius * 2;
+    snapshot.boxRadius = input.boxRadius ?? input.baseRadius;
     snapshot.baseRadius = input.baseRadius;
     snapshot.origin = REVEAL_CONTOUR_ORIGIN;
     snapshot.boxSize = REVEAL_CONTOUR_BOX_SIZE;
@@ -630,6 +803,7 @@ export function createRevealController() {
     output.phase = phase;
     output.scale = scale;
     output.weight = weight;
+    output.preserveCursorAppearance = Boolean(activeEntry.surface.preserveCursorAppearance);
     output.needsFrame = phase === 'opening' || phase === 'closing';
     return output;
   }
@@ -637,7 +811,8 @@ export function createRevealController() {
   function needsFrame(): boolean {
     if (!activeEntry) return false;
     if (phase === 'opening' || phase === 'closing') return true;
-    return phase === 'dwell' && lastLagPx <= REVEAL_DWELL_MAX_LAG_PX;
+    const maxLag = activeEntry.surface.dwellMaxLagPx ?? REVEAL_DWELL_MAX_LAG_PX;
+    return phase === 'dwell' && lastLagPx <= maxLag;
   }
 
   function getActiveEntry(): RegisteredRevealSurface | null {

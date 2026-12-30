@@ -14,14 +14,18 @@ import {
   type FocusSanctuary,
 } from './cursor-focus';
 import {
+  collectOverlapRevealBounds,
   createRevealController,
   formatContourStrokeWidth,
   formatContourSvgTransform,
+  getMagnetRevealEntry,
   hasRegisteredRevealSurfaces,
   onRevealClearRequest,
   onRevealRegistryChange,
+  pickOverlappingRevealSurface,
   resolveRevealSurface,
   setRevealRuntime,
+  type OverlapSurfaceBounds,
   type RegisteredRevealSurface,
   type RevealClearReason,
   type RevealStepInput,
@@ -173,6 +177,7 @@ export function trackPointer(
   const revealObserver = new ResizeObserver(invalidate);
   const reveal = createRevealController();
   const returning = new Map<HTMLElement | SVGElement, { x: number; y: number; start: number }>();
+  const overlapBounds: OverlapSurfaceBounds[] = [];
   const returnSwim = createReturnSwim();
   const savedOrigin: FocusOrigin = { cx: 0, cy: 0, width: 0, height: 0, radius: 12, onNav: false };
   const revealInput: RevealStepInput = {
@@ -183,6 +188,10 @@ export function trackPointer(
     poseY: 0,
     baseRadius: FLUID_BASE_RADIUS,
     fluidPath: '',
+    shape: 'fluid',
+    boxWidth: 0,
+    boxHeight: 0,
+    boxRadius: 0,
     intentAllowed: false,
     candidate: null,
     hit: null,
@@ -235,6 +244,7 @@ export function trackPointer(
   let currentRevealScale = 1;
   let currentRevealWeight = 0;
   let currentRevealKind: RevealSurfaceKind | null = null;
+  let currentRevealPreserveCursor = false;
   let bodyUnderNav = true;
   let lastBodyUnderNav: boolean | null = null;
   let lastDotUnderNav: boolean | null = null;
@@ -259,10 +269,7 @@ export function trackPointer(
     }
   }
 
-  function resetRevealRim() {
-    currentRevealScale = 1;
-    currentRevealWeight = 0;
-    currentRevealKind = null;
+  function resetRevealRimPaint() {
     if (lastContourTransform) {
       lastContourTransform = '';
       strokePath.removeAttribute('transform');
@@ -280,6 +287,14 @@ export function trackPointer(
       lastDotOpacity = '';
       dot.style.opacity = '';
     }
+  }
+
+  function resetRevealRim() {
+    currentRevealScale = 1;
+    currentRevealWeight = 0;
+    currentRevealKind = null;
+    currentRevealPreserveCursor = false;
+    resetRevealRimPaint();
     if (lastRevealKind !== null) {
       lastRevealKind = null;
       delete blob.dataset.revealKind;
@@ -437,7 +452,12 @@ export function trackPointer(
   }
 
   function enterRoaming(home: CursorMagnetHome, now: number, seedImmediate: boolean) {
-    clearReveal('sleep', true);
+    const magnetSurface = getCursorMagnet()?.getRevealSurface?.() ?? null;
+    const keepRoamingReveal =
+      Boolean(magnetSurface?.allowWhileRoaming) &&
+      reveal.getActiveEntry()?.surface === magnetSurface;
+    if (keepRoamingReveal) disarmReveal(x, y);
+    else clearReveal('sleep', true);
     if (seedImmediate) {
       // Defer exact fluid seeding to the first rAF tick so it uses the live rAF clock and settled layout bounds.
       roamNeedsSeed = true;
@@ -773,32 +793,36 @@ export function trackPointer(
       dot.style.height = '';
     }
 
-    if (pose.fluidActive && currentRevealWeight > 0) {
-      const contourTransform = formatContourSvgTransform(currentRevealScale);
-      if (contourTransform !== lastContourTransform) {
-        lastContourTransform = contourTransform;
-        if (contourTransform) {
-          strokePath.setAttribute('transform', contourTransform);
-          invertPath.setAttribute('transform', contourTransform);
-        } else {
-          strokePath.removeAttribute('transform');
-          invertPath.removeAttribute('transform');
+    if (currentRevealWeight > 0) {
+      if (pose.fluidActive && !currentRevealPreserveCursor) {
+        const contourTransform = formatContourSvgTransform(currentRevealScale);
+        if (contourTransform !== lastContourTransform) {
+          lastContourTransform = contourTransform;
+          if (contourTransform) {
+            strokePath.setAttribute('transform', contourTransform);
+            invertPath.setAttribute('transform', contourTransform);
+          } else {
+            strokePath.removeAttribute('transform');
+            invertPath.removeAttribute('transform');
+          }
         }
-      }
-      const strokeWidth = formatContourStrokeWidth(currentRevealScale);
-      if (strokeWidth !== lastStrokeWidth) {
-        lastStrokeWidth = strokeWidth;
-        strokePath.style.strokeWidth = strokeWidth;
-      }
-      const fillOpacity = currentRevealWeight > 0.0005 ? Math.max(0, 1 - currentRevealWeight).toFixed(3) : '';
-      if (fillOpacity !== lastFillOpacity) {
-        lastFillOpacity = fillOpacity;
-        invertPath.style.opacity = fillOpacity;
-      }
-      const dotRevealOpacity = showDot ? fillOpacity : '';
-      if (dotRevealOpacity !== lastDotOpacity) {
-        lastDotOpacity = dotRevealOpacity;
-        dot.style.opacity = dotRevealOpacity;
+        const strokeWidth = formatContourStrokeWidth(currentRevealScale);
+        if (strokeWidth !== lastStrokeWidth) {
+          lastStrokeWidth = strokeWidth;
+          strokePath.style.strokeWidth = strokeWidth;
+        }
+        const fillOpacity = currentRevealWeight > 0.0005 ? Math.max(0, 1 - currentRevealWeight).toFixed(3) : '';
+        if (fillOpacity !== lastFillOpacity) {
+          lastFillOpacity = fillOpacity;
+          invertPath.style.opacity = fillOpacity;
+        }
+        const dotRevealOpacity = showDot ? fillOpacity : '';
+        if (dotRevealOpacity !== lastDotOpacity) {
+          lastDotOpacity = dotRevealOpacity;
+          dot.style.opacity = dotRevealOpacity;
+        }
+      } else {
+        resetRevealRimPaint();
       }
       if (currentRevealKind !== lastRevealKind) {
         lastRevealKind = currentRevealKind;
@@ -860,7 +884,40 @@ export function trackPointer(
     const hasNav = getHeaderBottom() > 0;
     syncNavDepth(hasNav, hasNav);
     const mag = magnet?.evaluate(vx, vy, time, true) ?? null;
-    stepAndPaint(vx, vy, time, null, mag);
+    const magnetRevealSurface = magnet?.getRevealSurface?.() ?? null;
+    const roamCandidate = magnetRevealSurface?.allowWhileRoaming
+      ? getMagnetRevealEntry(magnetRevealSurface)
+      : null;
+    stepAndPaint(vx, vy, time, null, mag, false, undefined, pose => {
+      if (!roamCandidate && !reveal.isActive()) {
+        currentRevealScale = 1;
+        currentRevealWeight = 0;
+        currentRevealKind = null;
+        currentRevealPreserveCursor = false;
+        return;
+      }
+      revealInput.time = time;
+      revealInput.rawX = vx;
+      revealInput.rawY = vy;
+      revealInput.poseX = pose.x;
+      revealInput.poseY = pose.y;
+      revealInput.baseRadius = pose.radius;
+      revealInput.fluidPath = pose.fluidPath;
+      revealInput.shape = 'fluid';
+      revealInput.boxWidth = pose.width;
+      revealInput.boxHeight = pose.height;
+      revealInput.boxRadius = pose.radius;
+      revealInput.intentAllowed = Boolean(roamCandidate) && pose.fluidActive && home.inView;
+      revealInput.candidate = roamCandidate;
+      revealInput.hit = roamCandidate ? roamCandidate.surface.element : null;
+      revealInput.magnetMode = mag?.mode ?? null;
+      const out = reveal.step(revealInput);
+      currentRevealScale = out.scale;
+      currentRevealWeight = out.weight;
+      currentRevealKind = out.kind;
+      currentRevealPreserveCursor = out.preserveCursorAppearance;
+      syncObservedReveal(reveal.getActiveEntry()?.surface.element ?? null);
+    });
     wake();
   }
 
@@ -942,7 +999,47 @@ export function trackPointer(
     const nextUnder = resolveBodyUnderNav(navBottom, true, step.hasWaypoint, false);
     syncNavDepth(nextUnder, nextUnder);
     const mag = home.inView && nextUnder ? (magnet?.evaluate(step.x, step.y, time, true) ?? null) : null;
-    stepAndPaint(step.x, step.y, time, null, mag, true);
+    const magnetRevealSurface = magnet?.getRevealSurface?.() ?? null;
+    const returnOverlapCount =
+      home.inView && nextUnder && magnetRevealSurface?.allowWhileRoaming && magnetRevealSurface.revealOnOverlap
+        ? collectOverlapRevealBounds(overlapBounds, magnetRevealSurface)
+        : 0;
+    stepAndPaint(step.x, step.y, time, null, mag, true, undefined, pose => {
+      if (returnOverlapCount <= 0) {
+        if (reveal.isActive()) clearReveal('sleep');
+        return;
+      }
+      const half = pose.radius + 4;
+      const hitCandidate = pickOverlappingRevealSurface(
+        overlapBounds,
+        returnOverlapCount,
+        pose.x - half,
+        pose.y - half,
+        pose.x + half,
+        pose.y + half,
+      );
+      revealInput.time = time;
+      revealInput.rawX = step.x;
+      revealInput.rawY = step.y;
+      revealInput.poseX = pose.x;
+      revealInput.poseY = pose.y;
+      revealInput.baseRadius = pose.radius;
+      revealInput.fluidPath = pose.fluidPath;
+      revealInput.shape = 'fluid';
+      revealInput.boxWidth = pose.width;
+      revealInput.boxHeight = pose.height;
+      revealInput.boxRadius = pose.radius;
+      revealInput.intentAllowed = pose.fluidActive && home.inView;
+      revealInput.candidate = hitCandidate;
+      revealInput.hit = hitCandidate ? hitCandidate.surface.element : null;
+      revealInput.magnetMode = mag?.mode ?? null;
+      const out = reveal.step(revealInput);
+      currentRevealScale = out.scale;
+      currentRevealWeight = out.weight;
+      currentRevealKind = out.kind;
+      currentRevealPreserveCursor = out.preserveCursorAppearance;
+      syncObservedReveal(reveal.getActiveEntry()?.surface.element ?? null);
+    });
     if (!home.inView && !step.hasWaypoint) {
       const pose = motion!.pose;
       const exitedViewport = pose.x <= -48 || pose.x >= vw + 48 || pose.y <= -48 || pose.y >= vh + 48;
@@ -1033,22 +1130,31 @@ export function trackPointer(
     const hasAnyReveal = Boolean(magnetRevealSurface) || hasRegisteredRevealSurfaces() || reveal.isActive();
 
     let activeSurfaceOffscreen = false;
-    let candidate: RegisteredRevealSurface | null = null;
+    let directCandidate: RegisteredRevealSurface | null = null;
+    let overlapCount = 0;
     if (hasAnyReveal) {
       const activeEntry = reveal.getActiveEntry();
       if (activeEntry && !isElementInViewport(activeEntry.surface.element)) {
         activeSurfaceOffscreen = true;
       }
+      if (!pointerOnNav && target !== 'off') {
+        overlapCount = collectOverlapRevealBounds(overlapBounds, magnetRevealSurface);
+      }
       if (
         !isTraveling &&
-        target === null &&
+        target !== 'off' &&
         !pointerOnNav &&
         hitElement &&
         !hitElement.closest('#site-header, [data-cursor-lab]')
       ) {
         const matched = resolveRevealSurface(hitElement, magnetRevealSurface);
-        if (matched && isElementInViewport(matched.surface.element)) {
-          candidate = matched;
+        if (
+          matched &&
+          !(matched.surface.revealOnOverlap && matched.surface.getBounds) &&
+          (target === null || matched.surface.allowWhileWrapped) &&
+          isElementInViewport(matched.surface.element)
+        ) {
+          directCandidate = matched;
         }
       }
     }
@@ -1101,18 +1207,40 @@ export function trackPointer(
         currentRevealScale = 1;
         currentRevealWeight = 0;
         currentRevealKind = null;
+        currentRevealPreserveCursor = false;
         return;
       }
-      const intentAllowed =
-        presence === 'active' &&
-        revealMoveArmed &&
-        !dragging &&
-        !isTraveling &&
-        !leavingPortrait &&
-        target === null &&
-        !pointerOnNav &&
-        !nextBodyUnder &&
-        pose.fluidActive;
+      let candidate = directCandidate;
+      if (!candidate && overlapCount > 0 && !pointerOnNav && !nextBodyUnder && target !== 'off') {
+        const halfW = pose.fluidActive ? pose.radius + 4 : pose.width / 2;
+        const halfH = pose.fluidActive ? pose.radius + 4 : pose.height / 2;
+        candidate = pickOverlappingRevealSurface(
+          overlapBounds,
+          overlapCount,
+          pose.x - halfW,
+          pose.y - halfH,
+          pose.x + halfW,
+          pose.y + halfH,
+        );
+      }
+      const isOverlapCandidate = Boolean(candidate?.surface.revealOnOverlap);
+      const allowWrapped = Boolean(
+        candidate?.surface.allowWhileWrapped || reveal.getActiveEntry()?.surface.allowWhileWrapped,
+      );
+      const intentAllowed = isOverlapCandidate
+        ? presence === 'active' &&
+          !dragging &&
+          !pointerOnNav &&
+          !nextBodyUnder &&
+          target !== 'off'
+        : presence === 'active' &&
+          revealMoveArmed &&
+          !dragging &&
+          !isTraveling &&
+          !leavingPortrait &&
+          !pointerOnNav &&
+          !nextBodyUnder &&
+          (allowWrapped ? target !== 'off' : target === null && pose.fluidActive);
       revealInput.time = time;
       revealInput.rawX = x;
       revealInput.rawY = y;
@@ -1120,14 +1248,19 @@ export function trackPointer(
       revealInput.poseY = pose.y;
       revealInput.baseRadius = pose.radius;
       revealInput.fluidPath = pose.fluidPath;
+      revealInput.shape = pose.fluidActive ? 'fluid' : 'box';
+      revealInput.boxWidth = pose.width;
+      revealInput.boxHeight = pose.height;
+      revealInput.boxRadius = pose.radius;
       revealInput.intentAllowed = intentAllowed;
       revealInput.candidate = candidate;
-      revealInput.hit = hitElement;
+      revealInput.hit = hitElement ?? candidate?.surface.element ?? null;
       revealInput.magnetMode = mag?.mode ?? null;
       const out = reveal.step(revealInput);
       currentRevealScale = out.scale;
       currentRevealWeight = out.weight;
       currentRevealKind = out.kind;
+      currentRevealPreserveCursor = out.preserveCursorAppearance;
       revealNeedsFrame = out.needsFrame;
       syncObservedReveal(reveal.getActiveEntry()?.surface.element ?? null);
     });
@@ -1256,6 +1389,9 @@ export function trackPointer(
     ) {
       return;
     }
+    const prev = presence;
+    const navBottom = getHeaderBottom();
+    const pointerOnNav = navBottom > 0 && clientY < navBottom;
     if (fromRealMove) {
       const movedEnough =
         Number.isNaN(disarmedAtX) ||
@@ -1267,21 +1403,27 @@ export function trackPointer(
         disarmedAtY = NaN;
       }
     } else {
-      clearReveal('disqualified', false);
-      disarmReveal(clientX, clientY);
+      const roamingHome = prev === 'roaming' ? (getCursorMagnet()?.getHome() ?? null) : null;
+      const preserveRoamingReveal =
+        prev === 'roaming' &&
+        Boolean(reveal.getActiveEntry()?.surface.allowWhileRoaming) &&
+        !pointerOnNav &&
+        roamingHome !== null &&
+        roamingHome.inView &&
+        Math.hypot(clientX - roamingHome.cx, clientY - roamingHome.cy) <=
+          roamingHome.radius + roamingHome.contactGap;
+      if (!preserveRoamingReveal) clearReveal('disqualified', false);
+      disarmReveal();
     }
     const wasDragging = dragging;
     dragging = false;
     pointerInside = true;
     if (pendingHandoff) pendingHandoff = null;
-    const prev = presence;
     x = clientX;
     y = clientY;
     lastPointerX = x;
     lastPointerY = y;
     const now = performance.now();
-    const navBottom = getHeaderBottom();
-    const pointerOnNav = navBottom > 0 && y < navBottom;
 
     if (prev === 'focused') {
       const liveFocus = focusBridge.getSanctuary();
@@ -1388,6 +1530,13 @@ export function trackPointer(
   }
 
   function handlePointerInput(event: PointerEvent, fromRealMove: boolean) {
+    if (
+      windowBlurred &&
+      fromRealMove &&
+      Math.hypot(event.clientX - lastPointerX, event.clientY - lastPointerY) < 2
+    ) {
+      return;
+    }
     windowBlurred = false;
     if (event.pointerType !== 'mouse' || !event.isPrimary || event.buttons) {
       const reason: RevealClearReason = event.buttons ? 'pointerdown' : 'disqualified';
@@ -1511,7 +1660,9 @@ export function trackPointer(
   document.addEventListener('pointerover', onPointerOver, options);
   document.addEventListener('pointerdown', event => {
     windowBlurred = false;
-    clearReveal('pointerdown', true);
+    if (!reveal.getActiveEntry()?.surface.revealOnOverlap) {
+      clearReveal('pointerdown', true);
+    }
     if (event.pointerType !== 'mouse') {
       if (presence !== 'hidden-nav') reset('pointerdown');
       return;

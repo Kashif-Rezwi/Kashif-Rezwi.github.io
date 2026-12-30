@@ -30,19 +30,23 @@ import {
   REVEAL_OPEN_MS,
   REVEAL_PORTRAIT_BASE_RADIUS,
   advanceCursorForFrame,
+  collectOverlapRevealBounds,
   computeContourScreenBounds,
   createRevealController,
   formatContourStrokeWidth,
   formatContourSvgTransform,
   formatLocalContourSvgTransform,
+  formatRoundedRectSvgPath,
   getActiveRevealSnapshot,
   getMagnetRevealEntry,
   hasRegisteredRevealSurfaces,
   mapContourPointToScreen,
   mapScreenToContourUv,
   onRevealClearRequest,
+  pickOverlappingRevealSurface,
   registerRevealSurface,
   resolveRevealSurface,
+  resolveRevealTargetScale,
   setRevealRuntime,
 } from '../src/components/interactive/cursor-reveal.ts';
 
@@ -1089,5 +1093,89 @@ test('interrupted paths enforce a single active consumer, deterministic clears, 
     assert.equal(REVEAL_DWELL_MS, 100);
     assert.equal(REVEAL_DWELL_MAX_LAG_PX, 8);
     assert.equal(REVEAL_OPEN_MS, 140);
+  }
+});
+
+test('preserveCursorAppearance locks scale to 1 and wrapped box surfaces emit exact rounded-rect geometry', () => {
+  assert.equal(
+    resolveRevealTargetScale({ kind: 'portrait', targetAperturePx: 56, preserveCursorAppearance: true }),
+    1,
+  );
+  const rectPath = formatRoundedRectSvgPath(24, 24, 64, 64, 12);
+  assert.ok(rectPath.startsWith('M ') && rectPath.includes(' A 12.00 12.00 ') && rectPath.endsWith(' Z'));
+  assert.equal(formatRoundedRectSvgPath(24, 24, 0, 64, 12), '');
+
+  const avatarEl = createMockElement('avatar');
+  const snaps = [];
+  const reg = registerRevealSurface({
+    kind: 'portrait',
+    element: avatarEl,
+    allowWhileWrapped: true,
+    preserveCursorAppearance: true,
+    revealOnOverlap: true,
+    instantClip: true,
+    getBounds: () => ({ left: 276, top: 396, right: 324, bottom: 444 }),
+    onContour: snap => snaps.push({ ...snap }),
+    onClear: () => {},
+  });
+  try {
+    const entry = resolveRevealSurface(avatarEl, null);
+    const bounds = [];
+    const count = collectOverlapRevealBounds(bounds, null, 1440, 900);
+    assert.equal(count, 1);
+    // Unwrapped 49px fluid gooey hovering just below-right of avatar overlaps its bottom edge.
+    assert.equal(pickOverlappingRevealSurface(bounds, count, 312, 434, 362, 484)?.token, reg.token);
+    // Farther outside clears overlap cleanly.
+    assert.equal(pickOverlappingRevealSurface(bounds, count, 400, 500, 450, 550), null);
+
+    const reveal = createRevealController();
+    // instantClip activates immediately on frame 0 with weight = 1 and scale = 1.
+    const out = reveal.step({
+      time: 0,
+      rawX: 300,
+      rawY: 420,
+      poseX: 300,
+      poseY: 420,
+      baseRadius: FLUID_BASE_RADIUS,
+      fluidPath: REST_FLUID_PATH,
+      shape: 'box',
+      boxWidth: 64,
+      boxHeight: 64,
+      boxRadius: 12,
+      intentAllowed: true,
+      candidate: entry,
+      hit: avatarEl,
+      magnetMode: null,
+    });
+    assert.equal(out.active, true);
+    assert.equal(out.weight, 1);
+    assert.equal(out.scale, 1);
+    assert.equal(out.preserveCursorAppearance, true);
+    const snap = snaps.at(-1);
+    assert.equal(snap.shape, 'box');
+    assert.equal(snap.boxWidth, 64);
+    assert.equal(snap.boxHeight, 64);
+    assert.equal(snap.boxRadius, 12);
+    assert.equal(snap.scale, 1);
+
+    // Clearing overlap on instantClip hides immediately with zero linger.
+    const exitOut = reveal.step({
+      time: frame,
+      rawX: 420,
+      rawY: 520,
+      poseX: 420,
+      poseY: 520,
+      baseRadius: FLUID_BASE_RADIUS,
+      fluidPath: REST_FLUID_PATH,
+      shape: 'fluid',
+      intentAllowed: true,
+      candidate: null,
+      hit: null,
+      magnetMode: null,
+    });
+    assert.equal(exitOut.active, false);
+    assert.equal(reveal.getSnapshot(), null);
+  } finally {
+    reg.unregister();
   }
 });

@@ -1,7 +1,8 @@
 import styles from './TestimonialCard.module.css';
 import Icon from '@/components/icons/Icon';
+import AvatarSkeletonReveal from '@/components/interactive/AvatarSkeletonReveal';
 import StaticImage from '@/components/ui/StaticImage';
-import { testimonialImage } from '@/lib/work-images';
+import { testimonialImage, testimonialScanImage } from '@/lib/work-images';
 import type { Testimonial } from '@/lib/content/schemas';
 
 type Props = Omit<Testimonial, 'order'>;
@@ -32,6 +33,11 @@ function markHighlights(text: string, highlights: string[]) {
 export default function TestimonialCard(props: Props) {
   const { quote, highlights, author, role, company, relationship, date, avatar, linkedinUrl } = props;
   const paragraphs = quote.trim().split(/\n\s*\n/).map((text) => text.replace(/\n/g, ' ').trim());
+  const scanSources = testimonialScanImage(avatar);
+  const scanSrc = scanSources?.at(-1)?.src;
+  const scanSrcSet = scanSources && scanSources.length > 1
+    ? `${scanSources[0].src} 1x, ${scanSources[1].src} 2x`
+    : undefined;
   return (
     <figure className={`${styles['testimonial-card']} glass-card glass-role-surface`}>
       <blockquote className={styles['testimonial-quote']}>
@@ -46,15 +52,21 @@ export default function TestimonialCard(props: Props) {
           rel="noopener noreferrer"
           aria-label={`${author}'s LinkedIn profile`}
         >
-          <StaticImage
-            className={styles['testimonial-photo']}
-            sources={testimonialImage(avatar)}
-            density
-            alt=""
-            width={48}
-            height={48}
-            loading="lazy"
-          />
+          <AvatarSkeletonReveal
+            className={styles['testimonial-photo-frame']}
+            scanSrc={scanSrc}
+            scanSrcSet={scanSrcSet}
+          >
+            <StaticImage
+              className={styles['testimonial-photo']}
+              sources={testimonialImage(avatar)}
+              density
+              alt=""
+              width={48}
+              height={48}
+              loading="lazy"
+            />
+          </AvatarSkeletonReveal>
         </a>
         <div className={styles['testimonial-byline']}>
           <a

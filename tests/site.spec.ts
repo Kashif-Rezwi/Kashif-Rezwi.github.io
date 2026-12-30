@@ -597,20 +597,27 @@ test('elastic cursor wraps controls without intercepting input and resets on pre
     }).toBeLessThan(38);
     await page.mouse.move(pCx, pCy);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
-    // Inside the portrait, the same 28px inverting orb stays active seamlessly as the Cornflower droplet absorbs.
+    // Merged hover reveals Kashif's raw skeleton inside the exact untouched 28px inverting orb
+    // (preserving original shape, size, and mix-blend-mode: difference inversion) and collapses cleanly on bridge retreat.
     await expect(outer).toBeVisible();
     await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
+    await expect(outer.locator('path')).toHaveCSS('opacity', '1');
     await expect(stroke).toHaveAttribute('data-active', 'true');
     await expect(stroke).toHaveCSS('opacity', '1');
     await expect(dot).toBeHidden();
+    await expect(portrait).toHaveAttribute('data-portrait-scan-active', 'true');
+    await expect(outer).toHaveAttribute('data-reveal-kind', 'portrait');
+    await expect(stroke.locator('path')).not.toHaveAttribute('transform', /.+/);
     await expect.poll(async () => {
       const box = await stroke.locator('path').boundingBox();
       return box ? Math.round(Math.min(box.width, box.height)) : 0;
     }).toBeLessThan(38);
     await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBe(0);
-    // Stay connected through the metaball neck while touching with the 28px orb active, then switch back on escape.
+    // Retreating out through bridge collapses the reveal cleanly back to the 28px orb around the Cornflower neck.
     await page.mouse.move(pCx - (pRestR + 36), pCy);
     await expect(portrait).toHaveAttribute('data-portrait-mode', 'bridge');
+    await expect(portrait).not.toHaveAttribute('data-portrait-scan-active', 'true');
+    await expect(outer).not.toHaveAttribute('data-reveal-kind', 'portrait');
     await expect(portrait).toHaveAttribute('data-goo-active', 'true');
     await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBeGreaterThan(18);
     await expect(outer).toBeVisible();
@@ -1181,4 +1188,225 @@ test('window switches, stationary clicks, and scroll-back never strand the curso
     const box = await outer.boundingBox();
     return box && [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
   }).toEqual([320, 240]);
+});
+
+test('portrait and teammate raw skeletons reveal on roaming and hover without altering gooey shape, size, or color inversion', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
+  const scanRequests: string[] = [];
+  const pageErrors: string[] = [];
+  page.on('request', req => {
+    if (req.url().includes('portrait-scan')) scanRequests.push(req.url());
+  });
+  page.on('pageerror', err => pageErrors.push(err.message));
+
+  await page.goto('./?theme=dark');
+  const portrait = page.locator('[data-portrait-blob]');
+  const scanLayer = portrait.locator('[data-portrait-scan]');
+  const outer = page.locator('body > [data-cursor-layer="outer"]');
+  const stroke = page.locator('body > [data-cursor-layer="stroke"]');
+  const dot = page.locator('body > [data-cursor-layer="dot"]');
+  const focus = page.locator('body > [data-cursor-layer="focus"]');
+  const strokePath = stroke.locator('path');
+  const eligible = await page.evaluate(() =>
+    matchMedia('(hover: hover) and (pointer: fine) and (forced-colors: none)').matches &&
+    (CSS.supports('backdrop-filter', 'invert(1)') || CSS.supports('-webkit-backdrop-filter', 'invert(1)')));
+  if (!eligible) return;
+
+  const checkPortraitAlignment = async () =>
+    page.evaluate(() => {
+      const photo = document.querySelector('[data-portrait-photo]');
+      const clipPath = document.querySelector('[data-portrait-photo] clipPath path');
+      const rimPath = document.querySelector('[data-cursor-layer="stroke"] path');
+      const rimSvg = document.querySelector('[data-cursor-layer="stroke"]');
+      const invPath = document.querySelector('[data-cursor-layer="outer"] path');
+      if (!photo || !clipPath || !rimPath || !rimSvg || !invPath) return null;
+      const pRect = photo.getBoundingClientRect();
+      const sRect = rimSvg.getBoundingClientRect();
+      const rimCenterX = sRect.left + sRect.width / 2;
+      const rimCenterY = sRect.top + sRect.height / 2;
+      const match = clipPath.getAttribute('transform')?.match(
+        /^translate\((-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\) scale\((-?\d+(?:\.\d+)?)\) translate\(-130 -130\)$/,
+      );
+      if (!match) return null;
+      const [, tx, ty, scale] = match.map(Number);
+      return {
+        samePath: clipPath.getAttribute('d') === rimPath.getAttribute('d'),
+        driftPx: Math.hypot(pRect.left + tx - rimCenterX, pRect.top + ty - rimCenterY),
+        scale,
+        rimTransform: rimPath.getAttribute('transform'),
+        invOpacity: getComputedStyle(invPath).opacity,
+      };
+    });
+
+  // 1. Roaming gooey over Kashif's portrait reveals the raw skeleton while keeping the exact 28px inverting orb untouched.
+  await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
+  await expect(portrait).toHaveAttribute('data-portrait-scan-ready', 'true');
+  await expect(portrait).toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(outer).toHaveAttribute('data-reveal-kind', 'portrait');
+  await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
+  await expect(scanLayer).toBeVisible();
+  await expect(scanLayer).toHaveAttribute('aria-hidden', 'true');
+  await expect(scanLayer).toHaveCSS('pointer-events', 'none');
+  await expect(page.locator('[data-portrait-scan]')).toHaveCount(1);
+  expect(scanRequests.length).toBe(1);
+  await expect.poll(async () => {
+    const aligned = await checkPortraitAlignment();
+    return (
+      aligned &&
+      aligned.samePath &&
+      Math.abs(aligned.scale - 1) < 0.01 &&
+      aligned.rimTransform === null &&
+      aligned.invOpacity === '1' &&
+      aligned.driftPx <= 1
+    );
+  }).toBe(true);
+
+  // 2. A single direct hover from roaming onto Kashif's eyes preserves the exact 28px inverting orb within 1 CSS px.
+  const box = (await portrait.boundingBox())!;
+  const eyeX = Math.round(box.x + box.width * 0.50);
+  const eyeY = Math.round(box.y + box.height * 0.34);
+  await page.mouse.move(eyeX, eyeY);
+  await expect(portrait).toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(outer).toHaveAttribute('data-reveal-kind', 'portrait');
+  await expect(scanLayer).toBeVisible();
+  await expect.poll(async () => {
+    const aligned = await checkPortraitAlignment();
+    return (
+      aligned &&
+      aligned.samePath &&
+      Math.abs(aligned.scale - 1) < 0.01 &&
+      aligned.rimTransform === null &&
+      aligned.invOpacity === '1' &&
+      aligned.driftPx <= 1
+    );
+  }).toBe(true);
+
+  // 3. Sweeping down to the lower blazer edge keeps the raw skeleton revealed consistently, and moving clear off the portrait hides it.
+  const firstTransform = await portrait.locator('clipPath path').getAttribute('transform');
+  const blazerX = Math.round(box.x + box.width * 0.54);
+  const blazerY = Math.round(box.y + box.height / 2 + 134);
+  for (let i = 1; i <= 10; i++) {
+    await page.mouse.move(eyeX + ((blazerX - eyeX) * i) / 10, eyeY + ((blazerY - eyeY) * i) / 10);
+  }
+  await expect(portrait).toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(scanLayer).toBeVisible();
+  await expect.poll(() => portrait.locator('clipPath path').getAttribute('transform')).not.toBe(firstTransform);
+  await page.mouse.move(120, 260);
+  await expect(portrait).not.toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(scanLayer).toBeHidden();
+
+  // 4. Both teammate avatars reveal raw skeletons BOTH when the unwrapped 49px fluid gooey overlaps their edge
+  //    AND when wrapped inside the exact original 64x64 inverting link box (preserving links + Focus Gooey).
+  const avatars = page.locator('#testimonials [data-avatar-reveal]');
+  await expect(avatars).toHaveCount(2);
+  for (let i = 0; i < 2; i++) {
+    const avatar = avatars.nth(i);
+    await avatar.scrollIntoViewIfNeeded();
+    // Wait for scroll-reveal entrance transitions on #testimonials to finish before reading live coordinates.
+    await expect.poll(() =>
+      avatar.evaluate(el => {
+        let cur: Element | null = el;
+        while (cur && cur !== document.body) {
+          if (cur.getAnimations?.().some(a => a.playState === 'running')) return false;
+          cur = cur.parentElement;
+        }
+        return true;
+      }),
+    ).toBe(true);
+    const aBox = (await avatar.boundingBox())!;
+    // First hover just below-right of the avatar so the gooey stays unwrapped fluid while overlapping its lower edge.
+    await page.mouse.move(aBox.x + aBox.width / 2 + 12, aBox.y + aBox.height + 10, { steps: 8 });
+    await expect(avatar).toHaveAttribute('data-avatar-scan-ready', 'true');
+    await expect(avatar).toHaveAttribute('data-avatar-scan-active', 'true');
+    await expect(avatar.locator('[data-avatar-scan]')).toBeVisible();
+    await expect(dot).toBeVisible();
+    await expect(stroke).toHaveAttribute('data-active', 'true');
+    await expect.poll(async () =>
+      avatar.evaluate(el => {
+        const clipPath = el.querySelector('clipPath path');
+        const rimPath = document.querySelector('[data-cursor-layer="stroke"] path');
+        return Boolean(clipPath && rimPath && clipPath.getAttribute('d') === rimPath.getAttribute('d'));
+      }),
+    ).toBe(true);
+
+    // Re-read settled avatar rect (card hover lift shifts -2px) then glide directly onto the avatar link.
+    const hoveredBox = (await avatar.boundingBox())!;
+    await page.mouse.move(hoveredBox.x + hoveredBox.width / 2, hoveredBox.y + hoveredBox.height / 2, { steps: 6 });
+    await expect(avatar).toHaveAttribute('data-avatar-scan-active', 'true');
+    await expect(avatar.locator('[data-avatar-scan]')).toBeVisible();
+    await expect(outer).toHaveAttribute('data-reveal-kind', 'portrait');
+    await expect(stroke).toBeHidden();
+    await expect(outer).toHaveCSS('border-radius', '12px');
+    await expect(outer).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
+    await expect.poll(async () => {
+      const ob = await outer.boundingBox();
+      return ob && Math.round(ob.width) >= 62 && Math.round(ob.width) <= 68 && Math.round(ob.height) >= 62 && Math.round(ob.height) <= 68;
+    }).toBe(true);
+    await expect.poll(() => avatar.locator('clipPath path').getAttribute('d')).toMatch(/^M .+ A .+ Z$/);
+  }
+  const firstAvatarLink = page.locator('#testimonials a:has([data-avatar-reveal])').first();
+  await expect(firstAvatarLink).toHaveAttribute('href', /linkedin\.com/);
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await firstAvatarLink.focus();
+  await expect(firstAvatarLink).toBeFocused();
+  await expect(focus).toBeVisible();
+
+  // 5. Desktop compact 220px wrapper (900px viewport) also aligns cleanly in light theme.
+  await page.setViewportSize({ width: 900, height: 844 });
+  await page.goto('./?theme=light');
+  await expect(portrait).toHaveAttribute('data-blob-enhanced', 'true');
+  const compactBox = (await portrait.boundingBox())!;
+  expect(Math.round(compactBox.width)).toBe(220);
+  const cX = Math.round(compactBox.x + compactBox.width * 0.5);
+  const cY = Math.round(compactBox.y + compactBox.height * 0.45);
+  await page.mouse.move(cX, cY);
+  await expect(portrait).toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(scanLayer).toBeVisible();
+
+  // 6. Save-Data connection skips downloading portrait-scan.avif and keeps the portrait cleanly on the base photo.
+  const saveDataContext = await page.context().browser()!.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'no-preference',
+    colorScheme: 'dark',
+  });
+  const saveDataPage = await saveDataContext.newPage();
+  const saveDataRequests: string[] = [];
+  saveDataPage.on('request', req => {
+    if (req.url().includes('portrait-scan')) saveDataRequests.push(req.url());
+  });
+  await saveDataPage.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'connection', {
+      configurable: true,
+      get: () => ({ saveData: true, effectiveType: '4g' }),
+    });
+  });
+  await saveDataPage.goto(page.url().replace(/\?theme=light$/, '?theme=dark'));
+  const sdPortrait = saveDataPage.locator('[data-portrait-blob]');
+  await expect(sdPortrait).toHaveAttribute('data-portrait-mode', 'merged');
+  await saveDataPage.waitForTimeout(300);
+  expect(saveDataRequests).toEqual([]);
+  await expect(sdPortrait).not.toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(sdPortrait.locator('[data-portrait-scan]')).toBeHidden();
+  await saveDataContext.close();
+
+  // 7. Failed decode falls back cleanly to the base portrait alone without errors.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/portrait-scan.avif', route => route.abort());
+  await page.goto('./?theme=light');
+  await expect(portrait).toHaveAttribute('data-blob-enhanced', 'true');
+  const lightBox = (await portrait.boundingBox())!;
+  const lCx = Math.round(lightBox.x + lightBox.width / 2);
+  const lCy = Math.round(lightBox.y + lightBox.height / 2);
+  await page.mouse.move(lCx, lCy);
+  await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
+  await page.waitForTimeout(300);
+  await expect(portrait).not.toHaveAttribute('data-portrait-scan-ready', 'true');
+  await expect(portrait).not.toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(scanLayer).toBeHidden();
+  const baseComplete = await portrait.locator('img').first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
+  expect(baseComplete).toBe(true);
+  const fallbackRim = await strokePath.boundingBox();
+  expect(fallbackRim && Math.min(fallbackRim.width, fallbackRim.height)).toBeLessThan(38);
+  expect(pageErrors).toEqual([]);
 });

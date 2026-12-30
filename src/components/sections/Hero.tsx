@@ -7,8 +7,10 @@ import HeroRole from '@/components/ui/HeroRole';
 import { contactLinks } from '@/data/contact';
 import SocialRail from '@/components/ui/SocialRail';
 import { resumeViewUrl, resumeDownloadUrl, withBase } from '@/lib/paths';
+import { portraitScanImage } from '@/lib/work-images';
 
 export default function Hero() {
+  const portraitScan = portraitScanImage();
   return (
     <section id="home" className={styles['hero-section']}>
       <HeroDotMatrix />
@@ -68,7 +70,7 @@ export default function Hero() {
         </div>
 
         <div className={`${styles['hero-portrait']} delay-300 animate-fade-up`}>
-          <PortraitBlob className={styles['portrait-wrapper']}>
+          <PortraitBlob className={styles['portrait-wrapper']} scanSrc={portraitScan?.src}>
             <Image
               src={withBase('generated/portrait.avif')}
               alt="Portrait of Kashif Rezwi"
