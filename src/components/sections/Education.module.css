@@ -2,11 +2,11 @@
 .education-description {
   margin: 0;
   color: var(--color-ink-muted);
-  font-size: 0.9375rem;
+  font-size: var(--text-compact);
   line-height: 1.65;
 }
 
 .education-description {
-  max-width: 72ch;
+  max-width: var(--reading-measure);
   text-wrap: pretty;
 }

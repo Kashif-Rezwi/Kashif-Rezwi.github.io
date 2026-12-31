@@ -94,7 +94,7 @@
 }
 
 .hero-bio {
-  font-size: 1rem;
+  font-size: var(--text-copy);
   line-height: 1.7;
   color: color-mix(in srgb, var(--color-ink-muted) 80%, var(--color-ink));
   max-width: 60ch;
@@ -111,10 +111,10 @@
 }
 
 .hero-email-link {
-  min-block-size: 2.625rem;
-  font-family: var(--font-mono);
-  font-size: 0.84375rem;
-  font-weight: 500;
+  min-block-size: 2.75rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-compact);
+  font-weight: 600;
   color: var(--color-ink);
   gap: 0.45rem;
 }

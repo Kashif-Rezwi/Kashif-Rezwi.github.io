@@ -7,9 +7,9 @@
 
 .exp-badge {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  background: var(--color-accent-soft);
-  color: var(--color-accent-text);
+  font-size: var(--text-tech);
+  background: var(--color-surface-2);
+  color: var(--color-ink-muted);
   padding: 0.1rem 0.5rem;
   border-radius: var(--radius-control);
   border: 0;
@@ -24,8 +24,8 @@
   margin-top: 0.5rem;
 }
 .exp-product-title {
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: var(--text-copy);
+  font-weight: 650;
   color: var(--color-ink);
   margin: 0;
 }
@@ -39,20 +39,17 @@
   gap: 1rem;
 }
 .exp-bullets li {
-  max-width: 72ch;
+  max-width: var(--reading-measure);
   margin: 0;
 }
 .exp-group-label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-accent-text);
+  font-size: var(--text-meta);
+  font-weight: 650;
+  color: var(--color-ink);
   margin: 0 0 0.25rem;
 }
 .exp-group-text {
-  font-size: 0.9375rem;
+  font-size: var(--text-compact);
   line-height: 1.65;
   color: var(--color-ink-muted);
   margin: 0;

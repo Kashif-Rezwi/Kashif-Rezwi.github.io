@@ -20,6 +20,33 @@ const isRepresentativePage = (path: string) => path === './' || path === './resu
   path === './work/code-review-agent/' || path === './work/unknown/';
 const widths = [320, 375, 390, 430, 640, 641, 768, 769, 820, 900, 1024, 1100, 1101, 1280, 1440];
 
+test('editorial reading surfaces and tactile actions share the theme design roles', { tag: '@gate' }, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  for (const theme of ['light', 'dark'] as const) {
+    await page.goto(`./?theme=${theme}`);
+    const heading = page.locator('#about h2');
+    const label = page.locator('#about .section-label').first();
+    const project = page.locator('#work article.glass-role-surface').first();
+    const contact = page.locator('#contact .glass-role-surface');
+    const tech = project.locator('.tech-tag').first();
+    const resume = page.locator('#home a[data-resume-link]');
+    const projectAction = project.locator('a[data-cursor="wrap"]').filter({ hasText: 'Read case study' });
+
+    await expect(label).toHaveCSS('text-transform', 'none');
+    await expect(heading).toHaveCSS('font-size', '32px');
+    await expect(project).toHaveCSS('border-top-width', '0px');
+    await expect(project).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(contact).toHaveCSS('backdrop-filter', 'none');
+    await expect(contact).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(22, 22, 22)');
+    await expect(tech).toHaveCSS('background-color', theme === 'light' ? 'rgb(240, 240, 240)' : 'rgb(28, 28, 28)');
+    await expect(tech).toHaveCSS('font-size', '12px');
+    await expect(resume).toHaveCSS('min-block-size', '44px');
+    await expect(projectAction).toHaveCSS('min-block-size', '40px');
+  }
+});
+
 test('offscreen reveal initialization hides immediately but preserves the entrance animation', { tag: '@gate' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });

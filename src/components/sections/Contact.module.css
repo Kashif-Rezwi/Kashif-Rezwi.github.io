@@ -80,7 +80,7 @@
 }
 
 .contact-sub {
-  font-size: 0.9375rem;
+  font-size: var(--text-copy);
   color: var(--color-ink-muted);
   max-width: 52ch;
   margin: 0;

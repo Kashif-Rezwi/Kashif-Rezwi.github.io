@@ -111,7 +111,7 @@ export default function About() {
                 </div>
                 <p className={styles['pillar-desc']}>{description}</p>
                 <div className={styles['pillar-tags']}>
-                  {tags.map((tag) => <span key={tag} className={`${styles['tech-tag']} tech-tag`}>{tag}</span>)}
+                  {tags.map((tag) => <span key={tag} className="tech-tag">{tag}</span>)}
                 </div>
               </article>
             ))}
