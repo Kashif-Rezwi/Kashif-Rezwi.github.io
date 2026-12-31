@@ -6,10 +6,10 @@ import ThemeControl from './ThemeControl';
 const WORDMARK = 'Kashif Rezwi';
 
 const sectionLinks = [
-  ['home', 'Home'],
   ['about', 'About'],
   ['skills', 'Skills'],
   ['work', 'Projects'],
+  ['experience', 'Experience'],
   ['contact', 'Contact'],
 ] as const;
 
@@ -73,9 +73,10 @@ function NavigationItems({ mobile = false }: { mobile?: boolean }) {
 export default function Header() {
   return (
     <header id="site-header" className={`${styles['glass-role-utility']} glass-role-utility`}>
+      <a className={styles['skip-link']} href="#main">Skip to content</a>
       <nav className={styles['primary-nav']} aria-label="Primary">
         <div className={styles['nav-brand']}>
-          <a href={base} className={styles.logo} aria-label={`${WORDMARK} home`} data-cursor="magnetic">
+          <a href={base} className={styles.logo} aria-label={`${WORDMARK} home`} data-nav-section="home" data-cursor="magnetic">
             <span
               data-cursor-visual=""
               data-wordmark={WORDMARK}

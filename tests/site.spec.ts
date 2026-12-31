@@ -47,6 +47,42 @@ test('editorial reading surfaces and tactile actions share the theme design role
   }
 });
 
+test('narrow Hero and Contact prioritize reading and actions without a delayed entrance', { tag: '@gate' }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`./?theme=${theme}`);
+    for (const [width, height] of [[390, 844], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => {
+        const name = document.querySelector('#home h1')!;
+        const role = document.querySelector('#home .nanodes-text')!;
+        const bio = document.querySelector('#home p')!;
+        const resume = document.querySelector('#home [data-resume-link]')!;
+        const heroMail = document.querySelector('#home a[href^="mailto:"]')!;
+        const heroSocial = document.querySelector('#home nav')!;
+        const portrait = document.querySelector('#home [data-portrait-blob]')!;
+        const contactMail = document.querySelector('#contact a[href^="mailto:"]')!;
+        const contactCopy = document.querySelector('#contact button[aria-label^="Copy"]')!;
+        const contactSocial = document.querySelector('#contact nav')!;
+        const contactArt = document.querySelector('#ascii-interactive-zone')!;
+        const rect = (el: Element) => el.getBoundingClientRect();
+        const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const tapTargets = [...heroSocial.querySelectorAll('a'), ...contactSocial.querySelectorAll('a'), contactCopy];
+        return {
+          firstPaint: [name, role, bio, resume.parentElement!].every(el => getComputedStyle(el).animationName === 'none' && getComputedStyle(el).opacity === '1'),
+          heroActionInView: rect(resume).bottom <= innerHeight + 1 && rect(heroMail).bottom <= innerHeight + 1,
+          heroArtworkFollows: rect(resume).bottom <= rect(portrait).top && rect(heroMail).bottom <= rect(heroSocial).top,
+          contactArtworkFollows: rect(contactCopy).bottom <= rect(contactSocial).top && rect(contactSocial).bottom <= rect(contactArt).top,
+          domOrder: before(resume, heroSocial) && before(heroMail, portrait) && before(contactMail, contactSocial) && before(contactCopy, contactArt),
+          tapTargets: tapTargets.every(el => rect(el).height >= 44),
+          fits: document.documentElement.scrollWidth <= innerWidth,
+        };
+      })).toEqual({ firstPaint: true, heroActionInView: true, heroArtworkFollows: true, contactArtworkFollows: true, domOrder: true, tapTargets: true, fits: true });
+    }
+  }
+});
+
 test('offscreen reveal initialization hides immediately but preserves the entrance animation', { tag: '@gate' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -204,7 +240,7 @@ test('anchored home sections never expose neighbouring sections', async ({ page 
         const headerOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
         return Math.max(Math.abs(rect.top - headerOffset), window.innerHeight - rect.bottom);
       }, id), { message: `${id} at ${width}×${height}`, timeout: 15_000 }).toBeLessThanOrEqual(1);
-      if (width > 920 && ['home', 'about', 'skills', 'work', 'contact'].includes(id)) {
+      if (width > 920 && ['home', 'about', 'skills', 'work', 'experience', 'contact'].includes(id)) {
         await expect(page.locator(`#site-header nav[aria-label="Primary"] [data-nav-section="${id}"]`)).toHaveAttribute('aria-current', 'location');
       }
     }

@@ -16,14 +16,12 @@ export default function Hero() {
       <HeroDotMatrix />
       <div className={`container-site ${styles['hero-inner']}`}>
         <div className={styles['hero-left-layout']}>
-          <SocialRail label="Social and coding profiles" className={styles['hero-social-rail']} linkClassName={styles['hero-social-btn']} />
-
           <div className={`${styles['hero-content']} ${styles['hero-textshadow']}`}>
-            <h1 className={`${styles['hero-name']} delay-100 animate-fade-up`}>Kashif Rezwi</h1>
+            <h1 className={styles['hero-name']}>Kashif Rezwi</h1>
 
             <HeroRole />
 
-            <p className={`${styles['hero-bio']} delay-400 animate-fade-up`}>
+            <p className={styles['hero-bio']}>
               I’m a full-stack developer with over two years of experience building scalable SaaS
               products in fast-paced startup environments. I create seamless interfaces with React,
               Next.js, and TypeScript and connect them with robust Node.js, Express, and MongoDB
@@ -31,7 +29,7 @@ export default function Hero() {
               bringing that experience to the product team.
             </p>
 
-            <div className={`${styles['hero-ctas']} delay-500 animate-fade-up`}>
+            <div className={styles['hero-ctas']}>
               <ActionButton
                 href={resumeViewUrl}
                 label="Resume (PDF)"
@@ -67,9 +65,10 @@ export default function Hero() {
               </a>
             </div>
           </div>
+          <SocialRail label="Social and coding profiles" className={styles['hero-social-rail']} linkClassName={styles['hero-social-btn']} />
         </div>
 
-        <div className={`${styles['hero-portrait']} delay-300 animate-fade-up`}>
+        <div className={styles['hero-portrait']}>
           <PortraitBlob className={styles['portrait-wrapper']} scanSrc={portraitScan?.src}>
             <Image
               src={withBase('generated/portrait.avif')}

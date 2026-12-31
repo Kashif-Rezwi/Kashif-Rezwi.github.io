@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-31 (DL-272, F3.1 native qualification pending).
+- **Last updated** — 2027-01-01 (DL-283, Phase 2 native qualification passed).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -265,3 +265,8 @@
 - **DL-279 update — OPEN QUESTION:** Phase 1 visual study approved and completed at `temp/phase-1-design-study/index.html`. Owner to select Editorial, Tactile or hybrid and approve exact control/type/surface changes before production integration. No production code touched. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#9-phase-1-visual-study--dl-279-2027-01-01).
 
 - **DL-280 update — OPEN QUESTION:** Hybrid design selection approved and Phase 1 CSS integration implemented. Static/unit/contrast/export/payload checks and live Chrome representative smoke passed; all three automated launches blocked before assertions. Owner review, native 188 normal / 24 WebGL, expanded accessibility and performance validation remain required. Phase 2 nav/first-paint/mobile composition and further phases are not implicitly approved; no publication. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#10-phase-1-integration--dl-280-2027-01-01).
+
+- **DL-281 update — VERIFIED:** Phase 1 owner native qualification complete, 188/188 normal and 24/24 WebGL; both markers passed. Owner approved Phase 2.
+- **DL-282 update — OPEN QUESTION:** Phase 2 implementation complete within scope, with accessible Home wordmark/Experience chapter, focus-only bypass and narrow content/action-first composition selected. Static/export/contrast/payload and representative live Chrome checks passed; 9 target browser launch attempts blocked before assertions. Owner native 9 targeted / 194 normal / 24 WebGL and visual review before Phase 3. Further WCAG motion/persistent pause and case-study index remain separate scope; no deployment. [Evidence and commands](rebuild-02/43-portfolio-visual-refinement-audit.md#12-phase-2-navigation-hero-and-contact--dl-282-2027-01-01).
+
+- **DL-283 update — VERIFIED:** Phase 2 owner-native targeted/full/WebGL qualification passed (9/9, 194/194, 24/24); all three saved markers passed, no failed tests. **OPEN QUESTION — Owner (Kashif):** Confirm visual acceptance and approve Phase 3 (Featured Work, compact projects, case-study reading/presentation) separately; optional case-study anchor index and broader accessibility/performance release qualifications remain open. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#13-phase-2-owner-native-qualification--dl-283-2027-01-01).

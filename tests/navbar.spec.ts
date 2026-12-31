@@ -57,6 +57,8 @@ test('adaptive wordmark (Variant C) preserves header geometry, single DOM text, 
 
   // Keyboard focus disengages the split layer so Focus Gooey inverts cleanly.
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   await expect(logo).toBeFocused();
   await expect.poll(() =>
     visual.evaluate(el => parseFloat(getComputedStyle(el, '::after').opacity)),
@@ -326,6 +328,9 @@ test('mobile drawer uses dense glass without shifting clearance and restores foc
   const before = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
   await button.click();
   await expect(drawer).toHaveAttribute('data-open', 'true');
+  await expect(drawer.getByRole('link', { name: 'Experience', exact: true })).toBeVisible();
+  const targets = await drawer.locator('a, label[data-theme-choice]').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
+  expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);
   await expect.poll(async () => alphaOf(await header.evaluate(el => getComputedStyle(el).backgroundColor))).toBeGreaterThanOrEqual(0.8);
   expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))).toBe(before);
   expect(restAlpha).toBeLessThan(0.8);
@@ -346,6 +351,32 @@ test('mobile drawer uses dense glass without shifting clearance and restores foc
   await expect(drawer).toHaveAttribute('inert', '');
   await expect(button).toBeFocused();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('navigation exposes Experience and the native keyboard bypass lands at main', { tag: '@gate' }, async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const primary = page.getByRole('navigation', { name: 'Primary' });
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+
+  await expect(primary.getByRole('link', { name: 'Kashif Rezwi home' })).toHaveAttribute('aria-current', 'location');
+  await expect(primary.locator('ul a')).toHaveText(['About', 'Skills', 'Projects', 'Experience', 'Contact']);
+  await expect(skip).toHaveCSS('clip-path', /^inset\(50%(?: 50%){0,3}\)$/);
+  await page.keyboard.press(tab);
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS('clip-path', 'none');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(page).toHaveURL(/#main$/);
+  await page.keyboard.press(tab);
+  await expect(page.locator('#home [data-resume-link]')).toBeFocused();
+
+  await primary.getByRole('link', { name: 'Experience', exact: true }).click();
+  await expect(page).toHaveURL(/#experience$/);
+  await expect(primary.getByRole('link', { name: 'Experience', exact: true })).toHaveAttribute('aria-current', 'location');
+  await expect(primary.getByRole('link', { name: 'Kashif Rezwi home' })).not.toHaveAttribute('aria-current', 'location');
 });
 
 test('short mobile drawer scrolls to the theme control and Escape restores focus', { tag: '@gate' }, async ({ page }) => {
@@ -374,17 +405,25 @@ test('short mobile drawer scrolls to the theme control and Escape restores focus
   await expect(page.locator('#mobile-nav')).toHaveAttribute('inert', '');
 });
 
-test('no-script mobile links and resume download have usable fallbacks', { tag: '@gate' }, async ({ browser, baseURL }) => {
+test('no-script mobile links and resume download have usable fallbacks', { tag: '@gate' }, async ({ browser, baseURL, browserName }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(new URL('./', baseURL).href);
     await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Projects' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Experience' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: /Resume/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
     await expect(page.locator('#site-header')).toHaveCSS('position', 'static');
     await expect(page.locator('body')).toHaveCSS('padding-top', '0px');
     await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press(tab);
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main')).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(page.locator('#home [data-resume-link]')).toBeFocused();
     await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Contact', exact: true }).click();
     await expect(page).toHaveURL(/#contact$/);
     await expect.poll(() => page.locator('#contact').evaluate(section => {

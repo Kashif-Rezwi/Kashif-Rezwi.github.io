@@ -2,7 +2,7 @@
 
 - **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, without redesigning its architecture or implementing changes.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-280, Phase 1 integration and verification)
+- **Last updated:** 2027-01-01 (DL-283, Phase 2 native regression passed)
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -169,3 +169,44 @@ nvm use
 CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/phase1-full-results && \
 CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/phase1-webgl-results
 ```
+
+
+## 11. Phase 1 owner-native qualification — DL-281 (2027-01-01)
+
+**VERIFIED —** Owner terminal output confirms Node 22.20.0, two workers, zero retries, full 188/188 (3.4m), opt-in WebGL 24/24 (57.7s), 212/212 executions. Both local `temp/phase1-{full,webgl}-results/.last-run.json` markers report `passed` and no failed tests. All 21 previous Phase 1 paths were owner-staged at intake on `develop` `35b22e4`; owner committed and updated local tracking ref to `461dee8` during the current task. Local `origin/main` remains `1cf7a01`; no independent hosted CI/deployment verification. Prior Phase 1 static/export/payload and contrast records remain valid. Owner explicitly approved moving to Phase 2 on passing results. This closes the Phase 1 native suite gate, not every manual accessibility/performance/release condition.
+
+## 12. Phase 2 navigation, Hero and Contact — DL-282 (2027-01-01)
+
+**INFERRED — Direction and trade-offs:** Keep the five-item centered chapter rail instead of adding a sixth item or changing the adaptive wordmark/glass architecture. Use the existing accessible wordmark as Home destination, freeing the redundant list slot for Experience in chronological section order. Retain visual desktop side rails rather than removing the original personality; prioritize the main action in DOM order and place compact supporting art/socials after copy on narrow screens. A portrait-first mobile composition has stronger visual emphasis but delays professional identity/actions; select content-first composition while retaining the original portrait and Nanodes. Preserve the Phase 1 neutral/Cornflower palette, system sans/mono, viewport minimum, native anchors, 920/921 drawer switch, mouse/keyboard Gooey physics, both theme choices and system mode, resume handler, all factual copy and Skills/WebGL. No new animation library, dependency, route or artwork.
+
+| Component | Bounded implementation and acceptance |
+| --- | --- |
+| Header | Five chapters About, Skills, Projects, Experience, Contact; wordmark keeps existing Home href and gains existing `data-nav-section=home` tracking. Resume adopts Phase 1 solid neutral outline, 32px min desktop link height, original bracket/underline/sweep/glass/wordmark preserved. Drawer 44px rows, mobile theme segments 44×44 without changing desktop theme geometry. Existing navigation sync, drawer focus/clearance, forced colors and no-JS preserved. |
+| Keyboard bypass | Restore quiet focus-only native Skip to content inside the header before the primary nav; `main` is a programmatic tabIndex=-1 destination. Existing Tab-only focus ownership flag prevents the landmark from acquiring an entire-page focus wrapper from keyboard activation; the actual skip control participates in ordinary Gooey, with native fallback, no new handler. Next Tab goes to Hero Resume. |
+| Hero | Name, static Nanodes role, bio, CTA and portrait immediately rendered (remove delayed entrance only; do not change continuous portrait/dot/cursor effects). On <=768px, use full-width content followed by 44px social controls and compact responsive portrait; 2×2 social layout on <=384px. Short narrow viewport uses 32px block padding and 1.65 line-height. DOM places Resume/email before peripheral links. Desktop side rail, portrait sizes and artwork behavior unchanged. |
+| Contact | At <=1100px, primary panel and email/copy/phone precede socials and existing interactive Nanodes; 44px narrow social/phone/copy targets and constrained copy-email width. Desktop layout/opaque Phase 1 grouping retained. DOM order matches task priority while desktop side rail remains left. No contact, professional claims, glyph choreography or copy behavior edits. |
+
+**VERIFIED — Source and repo:** Updated 10 scoped production files and three existing browser specs; no change to cursor/portrait/ContactTech runtime handlers, Skills, dependencies, build/CI configuration or other section layouts. Removed only redundant Hero coarse email sizing. Two new cross-engine gate scenarios cover native bypass/Experience and both-theme narrow first-paint/action hierarchy; updated genuine Tab focus test to cover the restored skip control as well as wordmark and About (original first-frame/focus geometry assertions retained), adaptive wordmark test for new first Tab, existing drawer target proof, no-script fallback, and anchored chapter coverage. No skips, relaxed tolerance, retries or timeout changes. Phase 1 owner commit `461dee8` matches local `origin/develop`; new Phase 2 work is unstaged at final verification. No agent stage, commit, push, merge, or deployment.
+
+**VERIFIED — Live Chrome:** Desktop 1440/1024/921 center offset 0 in measured samples; 921 and 920 maintain 65px header while mobile 390/320 maintains 59px. Widths 1440, 1024, 921, 920, 768, 390, 320 document widths matched, no measured nav collision. At 390×844 light/dark, Hero CTA bottom 576px; at 320×568 both themes CTA bottom 534px; portrait/social follow actions, all checked social/copy targets >=44px and all four name/role/bio/action animation styles are none. Reviewed desktop dark Hero, light Experience, both-theme mobile Hero/Contact, dark mobile drawer; all nine drawer action/selector heights 44px and theme labels 44×44, header clearance stays 59px. Actual first Tab showed bypass with Gooey; Enter focused main/hash and subsequent Tab focused Resume. Experience active marker and section/header top both 65px in desktop sample. No warning/error logs captured on Experience sample. Restore default viewport, leave preview on local Hero. These are real Chrome smoke/geometry observations, not full cross-engine/physical touch qualification.
+
+**VERIFIED — Static/export checks:** Node 22.20.0 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass contrast, default Turbopack 14/14 and strict payload PASS: Home 198,420/203,067 B gzipped initial JS (4,647 B headroom), case 161,162 B, unchanged from Phase 1. Discovered 108 gate, 194 full, 24 opt-in WebGL.
+
+**OPEN QUESTION — Native and review:** Nine targeted attempts across three engines reached preview server but failed before test bodies (Chromium MachPort permissions, Firefox SIGABRT, WebKit abort). No assertion outcome claimed. Owner should run target/full/opt-in below against the fresh export. Remaining comprehensive assistive-tech, physical touch, enlarged text, reduced-transparency/forced-colors and Lighthouse qualification not independently repeated. Preserve Phase 1 212/212 as baseline, not proof of Phase 2. Owner review before moving to Phase 3 (cover/evidence presentation). Persistent pause-control assessment is still Phase 6; case-study anchor index still Phase 3.
+
+```sh
+nvm use
+CI=1 npm run test:browser -- tests/site.spec.ts tests/navbar.spec.ts tests/cursor.spec.ts \
+  --grep 'narrow Hero and Contact|native keyboard bypass|Tab keyboard focus wraps' \
+  --workers=2 --retries=0 --output=temp/phase2-targeted-results && \
+CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/phase2-full-results && \
+CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/phase2-webgl-results
+```
+
+## 13. Phase 2 owner-native qualification — DL-283 (2027-01-01)
+
+**VERIFIED —** Owner terminal confirms Node 22.20.0 (npm 10.9.3), two workers, zero retries, with 9/9 targeted (8.3s), 194/194 full (3.3m), 24/24 opt-in WebGL (56.7s): 227/227 test executions, not 227 unique tests. All three local `temp/phase2-{targeted,full,webgl}-results/.last-run.json` markers independently report `passed` and empty failed-test lists. This closes the Phase 2 native regression gate and resolves the earlier agent browser-launch blocker; the DL-282 static/export/contrast/payload and live Chrome evidence remains unchanged.
+
+**VERIFIED — Git truth and boundary:** `develop`, HEAD and local `origin/develop` at `461dee8`; local `origin/main` at `1cf7a01`. Owner had staged all 17 Phase 2 paths at intake, with no unstaged changes. This follow-up updates canonical documentation only, preserves the index, and makes no production, test, dependency, CI or deployment changes. No remote CI or publication verification.
+
+**OPEN QUESTION —** Owner visual acceptance and explicit approval for Phase 3 (Featured Work, compact project list, and case-study reading/presentation) are still required; the test report alone is not authorization to start Phase 3. Confirm any optional case-study anchor index within that phase. Comprehensive assistive-tech, physical touch, enlarged text, reduced-transparency/forced-colors and Lighthouse release qualifications remain outstanding. Preserve all sourced claims, section isolation, interactions and routes.

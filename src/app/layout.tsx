@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <Header />
-        <main id="main">{children}</main>
+        <main id="main" tabIndex={-1} data-focus-goo-tab-only="">{children}</main>
         <Footer />
         <SiteEnhancements />
         <ElasticCursor />

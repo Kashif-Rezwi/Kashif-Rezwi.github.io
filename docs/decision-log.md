@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-31 (DL-263).
+- **Last updated** — 2027-01-01 (DL-283).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2415,3 +2415,17 @@
 - **VERIFIED —** Owner approved hybrid. Existing CSS role system integrated shared type/reading measure, spacing, open reading/evidence groups, opaque grouped surfaces, neutral metadata and tactile action refinements. Original architecture, text claims, fonts, Cornflower, viewport isolation, adaptive navbar, Nanodes, artwork, Skills and Gooey handlers unchanged. No dependency/config/CI changes.
 - **VERIFIED —** Node 22 lint/typecheck, 77/77 unit, 32/32 base and 84/84 glass contrast, 14/14 Turbopack export and strict payload PASS (Home 198,420 B / 203,067 B). Live Chrome light/dark representative screenshots and widths 320/390/768/1024/1470; no page horizontal overflow. New cross-theme gate contract; discovery 102 gate/188 normal/24 WebGL.
 - **OPEN QUESTION —** Agent attempt blocked before test body at all three browser launches; native full/WebGL and further accessibility/performance confirmation, owner review before Phase 2 or release. Owner committed prior docs at `35b22e4` and staged initial implementation; final contrast correction and records unstaged, agent did not alter index. No agent stage, commit, push, merge or deploy. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#10-phase-1-integration--dl-280-2027-01-01).
+
+
+## DL-281 — Phase 1 owner-native qualification (2027-01-01)
+- **VERIFIED —** Owner terminal and both last-run markers: 188/188 normal in 3.4m, 24/24 opt-in WebGL in 57.7s, two workers, zero retries; 212 executions all passed. Owner approved Phase 2. All Phase 1 staged files at intake preserved; owner committed Phase 1 `461dee8` and updated local origin/develop during turn. No independent remote CI/release proof. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#11-phase-1-owner-native-qualification--dl-281-2027-01-01).
+
+## DL-282 — Approved Phase 2 navigation, Hero and Contact (2027-01-01)
+- **VERIFIED —** Replaced redundant Home list item with Experience; existing home wordmark retains destination/tracking. Added focus-only native skip-to-main with existing programmatic-focus ownership semantics. Kept five links/desktop centered layout, adaptive glass and theme/Resume mechanics; mobile 44px drawer targets. Hero identity/CTA immediate, narrow copy/action first followed by compact portrait and socials; Contact task-first on narrow widths. Existing claims/artwork/cursor and Skills/WebGL runtime unmodified. Two new gate tests and updated specific navigation/focus/target/no-JS contracts without weakening geometry or focus assertions.
+- **VERIFIED —** Node 22 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass, 14/14 export, Home 198,420/203,067 B initial gzip JS (unchanged). Live Chrome both themes, measured 320–1440 widths, centered 921px header, real bypass traversal and Experience active marker, 44px identified mobile targets and first-fold 320×568 resume. Discovery 108 gate/194 normal/24 WebGL.
+- **OPEN QUESTION —** Nine targeted browser launches blocked before assertions (Chromium permissions, Firefox/WebKit abort). Owner native target/full/WebGL and design review, manual/accessibility/performance checks before release, then separately approve Phase 3. `develop`/origin/develop `461dee8`, local origin/main `1cf7a01`. No agent stage, commit, push, merge or deploy. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#12-phase-2-navigation-hero-and-contact--dl-282-2027-01-01).
+
+## DL-283 — Phase 2 owner-native qualification (2027-01-01)
+- **VERIFIED —** Owner terminal and all three last-run markers confirm 9/9 targeted (8.3s), 194/194 normal (3.3m), 24/24 opt-in WebGL (56.7s), two workers, zero retries, 227/227 executions. Phase 2 native gate closed; earlier static/export and live Chrome evidence remains valid.
+- **VERIFIED —** Intake `develop`/local origin/develop `461dee8`, local origin/main `1cf7a01`. All 17 Phase 2 files owner-staged, no unstaged edits at intake; index preserved. Documentation-only follow-up, no stage, commit, push, merge or deploy.
+- **OPEN QUESTION —** Owner visual review and explicit Phase 3 approval, plus outstanding release accessibility/performance qualification. No hosted CI/deployment verification. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#13-phase-2-owner-native-qualification--dl-283-2027-01-01).

@@ -1,9 +1,11 @@
 .theme-control {
+  --theme-segment-width: 2rem;
+  --theme-segment-height: 1.75rem;
   position: relative;
   display: inline-grid;
-  grid-template-columns: repeat(3, 2rem);
+  grid-template-columns: repeat(3, var(--theme-segment-width));
   align-items: center;
-  height: 2rem;
+  height: calc(var(--theme-segment-height) + 0.25rem);
   margin: 0;
   padding: 0.125rem;
   border: 0;
@@ -15,8 +17,8 @@
   position: absolute;
   top: 0.125rem;
   left: 0.125rem;
-  width: 2rem;
-  height: 1.75rem;
+  width: var(--theme-segment-width);
+  height: var(--theme-segment-height);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   pointer-events: none;
@@ -32,8 +34,8 @@
   position: relative;
   z-index: 1;
   display: grid;
-  width: 2rem;
-  height: 1.75rem;
+  width: var(--theme-segment-width);
+  height: var(--theme-segment-height);
   place-items: center;
   border-radius: var(--radius-pill);
   color: var(--color-ink-dim);
@@ -43,8 +45,8 @@
 
 .theme-input {
   grid-row: 1;
-  inline-size: 2rem;
-  block-size: 1.75rem;
+  inline-size: var(--theme-segment-width);
+  block-size: var(--theme-segment-height);
   margin: 0;
   opacity: 0;
 }
@@ -71,12 +73,19 @@
 
 .theme-control:has(input[value='light']:checked) .theme-control-thumb,
 :global(html[data-theme='light']) .theme-control-thumb {
-  transform: translateX(2rem);
+  transform: translateX(var(--theme-segment-width));
 }
 
 .theme-control:has(input[value='dark']:checked) .theme-control-thumb,
 :global(html[data-theme='dark']) .theme-control-thumb {
-  transform: translateX(4rem);
+  transform: translateX(calc(2 * var(--theme-segment-width)));
+}
+
+@media (width <= 920px) {
+  .theme-control {
+    --theme-segment-width: 2.75rem;
+    --theme-segment-height: 2.75rem;
+  }
 }
 
 :global(html[data-theme='light']) .choice-light,

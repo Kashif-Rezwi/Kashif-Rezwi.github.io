@@ -15,8 +15,6 @@ export default function Contact() {
       <HeroDotMatrix />
       <div className={`container-site ${styles['contact-inner']}`}>
         <div className={styles['contact-left-layout']}>
-          <SocialRail label="Contact and social profiles" className={styles['contact-social-rail']} linkClassName={styles['contact-social-btn']} />
-
           <GlassPanel variant="panel" className={`${styles['contact-content']} glass-role-surface`}>
             <p className="section-label">Contact</p>
             <h2 className={styles['contact-heading']}>
@@ -53,6 +51,7 @@ export default function Contact() {
               </span>
             </div>
           </GlassPanel>
+          <SocialRail label="Contact and social profiles" className={styles['contact-social-rail']} linkClassName={styles['contact-social-btn']} />
         </div>
 
         <div className={styles['contact-right-element']}>

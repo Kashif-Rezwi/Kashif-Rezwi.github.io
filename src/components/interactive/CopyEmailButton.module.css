@@ -2,6 +2,8 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .trigger {
@@ -73,7 +75,7 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 480px) {
   .trigger {
     min-block-size: 2.75rem;
   }

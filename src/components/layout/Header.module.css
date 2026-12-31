@@ -80,6 +80,29 @@ header.glass-role-utility::before {
   padding: 0.25rem 1.5rem;
 }
 
+/* Native bypass, invisible until focused; lives on the header's focus plane. */
+.skip-link {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: max(1rem, calc((100% - 72rem) / 2 + 1.5rem));
+  z-index: 2;
+  clip-path: inset(50%);
+  min-block-size: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--space-content-md);
+  border-radius: var(--radius-action);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  clip-path: none;
+}
+
 .nav-brand {
   display: flex;
   align-items: center;
@@ -152,9 +175,10 @@ header.glass-role-utility::before {
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-block-size: 2rem;
   padding: 0.2rem 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: var(--text-meta);
   font-weight: 400;
   color: var(--color-ink-muted);
   text-decoration: none;
@@ -226,8 +250,8 @@ header.glass-role-utility::before {
   color: var(--color-accent-text);
   padding: 0.25rem 0.65rem 0.25rem 0.725rem;
   border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
-  background: var(--color-accent-soft);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface);
   transition:
     border-color 0.2s ease,
     color 0.2s ease,
@@ -430,8 +454,9 @@ header.glass-role-utility::before {
 .mobile-nav-link {
   display: flex;
   align-items: center;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
+  min-block-size: 2.75rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-compact);
   color: var(--color-ink-muted);
   text-decoration: none;
   padding: 0.5rem 0;

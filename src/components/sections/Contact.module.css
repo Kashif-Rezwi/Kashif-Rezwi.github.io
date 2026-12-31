@@ -28,6 +28,7 @@
   justify-content: center;
   gap: 1.25rem;
   flex-shrink: 0;
+  order: -1;
 }
 
 .contact-social-btn {
@@ -117,6 +118,10 @@
   color: var(--color-accent-text);
 }
 
+.contact-meta-link {
+  min-block-size: 2.5rem;
+}
+
 .contact-right-element {
   flex-shrink: 0;
   display: flex;
@@ -127,23 +132,29 @@
 
 @media (max-width: 1100px) {
   .contact-inner {
-    flex-direction: column-reverse;
-    gap: 2.5rem;
+    flex-direction: column;
+    gap: var(--space-content-lg);
   }
 
   .contact-left-layout {
     flex-direction: column;
-    gap: 1.25rem;
+    gap: var(--space-content-md);
     width: 100%;
   }
 
   .contact-social-rail {
+    order: 0;
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    gap: 1.25rem;
+    gap: var(--space-content-sm);
     width: 100%;
-    margin-bottom: 0.25rem;
+    flex-wrap: wrap;
+  }
+
+  .contact-social-btn {
+    width: 44px;
+    height: 44px;
   }
 
   .contact-right-element {
@@ -151,7 +162,12 @@
   }
 
   .contact-content {
+    width: 100%;
     max-width: 38rem;
+  }
+
+  .contact-meta-link {
+    min-block-size: 2.75rem;
   }
 }
 
@@ -160,7 +176,7 @@
     font-size: clamp(1.75rem, 7vw, 2.5rem);
   }
   .contact-ctas {
-    flex-wrap: wrap;
+    gap: var(--space-content-xs) var(--space-content-md);
   }
   .contact-content {
     padding: 1.25rem;
