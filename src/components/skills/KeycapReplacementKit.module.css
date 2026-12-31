@@ -181,7 +181,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .surface[data-visible='true'] .capSlot[data-tidy='false'][data-dragging='false'] .capFloat {
+  :where(.surface[data-visible='true'] .capSlot[data-tidy='false'][data-dragging='false']) .capFloat {
     animation: capDrift var(--float-dur, 7s) ease-in-out var(--float-delay, 0s) infinite;
   }
 

@@ -618,3 +618,46 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 \
 ```
 
 No agent stage, commit, push, merge, stash drop or deploy.
+
+
+## DL-275 — F3.3 native Keycap Kit CSS cascade audit
+
+**VERIFIED — Intake (2026-12-31).** Owner committed and pushed combined F3 changes in `994bb61` (develop/local origin/develop), local origin/main still `f4bcd46`. Clean index/worktree at intake; original stash `e1f84c3` retained. Native F3.2 repeated target 9/18 (1.3m, two workers, zero retries); all nine portrait bridge/clip/true-separation checks passed, every Keycap Kit case failed. The full and WebGL commands were not reached because of the shell AND chain. Local last-run marker and all nine retained trace ZIPs corroborate the same added predicate failure: real cap hover is true but computed floating-parent animation-play-state is running, not paused, for all three engines and all repeats. The original final click was not executed in these attempts. The new regression assertion exposed an actual style bug overlooked in DL-273 rather than a new cursor ownership defect.
+
+**VERIFIED — Root cause.** `src/components/skills/KeycapReplacementKit.module.css:183–194` uses `.surface[data-visible='true'] .capSlot[data-tidy='false'][data-dragging='false'] .capFloat` (specificity 0-6-0) for the animation shorthand, which implicitly supplies the initial play-state running. Each hover/focus-within/active/selected pause rule has specificity 0-3-0; it loses despite appearing later. Current generated production CSS `out/_next/static/chunks/14kix2c8le_n8.css` contains both declarations with identical specificity relationships. `SpareKeycap.tsx` confirms the cap button is the child of capFloat, so the test observes the correct element. Historical blame: `af8f6f7` introduced the animation and pause rules (initial shorthand specificity 0-4-0), `0316dcd5` added the visibility condition (0-6-0), retaining the same pause specificity. This predates F3 and explains why native hovering did not solve the original stability timeouts. Earlier F3 drag/drop and focus-transfer assertions pass before this pause assertion; no indicated X-ray ownership regression.
+
+**Proposed correction — approval required.** Make the eligibility selector deliberately lower-specificity without changing which elements match: `:where(.surface[data-visible='true'] .capSlot[data-tidy='false'][data-dragging='false']) .capFloat` (0-1-0), retaining the unchanged existing four pause branches (0-3-0). The base animation definition and reduced-motion query stay unchanged. Alternatives: expand the shorthand into separate longhand declarations excluding play-state (more code), repeat eligibility conditions on all four override selectors (duplicated constraints), or add !important (unnecessary specificity escalation). Prefer :where, no JS/listener changes. Verify compiled selector retains CSS Modules scoping and actual browser computed states: scattered visible unhovered running, same key hovered paused, leaving an unselected key resumes, selected/active/focus-within states continue pausing; tidy, drag, offscreen and reduced motion still disable drift. Retain the F3.2 real-hover/paused assertion and normal click, persistent X-ray/drag/focus checks; no force click, timeout increase, retry, skipped test, or workflow policy change. The prior portrait test remains unchanged. Fresh build and payload check required because this is production CSS, then native nine repeated Kit targets (or all 18 if desired), 185 normal and 24 WebGL, then hosted qualification on develop before any main merge.
+
+**OPEN QUESTION —** Owner approval of the one-selector production fix and focused regression proof; no code/test edits in this audit. Canonical records only, no staging/commit/push/merge/deploy or stash drop.
+
+
+## DL-276 — F3.3 resumed implementation qualification
+
+**VERIFIED — Intake (2027-01-01).** The planned one-line `:where()` eligibility correction was already present in the unstaged working tree alongside the DL-275 audit records. `develop` and local `origin/develop` remain `994bb61`, local `origin/main` remains `f4bcd46`, the index is empty, and original stash `e1f84c3` is intact. No additional production, test or workflow changes were necessary during this resumed review. The four pause branches, animation timing, eligibility conditions and regression assertion are unchanged. The compiled CSS (`out/_next/static/chunks/42dtb43llqaj6.css`) retains module-scoped `:where(...) .capFloat` and the four pause selectors.
+
+**VERIFIED — Fresh local qualification (Node 22.20.0).** Lint, typecheck, 77/77 unit tests, 24/24 base and 84/84 glass contrast checks, fresh Turbopack static export (14/14 routes), and export payload report pass. Home gzip JS 198,420 B; Code Review Agent 161,162 B. Discovery: 99 gate, 185 normal, 24 WebGL. No test configuration, retry, timeout, assertion or workflow adjustment.
+
+**OPEN QUESTION — Native runtime proof.** The existing 2026-12-31 nine-target agent run and the resumed 2027-01-01 nine-target run each stopped before all test bodies at `browserType.launch` (three Chromium MachPort permission denials, three Firefox SIGABRTs, three WebKit browser closures). Evidence: `temp/f33-qualification/agent-browser.log`, `temp/f33-qualification/resumed-browser.log`, `temp/f33-qualification/resumed-build.log`. The corrected export has not been behaviorally qualified by these attempts. Do not weaken the assertions or change the test environment to disguise a failed launch. Run the following from the owner's native terminal against this freshly built export, then inspect all failing traces if any.
+
+```sh
+nvm use
+CI=1 npm run test:browser -- tests/cursor.spec.ts tests/skill-deck.spec.ts \
+  --grep 'elastic cursor merges genuine Tab focus|Keycap Kit X-ray persists' \
+  --workers=2 --retries=0 --repeat-each=3 \
+  --output=temp/f33-targeted-results && \
+CI=1 npm run test:browser -- --workers=2 --retries=0 \
+  --output=temp/f33-full-results && \
+CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 \
+  --output=temp/f33-webgl-results
+```
+
+Expected 18 targeted, 185 normal and 24 WebGL registrations. Validate running/paused/resumed drift with genuine hover/focus/selection and unchanged tidy, drag, offscreen and reduced-motion eligibility. Matching hosted CI is still required after owner review. No staging, commit, push, merge, stash drop or deployment.
+
+
+## DL-277 — F3.3 native qualification complete
+
+**VERIFIED — Owner-native evidence (2027-01-01).** Node 22.20.0/npm 10.9.3, fresh DL-276 root export, two workers, zero retries. Owner terminal output reports repeated targeted **18/18 (57.3s)**, full normal **185/185 (3.3m)**, opt-in WebGL **24/24 (54.6s)**. All three ignored result markers (`temp/f33-targeted-results/.last-run.json`, `temp/f33-full-results/.last-run.json`, `temp/f33-webgl-results/.last-run.json`) independently confirm `passed` with no failed test IDs. Total 227/227 executions including repeated coverage; the 99-case essential gate is contained within the normal suite. The former nine native Kit hover/pause failures and nine portrait checks now all pass, preserving genuine hover, computed paused state, ordinary click, drag and focus/X-ray ownership regressions. Static selector comparison confirms unchanged eligibility and all four pause overrides. Separate computed-state measurements for every individual pause/eligibility branch were not captured by the owner's supplied logs; do not claim that separate state matrix was executed.
+
+**VERIFIED — Final local delta and release boundary.** No source/test edits since DL-276; the only current unstaged source delta is the one-line Keycap Kit specificity correction. `npm run report:payload -- --check` passes: Home 198,420 B of 203,067 B initial gzip script budget (4,647 B headroom), case study 161,162 B. Git diff checks pass. `develop` and local `origin/develop` remain `994bb61`, local `origin/main` is `f4bcd46`, index empty, original stash `e1f84c3` intact. Local history is main-only 1/develop-only 4 commits; main-only merge `f4bcd46` has exactly the same tree as common base `9a7a6a8`, so no independent main content delta is present in local refs. No workflow, lockfile, package, Playwright config or public asset delta relative to local main.
+
+**OPEN QUESTION — Hosted and release qualification.** Native repeated/full/WebGL gates are complete. Owner now reviews the local CSS and records, commits/pushes only the reviewed delta to develop, confirms the automatic 99-case CI and owner-dispatched extended CI (companion preview and 185-case full suite) are green for the resulting exact SHA. Verify current remote refs, Pages settings and release scope before any separately authorized merge to main; main triggers production validation/publish. The independent focused state-matrix checks described in DL-275 remain unmeasured as such; use a focused runtime check if separately required, not a weakened regression. No hosted result for this unstaged correction exists yet, and no agent staging, commit, push, dispatch, merge, stash drop or production deployment.

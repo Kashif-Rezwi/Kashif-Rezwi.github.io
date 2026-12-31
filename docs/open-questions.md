@@ -247,3 +247,12 @@
 
 
 - **DL-274 — OPEN QUESTION (updates DL-273):** Owner approved and F3.2 implemented only in the two extended tests; lint/types/payload and discovery pass. All 18 agent target executions failed to start the browsers, before assertions. Native owner 18 repeated targets, 185 normal/24 WebGL and matching hosted CI after review required. No rebuild needed against unchanged F3 export, no production/workflow/timeout/retry changes; original staged index and stash preserved. [Evidence and commands](rebuild-02/41-context-aware-cursor-plan.md#dl-274--f32-overlap-and-animated-cap-test-correction).
+
+
+- **DL-275 — OPEN QUESTION (updates DL-274):** Native F3.2 9/18: portrait 9/9; Kit 0/9 due to higher-specificity animation shorthand overriding pause. Owner/implementer to approve production CSS-only specificity correction with :where; retain actual hovered/paused regression and all focus/X-ray/drag coverage, then fresh native build/payload, repeated targets, full and WebGL, matching hosted CI. Develop/local origin/develop `994bb61`, local origin/main `f4bcd46`, original stash preserved. [Evidence and plan](rebuild-02/41-context-aware-cursor-plan.md#dl-275--f33-native-keycap-kit-css-cascade-audit).
+
+
+- **DL-276 — OPEN QUESTION (updates DL-275):** Planned one-line CSS correction already present and compiled, fresh build and static checks pass. Both nine-target agent attempts stopped at browser launch; native 18 repeated targets/185 normal/24 WebGL, focused drift-state runtime proof and matching hosted CI after owner review still required. No additional production/test/config changes or stage/commit/push/merge/deploy. [Evidence and commands](rebuild-02/41-context-aware-cursor-plan.md#dl-276--f33-resumed-implementation-qualification).
+
+
+- **DL-277 — OPEN QUESTION (updates DL-276):** Native repeated/full/WebGL gates closed successfully: 18/18, 185/185, 24/24, all last-run markers green. Separate comprehensive computed drift-state matrix not individually measured in supplied logs. Remaining release gates: owner review/commit/push then exact-SHA automatic and extended hosted CI, remote release conditions and separate main promotion approval. Original stash retained; no agent publication actions. [Evidence and next action](rebuild-02/41-context-aware-cursor-plan.md#dl-277--f33-native-qualification-complete).
