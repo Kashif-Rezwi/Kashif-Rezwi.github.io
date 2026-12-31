@@ -1,0 +1,146 @@
+# Portfolio visual refinement — UI/UX audit and recommendation
+
+- **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, without redesigning its architecture or implementing changes.
+- **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
+- **Last updated:** 2027-01-01 (DL-279, Phase 1 study)
+- **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
+
+## 1. Executive finding
+
+**INFERRED —** The visual identity is established; a redesign would sacrifice more than it would gain. The portfolio's professional evidence and creative engineering are strong, but too many wrappers, labels, badges, borders and similar-weight components compete for attention. The recommendation is **quiet engineering editorial with tactile interactions**: clear content hierarchy, intentional space, less decorative framing, and highly crafted interactions on the things that deserve them.
+
+Preserve the Cornflower accent, neutral light/dark canvases, system typography, adaptive wordmark/glass navigation, Nanodes, X-ray portrait and avatar, Gooey cursor (including keyboard behavior and shade presets), existing MacBook and Keycap Kit artwork/interaction, routes, content claims, project evidence, and the fixed-height Skills panel. Preserve the approved section-viewport isolation (DL-172); making ordinary sections shorter than the destination viewport is not authorized.
+
+## 2. Audit evidence
+
+**VERIFIED —** Clean intake, branch main at `1cf7a01` (matching local origin/main), local origin/develop `8f737b1`; main merge contains the F3.3 Keycap Kit CSS correction. Local refs are not proof of the currently deployed SHA. Inspected the actual hosted site at https://kashif-rezwi.github.io/ in Chrome, and cross-checked the local App Router components, tokens, content and previous design decisions.
+
+- All nine home sections, footer, header and responsive drawer reviewed; desktop dark and light at 1470 × 801, mobile layout at 390 × 844, breakpoint geometry at 320, 768 and 1024px.
+- Skills: both modes, directory controls, overflow geometry, light/silver and dark/midnight artwork, hover/selection affordances. Shared controls and interaction CSS inspected.
+- All seven work pages loaded and inspected for shared structure, hero media and headings: Code Review Agent, Perplexity, LingoAgent, Server Active Indicator, Interactive Lessons, Better Dev and Nanodes. Representative complete reading layouts and mobile long/diagram content sampled; also inspected resume and 404.
+- No page-level horizontal overflow observed at the measured widths; nested inventory and diagram scrolling are intentional containers, not page overflow.
+- Fresh read-only contrast scripts: 24/24 base and 84/84 glass checks passed (execution Node 26.10; owner qualification uses Node 22). These are token/backdrop checks, not a comprehensive WCAG conformance certification. Prior owner DL-277 native 18/18 repeated, 185/185 normal and 24/24 WebGL (227 executions), and prior strict Home payload 198,420/203,067 B, provide the regression baseline, not a new performance measurement of the published site.
+- Limits: this is a design inspection, not a new full cross-engine/device, screen-reader, Lighthouse, WebGL or contrast-under-every-cursor-preset qualification. Mobile layout was emulated, not physical hardware. All cases were visited; every case paragraph was not separately visually captured at every breakpoint. First-paint animation can affect screenshots; transient hidden content was distinguished from persistent layout issues.
+
+### Measured page density
+
+Approximate CSS-pixel heights in the observed layout (state-dependent; not a speed metric):
+
+| Section | Desktop 1470 × 801 | Mobile 390 × 844 |
+| --- | ---: | ---: |
+| Hero | 736 | 785 |
+| About | 908 | 1,744 |
+| Skills | 823 | 1,033 |
+| Projects incl. GitHub | 2,464 | 3,685 |
+| Experience | 1,948 | 2,905 |
+| Education | 1,029 | 1,388 |
+| Testimonials | 799 | 1,601 |
+| Now | 736 | 949 |
+| Contact | 736 | 817 |
+| Whole document incl. header/footer | 10,358 | 15,154 |
+
+**INFERRED —** The opportunity is to improve information density in *tall* content sections, while keeping the intentionally spacious short-section compositions and hash destination isolation. Projects and Experience alone occupy about 43% of both measured document heights.
+
+## 3. Strengths to protect
+
+- **VERIFIED —** A recognizable color identity with accessible text variants of Cornflower, pre-paint theme initialization, and a genuinely adaptive header.
+- **VERIFIED —** A personal portrait and role treatment, original interactive skills objects, cursor shades and X-ray reveals, and creative Nanodes work. These are demonstrations of capabilities, not arbitrary decoration.
+- **VERIFIED —** Existing semantic section hierarchy, clear full-stack SaaS positioning, distinct project status/roles, real product screenshots, technical case studies, attributed testimonials, navigation and resume/contact links. Do not rewrite professional or personal claims.
+- **VERIFIED —** Responsive layout, keyboard/Tab focus ownership and native fallback, no-script/reduced-motion/forced-colors/reduced-transparency handling, static export and budget safeguards. Keep these contracts; don't add heavyweight animation/font dependencies.
+
+## 4. Shared design-language refinements
+
+All suggestions below are **INFERRED — proposed**, not implemented. Values are starting points for comparison, not mandated new tokens.
+
+| Area | Observed finding (VERIFIED) | Recommended refinement (INFERRED) |
+| --- | --- | --- |
+| Typography | System sans and mono; desktop H2 around 30px and mobile 22px. Numerous 11px blue uppercase section labels, 13–15px secondary copy, uneven headline roles. About prose spans almost the whole desktop container. | Keep typefaces and name treatment. Use 30–34px section headings desktop, 23–26px narrow; 18–22px item headings, 15–17px reading copy, 12–13px essential metadata. Reserve mono for genuinely technical/temporal labels. Limit sustained reading to 60–72ch; keep descriptive headings. Size in rem. |
+| Palette & theme | Existing canvas #f8f8f8 / #0f0f0f; surface #fff / #161616; accent #6495ed; readable accent text #2f57ad / #a9c8ff. Three glass roles already exist. | No palette replacement. Apply the existing accent selectively to important action, focus/selection and identity. Maintain readable muted ink (#555 / #a8a8a8); don't use raw Cornflower for small light-theme text. Match hierarchy in both themes, not merely inverted colors. |
+| Surfaces & glass | Many static reading panels have complete borders, highlights and hover tint; similar materials for controls and content. | Map existing tokens to roles: open canvas for reading, restrained solid surface/hairline for meaningful groups, actual frost for floating navigation/controls/inspection UI. Keep true adaptive navbar blur and current cursor behavior; don't add blur to static areas. Let spacing and typography separate content before adding a box. |
+| Spacing & layout | Shared 72rem container and 40–80px viewport-aware section padding; viewport minimum is deliberate. Internal vertical gaps/card padding and repeated labels amplify dense areas. | Preserve the approved outer rule and anchoring. Harmonize inner spacing using 8/12/16/24/32/48px steps (scaled rem), with 20–24px card insets and 20–28px section heading-to-content gap as trials. Distinguish reading width from artwork/gallery width. Compact tall sections, not short destinations. |
+| Buttons, links, icons | Good signature animated ActionButton/link arrows, but repeated CTAs, variant heights and link-like status/quote treatment create ambiguity. | One primary action per choice cluster; text-link secondary actions, consistent arrow semantics (in-page, new tab, download), existing icon vocabulary, and no new ornamental pictograms. Target 40–44px comfortable desktop controls and 44px coarse-pointer targets, with actual focus fallback. |
+| Motion | Fade-up starts at opacity zero; 600ms entrance plus up to 500ms delays; whole blocks may reveal from opacity zero; static surfaces tint on hover. | Keep primary name, role, headings, summary/action immediately readable; use short nonblocking entrance on secondary content, around 240–400ms; ordinary hover ~120–220ms using existing tokens. Preserve expressive cursor, portrait, 3D and intentionally animated button mechanics. Remove hover animation on purely static panels where it falsely suggests clickability. |
+
+Source anchors: `src/styles/global.css:6–73,158–164,331–443,445–469,550–630`; `src/components/ui/SectionHeader.module.css`; `src/components/ui/ActionButton.module.css`; `src/components/layout/Header.module.css`.
+
+## 5. Section and component findings
+
+| Area | Strength / specific observed issue (VERIFIED) | Proposed refinement (INFERRED) |
+| --- | --- | --- |
+| Header / navigation | Adaptive centered navigation, measured header clearance, theme control and resume. Only Home, About, Skills, Projects, Contact in primary navigation; Experience is an extensive section without direct primary navigation. Small mobile link rows/theme targets. | Keep 3-zone desktop layout, density transitions, wordmark and owner-approved drawer. Consider replacing redundant Home with Experience only if wordmark remains an accessible Home route and responsive budget passes. Keep all other anchors, keyboard order and 3-mode theme; optimize touch targets, not larger decorative buttons. |
+| Hero | Strong name, distinctive role display, authentic portrait and CTA. At 390px, portrait/social precede text, long bio and small pixel role, primary action near bottom of initial viewport. | On mobile prioritize role/name and resume/email; recompose portrait/social more compactly (retain artwork and effects). Test reading order vs tab order. Strengthen first existing sentence; optional bio shortening requires owner review. Align hero and header control typography. |
+| About | Verifiable professional/personal distinction and three capability areas; narrative wide, multiple bordered groups, labels and tag rows. | Open editorial intro at readable width; one cohesive pillar grouping using space/hairlines rather than several equally prominent boxes; concise inline facts and quieter labels. Retain all factual distinctions. |
+| Skills | The strongest interactive differentiator: headless MacBook, Keycap Kit, category selection and specialist detail. Fixed-height card gives continuity. On small screens the inventory is a nested scroll area with partial rows; at 390px All mode approximately 224px viewport vs 757px scroll height, Core approx. 327 vs 403. | Preserve art, theme materials, selection mapping, inspect, Tidy/Scatter, physics and fixed height. Improve existing overflow affordance, readable/steady label and selected state, filter discoverability and meaningful scroll positioning on view/category transitions. Test real scroll/focus without a new modal, card resizing or GPU changes. |
+| Featured Projects | Four real screenshots in a consistent 2-column grid; crops/filler and different UI densities make some evidence hard to read (e.g. Code Review Agent's small paired screenshots); status, role, period, three chips and repeated case-study links have near equal prominence. | Keep grid and real imagery. Recompose existing cover crops around one legible feature, with uniform visual padding and honest image captions; full uncropped evidence remains in case study. Emphasize project title and summary, combine metadata, quieter tech indicators, one obvious case-study affordance while preserving access to complete tech and Repo/Live. |
+| More projects & activity | More-project list gives breadth. Unavailable Live action looks like a dimmed control; contribution calendar month labels overlap at year edge, compressed labels and horizontal nested scroller at narrow widths. | Compact list with clear title, descriptor, status and action; show unavailable link as plain status rather than faux button. Adapt month-label density (suppress insufficiently spaced boundary label), preserve accessible data, improve mobile scroll cue; contribution count remains activity context, not a performance claim. |
+| Experience | Professional evidence is detailed, longest single content sections; periods sit far right of titles; many equally weighted groups and tags. | Keep complete claims and period/role. Use a narrow role/company/period rail and readable content column at desktop, stacked coherent groups mobile. Prioritize existing strongest evidence through headings and weight; convert excess decorative tags into grouped readable tech text, no loss of info. |
+| Education | Chronology with credible status and institutions; timeline dates have similar separation, large vertical footprint. | Harmonize Experience/Education timeline spacing; attach dates to related heading on mobile and make ongoing/completed distinction unambiguous. Keep details, no new credentials. |
+| Testimonials | Genuine attributed quotes and signature avatar reveal; equal-height cards yield unused vertical space, multiple bold/underlined fragments can look like links. | Reduce emphasis to key verbatim passages without changing quotes; use typographic quotation hierarchy, simpler frames and attribution spacing. Preserve accessible source links and X-ray artwork. |
+| Now | Shows continued learning/building; sparse section has an enclosed panel with long text. | Make each item a clear, breathable row (label, short lead, related link); keep current viewport minimum and existing evidence. Any freshness or copy edit needs owner confirmation. |
+| Contact | Clear email/resume and social avenues plus Nanodes as a creative signature; bright animated glyph competes with CTA. Mobile CSS reverses order and puts artwork before action. | Put contact invitation/action first on narrow layouts, keep Nanodes as supporting art beside/below it, reduce surrounding visual competition. Retain actual interaction and all contact options. |
+| Footer | Useful navigation, sources/social links and identity; small 12px mono metadata and repeated socials. | Keep destinations, quieter 12–13px readable footer with one strong alignment and adequate touch spacing; no extra marketing content. |
+| Case-study template (all seven) | Consistent technical narrative and sticky metadata sidebar, substantive real covers; large hero framing/gap, some delayed headings, cases approx. 3.1–5.7k px desktop. Heading IDs already exist. Long Interactive Lessons diagram exceeds internal mobile width. | Less redundant framing and gap around project summary/cover, prioritize legible evidence, optional compact “On this page” anchor list within existing sidebar for longer pages (simple mobile list). Group long technical sections by existing headings, keep every sourced detail, responsive diagram scroller with visible cue and equivalent description. No new route or CMS. |
+| Resume / 404 | Clean, focused routes. Resume viewer/download distinct; header/hero resume can both open PDF and initiate download; different arrow/label signals. 404 has useful escape actions. | Accurately label current behavior and preserve separate viewer/download choices; unify button/link language, keep 404 sparse. Changing resume behavior is out of scope unless separately authorized. |
+
+Source anchors: `src/components/layout/Header.tsx:9–15`; `HeaderEnhancements.tsx:66–104`; `src/components/sections/Hero.tsx:26–84`, `Hero.module.css:160–184`; `About.module.css`; `src/components/skills/StackDirectory.module.css:89–166`; `src/components/work/WorkCard.tsx:19–92`, `ProjectAction.tsx:13–18`, `GitHubContributions.tsx:26–37`, `GitHubContributions.module.css:66–92`; `src/components/sections/Timeline.module.css` (shared chronology), `src/components/sections/Experience.module.css`, `Contact.module.css:128–156`; `src/app/work/[slug]/page.tsx:47–169`, `page.module.css`; `src/app/layout.tsx:39–46`.
+
+## 6. Accessibility, responsiveness and motion
+
+- **VERIFIED —** Root layout already exposes main ID and landmarks but no explicit skip-to-main link found in source. **INFERRED —** Add a visible-on-focus skip link, tested with and without Gooey, as a low-complexity means of bypassing repeated navigation. Do not add persistent outline decoration or disable the proven focus fallback.
+- **VERIFIED —** Live measured page widths matched viewport widths; small component scroll areas, compact controls, timeline wrapping and hidden-until-reveal content deserve continued attention. **INFERRED —** Test keyboard focus clearance beneath header, drawer and tab groups at 200% enlarged text; avoid color-only status/selection, preserve actual control roles and descriptions. WCAG 2.2 AA minimum pointer target is 24 CSS px with exceptions; 44px is a comfortable touch design goal, not a blanket AA threshold. Do not imply every current compact target fails.
+- **VERIFIED —** Contact Nanodes uses autoplay plus conditional pointer-hover pause; Nanodes honors reduced motion. Other artwork has continuous decorative motion. **OPEN QUESTION —** Assess WCAG 2.2.2 applicability and whether a simple persistent pause/resume mechanism is needed for any nonessential auto-moving content lasting over five seconds alongside reading content. Do not remove the signature effects or globally disable motion by default; reduced motion and hover-only pause are not automatically substitutes for a persistent pause if the criterion applies.
+- **VERIFIED —** Prior tests cover real pointer/Tab focus ownership, theme states and WebGL. **INFERRED —** Keep preset-specific contrast, image/cursor layering, immediate focus visibility, original browser actions, no-JS and accessibility fallbacks. Never trade established correctness or payload headroom for a decorative animation.
+
+## 7. Comparative research — principles, not templates
+
+**VERIFIED —** Sources consulted on 2027-01-01; visual takeaways below are **INFERRED** recommendations. Galleries/social/forum discussion are useful for examples, not quantitative UX evidence.
+
+| Reference | Transferable lesson |
+| --- | --- |
+| [Brittany Chiang](https://brittanychiang.com/) — developer portfolio | Strong role proposition, clear experience and project evidence; adapt content prioritization, not her fixed-sidebar layout or visual identity. |
+| [Rauno Freiberg — Craft](https://rauno.me/craft) and [home](https://rauno.me/) | Precise motion including X-ray, morph and blur studies; craft selective, purposeful exceptional moments instead of adding animation everywhere. |
+| [Hiroto Sato](https://hirotos.com/) — [Awwwards Site of the Day announcement](https://www.linkedin.com/posts/awwwards_sotd-portfolio-3d-activity-7483793302924828672-y_EG), [design/social commentary](https://idid.team/en/articles/sites-of-interest/2609/) | 3D serves an interface purpose. The original MacBook and Keycap Kit already do this; enhance framing, discoverability and contrast instead of borrowing a new 3D concept. |
+| [Design Spells](https://designspells.com/) — curated design community; [r/webdev discussion](https://www.reddit.com/r/webdev/comments/18uc3w9) | Carefully chosen micro-interactions can build character, but a portfolio remains a useful entry point to meaningful projects. Forum reactions are anecdotal, not hiring statistics. |
+| [NN/g: Glassmorphism](https://www.nngroup.com/articles/glassmorphism/), [Minimalist design](https://www.nngroup.com/articles/aesthetic-minimalist-design/), [Layer-cake scanning](https://www.nngroup.com/articles/layer-cake-pattern-scanning/) | Purposeful depth, removal of competing visual information and descriptive headings create hierarchy. |
+| [WCAG 2.2](https://www.w3.org/TR/WCAG22/) and [Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide) | Verify interaction, focus, reflow, contrast and control of moving content instead of treating aesthetic restraint as accessibility compliance. |
+
+## 8. Prioritized, approval-gated sequence
+
+Impact refers to the expected visitor benefit, not measured conversion. Complexity is relative: low = scoped tokens/CSS/markup; medium = coordinated component/responsive and test changes; no high-complexity overhaul recommended.
+
+| Order | Proposal | Impact | Complexity | Done when |
+| --- | --- | --- | --- | --- |
+| 1 · P0 | Establish typography, spacing roles, surface hierarchy and control/icon treatment across both themes | Very high | Low–medium | Shared small design vocabulary; quieter static groups, reading widths and distinct actions; no palette or anchor behavior change. |
+| 2 · P0 | Navigation/first-paint/keyboard accessibility and mobile Hero/Contact action hierarchy | Very high | Medium | Role/CTA immediately readable; skip link works; approved nav/Experience access and touch/focus geometry; coherent visual and DOM order. |
+| 3 · P1 | Featured work, compact project list and case-study reading/presentation | High | Medium | Real product evidence legible in both themes; clear action/status language; all project destinations and technical content retained. |
+| 4 · P1 | About, Experience and Education editorial hierarchy | High | Medium | Strong evidence/role/date easily scanned; less framing/tag noise, all claims preserved, viewport anchors stable. |
+| 5 · P1 | Skills overflow discoverability and small responsive details | High (narrow screens) | Low–medium | Both modes retain fixed card height, selection/hover/keyboard/drag/scroll, brand mapping, shadows/materials and WebGL behavior. |
+| 6 · P1 | Motion calibration and accessibility-control assessment | High | Medium | Immediate reading and focus, reduced-motion fallback retained, persistent pause if required, no regression in Gooey/X-ray/Kit. |
+| 7 · P2 | Testimonials, Now, footer, calendar details, resume/404 harmonization | Medium | Low–medium | Quotes unchanged, statuses/labels/scroll cues readable, links/semantics preserved. Calendar collision and status fixes can be pulled earlier as inexpensive targeted fixes. |
+
+**Recommended design gate:** approve direction and priorities; then review a limited, representative visual concept (Hero, About/Work card, controls in both themes and mobile) in a separate design study before touching production. Alternative A, a universal glass-card dashboard, would reinforce the hierarchy problem; alternative B, award-style maximal motion/new artwork, competes with existing originals and raises runtime cost. Neither is recommended. Existing header/navigation internals and recently qualified cursor/3D rendering are not redesign targets.
+
+**Acceptance gate after approval only:** compare before/after at 320, 390, 768, 1024 and 1440px plus short landscape, light/dark/system theme, 200% text, reduced motion/transparency, forced colors, keyboard-only/no JS and real touch where available. Retain section hash isolation and measured header clearance, semantic content and links, test actual focus/contrast, scroll and overflow, and verify first-paint and interaction performance. Fresh Node 22 lint/typecheck/unit, both contrast scripts, default static export, strict 203,067 B Home gzip JS ceiling, 99 gate/full 185 and 24 WebGL baseline contracts (counts may grow with targeted regressions), Lighthouse and screenshot review, then owner review. No test weakening, new runtime dependency, content-claim expansion or deployment.
+
+**OPEN QUESTION —** Owner must approve direction and sequence, any navbar item substitution / mobile portrait-contact composition, and whether a motion control or compact case-study anchor index is desired. Existing one-section-per-viewport and Skills card-height requirements remain binding. No production implementation, source/config/test edit, stage, commit, push or deployment in this audit.
+
+
+## 9. Phase 1 visual study — DL-279 (2027-01-01)
+
+**VERIFIED — Authority and boundary:** Owner approved starting Phase 1 after DL-278. Main/local origin/main `1cf7a01`, local origin/develop `8f737b1`; existing audit documents unstaged/untracked at intake, no unrelated edits. Keep this pass a private, isolated concept study ahead of owner approval of production changes. Existing sibling design-studies app is outside the writable repository; use the established ignored `temp/` lab convention instead. No new branch, dependency, runtime integration, route, claim edit, commit, push or deployment.
+
+**INFERRED — Decision and trade-offs:** Three comparable treatments share the existing system sans/mono, verified color palette and portfolio materials. One DOM and CSS variable/role system minimizes divergence. No generic accent or new font.
+
+| Treatment | Benefit | Trade-off |
+| --- | --- | --- |
+| Current style (representative, not exact) | Establishes visual baseline: tinted groups, technical labels, framed cards and mono controls | More equally weighted containers and decorative metadata |
+| Editorial (recommended default) | Open canvas, selective hairlines, restrained type hierarchy, evidence-led galleries and readable copy | Can feel too flat if real art/interaction context is removed |
+| Tactile | Subtle solid grouping, inset control wells and soft material layering; familiar physical character | More visual boundaries than Editorial; use sparingly for meaningful technical widgets |
+
+Recommended hybrid: Editorial for reading and professional proof; Tactile for truly interactive controls and technical tools. The default study selects Editorial, not a final production decision. Exact art changes, navigation, responsive layout composition and screenshot changes beyond the study remain later-phase/owner gated.
+
+**VERIFIED — Artifact:** `temp/phase-1-design-study/index.html`, `study.css`, `study.js`, original portrait and two generated work covers in `assets/`, instructions in README. Open directly or via the existing local Live Server: http://127.0.0.1:5500/temp/phase-1-design-study/index.html. Interactive native radio groups switch all three treatments and System/Light/Dark; actual viewport uses the same content, static Nanodes role frame generated via installed Nanodes, real portrait and real project imagery from local source. Token specimens show theme color values, type hierarchy, actions/status/technology metadata and material hierarchy. Demo links use actual public routes. No reimplementation of original Gooey, X-ray, animation, 3D, navigation or resume handlers; the reference is not pixel-exact. No production source/config/test/dependency edits. No network requests from study assets (apart from the existing Live Server development transport and optional user-activated external links).
+
+**VERIFIED — Visual and functional qualification:** Existing Live Server loaded the study in live Chrome and all three image assets decoded (480px portrait, 960px work covers). Desktop 1470px review captured current-style, Editorial and Tactile states, light and dark examples (Hero, About, featured projects). 24 responsive geometry observations (3 directions × 2 themes × 320, 390, 768, 1024px) returned exact viewport scroll width; role frame did not overflow its container. Mobile Hero and project visual samples inspected. Native keyboard ArrowRight changed Editorial to Tactile and focused selected control had solid focus outline; no browser warning/error logs in the captured study session. Restored normal viewport, Editorial/System selection and marked the browser tab for owner review. Source JS parse check passes. Native Playwright headless Chromium launch failed with environment MachPort permission before page load, therefore no headless or full axe/cross-engine qualification claimed. Full 227-test production suite not rerun for an isolated study with unchanged production code. The lab's mobile toolbar is intentionally separate from the actual portfolio and takes vertical space; compare its specimens, not its total page height. Original cover composition still makes fine screenshot text small; defer cover composition to Phase 3.
+
+**OPEN QUESTION —** Owner choose Editorial, Tactile or hybrid and specify any preferred details in type, surface, spacing and control language. Only then translate approved changes into existing shared CSS/token/component roles in smallest steps, compare fresh screenshots and run approved production checks. Preserve all DL-278 locks, especially viewport isolation, fixed Skills height, theme/contrast and original cursor interactions. No stage, commit, push, merge or deploy.

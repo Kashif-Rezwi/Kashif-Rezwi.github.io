@@ -256,3 +256,10 @@
 
 
 - **DL-277 — OPEN QUESTION (updates DL-276):** Native repeated/full/WebGL gates closed successfully: 18/18, 185/185, 24/24, all last-run markers green. Separate comprehensive computed drift-state matrix not individually measured in supplied logs. Remaining release gates: owner review/commit/push then exact-SHA automatic and extended hosted CI, remote release conditions and separate main promotion approval. Original stash retained; no agent publication actions. [Evidence and next action](rebuild-02/41-context-aware-cursor-plan.md#dl-277--f33-native-qualification-complete).
+
+
+## OQ-32 — Portfolio visual refinement approval
+
+- **OPEN QUESTION (DL-278) — Owner (Kashif):** Approve or amend the audit's design direction and prioritized sequence before any visual study or implementation. Specifically consider direct Experience navigation (with accessible Home preserved), mobile Hero/Contact action hierarchy, case-study anchor index and persistent pause control if WCAG 2.2.2 applies. Preserve DL-172 section isolation and fixed Skills card height; no architecture, claim, interaction or palette replacement. Fresh cross-engine/device and assistive-tech verification deferred to approved implementation. [Audit](rebuild-02/43-portfolio-visual-refinement-audit.md).
+
+- **DL-279 update — OPEN QUESTION:** Phase 1 visual study approved and completed at `temp/phase-1-design-study/index.html`. Owner to select Editorial, Tactile or hybrid and approve exact control/type/surface changes before production integration. No production code touched. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#9-phase-1-visual-study--dl-279-2027-01-01).
