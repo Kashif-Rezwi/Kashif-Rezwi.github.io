@@ -32,8 +32,8 @@ export function shouldSkipPrewarm(): boolean {
 }
 
 /**
- * Runs `task` once the page has fully loaded AND the main thread is idle, so 3D work never
- * contends with the Hero's LCP. Returns a cancel function.
+ * Defers speculative asset loading until after page load and an idle opportunity.
+ * The idle deadline ensures the prefetch does not wait indefinitely. Returns a cancel function.
  */
 export function runAfterLoadIdle(task: () => void): () => void {
   let cancelled = false;

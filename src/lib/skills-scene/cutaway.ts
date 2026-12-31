@@ -92,7 +92,8 @@ interface MacBookCutawayOptions {
   loadInternals: (url: string) => Promise<ArrayBuffer>;
   shouldSkipLoad: () => boolean;
   isInspectableAt: (clientX: number, clientY: number) => boolean;
-  canAcceptReveal: () => boolean;
+  canRenderReveal: () => boolean;
+  canAcceptPointerReveal: () => boolean;
   onWake: () => void;
 }
 
@@ -100,7 +101,8 @@ export interface MacBookCutawayController {
   requestLoad: () => void;
   setTheme: (dark: boolean) => void;
   prepareFrame: () => void;
-  clear: (reason?: RevealClearReason) => void;
+  clear: (reason: RevealClearReason) => void;
+  clearPointer: (reason: RevealClearReason) => void;
   recoverFromRenderError: () => boolean;
   dispose: () => void;
 }
@@ -118,7 +120,8 @@ export function createMacBookCutaway({
   loadInternals,
   shouldSkipLoad,
   isInspectableAt,
-  canAcceptReveal,
+  canRenderReveal,
+  canAcceptPointerReveal,
   onWake,
 }: MacBookCutawayOptions): MacBookCutawayController {
   let state: 'idle' | 'loading' | 'ready' | 'disabled' | 'disposed' =
@@ -468,13 +471,13 @@ export function createMacBookCutaway({
       return;
     }
 
-    if (!canAcceptReveal()) {
+    if (!canRenderReveal()) {
       if (activeVisual) resetVisualState();
       return;
     }
 
     const focusPose = getFocusRevealPose();
-    const snap = getActiveRevealSnapshot(revealReg.token);
+    const snap = canAcceptPointerReveal() ? getActiveRevealSnapshot(revealReg.token) : null;
     const focusVisible = focusPose.active && focusPose.opacity > 0.005 && focusPose.width > 1 && focusPose.height > 1;
     const mouseVisible = snap && snap.weight > 0.001 && snap.shape === 'fluid';
     if (!focusVisible && !mouseVisible) {
@@ -633,10 +636,14 @@ export function createMacBookCutaway({
     }
   }
 
-  function clear(reason: RevealClearReason = 'disqualified') {
+  function clearPointer(reason: RevealClearReason) {
+    revealReg?.clear(reason);
+  }
+
+  function clear(reason: RevealClearReason) {
     const wasActive = activeVisual;
     resetVisualState();
-    revealReg?.clear(reason);
+    clearPointer(reason);
     if (wasActive) onWake();
   }
 
@@ -655,7 +662,7 @@ export function createMacBookCutaway({
     const syncFocusPose = () => {
       const fp = getFocusRevealPose();
       if (fp.active && fp.opacity > 0.005 && fp.target === canvas) {
-        if (!canAcceptReveal()) return;
+        if (!canRenderReveal()) return;
         if (state === 'idle') requestLoad();
         onWake();
       } else if (activeVisual) {
@@ -671,20 +678,17 @@ export function createMacBookCutaway({
       revealOnOverlap: true,
       instantClip: true,
       getBounds() {
-        return canAcceptReveal() ? projectChassisBounds() : null;
+        return canAcceptPointerReveal() ? projectChassisBounds() : null;
       },
       canReveal() {
-        if (!canAcceptReveal()) return false;
+        if (!canAcceptPointerReveal()) return false;
         if (state === 'idle') requestLoad();
         return state === 'ready';
       },
-      onContour() {
-        onWake();
-      },
-      onClear() {
-        resetVisualState();
-        onWake();
-      },
+      onContour: onWake,
+      // A registry clear concerns the pointer contour only. The next frame
+      // reconciles it with the independent focus pose (including during drag).
+      onClear: onWake,
     });
   }
 
@@ -693,6 +697,7 @@ export function createMacBookCutaway({
     setTheme,
     prepareFrame,
     clear,
+    clearPointer,
     recoverFromRenderError,
     dispose: () => stopCutaway('disposed'),
   };

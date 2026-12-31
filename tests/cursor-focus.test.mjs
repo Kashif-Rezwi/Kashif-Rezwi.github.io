@@ -372,7 +372,7 @@ test('Tab-only artwork ignores native focus-visible after pointer focus, typing 
   });
 });
 
-test('Tab-only artwork wraps on actual Tab arrival and restores only until pointer activation', () => {
+test('Tab-only artwork retains a genuine Tab wrapper through pointer input until focus leaves', () => {
   withController(({ a, b, layer, root, focus, key, pointer, settle, emit, window, document, controller }) => {
     a.setAttribute('data-focus-goo-tab-only');
     focus(b, true);
@@ -402,12 +402,70 @@ test('Tab-only artwork wraps on actual Tab arrival and restores only until point
     settle();
     assert.equal(layer.hidden, false, 'window restoration preserves an actual Tab arrival');
     pointer('pointerdown');
-    assert.equal(layer.hidden, true, 'pointer activation instantly removes the full-surface wrapper');
-    a.visibleFocus = true;
+    assert.equal(layer.hidden, false, 'pointer activation must not hide the focused artwork');
+    assert.equal(a.hasAttribute('data-focus-goo-keyboard'), true);
+    a.visibleFocus = false;
+    pointer('pointermove', 120, 140);
+    pointer('pointerup', 120, 140);
     key('keydown', 'ArrowRight');
     key('keyup', 'ArrowRight');
     settle();
-    assert.equal(layer.hidden, true, 'browser focus-visible cannot resurrect the artwork wrapper');
+    assert.equal(controller.getSanctuary()?.el, a);
+    assert.equal(root.dataset.focusGoo, 'true');
+
+    // A pointer press elsewhere cannot transfer the artwork's keyboard marker
+    // to the clicked control, and returning via a pointer cannot re-arm it.
+    pointer('pointerdown', 600, 220);
+    focus(b);
+    settle();
+    assert.equal(a.hasAttribute('data-focus-goo-keyboard'), false);
+    assert.equal(b.hasAttribute('data-focus-goo-keyboard'), false);
+    assert.equal(layer.hidden, true);
+    pointer('pointerdown');
+    focus(a, true);
+    settle();
+    assert.equal(layer.hidden, true, 'native focus-visible alone cannot re-arm the artwork');
     assert.equal(controller.getSanctuary(), null);
+
+    // Real Tab navigation away and back remains possible.
+    key('keydown');
+    focus(b);
+    key('keyup');
+    settle();
+    assert.equal(controller.getSanctuary()?.el, b);
+    key('keydown');
+    focus(a);
+    key('keyup');
+    settle();
+    assert.equal(controller.getSanctuary()?.el, a);
+  });
+});
+
+test('Tab-only artwork releases ownership when its focused node is detached without focusout', () => {
+  withController(({ a, body, document, layer, root, controller, emit, focus, key, settle, resize }) => {
+    a.setAttribute('data-focus-goo-tab-only');
+    key('keydown');
+    focus(a);
+    key('keyup');
+    settle();
+    assert.equal(controller.getSanctuary()?.el, a);
+
+    // Removing a focused element need not dispatch focusout. Reconciliation
+    // must not retain its keyboard ownership or resurrect it on reattachment.
+    a.isConnected = false;
+    document.activeElement = body;
+    resize();
+    settle();
+    assert.equal(a.hasAttribute('data-focus-goo-keyboard'), false);
+    assert.equal(layer.hidden, true);
+    assert.equal(root.dataset.focusGoo, undefined);
+
+    a.isConnected = true;
+    a.visibleFocus = true;
+    document.activeElement = a;
+    emit(document, 'focusin');
+    settle();
+    assert.equal(controller.getSanctuary(), null);
+    assert.equal(layer.hidden, true);
   });
 });

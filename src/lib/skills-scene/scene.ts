@@ -311,11 +311,11 @@ export async function mount(
     }
 
     function canDraw(): boolean {
-      return !disposed && !paused && !document.hidden;
+      return !disposed && !paused && inView && !document.hidden;
     }
 
-    function canAcceptReveal(): boolean {
-      return canDraw() && inView && drag === null;
+    function canAcceptPointerReveal(): boolean {
+      return canDraw() && drag === null;
     }
 
     let inRenderFrame = false;
@@ -377,7 +377,8 @@ export async function mount(
       loadInternals: loadSkillInternals,
       shouldSkipLoad: shouldSkipPrewarm,
       isInspectableAt,
-      canAcceptReveal,
+      canRenderReveal: canDraw,
+      canAcceptPointerReveal,
       onWake: wake,
     });
 
@@ -629,7 +630,7 @@ export async function mount(
         releaseDrag();
         releaseAllHeld();
         setPointerTarget(null);
-      } else {
+      } else if (canDraw()) {
         syncSize();
         wake();
       }
@@ -830,7 +831,7 @@ export async function mount(
 
     canvas.addEventListener('pointerdown', (event) => {
       if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      cutaway?.clear('pointerdown');
+      cutaway?.clearPointer('pointerdown');
       const target = hit(event);
       const now = performance.now();
       drag = {
@@ -893,7 +894,7 @@ export async function mount(
       }
 
       if (event.pointerType === 'touch') return;
-      if (event.pointerType === 'mouse' && !event.buttons && canAcceptReveal()) {
+      if (event.pointerType === 'mouse' && !event.buttons && canAcceptPointerReveal()) {
         cutaway?.requestLoad();
       }
       const target = hit(event);
@@ -948,7 +949,7 @@ export async function mount(
 
     canvas.addEventListener('pointerleave', resetPointer, { signal });
     const cancelPointer = (event: PointerEvent) => {
-      cutaway?.clear(event.type === 'lostpointercapture' ? 'capture-lost' : 'cancel');
+      cutaway?.clearPointer(event.type === 'lostpointercapture' ? 'capture-lost' : 'cancel');
       if (drag?.pointerId !== event.pointerId) return;
       releaseDrag();
       setPointerTarget(null);
@@ -962,7 +963,7 @@ export async function mount(
         // with a fresh frame rather than keeping a stale animation-frame handle.
         cancelFrame();
         cutaway?.clear('visibility');
-      } else if (!paused) {
+      } else if (canDraw()) {
         syncSize();
         wake();
       }
@@ -992,8 +993,13 @@ export async function mount(
     const visibility = new IntersectionObserver((entries) => {
       const entry = entries[entries.length - 1];
       inView = entry?.isIntersecting ?? true;
-      if (inView) wake();
-      else cutaway?.clear('offscreen');
+      if (!inView) {
+        cancelFrame();
+        cutaway?.clear('offscreen');
+      } else if (canDraw()) {
+        syncSize();
+        wake();
+      }
     });
     visibility.observe(frame);
     cleanups.push(() => visibility.disconnect());
@@ -1045,7 +1051,7 @@ export async function mount(
     }
 
     const resize = new ResizeObserver(() => {
-      if (signal.aborted || paused) return;
+      if (signal.aborted || !canDraw()) return;
       syncSize();
       wake();
     });
@@ -1059,8 +1065,8 @@ export async function mount(
       },
     );
 
-    // Submit the first lit frame before returning controls. Readiness must not
-    // depend on rAF: Safari and other browsers can suspend it for hidden pages.
+    // Submit one lit frame on near-viewport mount before returning controls.
+    // Readiness must not depend on rAF, which browsers can suspend in hidden pages.
     // The visibility listener schedules a fresh draw when the page returns.
     tick(0);
     renderer.render(scene, camera);

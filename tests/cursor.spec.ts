@@ -274,6 +274,7 @@ test('elastic cursor merges genuine Tab focus and detaches into portrait magnet 
   await expectCursorAt(outer, 432, 215);
 
   const droplet = portrait.locator('[data-portrait-droplet]');
+  const scanLayer = portrait.locator('[data-portrait-scan]');
   await portrait.scrollIntoViewIfNeeded();
   await expect(portrait).toHaveAttribute('data-blob-enhanced', 'true');
   const pBox = (await portrait.boundingBox())!;
@@ -307,7 +308,7 @@ test('elastic cursor merges genuine Tab focus and detaches into portrait magnet 
   await page.mouse.move(pCx, pCy);
   await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
   // Merged hover reveals Kashif's raw skeleton inside the exact untouched 28px inverting orb
-  // (preserving original shape, size, and mix-blend-mode: difference inversion) and collapses cleanly on bridge retreat.
+  // (preserving original shape, size, and mix-blend-mode: difference inversion).
   await expect(outer).toBeVisible();
   await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
   await expect(outer.locator('path')).toHaveCSS('opacity', '1');
@@ -322,15 +323,30 @@ test('elastic cursor merges genuine Tab focus and detaches into portrait magnet 
     return box ? Math.round(Math.min(box.width, box.height)) : 0;
   }).toBeLessThan(38);
   await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBe(0);
-  // Retreating out through bridge collapses the reveal cleanly back to the 28px orb around the Cornflower neck.
+  // The live photo can extend into the bridge. Preserve the scan wherever
+  // the cursor overlaps that deformed photo, but clip it to the same matte.
   await page.mouse.move(pCx - (pRestR + 36), pCy);
   await expect(portrait).toHaveAttribute('data-portrait-mode', 'bridge');
-  await expect(portrait).not.toHaveAttribute('data-portrait-scan-active', 'true');
-  await expect(outer).not.toHaveAttribute('data-reveal-kind', 'portrait');
   await expect(portrait).toHaveAttribute('data-goo-active', 'true');
   await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBeGreaterThan(18);
   await expect(outer).toBeVisible();
   await expect(dot).toBeHidden();
+  await expect(portrait).toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(outer).toHaveAttribute('data-reveal-kind', 'portrait');
+  await expect(scanLayer).toBeVisible();
+  await expect.poll(() => portrait.evaluate(el => {
+    const photo = el.querySelector('[data-portrait-photo]');
+    const scan = el.querySelector('[data-portrait-scan]');
+    const clip = photo?.querySelector('clipPath');
+    const path = clip?.querySelector('path')?.getAttribute('d');
+    const cursorPath = document.querySelector('[data-cursor-layer="outer"] path')?.getAttribute('d');
+    return {
+      sharedMatte: !!photo && scan?.parentElement === photo &&
+        !!photo.querySelector(':scope > img') && getComputedStyle(photo).clipPath.startsWith('path('),
+      usesContourClip: !!scan && !!clip?.id && getComputedStyle(scan).clipPath.includes(`#${clip.id}`),
+      sameContour: !!path && path === cursorPath,
+    };
+  })).toEqual({ sharedMatte: true, usesContourClip: true, sameContour: true });
   await page.mouse.move(pCx - (pRestR + 74), pCy);
   await expect(portrait).not.toHaveAttribute('data-portrait-mode', 'merged');
   await expect(portrait).not.toHaveAttribute('data-portrait-mode', 'bridge');
@@ -340,6 +356,10 @@ test('elastic cursor merges genuine Tab focus and detaches into portrait magnet 
   await expect.poll(async () => (await dot.boundingBox())?.width ?? 0).toBeLessThan(14.5);
   await page.mouse.move(pCx - (pRestR + 150), pCy);
   await expect(portrait).toHaveAttribute('data-portrait-mode', 'idle');
+  await expect(portrait).not.toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(outer).not.toHaveAttribute('data-reveal-kind', 'portrait');
+  await expect(scanLayer).toBeHidden();
+  await expect(portrait.locator('[data-portrait-photo] clipPath path')).not.toHaveAttribute('d', /.+/);
   await expect.poll(async () => (await dot.boundingBox())?.width ?? 0).toBeLessThan(12.2);
 });
 

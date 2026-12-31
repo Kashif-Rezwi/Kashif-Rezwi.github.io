@@ -114,7 +114,8 @@ export function trackFocus(
   let sampledActive: Element | null = null;
   let windowBlurred = false;
   // A key can confer ownership only on a focus transition it actually causes.
-  // Keyboard-origin visibility survives pointer travel; ownership does not.
+  // Keyboard-origin visibility survives pointer travel; Tab-only artwork also
+  // retains confirmed ownership until actual focus leaves it.
   let navigationKey: string | null = null;
   let keyboardFocus: HTMLElement | SVGElement | null = null;
   let pendingKeyboardTarget: HTMLElement | SVGElement | null = null;
@@ -201,6 +202,12 @@ export function trackFocus(
 
   function refreshCached() {
     const activeEl = document.activeElement;
+    // Removing a focused node may not dispatch focusout. Reconcile ownership
+    // with actual DOM focus before using any cached geometry.
+    if (keyboardFocus && (keyboardFocus !== activeEl || !keyboardFocus.isConnected)) {
+      setKeyboardFocus(null);
+      dirty = true;
+    }
     if (isSameControl(getWrappedPointerControl(), activeEl)) {
       dirty = false;
       cached = null;
@@ -388,8 +395,10 @@ export function trackFocus(
   }
 
   function onFocusOut(event: FocusEvent) {
-    transferredKeyboardFocus = keyboardFocus && isFocusControl(event.relatedTarget) &&
-      !requiresTabArrival(event.relatedTarget) ? event.relatedTarget : null;
+    // Tab-only artwork owns its wrapper for this focus tenure, not as a
+    // transferable input mode (a pointer click may now leave it).
+    transferredKeyboardFocus = keyboardFocus && !requiresTabArrival(keyboardFocus) &&
+      isFocusControl(event.relatedTarget) && !requiresTabArrival(event.relatedTarget) ? event.relatedTarget : null;
     // Coalesced transfers before the next paint are still the same unconsumed
     // keyboard transition; transfers after notification are ordinary syncs.
     pendingKeyboardTarget = pendingKeyboardTarget === keyboardFocus ? transferredKeyboardFocus : null;
@@ -409,12 +418,9 @@ export function trackFocus(
     pointerX = event.clientX;
     pointerY = event.clientY;
     clearKeyboardTransition();
-    // A pointer press ends a Tab-only artwork wrapper immediately, not by
-    // leaving a fading full-canvas inversion over the next pointer action.
-    if (keyboardFocus && requiresTabArrival(keyboardFocus)) {
-      motion.reset();
-      hide();
-    }
+    // Clicking or dragging an already Tab-focused artwork does not change its
+    // focus tenure. Actual focusout (including a click elsewhere) releases it.
+    if (keyboardFocus && keyboardFocus === document.activeElement && requiresTabArrival(keyboardFocus)) return;
     setKeyboardFocus(null);
     setCoverage(false);
     invalidate();

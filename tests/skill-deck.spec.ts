@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { technicalSkills } from '../src/data/skills';
 import { skillInventory } from '../src/data/spare-keycaps';
@@ -357,6 +357,111 @@ test('All skills has 35 named entries and 35 supplementary caps, with persistent
   await expect(rail.getByRole('button',{name:'Tooling',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 
+test('Keycap Kit X-ray persists through Tab-focused dragging and releases on focus transfer', async ({ page, browserName }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
+  await page.goto('./#skills');
+  const skills = page.locator('#skills');
+  await skills.getByRole('button', { name: 'All skills', exact: true }).click();
+  const surface = skills.locator('[data-kit-surface]');
+  const cap = surface.locator('[data-cap-id=github-actions]');
+  const group = cap.locator('[data-cap-xray-group]');
+  const focusLayer = page.locator('body > [data-cursor-layer="focus"]');
+  const tidy = skills.getByRole('button', { name: 'Tidy', exact: true });
+  await expect(surface.locator('svg[data-cap-xray]')).toHaveCount(35);
+  await surface.scrollIntoViewIfNeeded();
+
+  async function hoverCap() {
+    const box = (await cap.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2 + 2);
+  }
+
+  // The SVG painter is independent of the MacBook GLB and preserves the
+  // existing mouse clip and focus/mouse XOR path contracts.
+  await hoverCap();
+  await expect(surface).toHaveAttribute('data-kit-xray-active', 'true');
+  await expect(surface).toHaveAttribute('data-kit-xray-mode', 'mouse');
+  await expect(group).toHaveAttribute('clip-path', /url\(#/);
+
+  await page.mouse.move(8, 8);
+  await tabFrom(page, tidy, surface, browserName, true);
+  await expect(surface).toHaveAttribute('data-kit-xray-mode', 'focus');
+  await surface.scrollIntoViewIfNeeded();
+  await hoverCap();
+  await expect(surface).toHaveAttribute('data-kit-xray-mode', 'xor');
+  await expect(group).toHaveAttribute('mask', /url\(#/);
+  const xor = cap.locator('[data-cap-xray-xor]');
+  await expect(xor).toHaveAttribute('d', /^M/);
+  await expect(xor).toHaveAttribute('transform', /^matrix\(/);
+
+  const expectFullXray = async () => {
+    await expect(surface).toBeFocused();
+    await expect(surface).toHaveAttribute('data-focus-goo-keyboard', '');
+    await expect(focusLayer).toBeVisible();
+    await expect(surface).toHaveAttribute('data-kit-xray-mode', 'focus');
+    // Verify the actual SVG paint, not only the surface's mode marker.
+    await expect.poll(() => surface.evaluate(el =>
+      [...el.querySelectorAll<SVGSVGElement>('svg[data-cap-xray]')].filter(svg =>
+        Number(svg.style.opacity) > 0.98 &&
+        !!svg.querySelector('[data-cap-xray-group]:not([clip-path]):not([mask])'),
+      ).length,
+    )).toBe(35);
+  };
+
+  // A genuine drag must move the cap without dropping keyboard ownership or
+  // its unmasked full X-ray paint while the pointer is captured.
+  const box = (await cap.boundingBox())!;
+  const bounds = (await surface.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const dx = x < bounds.x + bounds.width / 2 ? 55 : -55;
+  const dy = y < bounds.y + bounds.height / 2 ? 32 : -32;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  try {
+    await expect(surface).toBeFocused();
+    await expect(surface).toHaveAttribute('data-focus-goo-keyboard', '');
+    await page.mouse.move(x + dx, y + dy, { steps: 6 });
+    await expect(surface.locator('[data-dragging=true]')).toHaveCount(1);
+    await expectFullXray();
+    expect(await cap.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    }).then(p => Math.hypot(p.x - x, p.y - y))).toBeGreaterThan(25);
+  } finally {
+    await page.mouse.up();
+  }
+  await expect(surface.locator('[data-dragging=true]')).toHaveCount(0);
+  await expect(cap).toHaveAttribute('aria-pressed', 'false');
+  await expect(skills.getByRole('button', { name: 'Reset layout', exact: true })).toBeVisible();
+  await page.mouse.move(8, 8);
+  await expectFullXray();
+
+  // Focus can really leave. Reentering with a pointer cannot manufacture the
+  // full wrapper, even after using the physical keyboard to preview a cap.
+  await page.keyboard.press(tabKey(browserName));
+  await expect(tidy).toBeFocused();
+  await expect(surface).not.toHaveAttribute('data-focus-goo-keyboard', '');
+  await expect(surface).not.toHaveAttribute('data-kit-xray-active', 'true');
+  // Real pointer entry pauses the scattered cap's continuous drift before
+  // Playwright checks click stability. Do not force-click an animated target.
+  await hoverCap();
+  await expect.poll(() => cap.evaluate(el => ({
+    hovered: el.matches(':hover'),
+    drift: getComputedStyle(el.parentElement!).animationPlayState,
+  }))).toEqual({ hovered: true, drift: 'paused' });
+  await cap.click();
+  await expect(surface).toBeFocused();
+  await page.keyboard.press('w');
+  await expect(surface).not.toHaveAttribute('data-focus-goo-keyboard', '');
+  await expect(focusLayer).toBeHidden();
+  await hoverCap();
+  await expect(surface).toHaveAttribute('data-kit-xray-mode', 'mouse');
+  await expect(group).toHaveAttribute('clip-path', /url\(#/);
+});
+
 test('skill notes reveal correctly and clearing selection restores the hint', async ({ page, browserName }) => {
   test.setTimeout(60_000); // All 35 real button interactions in one pass, including a fresh load.
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -669,6 +774,80 @@ test('Skills uses local focus cues instead of nested or full-surface outlines', 
   }
 });
 
+test('MacBook prewarms assets without offscreen GPU boot and suspends offscreen draws', { tag: '@webgl' }, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  type Probe = { bootMargin: string; contexts: number; draws: number };
+  await page.addInitScript(() => {
+    const probe: Probe = { bootMargin: '', contexts: 0, draws: 0 };
+    Object.defineProperty(window, '__macbookGpuProbe', { value: probe });
+    const isMacBook = (el: unknown) => el instanceof HTMLCanvasElement && !!el.closest('[data-skill-stage]');
+    const observe = IntersectionObserver.prototype.observe;
+    IntersectionObserver.prototype.observe = function (target) {
+      if (isMacBook(target)) probe.bootMargin = this.rootMargin;
+      observe.call(this, target);
+    };
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value: function (this: HTMLCanvasElement, ...args: unknown[]) {
+        if (isMacBook(this) && args[0] === 'webgl2') probe.contexts++;
+        return Reflect.apply(getContext, this, args);
+      },
+    });
+    // Count real draw submissions without making a synchronous GPU readback.
+    const gl = WebGL2RenderingContext.prototype;
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'] as const) {
+      const draw = gl[name];
+      Object.defineProperty(gl, name, {
+        value: function (this: WebGL2RenderingContext, ...args: unknown[]) {
+          if (isMacBook(this.canvas)) probe.draws++;
+          return Reflect.apply(draw, this, args);
+        },
+      });
+    }
+  });
+  const readProbe = () => page.evaluate(() => (window as unknown as { __macbookGpuProbe: Probe }).__macbookGpuProbe);
+  const modelResponse = page.waitForResponse(response => /\/skills\/headless-13\.glb\?v=/.test(response.url()));
+  await page.goto('./');
+  const canvas = page.locator('#skills canvas');
+  await expect(canvas).toHaveCount(1);
+  // Verify the production mount policy as well as the actual GPU activity.
+  await expect.poll(async () => (await readProbe()).bootMargin).toBe('300px 0px 300px 0px');
+  expect(await canvas.evaluate(el => el.getBoundingClientRect().top - innerHeight)).toBeGreaterThan(300);
+  const response = await modelResponse;
+  expect(response.ok()).toBe(true);
+  await response.finished();
+  expect(await readProbe()).toMatchObject({ contexts: 0, draws: 0 });
+  await expect(page.locator('#skills [data-ready=true] canvas')).toHaveCount(0);
+
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(page.locator('#skills [data-ready=true] canvas')).toBeVisible({ timeout: 25000 });
+  await expect.poll(async () => (await readProbe()).draws).toBeGreaterThan(0);
+  const contexts = (await readProbe()).contexts;
+  expect(contexts).toBeGreaterThan(0);
+
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(canvas).not.toBeInViewport();
+  // Observe the real viewport exit; two paint callbacks let the scene process
+  // the same intersection and later the theme change, without a fixed sleep.
+  await canvas.evaluate(el => new Promise<void>(resolve => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) return;
+      observer.disconnect();
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+    observer.observe(el);
+  }));
+  const before = (await readProbe()).draws;
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect((await readProbe()).draws, 'offscreen theme changes must not wake the GPU').toBe(before);
+  await canvas.scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await readProbe()).draws).toBeGreaterThan(before);
+  expect((await readProbe()).contexts, 'returning to Skills must reuse the renderer').toBe(contexts);
+});
+
 test('mobile core artwork reserves its control row through renderer loading and readiness', { tag: '@webgl' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -680,6 +859,7 @@ test('mobile core artwork reserves its control row through renderer loading and 
   const controls = section.locator('[data-skill-art] [inert]');
   await expect(controls).toHaveCount(1);
   const before = await section.evaluate(node => node.getBoundingClientRect().height);
+  await section.locator('canvas').scrollIntoViewIfNeeded();
   release();
   await expect(section.getByRole('button', { name: 'Try typing', exact: true })).toBeVisible({ timeout: 25000 });
   const after = await section.evaluate(node => node.getBoundingClientRect().height);
@@ -981,7 +1161,8 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
   await expect(rail.locator('[data-skill-id]')).toHaveCount(16);
 });
 
-test('MacBook internals cutaway loads lazily, preserves gooey appearance, and works under Focus Gooey', { tag: '@webgl' }, async ({ page, browserName }) => {
+/** Each cutaway scenario starts with a ready base model and unloaded internals. */
+async function openColdMacBookCutaway(page: Page) {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -998,7 +1179,11 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, and wo
   await canvas.scrollIntoViewIfNeeded();
   await expect(stage).not.toHaveAttribute('data-cutaway-ready', 'true');
   expect(internalsFetches, 'internals GLB must not be fetched in base prewarm').toBe(0);
+  return { skills, stage, canvas, internalsFetchCount: () => internalsFetches };
+}
 
+test('MacBook internals cutaway loads lazily, preserves gooey appearance, and supports typing', { tag: '@webgl' }, async ({ page }) => {
+  const { skills, stage, canvas, internalsFetchCount } = await openColdMacBookCutaway(page);
   const box = await canvas.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height };
@@ -1009,7 +1194,7 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, and wo
   await page.mouse.move(box.x + box.w * 0.50, box.y + box.h * 0.42);
   await expect(stage).toHaveAttribute('data-cutaway-ready', 'true', { timeout: 10000 });
   await expect(stage).toHaveAttribute('data-cutaway-active', 'true', { timeout: 5000 });
-  expect(internalsFetches).toBe(1);
+  expect(internalsFetchCount()).toBe(1);
   const gooeyUnchanged = await page.evaluate(() => {
     const strokePath = document.querySelector('[data-cursor-layer="stroke"] path');
     const invertPath = document.querySelector('[data-cursor-layer="outer"] path');
@@ -1028,7 +1213,7 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, and wo
     await expect(stage).toHaveAttribute('data-cutaway-mode', 'mouse');
     await expect(stage).toHaveAttribute('data-cutaway-ready', 'true');
   }
-  expect(internalsFetches).toBe(1);
+  expect(internalsFetchCount()).toBe(1);
 
   // Pointer or keyboard activation of Try typing transfers DOM focus, not
   // Tab ownership. Typing must keep the free X-ray instead of inverting the canvas.
@@ -1056,61 +1241,76 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, and wo
   await expect(canvas).not.toHaveAttribute('data-focus-goo-keyboard', '');
   await expect(focusLayer).toBeHidden();
   await page.keyboard.press('Escape');
+  await expect(tryTyping).toBeFocused();
+});
 
-  // Only a genuine Tab arrival activates the full-canvas Focus Gooey X-ray.
+test('MacBook internals cutaway preserves Tab focus through drag and releases on focus transfer', { tag: '@webgl' }, async ({ page, browserName }) => {
+  const { skills, stage, canvas, internalsFetchCount } = await openColdMacBookCutaway(page);
+  const focusLayer = page.locator('body > [data-cursor-layer="focus"]');
+  const tryTyping = skills.getByRole('button', { name: 'Try typing', exact: true });
+
+  // Load the interior through genuine Tab focus without any prior pointer reveal.
+  await page.mouse.move(8, 8);
   await tabFrom(page, tryTyping, canvas, browserName, true);
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute('data-cutaway-ready', 'true', { timeout: 10000 });
   await expect(stage).toHaveAttribute('data-cutaway-active', 'true', { timeout: 5000 });
   await expect(stage).toHaveAttribute('data-cutaway-mode', 'focus', { timeout: 5000 });
+  expect(internalsFetchCount(), 'Tab focus must load the internals only once').toBe(1);
 
   // Hovering the mouse gooey ON TOP of the Focus-wrapped 3D MacBook enters XOR mode
   // (outer MacBook layer inside mouse gooey, X-ray internals everywhere else inside Focus Gooey).
-  await canvas.scrollIntoViewIfNeeded();
   const focusedCanvasBox = (await canvas.boundingBox())!;
   await page.mouse.move(focusedCanvasBox.x + focusedCanvasBox.width * 0.56, focusedCanvasBox.y + focusedCanvasBox.height * 0.42);
   await page.mouse.move(focusedCanvasBox.x + focusedCanvasBox.width * 0.58, focusedCanvasBox.y + focusedCanvasBox.height * 0.43);
   await expect(stage).toHaveAttribute('data-cutaway-mode', 'xor', { timeout: 5000 });
 
-  // Pointer activation revokes the Tab wrapper; arrow/letter input on the
-  // still-focused canvas must not resurrect it.
-  await page.mouse.click(focusedCanvasBox.x + focusedCanvasBox.width * 0.15, focusedCanvasBox.y + focusedCanvasBox.height * 0.15);
+  // Clicking and dragging a genuinely Tab-focused canvas preserve both its
+  // keyboard ownership and the full cutaway; the mouse lens pauses during drag.
+  const resetView = skills.getByRole('button', { name: 'Reset view', exact: true });
+  await expect(resetView).toHaveCount(0);
+  const dragX = focusedCanvasBox.x + focusedCanvasBox.width * 0.15;
+  const dragY = focusedCanvasBox.y + focusedCanvasBox.height * 0.15;
+  await page.mouse.click(dragX, dragY);
   await expect(canvas).toBeFocused();
+  await expect(canvas).toHaveAttribute('data-focus-goo-keyboard', '');
+  await expect(focusLayer).toBeVisible();
+  await expect(stage).toHaveAttribute('data-cutaway-active', 'true');
+  await page.mouse.down();
+  try {
+    await page.mouse.move(dragX + 45, dragY + 28, { steps: 5 });
+    await expect(resetView).toBeVisible();
+    await expect(canvas).toBeFocused();
+    await expect(focusLayer).toBeVisible();
+    await expect(stage).toHaveAttribute('data-cutaway-mode', 'focus');
+  } finally {
+    await page.mouse.up();
+  }
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Home');
+  await page.mouse.move(8, 8);
+  await expect(canvas).toHaveAttribute('data-focus-goo-keyboard', '');
+  await expect(stage).toHaveAttribute('data-cutaway-mode', 'focus');
+  await expect(focusLayer).toBeVisible();
+
+  // Actual focus transfer releases the full wrapper. A subsequent pointer
+  // arrival on the canvas cannot manufacture a fresh keyboard wrapper.
+  await page.keyboard.press(tabKey(browserName));
+  await expect(tryTyping).toBeFocused();
   await expect(canvas).not.toHaveAttribute('data-focus-goo-keyboard', '');
-  await expect(focusLayer).toBeHidden();
-  await page.mouse.move(focusedCanvasBox.x + focusedCanvasBox.width * 0.52, focusedCanvasBox.y + focusedCanvasBox.height * 0.43, { steps: 4 });
+  await canvas.scrollIntoViewIfNeeded();
+  const pointerBox = (await canvas.boundingBox())!;
+  await page.mouse.click(pointerBox.x + pointerBox.width * 0.15, pointerBox.y + pointerBox.height * 0.15);
+  await expect(canvas).toBeFocused();
+  await page.mouse.move(pointerBox.x + pointerBox.width * 0.52, pointerBox.y + pointerBox.height * 0.43, { steps: 4 });
   await expect(stage).toHaveAttribute('data-cutaway-mode', 'mouse');
   await expect(focusLayer).toBeHidden();
 
-  // Switching Core -> All clears 3D cutaway cleanly and enables matching scissor-switch X-ray on all 35 individual keys.
+  // Switching Core -> All clears 3D cutaway cleanly. The DOM-only Kit X-ray
+  // lifecycle has its own regression, independent of WebGL availability.
   await skills.getByRole('button', { name: 'All skills', exact: true }).click();
   await expect(stage).not.toHaveAttribute('data-cutaway-active', 'true');
-  const kitSurface = skills.locator('[data-kit-surface]');
-  await expect(kitSurface).toBeVisible();
-  const sampleCap = kitSurface.locator('button[data-cap-id]').first();
-  const sampleCapId = await sampleCap.getAttribute('data-cap-id');
-  const capBox = await sampleCap.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return { x: r.left, y: r.top, w: r.width, h: r.height };
-  });
-  await page.mouse.move(capBox.x + capBox.w * 0.5, capBox.y + capBox.h * 0.5);
-  await page.mouse.move(capBox.x + capBox.w * 0.5 + 3, capBox.y + capBox.h * 0.5 + 2);
-  await expect(kitSurface).toHaveAttribute('data-kit-xray-active', 'true', { timeout: 5000 });
-  await expect(kitSurface).toHaveAttribute('data-kit-xray-mode', 'mouse', { timeout: 5000 });
-  await expect(kitSurface.locator(`svg[data-cap-xray="${sampleCapId}"] [data-cap-xray-group]`)).toHaveAttribute('clip-path', /url\(#/);
-
-  // Tab-focusing All Skills surface reveals scissor-switch X-ray across all 35 keys; hovering mouse gooey on top enters XOR mode.
-  await page.mouse.move(8, 8);
-  await tabFrom(page, skills.locator('[data-kit-rail] [data-skill-id]').last(), kitSurface, browserName);
-  await expect(kitSurface).toHaveAttribute('data-kit-xray-mode', 'focus', { timeout: 5000 });
-  const focusedCapBox = (await sampleCap.boundingBox())!;
-  await page.mouse.move(focusedCapBox.x + focusedCapBox.width * 0.5, focusedCapBox.y + focusedCapBox.height * 0.5);
-  await page.mouse.move(focusedCapBox.x + focusedCapBox.width * 0.5 + 3, focusedCapBox.y + focusedCapBox.height * 0.5 + 2);
-  await expect(kitSurface).toHaveAttribute('data-kit-xray-mode', 'xor', { timeout: 5000 });
-  await expect(kitSurface.locator(`svg[data-cap-xray="${sampleCapId}"] [data-cap-xray-group]`)).toHaveAttribute('mask', /url\(#/);
-  const xor = kitSurface.locator(`svg[data-cap-xray="${sampleCapId}"] [data-cap-xray-xor]`);
-  await expect(xor).toHaveAttribute('d', /^M/);
-  await expect(xor).toHaveAttribute('transform', /^matrix\(/);
+  await expect(skills.locator('[data-kit-surface]')).toBeVisible();
 
   await skills.getByRole('button', { name: 'Core skills', exact: true }).click();
   await expect(canvas).toBeVisible();
