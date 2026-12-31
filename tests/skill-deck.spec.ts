@@ -981,7 +981,7 @@ test('live MacBook preserves hardware, cache, direct inspection, typing, tilt an
   await expect(rail.locator('[data-skill-id]')).toHaveCount(16);
 });
 
-test('MacBook internals cutaway loads lazily, preserves gooey appearance, works under Focus Gooey, and degrades cleanly', { tag: '@webgl' }, async ({ page, browser, browserName }) => {
+test('MacBook internals cutaway loads lazily, preserves gooey appearance, and works under Focus Gooey', { tag: '@webgl' }, async ({ page, browserName }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -1114,36 +1114,33 @@ test('MacBook internals cutaway loads lazily, preserves gooey appearance, works 
 
   await skills.getByRole('button', { name: 'Core skills', exact: true }).click();
   await expect(canvas).toBeVisible();
+});
 
-  // Verify graceful degradation in an isolated context (empty Cache Storage) when internals GLB is unavailable.
-  const degradedCtx = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    colorScheme: 'dark',
-    reducedMotion: 'no-preference',
-  });
-  const degraded = await degradedCtx.newPage();
-  await degraded.route('**/skills/headless-13-internals.glb*', (route) => route.abort());
-  await degraded.goto(page.url());
-  const dSkills = degraded.locator('#skills');
-  const dStage = dSkills.locator('[data-skill-stage]');
-  const dCanvas = dSkills.locator('canvas');
-  await expect(dSkills.locator('[data-ready=true] canvas')).toBeVisible({ timeout: 25000 });
-  await dCanvas.scrollIntoViewIfNeeded();
-  const dBox = await dCanvas.evaluate((el) => {
+test('MacBook internals cutaway degrades cleanly when its GLB is unavailable', { tag: '@webgl' }, async ({ page }) => {
+  // The fresh test context has empty Cache Storage and only one WebGL scene.
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/skills/headless-13-internals.glb*', route => route.abort());
+  await page.goto('./#skills');
+  const skills = page.locator('#skills');
+  const stage = skills.locator('[data-skill-stage]');
+  const canvas = skills.locator('canvas');
+  await expect(skills.locator('[data-ready=true] canvas')).toBeVisible({ timeout: 25000 });
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   });
-  const failedInternals = degraded.waitForEvent('requestfailed', req =>
+  const failedInternals = page.waitForEvent('requestfailed', req =>
     /skills\/headless-13-internals\.glb/.test(req.url()),
   );
-  await degraded.mouse.move(dBox.x + dBox.w * 0.48, dBox.y + dBox.h * 0.40);
-  await degraded.mouse.move(dBox.x + dBox.w * 0.50, dBox.y + dBox.h * 0.42);
+  await page.mouse.move(box.x + box.w * 0.48, box.y + box.h * 0.40);
+  await page.mouse.move(box.x + box.w * 0.50, box.y + box.h * 0.42);
   await failedInternals;
-  await expect(dSkills.locator('[data-ready=true] canvas')).toBeVisible();
-  await expect(dStage).not.toHaveAttribute('data-cutaway-ready', 'true');
-  await expect(dStage).not.toHaveAttribute('data-cutaway-active', 'true');
-  await expect(dSkills.getByRole('button', { name: 'Retry 3D' })).toHaveCount(0);
-  await degradedCtx.close();
+  await expect(skills.locator('[data-ready=true] canvas')).toBeVisible();
+  await expect(stage).not.toHaveAttribute('data-cutaway-ready', 'true');
+  await expect(stage).not.toHaveAttribute('data-cutaway-active', 'true');
+  await expect(skills.getByRole('button', { name: 'Retry 3D' })).toHaveCount(0);
 });
 
 test('adaptive navbar recognizes the lazy All Skills artwork as a dense surface', async ({ page }) => {

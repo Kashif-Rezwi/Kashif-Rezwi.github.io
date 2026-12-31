@@ -95,6 +95,13 @@ async function dispatchWindowLifecycle(page: Page, type: 'blur' | 'focus') {
   await page.evaluate(type => window.dispatchEvent(new Event(type)), type);
 }
 
+// DOM focus tests exercise the real stack directory without starting unrelated
+// GPU work. The MacBook renderer requires the GLB before allocating WebGL;
+// dedicated @webgl tests exercise its successful loading and integration.
+function isolateMacBookRenderer(page: Page) {
+  return page.route('**/skills/headless-13.glb*', route => route.abort());
+}
+
 test('elastic cursor wraps controls without intercepting input and resets on preference changes', { tag: '@gate' }, async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -569,6 +576,7 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
 });
 
 test('Tab keyboard focus wraps focused elements with their usual hover effects and no extra outline', { tag: '@gate' }, async ({ page, browserName }) => {
+  await isolateMacBookRenderer(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
   await page.goto('./?theme=dark');
@@ -622,6 +630,7 @@ test('Tab keyboard focus wraps focused elements with their usual hover effects a
 });
 
 test('keyboard focus wraps hero controls, stack rows and Nanodes without double inversion or outlines', { tag: '@gate' }, async ({ page, browserName }) => {
+  await isolateMacBookRenderer(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
   await page.goto('./?theme=dark');
