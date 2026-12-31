@@ -19,8 +19,7 @@
   transition: color var(--duration-fast) ease;
 }
 
-.trigger:hover,
-:global(html:not([data-focus-goo='true'])) .trigger:focus-visible,
+.trigger:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus),
 .trigger[data-copied] {
   color: var(--color-accent-text);
 }

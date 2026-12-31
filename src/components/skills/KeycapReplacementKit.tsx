@@ -105,13 +105,10 @@ export default function KeycapReplacementKit({
     });
   }, []);
   const handleDragState = useCallback((id: string, isDragging: boolean) => {
-    if (isDragging) {
-      draggingIdsRef.current.add(id);
-      xray.current?.clear();
-    } else {
-      draggingIdsRef.current.delete(id);
-      xray.current?.sync();
-    }
+    if (isDragging) draggingIdsRef.current.add(id);
+    else draggingIdsRef.current.delete(id);
+    // Dragging suspends the pointer lens, not the independently owned focus X-ray.
+    xray.current?.sync();
   }, [xray]);
   const select = useCallback((id: string, fromSurface = false) => {
     const entry = entriesById.get(id);
@@ -154,7 +151,7 @@ export default function KeycapReplacementKit({
           onPreview={setInspectedId} onSelect={select}
           header={filterHeader}/>
         <div className={styles.artwork}>
-          <div ref={surfaceRef} className={styles.surface} style={SURFACE_CAP_STYLE} data-kit-surface="" data-tidy={tidy} data-visible={visible}
+          <div ref={surfaceRef} className={styles.surface} style={SURFACE_CAP_STYLE} data-kit-surface="" data-focus-goo-tab-only="" data-tidy={tidy} data-visible={visible}
             role="group" aria-label="Keycap Kit keyboard. Press A to Z or 1 to 9 while the artwork is visible." tabIndex={0}
             onPointerDown={() => surfaceRef.current?.focus({preventScroll:true})}
             onClick={(event) => {

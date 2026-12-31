@@ -177,6 +177,7 @@
   cursor: default;
 }
 
+.list button:is(:focus-visible, :where([data-focus-goo-keyboard]):focus):where(:not(:disabled)),
 .list button[data-active='true'],
 .list button[data-pressed='true'] {
   background: color-mix(in srgb, var(--active-brand) 10%, transparent);
@@ -187,13 +188,14 @@
 }
 
 /* Keep small labels readable against the composited brand tint. */
+.list button:is(:focus-visible, :where([data-focus-goo-keyboard]):focus):where(:not(:disabled)) kbd,
 .list button:is([data-active='true'], [data-pressed='true'], [aria-pressed='true']) kbd {
   color: var(--color-ink);
   border-color: color-mix(in srgb, var(--active-brand) 42%, transparent);
   background: color-mix(in srgb, var(--active-brand) 14%, transparent);
 }
 
-:global(html:not([data-focus-goo='true'])) .list button:focus-visible {
+:global(html:not([data-focus-goo-ready='true'])) .list button:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: color-mix(in srgb, var(--active-brand) 20%, transparent);

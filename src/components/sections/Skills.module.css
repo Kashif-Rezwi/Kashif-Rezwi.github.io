@@ -42,14 +42,19 @@
     background: color-mix(in srgb, var(--color-ink) 4%, transparent);
   }
 }
+/* A hardware keyboard does not require a hover-capable pointer. */
+.views button:is(:focus-visible, :where([data-focus-goo-keyboard]):focus) {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+}
 .views button[aria-pressed='true'] {
   color: var(--color-accent-text);
   background: var(--skills-active-bg);
   border-color: var(--skills-active-border);
 }
-:global(html:not([data-focus-goo='true'])) .views button:focus-visible,
-:global(html:not([data-focus-goo='true'])) .artControls button:focus-visible,
-:global(html:not([data-focus-goo='true'])) .unavailable button:focus-visible {
+:global(html:not([data-focus-goo-ready='true'])) .views button:focus-visible,
+:global(html:not([data-focus-goo-ready='true'])) .artControls button:focus-visible,
+:global(html:not([data-focus-goo-ready='true'])) .unavailable button:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: var(--skills-focus-bg);
@@ -57,7 +62,7 @@
   color: var(--color-accent-text);
 }
 /* A tiny solid indicator is visible for keyboard navigation without drawing a frame. */
-:global(html:not([data-focus-goo='true'])) .skills-bg button:not([data-cap-id]):focus-visible::after {
+:global(html:not([data-focus-goo-ready='true'])) .skills-bg button:not([data-cap-id]):focus-visible::after {
   content: '';
   position: absolute;
   inset-block-start: .22rem;
@@ -143,8 +148,8 @@
   transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 .artControls > span { position: relative; }
-:global(html:not([data-focus-goo='true'])) .artwork:has(canvas:focus-visible) .artControls > span { color: var(--color-accent-text); }
-:global(html:not([data-focus-goo='true'])) .artwork:has(canvas:focus-visible) .artControls > span::before {
+:global(html:not([data-focus-goo='true'])) .artwork:has(canvas:is(:focus-visible, :where([data-focus-goo-keyboard]):focus)) .artControls > span { color: var(--color-accent-text); }
+:global(html:not([data-focus-goo='true'])) .artwork:has(canvas:is(:focus-visible, :where([data-focus-goo-keyboard]):focus)) .artControls > span::before {
   content: '';
   position: absolute;
   inset-inline-start: -.75rem;
@@ -155,12 +160,18 @@
   background: currentColor;
 }
 @media (hover: hover) {
-  .artControls button:hover, .unavailable button:hover {
+  :is(.artControls, .unavailable) button:hover {
     background: var(--skills-active-bg);
     border-color: var(--skills-active-border);
     color: var(--color-accent-text);
     transform: translateY(-1px);
   }
+}
+:is(.artControls, .unavailable) button:is(:focus-visible, :where([data-focus-goo-keyboard]):focus) {
+  background: var(--skills-active-bg);
+  border-color: var(--skills-active-border);
+  color: var(--color-accent-text);
+  transform: translateY(-1px);
 }
 .artControls button:active, .unavailable button:active {
   transform: translateY(0);
@@ -296,7 +307,13 @@
     transform: scale(1.05);
   }
 }
-:global(html:not([data-focus-goo='true'])) .skyClose:focus-visible {
+.skyClose:is(:focus-visible, :where([data-focus-goo-keyboard]):focus) {
+  background: var(--skills-focus-bg);
+  border-color: var(--skills-active-border);
+  color: var(--color-accent-text);
+  transform: scale(1.05);
+}
+:global(html:not([data-focus-goo-ready='true'])) .skyClose:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background: var(--skills-focus-bg);
@@ -361,7 +378,7 @@
 
   .skySent { animation: none; }
   .skySent[data-sky-departing] { display: none; }
-  .artControls button:hover, .unavailable button:hover, .skyClose:hover { transform: none; }
+  :is(.artControls, .unavailable) button:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus), .skyClose:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) { transform: none; }
   .skyClose { transition: none; transform: none; }
 }
 

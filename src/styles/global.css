@@ -128,7 +128,7 @@
     color: var(--color-accent-light);
   }
 
-  html:not([data-focus-goo='true']) :is(:focus-visible, [data-focus-goo-keyboard]:focus) {
+  html:not([data-focus-goo-ready='true']) :is(:focus-visible, [data-focus-goo-keyboard]:focus) {
     outline: 2px solid var(--color-accent-text);
     outline-offset: 3px;
     border-radius: var(--radius-control);
@@ -193,8 +193,7 @@
       text-decoration-color var(--duration-fast) ease,
       text-decoration-thickness var(--duration-fast) ease;
   }
-  .link-accent:hover,
-  html:not([data-focus-goo='true']) .link-accent:focus-visible {
+  .link-accent:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
     color: var(--color-accent-text);
     text-decoration-color: var(--color-accent-text);
     text-decoration-thickness: 1.5px;
@@ -228,8 +227,7 @@
     transform: scaleX(0);
     transform-origin: right;
   }
-  .link-sweep:hover::after,
-  html:not([data-focus-goo='true']) .link-sweep:focus-visible::after {
+  .link-sweep:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus)::after {
     transform: scaleX(1);
     transform-origin: left;
   }
@@ -254,12 +252,10 @@
     transform-origin: left;
     pointer-events: none;
   }
-  .link-retract:hover,
-  html:not([data-focus-goo='true']) .link-retract:focus-visible {
+  .link-retract:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
     color: var(--color-accent-text);
   }
-  .link-retract:hover::after,
-  html:not([data-focus-goo='true']) .link-retract:focus-visible::after {
+  .link-retract:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus)::after {
     transform: scaleX(0);
     transform-origin: right;
   }
@@ -280,12 +276,10 @@
     background: var(--color-accent-text);
     flex-shrink: 0;
   }
-  .link-rail:not([aria-disabled='true']):hover,
-  html:not([data-focus-goo='true']) .link-rail:not([aria-disabled='true']):focus-visible {
+  .link-rail:not([aria-disabled='true']):is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
     color: var(--color-accent-text);
   }
-  .link-rail:not([aria-disabled='true']):hover::before,
-  html:not([data-focus-goo='true']) .link-rail:not([aria-disabled='true']):focus-visible::before {
+  .link-rail:not([aria-disabled='true']):is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus)::before {
     width: 0.875rem;
     margin-inline-end: 0.45rem;
   }
@@ -308,16 +302,13 @@
     .link-arrow {
       transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    :is(.link-sweep, .link-retract):hover .link-arrow[data-dir='up-right'],
-    html:not([data-focus-goo='true']) :is(.link-sweep, .link-retract):focus-visible .link-arrow[data-dir='up-right'] {
+    :is(.link-sweep, .link-retract):is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) .link-arrow[data-dir='up-right'] {
       transform: translate(2.5px, -2.5px);
     }
-    :is(.link-sweep, .link-retract):hover .link-arrow[data-dir='right'],
-    html:not([data-focus-goo='true']) :is(.link-sweep, .link-retract):focus-visible .link-arrow[data-dir='right'] {
+    :is(.link-sweep, .link-retract):is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) .link-arrow[data-dir='right'] {
       transform: translateX(3px);
     }
-    :is(.link-sweep, .link-retract):hover .link-arrow[data-dir='left'],
-    html:not([data-focus-goo='true']) :is(.link-sweep, .link-retract):focus-visible .link-arrow[data-dir='left'] {
+    :is(.link-sweep, .link-retract):is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) .link-arrow[data-dir='left'] {
       transform: translateX(-3px);
     }
   }
@@ -328,10 +319,10 @@
       opacity: 0;
       transition: opacity 0.15s ease;
     }
-    .link-sweep:is(:hover, :focus-visible)::after {
+    .link-sweep:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus)::after {
       opacity: 1;
     }
-    .link-retract:is(:hover, :focus-visible)::after {
+    .link-retract:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus)::after {
       transform: none;
       background: var(--color-accent-text);
     }
@@ -442,16 +433,6 @@
     .glass-role-utility::before { display: none; }
   }
 
-  html:not([data-focus-goo='true']) :is(.glass-panel, .glass-card, .glass-role-surface, .glass-role-utility):focus-within {
-    border-color: var(--color-accent-text);
-  }
-  html:not([data-focus-goo='true']) :is(.glass-panel, .glass-card):focus-within {
-    transition:
-      background-color var(--duration-fast) ease,
-      border-color var(--duration-fast) ease,
-      transform var(--duration-base) ease;
-  }
-
   .section-block {
     /* Shared minimum clearance; an anchored section fills the unobstructed viewport. */
     padding-block: var(--section-padding-block);
@@ -560,7 +541,7 @@
     text-underline-offset: 4px;
     transition: color var(--duration-fast) ease, text-decoration-color var(--duration-fast) ease;
   }
-  .markdown a:hover {
+  .markdown a:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
     color: var(--reading-accent);
     text-decoration-color: var(--color-accent-light);
   }
@@ -634,21 +615,34 @@
   .js-reveal .reveal { opacity: 1; transform: none; }
 }
 
-/* Suppress fallback only after a custom wrapper actually covers the active control. */
-html[data-focus-goo='true'] :is(:focus-visible, [data-focus-goo-keyboard]:focus) {
+/* Keyboard hover styling is immediate; do not flash a ring while an installed
+   Focus Gooey wrapper travels. Keep the native fallback when Gooey is unavailable. */
+html[data-focus-goo-ready='true'] :is(:focus-visible, [data-focus-goo-keyboard]:focus) {
   outline: none;
 }
 
-/* Keyboard fallback and custom coverage must exchange paint immediately.
-   Leave the dependency's background transition intact for unfocused hover. */
+/* When Focus Gooey is installed, keyboard focus uses ordinary Nanodes hover
+   paint throughout travel/coverage changes, not its separate solid focus pill. */
 .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus)::before {
   transition: none;
 }
 
-html[data-focus-goo='true'] .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus)::before {
-  background: transparent;
+html[data-focus-goo-ready='true'] .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus)::before {
+  background: var(--nanodes-branding-hover, color-mix(in srgb, currentColor 16%, transparent));
 }
 
-html[data-focus-goo='true'] .nanodes-display > .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus) {
+html[data-focus-goo-ready='true'] .nanodes-display > .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus) {
   color: light-dark(#7461b6, #c5baff);
+  width: var(--nanodes-branding-expanded-width);
+}
+html[data-focus-goo-ready='true'] .nanodes-branding:is(:focus-visible, [data-focus-goo-keyboard]:focus) .nanodes-branding-label {
+  color: light-dark(#312653, #f3efff);
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nanodes-image > .nanodes-glyph:is(:focus-visible, [data-focus-goo-keyboard]:focus) .nanodes-visual-wrapper {
+    transform: scale(1.035) translateZ(0);
+  }
 }

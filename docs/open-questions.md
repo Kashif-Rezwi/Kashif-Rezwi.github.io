@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-30 (DL-261, E5.3 review complete; owner production approval and remote preflight pending).
+- **Last updated** — 2026-12-31 (DL-272, F3.1 native qualification pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -210,3 +210,49 @@
 ## Source safety record
 
 - **2026-12-14** — Next.js dev mode generated an agent instruction block in the root operating contract. The generated instructions were disregarded, the original contract was restored, and the Next.js generation options were disabled.
+
+- **DL-262 — OPEN QUESTION:** Owner/implementer: confirm no outline flash across Chromium, Firefox and WebKit in the updated targeted suite on a fresh default root export, then run the unchanged 99-case gate for release. Live Chrome verified `outline: none` before coverage; Webpack export, strict payload and static checks passed, but restricted Turbopack build stalled and Playwright listener was denied EPERM. Preserve explicit no-Gooey accessibility fallback and native Tab behavior. [Evidence and commands](rebuild-02/38-repository-pre-production-audit.md#dl-262--post-release-keyboard-hover-parity-refinement).
+
+- **DL-263 — OPEN QUESTION (supersedes DL-262 qualification):** Owner/implementer: qualify the exact current working tree through native default production export/payload, targeted focus tests including Chromium no-hover keyboard regression, and unchanged 99-case gate; then decide on develop CI and release. Webpack build/static checks and Chrome desktop dev smoke passed, but restricted default build stalled and preview listener EPERM prevented test execution. [Audit and command](rebuild-02/38-repository-pre-production-audit.md#dl-263--pre-production-audit-of-keyboard-hover-parity).
+
+
+- **DL-264 — OPEN QUESTION:** Owner/implementer: run default native build and strict payload, the targeted portrait + avatar + WebGL cutaway regressions across three engines, and unchanged routine gate. Compare native foreground motion/GPU frame times in both themes, including Safari; bounded whole-camera rendering trades higher active fill than the old tiny pointer target for stable alignment. Chrome dev smoke and static checks passed; production Playwright could not start (localhost EPERM), so no final cross-engine qualification claimed. Review before release. [Plan and evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-264--x-ray-consistency-and-rendering-stability).
+
+
+- **DL-265 — OPEN QUESTION:** Owner/implementer: native default build and payload gate, targeted `MacBook internals cutaway loads lazily` WebGL scenario across three engines (includes click/keyboard typing, Tab-only wrap and pointer return), outstanding DL-264 portrait/failure cases and unchanged 99-case gate. Chrome live smoke and static checks pass; Playwright runner cannot bind the preview listener (EPERM). Owner review before release. [Evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-265--macbook-canvas-tab-only-wrapping).
+
+
+- **DL-266 — OPEN QUESTION (supersedes DL-264/265 qualification):** Owner/implementer: complete default native production build and payload, targeted 12-case scan/opt-in WebGL matrix (including focus-only responsive retention), unchanged 99-case gate, then full extended suite. Chrome dev smoke, static/unit/contrast and both Webpack builds passed; restricted Turbopack stalled and production Playwright could not bind localhost. Compare native foreground first-use shader compilation, motion and GPU timing in both themes, including Safari, before claiming stable frame rates. No release without owner review. [Audit](rebuild-02/41-context-aware-cursor-plan.md#dl-266--combined-x-ray--tab-only-pre-production-audit).
+
+
+- **DL-267 — OPEN QUESTION:** Owner/implementer: native default build and payload, targeted `MacBook internals cutaway loads lazily` opt-in WebGL on all three engines (focus persistence during pointer press/drag/tilt, Tab/pointer exit and mouse-only reentry) and unchanged 99 gate; DL-266 full/native GPU qualification remains. Local Chrome and static proof pass, Playwright startup denied EPERM. [Evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-267--persist-macbook-tab-focus-through-pointer-interaction).
+
+
+- **DL-268 — OPEN QUESTION (supersedes DL-267 qualification):** Owner/implementer: complete normal native build/payload, 12 targeted scan and opt-in WebGL cases, unchanged 99 gate and full extended suite, plus DL-266 foreground GPU/motion comparison. Static/unit/contrast and both Webpack exports passed, live Chrome focus lifecycle passed, but default Turbopack stalled and Playwright preview startup was denied EPERM. [Audit evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-268--pre-production-audit-of-persistent-macbook-focus).
+
+
+- **DL-269 — OPEN QUESTION:** Owner/implementer: validate persistent Keycap Kit drag in the standalone three-engine extended regression (and optional MacBook case, six combined), normal build/payload plus remaining DL-268 qualification. Live Chrome drag/drop/exit, static checks and Webpack/payload passed; production Playwright could not bind localhost (EPERM). [Evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-269--persistent-keycap-kit-x-ray-during-drag).
+
+
+- **DL-270 — OPEN QUESTION (supersedes DL-266–269 native qualification):** Owner/implementer: run fresh default build/payload, 21 opt-in WebGL and 185 normal executions (including 99 gate and three Kit focus/drag cases), then verify matching hosted routine CI after review. Default Turbopack, static/unit/contrast and Chrome production readiness smoke passed; automated Chromium start denied MachPort permission, so no F3 automated browser pass or measured GPU performance claim. Keep original stash until validated and reviewed. [Evidence and commands](rebuild-02/41-context-aware-cursor-plan.md#dl-270--f3-near-viewport-macbook-initialization-and-offscreen-draw-suspension).
+
+
+- **DL-271 — OPEN QUESTION (updates DL-270):** Owner/implementer: approve scoped test-only split of the long MacBook cutaway scenario after native 20/21 WebGL; trace verifies 51/51 assertions before 30s overall deadline reached during final view switch. New offscreen regression green in all three; no demonstrated production failure. Native split target/24 opt-in WebGL and 185 normal remain pending. Preserve owner-staged index and original stash, unchanged production, gate, timeouts/retries and workflow. [Trace evidence and plan](rebuild-02/41-context-aware-cursor-plan.md#dl-271--f3-native-webgl-timeout-audit).
+
+
+- **DL-272 — OPEN QUESTION (updates DL-271):** Owner approved and split test-only correction implemented; unchanged staged index and production export, no lowered assertions or relaxed CI/timeouts. Static checks and discovery 6/24/185 (99 gate) passed; all agent target failures occurred at browser launch before assertions. Owner/implementer: native six targeted, 24 opt-in WebGL and 185 normal executions, followed by matching hosted CI after explicit owner review. [Evidence and commands](rebuild-02/41-context-aware-cursor-plan.md#dl-272--f31-independent-pointer-and-keyboard-cutaway-scenarios).
+
+
+- **DL-273 — OPEN QUESTION (updates DL-272):** Native 6/6 split targets and 24/24 WebGL passed; 180/185 normal. Trace audit identified stale portrait bridge expectations in three engines and Kit click stability deadlock on two; owner/implementer to approve narrowly scoped test-only overlap/true-separation and genuine hover-before-click corrections, followed by 18 repeated targeted, 185 normal and 24 WebGL executions, then matching hosted CI after review. No production/CI/timeouts/retries changes, preserve staged index and stash. [Evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-273--f32-native-full-suite-regression-audit).
+
+
+- **DL-274 — OPEN QUESTION (updates DL-273):** Owner approved and F3.2 implemented only in the two extended tests; lint/types/payload and discovery pass. All 18 agent target executions failed to start the browsers, before assertions. Native owner 18 repeated targets, 185 normal/24 WebGL and matching hosted CI after review required. No rebuild needed against unchanged F3 export, no production/workflow/timeout/retry changes; original staged index and stash preserved. [Evidence and commands](rebuild-02/41-context-aware-cursor-plan.md#dl-274--f32-overlap-and-animated-cap-test-correction).
+
+
+- **DL-275 — OPEN QUESTION (updates DL-274):** Native F3.2 9/18: portrait 9/9; Kit 0/9 due to higher-specificity animation shorthand overriding pause. Owner/implementer to approve production CSS-only specificity correction with :where; retain actual hovered/paused regression and all focus/X-ray/drag coverage, then fresh native build/payload, repeated targets, full and WebGL, matching hosted CI. Develop/local origin/develop `994bb61`, local origin/main `f4bcd46`, original stash preserved. [Evidence and plan](rebuild-02/41-context-aware-cursor-plan.md#dl-275--f33-native-keycap-kit-css-cascade-audit).
+
+
+- **DL-276 — OPEN QUESTION (updates DL-275):** Planned one-line CSS correction already present and compiled, fresh build and static checks pass. Both nine-target agent attempts stopped at browser launch; native 18 repeated targets/185 normal/24 WebGL, focused drift-state runtime proof and matching hosted CI after owner review still required. No additional production/test/config changes or stage/commit/push/merge/deploy. [Evidence and commands](rebuild-02/41-context-aware-cursor-plan.md#dl-276--f33-resumed-implementation-qualification).
+
+
+- **DL-277 — OPEN QUESTION (updates DL-276):** Native repeated/full/WebGL gates closed successfully: 18/18, 185/185, 24/24, all last-run markers green. Separate comprehensive computed drift-state matrix not individually measured in supplied logs. Remaining release gates: owner review/commit/push then exact-SHA automatic and extended hosted CI, remote release conditions and separate main promotion approval. Original stash retained; no agent publication actions. [Evidence and next action](rebuild-02/41-context-aware-cursor-plan.md#dl-277--f33-native-qualification-complete).

@@ -54,9 +54,15 @@
 .theme-input[value='light'], .choice-light { grid-column: 2; }
 .theme-input[value='dark'], .choice-dark { grid-column: 3; }
 
-:global(html:not([data-focus-goo='true'])) .theme-input:is(:focus-visible, [data-focus-goo-keyboard]:focus) + .theme-choice {
+:global(html:not([data-focus-goo-ready='true'])) .theme-input:is(:focus-visible, [data-focus-goo-keyboard]:focus) + .theme-choice {
   outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
+}
+
+.theme-choice:hover,
+.theme-input:is(:focus-visible, :where([data-focus-goo-keyboard]):focus) + .theme-choice {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
 }
 
 .theme-input:checked + .theme-choice {

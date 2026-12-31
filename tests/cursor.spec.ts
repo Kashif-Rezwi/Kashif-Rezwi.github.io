@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ORB_FLUID_PATH } from '../src/components/interactive/elastic-motion';
 import { expectNoAxeViolations } from './helpers/axe';
-import { changeMediaQuery, cursorCapabilities, firstVisibleBox, tabFrom, tabKey } from './helpers/cursor';
+import { changeMediaQuery, cursorCapabilities, firstFocusPaint, firstVisibleBox, focusWrapGeometry, tabFrom, tabKey } from './helpers/cursor';
 
 async function expectCursorAt(cursor: Locator, x: number, y: number, tolerance = 3) {
   await expect.poll(async () => {
@@ -93,6 +93,13 @@ async function openCursorScenario(page: Page, url = './?theme=dark', viewport = 
 // lifecycle signal under test; pointer and keyboard interactions remain real.
 async function dispatchWindowLifecycle(page: Page, type: 'blur' | 'focus') {
   await page.evaluate(type => window.dispatchEvent(new Event(type)), type);
+}
+
+// DOM focus tests exercise the real stack directory without starting unrelated
+// GPU work. The MacBook renderer requires the GLB before allocating WebGL;
+// dedicated @webgl tests exercise its successful loading and integration.
+function isolateMacBookRenderer(page: Page) {
+  return page.route('**/skills/headless-13.glb*', route => route.abort());
 }
 
 test('elastic cursor wraps controls without intercepting input and resets on preference changes', { tag: '@gate' }, async ({ page }) => {
@@ -267,6 +274,7 @@ test('elastic cursor merges genuine Tab focus and detaches into portrait magnet 
   await expectCursorAt(outer, 432, 215);
 
   const droplet = portrait.locator('[data-portrait-droplet]');
+  const scanLayer = portrait.locator('[data-portrait-scan]');
   await portrait.scrollIntoViewIfNeeded();
   await expect(portrait).toHaveAttribute('data-blob-enhanced', 'true');
   const pBox = (await portrait.boundingBox())!;
@@ -300,7 +308,7 @@ test('elastic cursor merges genuine Tab focus and detaches into portrait magnet 
   await page.mouse.move(pCx, pCy);
   await expect(portrait).toHaveAttribute('data-portrait-mode', 'merged');
   // Merged hover reveals Kashif's raw skeleton inside the exact untouched 28px inverting orb
-  // (preserving original shape, size, and mix-blend-mode: difference inversion) and collapses cleanly on bridge retreat.
+  // (preserving original shape, size, and mix-blend-mode: difference inversion).
   await expect(outer).toBeVisible();
   await expect(outer).toHaveCSS('mix-blend-mode', 'difference');
   await expect(outer.locator('path')).toHaveCSS('opacity', '1');
@@ -315,15 +323,30 @@ test('elastic cursor merges genuine Tab focus and detaches into portrait magnet 
     return box ? Math.round(Math.min(box.width, box.height)) : 0;
   }).toBeLessThan(38);
   await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBe(0);
-  // Retreating out through bridge collapses the reveal cleanly back to the 28px orb around the Cornflower neck.
+  // The live photo can extend into the bridge. Preserve the scan wherever
+  // the cursor overlaps that deformed photo, but clip it to the same matte.
   await page.mouse.move(pCx - (pRestR + 36), pCy);
   await expect(portrait).toHaveAttribute('data-portrait-mode', 'bridge');
-  await expect(portrait).not.toHaveAttribute('data-portrait-scan-active', 'true');
-  await expect(outer).not.toHaveAttribute('data-reveal-kind', 'portrait');
   await expect(portrait).toHaveAttribute('data-goo-active', 'true');
   await expect.poll(async () => Number(await droplet.getAttribute('r'))).toBeGreaterThan(18);
   await expect(outer).toBeVisible();
   await expect(dot).toBeHidden();
+  await expect(portrait).toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(outer).toHaveAttribute('data-reveal-kind', 'portrait');
+  await expect(scanLayer).toBeVisible();
+  await expect.poll(() => portrait.evaluate(el => {
+    const photo = el.querySelector('[data-portrait-photo]');
+    const scan = el.querySelector('[data-portrait-scan]');
+    const clip = photo?.querySelector('clipPath');
+    const path = clip?.querySelector('path')?.getAttribute('d');
+    const cursorPath = document.querySelector('[data-cursor-layer="outer"] path')?.getAttribute('d');
+    return {
+      sharedMatte: !!photo && scan?.parentElement === photo &&
+        !!photo.querySelector(':scope > img') && getComputedStyle(photo).clipPath.startsWith('path('),
+      usesContourClip: !!scan && !!clip?.id && getComputedStyle(scan).clipPath.includes(`#${clip.id}`),
+      sameContour: !!path && path === cursorPath,
+    };
+  })).toEqual({ sharedMatte: true, usesContourClip: true, sameContour: true });
   await page.mouse.move(pCx - (pRestR + 74), pCy);
   await expect(portrait).not.toHaveAttribute('data-portrait-mode', 'merged');
   await expect(portrait).not.toHaveAttribute('data-portrait-mode', 'bridge');
@@ -333,6 +356,10 @@ test('elastic cursor merges genuine Tab focus and detaches into portrait magnet 
   await expect.poll(async () => (await dot.boundingBox())?.width ?? 0).toBeLessThan(14.5);
   await page.mouse.move(pCx - (pRestR + 150), pCy);
   await expect(portrait).toHaveAttribute('data-portrait-mode', 'idle');
+  await expect(portrait).not.toHaveAttribute('data-portrait-scan-active', 'true');
+  await expect(outer).not.toHaveAttribute('data-reveal-kind', 'portrait');
+  await expect(scanLayer).toBeHidden();
+  await expect(portrait.locator('[data-portrait-photo] clipPath path')).not.toHaveAttribute('d', /.+/);
   await expect.poll(async () => (await dot.boundingBox())?.width ?? 0).toBeLessThan(12.2);
 });
 
@@ -568,7 +595,8 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
   await expect(outer).toBeVisible();
 });
 
-test('Tab keyboard focus wraps focused elements in the gooey wrapper without default outlines or focus underlines', { tag: '@gate' }, async ({ page, browserName }) => {
+test('Tab keyboard focus wraps focused elements with their usual hover effects and no extra outline', { tag: '@gate' }, async ({ page, browserName }) => {
+  await isolateMacBookRenderer(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
   await page.goto('./?theme=dark');
@@ -580,8 +608,10 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo-ready', 'true');
   await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo', 'true');
   await expect(page.locator('.skip-link')).toHaveCount(0);
-  // Enter keyboard modality and focus the first nav link (macOS WebKit omits <a> from plain Tab unless Alt+Tab).
-  await page.keyboard.press(tabKey(browserName));
+  // Sample the first focus event, before the wrapper gets an animation frame.
+  // This catches the original one-frame outline flash, not merely settled paint.
+  expect(await firstFocusPaint(page, () => page.keyboard.press(tabKey(browserName))))
+    .toEqual({ outline: 'none', covered: false });
   const logo = page.locator('#site-header nav[aria-label="Primary"] a').first();
   await expect(logo).toBeFocused();
   await expect(focus).toBeVisible();
@@ -591,11 +621,11 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
   await expect(logo).toHaveCSS('outline-style', 'none');
   await expect.poll(async () => {
-    const [lb, fb] = await Promise.all([logo.boundingBox(), focus.boundingBox()]);
-    return lb && fb ? Math.round(fb.width - lb.width) : 0;
+    const geometry = await focusWrapGeometry(logo);
+    return geometry ? Math.round(geometry.wrapper.width - geometry.target.width) : null;
   }).toBe(16);
 
-  // Tabbing through nav links wraps each item cleanly without adding default outline or bottom underline.
+  // Tabbing uses the normal hover underline, but never adds a second outline beside Focus Gooey.
   await page.keyboard.press(tabKey(browserName));
   await expect(page.locator('#site-header [data-nav-section="home"]').first()).toBeFocused();
   await page.keyboard.press(tabKey(browserName));
@@ -605,10 +635,13 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
   await expect(aboutNav).toHaveAttribute('data-focus-goo-keyboard', '');
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
   await expect(aboutNav).toHaveCSS('outline-style', 'none');
-  await expect.poll(() => aboutNav.locator('span').evaluate(el => getComputedStyle(el, '::after').transform)).toMatch(/^matrix\(0,/);
+  expect(await aboutNav.evaluate(el => el.matches(':hover'))).toBe(false);
+  await expect.poll(() => aboutNav.locator('span').evaluate(el => getComputedStyle(el, '::after').transform)).toMatch(/^matrix\(1,/);
   await expect.poll(async () => {
-    const [fb, aboutBox] = await Promise.all([focus.boundingBox(), aboutNav.boundingBox()]);
-    return fb && aboutBox && [
+    const geometry = await focusWrapGeometry(aboutNav);
+    if (!geometry) return null;
+    const { wrapper: fb, target: aboutBox } = geometry;
+    return [
       Math.round(fb.x + fb.width / 2 - (aboutBox.x + aboutBox.width / 2)) || 0,
       Math.round(fb.width) - Math.round(aboutBox.width + 16),
       Math.round(fb.height) - Math.round(aboutBox.height + 16),
@@ -617,6 +650,7 @@ test('Tab keyboard focus wraps focused elements in the gooey wrapper without def
 });
 
 test('keyboard focus wraps hero controls, stack rows and Nanodes without double inversion or outlines', { tag: '@gate' }, async ({ page, browserName }) => {
+  await isolateMacBookRenderer(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
   await page.goto('./?theme=dark');
@@ -646,13 +680,15 @@ test('keyboard focus wraps hero controls, stack rows and Nanodes without double 
     await expect(heroEmail).toHaveCSS('outline-style', 'none');
   }
 
-  // Solid Cornflower pill uses the same inverting gooey wrapper with a concentric capsule radius.
+  // The Resume action keeps its usual animated hover fill with the gooey wrapper.
   const heroPill = page.locator('#home [data-resume-link]');
   await tabFrom(page, page.locator('#home a[href^="mailto:"]'), heroPill, browserName, true);
   await expect(focus).toBeVisible();
   await expect(focus).toHaveCSS('mix-blend-mode', 'normal');
   await expect(focus).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
   await expect.poll(async () => parseFloat(await focus.evaluate(el => getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThan(20);
+  await expect(heroPill).toHaveCSS('outline-style', 'none');
+  await expect.poll(() => heroPill.evaluate(el => getComputedStyle(el, '::before').transform)).toBe('matrix(1, 0, 0, 1, 0, 0)');
 
   // Dense stack rows hug cleanly with the same inverting gooey without overlapping sibling rows.
   const coreBtn = page.locator('#skills [data-skill-rail] [data-skill-id="react"]');
@@ -660,11 +696,11 @@ test('keyboard focus wraps hero controls, stack rows and Nanodes without double 
   await expect(focus).toBeVisible();
   await expect(focus).toHaveCSS('backdrop-filter', /invert\((1|100%)\)/);
   await expect.poll(async () => {
-    const [fb, rowBox] = await Promise.all([focus.boundingBox(), coreBtn.boundingBox()]);
-    return fb && rowBox ? Math.round(fb.height - rowBox.height) : 0;
+    const geometry = await focusWrapGeometry(coreBtn);
+    return geometry ? Math.round(geometry.wrapper.height - geometry.target.height) : null;
   }).toBe(4);
 
-  // Contact Nanodes glyph & branding use only the gooey wrapper with zero black/CanvasText outline or solid focus pill.
+  // Contact Nanodes glyph & branding use the ordinary hover visuals, not an extra outline or solid focus pill.
   const nanodesZone = page.locator('#ascii-interactive-zone');
   await nanodesZone.scrollIntoViewIfNeeded();
   const nanodesGlyph = nanodesZone.locator('.nanodes-glyph');
@@ -682,15 +718,25 @@ test('keyboard focus wraps hero controls, stack rows and Nanodes without double 
   await expect(nanodesBranding).toHaveCSS('outline-style', 'none');
   const coveredPaint = await nanodesBranding.evaluate(el => {
     const style = getComputedStyle(el, '::before');
-    return { background: style.backgroundColor, transition: style.transitionProperty };
+    // Resolve the dependency's ordinary translucent hover color in this engine.
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;background:var(--nanodes-branding-hover, color-mix(in srgb, currentColor 16%, transparent))';
+    el.append(probe);
+    try {
+      return {
+        background: style.backgroundColor,
+        hoverBackground: getComputedStyle(probe).backgroundColor,
+        transition: style.transitionProperty,
+      };
+    } finally {
+      probe.remove();
+    }
   });
-  // Coverage means no double-painted frame, not eventual transparency.
-  expect(coveredPaint.background).toBe('rgba(0, 0, 0, 0)');
+  expect(coveredPaint.background).toBe(coveredPaint.hoverBackground);
   expect(coveredPaint.transition).toBe('none');
 
-  // Losing coverage must restore a fallback immediately, without changing
-  // the actual focused element. Native focus-visible gets Nanodes' pill;
-  // marker-only keyboard focus gets the portfolio's outline fallback.
+  // Temporary coverage loss must not flash a second outline or a solid pill.
+  // Keyboard hover paint remains visible while the installed wrapper is hidden.
   await dispatchWindowLifecycle(page, 'blur');
   await expect(focus).toBeHidden();
   await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo', 'true');
@@ -699,20 +745,19 @@ test('keyboard focus wraps hero controls, stack rows and Nanodes without double 
   const fallbackPaint = await nanodesBranding.evaluate(el => {
     const style = getComputedStyle(el, '::before');
     return {
-      nativeFocusVisible: el.matches(':focus-visible'),
       background: style.backgroundColor,
       transition: style.transitionProperty,
       outline: getComputedStyle(el).outlineStyle,
     };
   });
   expect(fallbackPaint.transition).toBe('none');
-  if (fallbackPaint.nativeFocusVisible) expect(fallbackPaint.background).toBe('rgb(197, 186, 255)');
-  else expect(fallbackPaint.outline).toBe('solid');
+  expect(fallbackPaint.background).toBe(coveredPaint.hoverBackground);
+  expect(fallbackPaint.outline).toBe('none');
 
   await dispatchWindowLifecycle(page, 'focus');
   await expect(focus).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo', 'true');
-  expect(await nanodesBranding.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  expect(await nanodesBranding.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).toBe(coveredPaint.hoverBackground);
   await page.keyboard.press(tabKey(browserName, true));
   await expect(nanodesGlyph).toBeFocused();
   // Once keyboard focus leaves, the dependency's ordinary hover transition remains.
@@ -1139,10 +1184,21 @@ test('portrait and teammate raw skeletons reveal on roaming and hover without al
     }).toBe(true);
     await expect.poll(() => avatar.locator('clipPath path').getAttribute('d')).toMatch(/^M .+ A .+ Z$/);
   }
-  const firstAvatarLink = page.locator('#testimonials a:has([data-avatar-reveal])').first();
-  await expect(firstAvatarLink).toHaveAttribute('href', /linkedin\.com/);
-  await tabFrom(page, firstAvatarLink.locator('..').locator('a').last(), firstAvatarLink, browserName, true);
-  await expect(focus).toBeVisible();
+  await page.mouse.move(120, 260);
+  for (let i = 0; i < 2; i++) {
+    const link = page.locator('#testimonials a:has([data-avatar-reveal])').nth(i);
+    const avatar = avatars.nth(i);
+    const nameLink = link.locator('..').locator('a').last();
+    await expect(link).toHaveAttribute('href', /linkedin\.com/);
+    await tabFrom(page, nameLink, link, browserName, true);
+    await expect(focus).toBeVisible();
+    await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
+    await expect(avatar.locator('[data-avatar-scan]')).toBeVisible();
+    await expect.poll(() => avatar.locator('clipPath path').getAttribute('d')).toMatch(/^M .+ A .+ Z$/);
+    await page.keyboard.press(tabKey(browserName));
+    await expect(nameLink).toBeFocused();
+    await expect(avatar).not.toHaveAttribute('data-avatar-scan-active', 'true');
+  }
 
   // 5. Desktop compact 220px wrapper (900px viewport) also aligns cleanly in light theme.
   await page.setViewportSize({ width: 900, height: 844 });
@@ -1157,6 +1213,49 @@ test('portrait and teammate raw skeletons reveal on roaming and hover without al
   await expect(scanLayer).toBeVisible();
 
   expect(pageErrors).toEqual([]);
+});
+
+test('teammate focus-only scan loads on intent and survives pointer eligibility changes', async ({ page, browserName }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 760, height: 844 });
+  const scanRequests: string[] = [];
+  page.on('request', req => {
+    if (/testimonials\/[^/]+-scan-\d+\.avif/.test(req.url())) scanRequests.push(req.url());
+  });
+  await page.goto('./?theme=dark#testimonials');
+  expect(await cursorCapabilities(page)).toEqual({ focus: true, pointer: false });
+  const link = page.locator('#testimonials a:has([data-avatar-reveal])').first();
+  const avatar = link.locator('[data-avatar-reveal]');
+  const nameLink = link.locator('..').locator('a').last();
+  await avatar.scrollIntoViewIfNeeded();
+  await expect(avatar).toBeVisible();
+  await expect(avatar.locator('[data-avatar-scan] img')).toHaveCount(0);
+  expect(scanRequests).toEqual([]);
+
+  await tabFrom(page, nameLink, link, browserName, true);
+  await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
+  const scan = avatar.locator('[data-avatar-scan] img');
+  await expect(scan).toBeVisible();
+  const decodedImage = await scan.evaluateHandle(el => el);
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await avatar.scrollIntoViewIfNeeded();
+    expect(await cursorCapabilities(page)).toEqual({ focus: true, pointer: true });
+    await expect(link).toBeFocused();
+    await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
+    expect(await scan.evaluate((el, original) => el === original, decodedImage)).toBe(true);
+
+    await page.setViewportSize({ width: 760, height: 844 });
+    await avatar.scrollIntoViewIfNeeded();
+    await expect(link).toBeFocused();
+    await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
+    expect(await scan.evaluate((el, original) => el === original, decodedImage)).toBe(true);
+    await page.keyboard.press(tabKey(browserName));
+    await expect(nameLink).toBeFocused();
+    await expect(avatar.locator('[data-avatar-scan]')).toBeHidden();
+  } finally {
+    await decodedImage.dispose();
+  }
 });
 
 test('portrait Save-Data skips the scan request during real roaming and hover', async ({ page }) => {

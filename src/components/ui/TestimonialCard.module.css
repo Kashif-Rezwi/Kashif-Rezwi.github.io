@@ -75,7 +75,7 @@
   height: 100%;
   object-fit: cover;
 }
-.testimonial-photo-link:hover .testimonial-photo-frame {
+.testimonial-photo-link:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) .testimonial-photo-frame {
   transform: scale(1.05);
   border-color: var(--color-accent-light);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 30%, transparent);
@@ -98,8 +98,7 @@
   font-size: 0.9375rem;
   transition: color var(--duration-fast) ease;
 }
-.testimonial-name:hover,
-:global(html:not([data-focus-goo='true'])) .testimonial-name:focus-visible {
+.testimonial-name:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
   color: var(--color-accent-text);
 }
 .testimonial-role {

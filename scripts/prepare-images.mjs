@@ -27,7 +27,7 @@ async function prepareImage(input, name, width, height, quality) {
 
 /**
  * Apply the identical portrait crop/resampling transform to portrait.png and its optional
- * raw skeleton companion, intersecting scan alpha with the base person matte and rejecting
+ * raw skeleton companion, compositing bones over a neutral radiographic field inside the person matte and rejecting
  * any outdated scan pairing whenever portrait.png changes.
  */
 async function preparePortraitPair() {
@@ -73,15 +73,16 @@ async function preparePortraitPair() {
   }
 
   const matte = Buffer.from(scanResized.data);
-  const baseAlpha = baseResized.data;
+  const base = baseResized.data;
+  // Transparent gaps between bones represent soft tissue, not the original clothes.
+  // Use the complete person matte, preserving the silhouette and transparent halo.
+  const field = [24, 30, 39];
   for (let i = 0; i < matte.length; i += 4) {
-    const a = Math.min(matte[i + 3], baseAlpha[i + 3]);
-    matte[i + 3] = a;
-    if (a === 0) {
-      matte[i] = 0;
-      matte[i + 1] = 0;
-      matte[i + 2] = 0;
+    const alpha = matte[i + 3] / 255;
+    for (let c = 0; c < 3; c++) {
+      matte[i + c] = base[i + 3] === 0 ? 0 : Math.round(matte[i + c] * alpha + field[c] * (1 - alpha));
     }
+    matte[i + 3] = base[i + 3];
   }
 
   const scanName = 'portrait-scan.avif';

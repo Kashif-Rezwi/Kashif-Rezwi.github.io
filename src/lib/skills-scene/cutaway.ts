@@ -1,6 +1,6 @@
 // Isolated 3D MacBook interior cutaway renderer and shader composite.
-// Renders the optional M4 internals GLB into a lightweight cached offset tile using the exact
-// live perspective camera and gooey cursor contour, then mixes linear light into eligible opaque
+// Renders the optional M4 internals GLB into one bounded full-frame texture using the exact
+// live perspective camera, then mixes linear light through the live gooey masks into eligible opaque
 // exterior fragments right before Three.js r180's `opaque_fragment` stage (single ACES + sRGB pass).
 // Supports smooth XOR between Focus Gooey (full chassis X-ray) and Mouse Gooey (outer portal when
 // hovering over a Tab-focused X-ray MacBook; X-ray lens when hovering without Focus Gooey).
@@ -18,14 +18,11 @@ import {
   type RevealRegistration,
 } from '@/components/interactive/cursor-reveal';
 import {
-  computeCutawayBoxTile,
+  computeCutawayFrameSize,
   computeCutawayMaskTransform,
-  computeCutawayTile,
-  configureOffsetTileCamera,
   patchCutawayFragmentShader,
   type CutawayMaskTransform,
   type CutawayPreserveVar,
-  type CutawayTileLayout,
 } from './cutaway-math';
 import { releaseObject } from './shaders';
 
@@ -38,18 +35,16 @@ const REQUIRED_INTERIOR_MESHES = [
   'Speakers_Assembly',
 ] as const;
 
-// Lightweight GPU budgets: monochrome radiograph uses a single ultra-fast Lambert shader
-// (zero PMREM cubemap, zero MSAA, zero HalfFloat) for flat 60 fps even during Focus-XOR sweeps.
-const RT_SIZE = 192;
-const FOCUS_RT_MAX_W = 768;
-const FOCUS_RT_MAX_H = 544;
+// Bounded RGBA8 render target without MSAA; Lambert materials avoid a second PBR pass.
+// Step down the texture size when sustained CPU submission time is high.
+const RT_MAX_W = 1024;
+const RT_MAX_H = 768;
 const MASK_SCALE = 0.5;
 const MASK_SIZE = Math.round(REVEAL_CONTOUR_BOX_SIZE * MASK_SCALE);
 const WARMUP_FRAMES = 8;
 const SLOW_FRAME_STEPDOWN_MS = 6.5;
-const SLOW_FRAME_DISABLE_MS = 9.5;
 const SLOW_FRAME_STREAK = 24;
-const STEPDOWN_RES_SCALE = 0.65;
+const STEPDOWN_RES_SCALE = 0.75;
 
 // Eight chassis enclosure corners in model-local metres for tight viewport overlap bounds.
 const CHASSIS_CORNERS = [
@@ -68,8 +63,7 @@ interface CutawayMaterialTarget {
 interface CutawayUniforms {
   uCutawayTex: { value: THREE.Texture };
   uCutawayMask: { value: THREE.Texture };
-  uCutawayTileBounds: { value: THREE.Vector4 };
-  uCutawayTileUv: { value: THREE.Vector4 };
+  uCutawayBufferInv: { value: THREE.Vector2 };
   uCutawayMaskStep: { value: THREE.Vector2 };
   uCutawayMaskOrigin: { value: THREE.Vector2 };
   uCutawayBoxRect: { value: THREE.Vector4 };
@@ -83,7 +77,6 @@ interface PatchedMaterialRecord {
   material: THREE.MeshStandardMaterial;
   origOnBeforeCompile: THREE.MeshStandardMaterial['onBeforeCompile'];
   origCacheKey: THREE.MeshStandardMaterial['customProgramCacheKey'];
-  strengthUniform: { value: number };
 }
 
 interface MacBookCutawayOptions {
@@ -99,7 +92,8 @@ interface MacBookCutawayOptions {
   loadInternals: (url: string) => Promise<ArrayBuffer>;
   shouldSkipLoad: () => boolean;
   isInspectableAt: (clientX: number, clientY: number) => boolean;
-  canAcceptReveal: () => boolean;
+  canRenderReveal: () => boolean;
+  canAcceptPointerReveal: () => boolean;
   onWake: () => void;
 }
 
@@ -107,7 +101,8 @@ export interface MacBookCutawayController {
   requestLoad: () => void;
   setTheme: (dark: boolean) => void;
   prepareFrame: () => void;
-  clear: (reason?: RevealClearReason) => void;
+  clear: (reason: RevealClearReason) => void;
+  clearPointer: (reason: RevealClearReason) => void;
   recoverFromRenderError: () => boolean;
   dispose: () => void;
 }
@@ -125,32 +120,23 @@ export function createMacBookCutaway({
   loadInternals,
   shouldSkipLoad,
   isInspectableAt,
-  canAcceptReveal,
+  canRenderReveal,
+  canAcceptPointerReveal,
   onWake,
 }: MacBookCutawayOptions): MacBookCutawayController {
   let state: 'idle' | 'loading' | 'ready' | 'disabled' | 'disposed' =
     internalsUrl && typeof Path2D !== 'undefined' ? 'idle' : 'disabled';
-  let loadToken = 0;
   let darkTheme = true;
   let activeVisual = false;
-  let renderedThisFrame = false;
-  let tileResScale = 1;
+  let quality = 1;
   let warmupRemaining = WARMUP_FRAMES;
   let slowStreak = 0;
   let lastMaskPathVersion = -1;
 
-  // Cached interior render signature (skips redundant offscreen draws).
-  let lastRenderedRt: THREE.WebGLRenderTarget | null = null;
-  let lastRenderedX0 = -1;
-  let lastRenderedGlY0 = -1;
-  let lastRenderedTileW = -1;
-  let lastRenderedTileH = -1;
-  let lastRenderedDrawW = -1;
-  let lastRenderedDrawH = -1;
-  let lastRenderedCamY = NaN;
-  let lastRenderedCamZ = NaN;
-  let lastRenderedCamAspect = NaN;
-  const lastRenderedMatrix = new Float32Array(16);
+  // Exact model + camera cache. The cursor never invalidates interior projection.
+  const lastRenderedMatrix = new THREE.Matrix4();
+  const lastRenderedView = new THREE.Matrix4();
+  const lastRenderedProjection = new THREE.Matrix4();
   let hasLastRenderedMatrix = false;
 
   let revealReg: RevealRegistration | null = null;
@@ -158,66 +144,26 @@ export function createMacBookCutaway({
   let interiorScene: THREE.Scene | null = null;
   let interiorRoot: THREE.Group | null = null;
   let interiorModel: THREE.Group | null = null;
-  let hemiLight: THREE.HemisphereLight | null = null;
-  let keyLight: THREE.DirectionalLight | null = null;
-  let rimLight: THREE.DirectionalLight | null = null;
-  let botKeyLight: THREE.DirectionalLight | null = null;
-  let botRimLight: THREE.DirectionalLight | null = null;
   let renderTarget: THREE.WebGLRenderTarget | null = null;
-  let focusRenderTarget: THREE.WebGLRenderTarget | null = null;
   let maskCtx: CanvasRenderingContext2D | null = null;
   let maskTexture: THREE.CanvasTexture | null = null;
   let sharedUniforms: CutawayUniforms | null = null;
   const patchedMaterials: PatchedMaterialRecord[] = [];
 
-  const tileCamera = new THREE.PerspectiveCamera();
   const bufSize = new THREE.Vector2();
-  const tileLayout: CutawayTileLayout = {
-    valid: false,
-    x0: 0,
-    y0: 0,
-    tileW: 0,
-    tileH: 0,
-    glY0: 0,
-    drawW: 0,
-    drawH: 0,
-    sx: 1,
-    sy: 1,
-  };
+  const frameSize = { width: 0, height: 0 };
   const maskTransform: CutawayMaskTransform = { stepX: 0, stepY: 0, originX: 0, originY: 0 };
   const prevViewport = new THREE.Vector4();
   const prevScissor = new THREE.Vector4();
   const prevClearColor = new THREE.Color();
   const cornerScratch = new THREE.Vector3();
   const hullBounds = { left: 0, top: 0, right: 0, bottom: 0 };
-  const focusBoxScratch = { left: 0, top: 0, right: 0, bottom: 0 };
 
   const eligibleMedia = typeof window !== 'undefined' ? window.matchMedia(CURSOR_ELIGIBLE_MEDIA) : null;
   const focusMedia = typeof window !== 'undefined' ? window.matchMedia(FOCUS_ELIGIBLE_MEDIA) : null;
 
   function invalidateRenderCache() {
     hasLastRenderedMatrix = false;
-    lastRenderedRt = null;
-  }
-
-  function ensureFocusRenderTarget(targetW: number, targetH: number): THREE.WebGLRenderTarget {
-    const w = Math.max(RT_SIZE, Math.min(FOCUS_RT_MAX_W, Math.ceil(targetW / 64) * 64));
-    const h = Math.max(RT_SIZE, Math.min(FOCUS_RT_MAX_H, Math.ceil(targetH / 64) * 64));
-    if (focusRenderTarget && focusRenderTarget.width === w && focusRenderTarget.height === h) {
-      return focusRenderTarget;
-    }
-    focusRenderTarget?.dispose();
-    invalidateRenderCache();
-    focusRenderTarget = new THREE.WebGLRenderTarget(w, h, {
-      depthBuffer: true,
-      stencilBuffer: false,
-      type: THREE.UnsignedByteType,
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      generateMipmaps: false,
-      samples: 0,
-    });
-    return focusRenderTarget;
   }
 
   function projectChassisBounds(): { left: number; top: number; right: number; bottom: number } | null {
@@ -232,7 +178,9 @@ export function createMacBookCutaway({
     ) {
       return null;
     }
-    (mainModel.parent ?? mainModel).updateMatrixWorld(true);
+    // Only the root transform is used by the chassis corners; do not traverse
+    // the entire keyboard hierarchy on every contour hit test.
+    mainModel.updateWorldMatrix(true, false);
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -254,23 +202,8 @@ export function createMacBookCutaway({
     return hullBounds;
   }
 
-  function syncThemeLights() {
-    if (sharedUniforms) {
-      // Dark theme (inverting gooey turns canvas bright white) -> polarity 1.0 -> yields dbrand Light X-ray.
-      // Light theme (inverting gooey turns canvas deep black)  -> polarity 0.0 -> yields dbrand Dark X-ray.
-      sharedUniforms.uCutawayPolarity.value = darkTheme ? 1 : 0;
-    }
-    if (!hemiLight || !keyLight || !rimLight || !botKeyLight || !botRimLight) return;
-    hemiLight.intensity = 0.88;
-    keyLight.intensity = 0.44;
-    rimLight.intensity = 0.14;
-    botKeyLight.intensity = 0.44;
-    botRimLight.intensity = 0.14;
-  }
-
   function resetVisualState() {
     activeVisual = false;
-    renderedThisFrame = false;
     if (sharedUniforms) {
       sharedUniforms.uCutawayFocusWeight.value = 0;
       sharedUniforms.uCutawayMouseWeight.value = 0;
@@ -301,18 +234,9 @@ export function createMacBookCutaway({
       interiorScene = null;
     }
     interiorRoot = null;
-    hemiLight = null;
-    keyLight = null;
-    rimLight = null;
-    botKeyLight = null;
-    botRimLight = null;
     if (renderTarget) {
       renderTarget.dispose();
       renderTarget = null;
-    }
-    if (focusRenderTarget) {
-      focusRenderTarget.dispose();
-      focusRenderTarget = null;
     }
     if (maskTexture) {
       maskTexture.dispose();
@@ -322,10 +246,9 @@ export function createMacBookCutaway({
     sharedUniforms = null;
   }
 
-  function disableCutaway() {
-    if (state === 'disabled' || state === 'disposed') return;
-    state = 'disabled';
-    loadToken++;
+  function stopCutaway(nextState: 'disabled' | 'disposed') {
+    if (state === nextState || state === 'disposed') return;
+    state = nextState;
     resetVisualState();
     revealReg?.unregister();
     revealReg = null;
@@ -363,7 +286,7 @@ export function createMacBookCutaway({
 
       mat.customProgramCacheKey = function customProgramCacheKey() {
         const base = typeof origCacheKey === 'function' ? origCacheKey.call(this) : '';
-        return `${base}|cutaway-v2:${preserveVar ?? 'base'}`;
+        return `${base}|cutaway-full-frame:${preserveVar ?? 'base'}`;
       };
       mat.onBeforeCompile = function onBeforeCompile(shader, glRenderer) {
         if (typeof origOnBeforeCompile === 'function') {
@@ -371,8 +294,7 @@ export function createMacBookCutaway({
         }
         shader.uniforms.uCutawayTex = uniforms.uCutawayTex;
         shader.uniforms.uCutawayMask = uniforms.uCutawayMask;
-        shader.uniforms.uCutawayTileBounds = uniforms.uCutawayTileBounds;
-        shader.uniforms.uCutawayTileUv = uniforms.uCutawayTileUv;
+        shader.uniforms.uCutawayBufferInv = uniforms.uCutawayBufferInv;
         shader.uniforms.uCutawayMaskStep = uniforms.uCutawayMaskStep;
         shader.uniforms.uCutawayMaskOrigin = uniforms.uCutawayMaskOrigin;
         shader.uniforms.uCutawayBoxRect = uniforms.uCutawayBoxRect;
@@ -384,11 +306,13 @@ export function createMacBookCutaway({
         shader.fragmentShader = patchCutawayFragmentShader(shader.fragmentShader, preserveVar);
       };
       mat.needsUpdate = true;
-      patchedMaterials.push({ material: mat, origOnBeforeCompile, origCacheKey, strengthUniform });
+      patchedMaterials.push({ material: mat, origOnBeforeCompile, origCacheKey });
     }
   }
 
-  async function installInterior(parsedModel: THREE.Group, token: number) {
+  function installInterior(parsedModel: THREE.Group) {
+    // Own the parsed model immediately, including validation or setup failures.
+    interiorModel = parsedModel;
     // Validate required internal assemblies before enabling cutaway or patching exterior shaders.
     for (const meshName of REQUIRED_INTERIOR_MESHES) {
       const found = parsedModel.getObjectByName(meshName);
@@ -398,24 +322,24 @@ export function createMacBookCutaway({
     }
 
     const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+    const converted = new Map<THREE.MeshStandardMaterial, THREE.MeshLambertMaterial>();
+    function toLambert(material: THREE.Material) {
+      if (!(material instanceof THREE.MeshStandardMaterial)) return material;
+      const existing = converted.get(material);
+      if (existing) return existing;
+      if (material.map) material.map.anisotropy = anisotropy;
+      const fastMaterial = new THREE.MeshLambertMaterial({ color: material.color, map: material.map });
+      converted.set(material, fastMaterial);
+      return fastMaterial;
+    }
     parsedModel.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return;
-      const srcMat = Array.isArray(node.material) ? node.material[0] : node.material;
-      if (srcMat instanceof THREE.MeshStandardMaterial) {
-        if (srcMat.map) srcMat.map.anisotropy = anisotropy;
-        // Convert heavy PBR StandardMaterial (IBL/GGX) -> ultra-light LambertMaterial sharing
-        // 1 tiny shader program for monochrome radiographs (cuts offscreen fragment cost ~10x).
-        const fastMat = new THREE.MeshLambertMaterial({
-          color: srcMat.color.clone(),
-          map: srcMat.map,
-        });
-        node.material = fastMat;
-        srcMat.map = null;
-        srcMat.dispose();
-      }
+      node.material = Array.isArray(node.material) ? node.material.map(toLambert) : toLambert(node.material);
     });
+    // Preserve shared color textures; disposing a material does not dispose its texture.
+    for (const material of converted.keys()) material.dispose();
 
-    const rt = new THREE.WebGLRenderTarget(RT_SIZE, RT_SIZE, {
+    const rt = new THREE.WebGLRenderTarget(1, 1, {
       depthBuffer: true,
       stencilBuffer: false,
       type: THREE.UnsignedByteType,
@@ -425,15 +349,15 @@ export function createMacBookCutaway({
       samples: 0,
     });
 
+    renderTarget = rt;
     const mCanvas = document.createElement('canvas');
     mCanvas.width = MASK_SIZE;
     mCanvas.height = MASK_SIZE;
     const mCtx = mCanvas.getContext('2d');
-    if (!mCtx) {
-      rt.dispose();
-      throw new Error('Canvas2D context unavailable for cutaway mask');
-    }
+    if (!mCtx) throw new Error('Canvas2D context unavailable for cutaway mask');
+    maskCtx = mCtx;
     const mTex = new THREE.CanvasTexture(mCanvas);
+    maskTexture = mTex;
     mTex.flipY = false;
     mTex.generateMipmaps = false;
     mTex.minFilter = THREE.LinearFilter;
@@ -463,8 +387,7 @@ export function createMacBookCutaway({
     const uniforms: CutawayUniforms = {
       uCutawayTex: { value: rt.texture },
       uCutawayMask: { value: mTex },
-      uCutawayTileBounds: { value: new THREE.Vector4(0, 0, 1, 1) },
-      uCutawayTileUv: { value: new THREE.Vector4(1, 1, 0.5 / RT_SIZE, 0.5 / RT_SIZE) },
+      uCutawayBufferInv: { value: new THREE.Vector2(1, 1) },
       uCutawayMaskStep: { value: new THREE.Vector2(0, 0) },
       uCutawayMaskOrigin: { value: new THREE.Vector2(0, 0) },
       uCutawayBoxRect: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -476,40 +399,20 @@ export function createMacBookCutaway({
 
     interiorScene = iScene;
     interiorRoot = iRoot;
-    interiorModel = parsedModel;
-    hemiLight = iHemi;
-    keyLight = iKey;
-    rimLight = iRim;
-    botKeyLight = iBotKey;
-    botRimLight = iBotRim;
-    renderTarget = rt;
-    maskCtx = mCtx;
-    maskTexture = mTex;
     sharedUniforms = uniforms;
-    syncThemeLights();
 
-    // Pre-compile interior and patched exterior shaders asynchronously (KHR_parallel_shader_compile)
-    // so first-hover activation never freezes the main thread; abort cleanly if disposed mid-compile.
-    attachShaders(uniforms);
+    // Compile once while the renderer/resources are still owned by this
+    // synchronous installation. Three r180's compileAsync timer can inspect
+    // disposed material properties if the view is removed while polling.
     const prevTarget = renderer.getRenderTarget();
     try {
       renderer.setRenderTarget(rt);
-      if (typeof renderer.compileAsync === 'function') {
-        await renderer.compileAsync(iScene, mainCamera);
-      } else {
-        renderer.compile(iScene, mainCamera);
-      }
+      renderer.compile(iScene, mainCamera);
     } finally {
       renderer.setRenderTarget(prevTarget);
     }
-    if (token !== loadToken || state !== 'loading') return;
-
-    if (typeof renderer.compileAsync === 'function') {
-      await renderer.compileAsync(mainScene, mainCamera);
-    } else {
-      renderer.compile(mainScene, mainCamera);
-    }
-    if (token !== loadToken || state !== 'loading') return;
+    attachShaders(uniforms);
+    renderer.compile(mainScene, mainCamera);
 
     // Verify no WebGL context loss or non-runnable cutaway shader program occurred during compilation.
     const gl = renderer.getContext();
@@ -533,83 +436,54 @@ export function createMacBookCutaway({
     if (shouldSkipLoad()) return;
 
     state = 'loading';
-    const token = ++loadToken;
     void loadInternals(internalsUrl)
-      .then((rawBytes) => {
-        if (token !== loadToken || state !== 'loading') return null;
-        return new GLTFLoader().parseAsync(rawBytes.slice(0), '');
-      })
-      .then(async (gltf) => {
+      .then((bytes) => state === 'loading' ? new GLTFLoader().parseAsync(bytes.slice(0), '') : null)
+      .then((gltf) => {
         if (!gltf) return;
-        if (token !== loadToken || state !== 'loading') {
+        if (state !== 'loading') {
           releaseObject(gltf.scene);
           return;
         }
-        try {
-          await installInterior(gltf.scene, token);
-        } catch {
-          if (interiorModel !== gltf.scene) releaseObject(gltf.scene);
-          if (token === loadToken && state === 'loading') disableCutaway();
-        }
+        installInterior(gltf.scene);
       })
       .catch(() => {
-        if (token !== loadToken || state !== 'loading') return;
-        disableCutaway();
+        if (state === 'loading') stopCutaway('disabled');
       });
   }
 
-  function canReuseInteriorRender(activeRt: THREE.WebGLRenderTarget, tile: CutawayTileLayout): boolean {
-    if (
-      !hasLastRenderedMatrix ||
-      lastRenderedRt !== activeRt ||
-      lastRenderedX0 !== tile.x0 ||
-      lastRenderedGlY0 !== tile.glY0 ||
-      lastRenderedTileW !== tile.tileW ||
-      lastRenderedTileH !== tile.tileH ||
-      lastRenderedDrawW !== tile.drawW ||
-      lastRenderedDrawH !== tile.drawH ||
-      Math.abs(mainCamera.position.y - lastRenderedCamY) > 1e-5 ||
-      Math.abs(mainCamera.position.z - lastRenderedCamZ) > 1e-5 ||
-      Math.abs(mainCamera.aspect - lastRenderedCamAspect) > 1e-5
-    ) {
-      return false;
-    }
-    const elems = mainModel.matrixWorld.elements;
-    for (let i = 0; i < 16; i++) {
-      if (Math.abs(elems[i] - lastRenderedMatrix[i]) > 1e-5) return false;
-    }
-    return true;
+  function canReuseInteriorRender(): boolean {
+    return hasLastRenderedMatrix &&
+      lastRenderedMatrix.equals(mainModel.matrixWorld) &&
+      lastRenderedView.equals(mainCamera.matrixWorldInverse) &&
+      lastRenderedProjection.equals(mainCamera.projectionMatrix);
   }
 
-  function recordInteriorRender(activeRt: THREE.WebGLRenderTarget, tile: CutawayTileLayout) {
-    lastRenderedRt = activeRt;
-    lastRenderedX0 = tile.x0;
-    lastRenderedGlY0 = tile.glY0;
-    lastRenderedTileW = tile.tileW;
-    lastRenderedTileH = tile.tileH;
-    lastRenderedDrawW = tile.drawW;
-    lastRenderedDrawH = tile.drawH;
-    lastRenderedCamY = mainCamera.position.y;
-    lastRenderedCamZ = mainCamera.position.z;
-    lastRenderedCamAspect = mainCamera.aspect;
-    lastRenderedMatrix.set(mainModel.matrixWorld.elements);
+  function recordInteriorRender() {
+    lastRenderedMatrix.copy(mainModel.matrixWorld);
+    lastRenderedView.copy(mainCamera.matrixWorldInverse);
+    lastRenderedProjection.copy(mainCamera.projectionMatrix);
     hasLastRenderedMatrix = true;
   }
 
   function prepareFrame() {
-    renderedThisFrame = false;
     if (state !== 'ready' || !revealReg || !interiorScene || !interiorRoot || !renderTarget || !sharedUniforms) {
       if (activeVisual) resetVisualState();
       return;
     }
 
-    if (!canAcceptReveal()) {
+    if (!canRenderReveal()) {
       if (activeVisual) resetVisualState();
       return;
     }
 
     const focusPose = getFocusRevealPose();
-    const snap = getActiveRevealSnapshot(revealReg.token);
+    const snap = canAcceptPointerReveal() ? getActiveRevealSnapshot(revealReg.token) : null;
+    const focusVisible = focusPose.active && focusPose.opacity > 0.005 && focusPose.width > 1 && focusPose.height > 1;
+    const mouseVisible = snap && snap.weight > 0.001 && snap.shape === 'fluid';
+    if (!focusVisible && !mouseVisible) {
+      if (activeVisual) resetVisualState();
+      return;
+    }
     const hull = projectChassisBounds();
     if (!hull) {
       if (activeVisual) resetVisualState();
@@ -621,23 +495,19 @@ export function createMacBookCutaway({
     // - Mouse alone -> circular 50 px X-ray internals
     // - Mouse ON TOP of Focus -> XOR punches an outer-layer MacBook portal right inside the mouse gooey!
     let useFocusBox = false;
-    if (focusPose.active && focusPose.opacity > 0.005 && focusPose.width > 1 && focusPose.height > 1) {
-      focusBoxScratch.left = focusPose.x - focusPose.width * 0.5;
-      focusBoxScratch.top = focusPose.y - focusPose.height * 0.5;
-      focusBoxScratch.right = focusPose.x + focusPose.width * 0.5;
-      focusBoxScratch.bottom = focusPose.y + focusPose.height * 0.5;
+    if (focusVisible) {
       if (
-        focusBoxScratch.right > hull.left &&
-        focusBoxScratch.left < hull.right &&
-        focusBoxScratch.bottom > hull.top &&
-        focusBoxScratch.top < hull.bottom
+        focusPose.x + focusPose.width * 0.5 > hull.left &&
+        focusPose.x - focusPose.width * 0.5 < hull.right &&
+        focusPose.y + focusPose.height * 0.5 > hull.top &&
+        focusPose.y - focusPose.height * 0.5 < hull.bottom
       ) {
         useFocusBox = true;
       }
     }
 
     let useMouseFluid = false;
-    if (snap && snap.weight > 0.001 && snap.shape === 'fluid') {
+    if (mouseVisible) {
       const gooHalf = snap.baseRadius * snap.scale + 10;
       const overlapsChassis =
         snap.poseX + gooHalf > hull.left &&
@@ -662,44 +532,27 @@ export function createMacBookCutaway({
     renderer.getDrawingBufferSize(bufSize);
     const bufW = bufSize.x;
     const bufH = bufSize.y;
-    const activeRt = useFocusBox ? ensureFocusRenderTarget(bufW, bufH) : renderTarget;
-    const tile = useFocusBox
-      ? computeCutawayBoxTile(
-          focusBoxScratch,
-          rect,
-          bufW,
-          bufH,
-          activeRt.width,
-          activeRt.height,
-          tileResScale,
-          tileLayout,
-        )
-      : computeCutawayTile(
-          snap!,
-          rect,
-          bufW,
-          bufH,
-          activeRt.width,
-          activeRt.height,
-          tileResScale,
-          tileLayout,
-        );
-    if (!tile.valid) {
+    const activeRt = renderTarget;
+    computeCutawayFrameSize(bufW, bufH, RT_MAX_W, RT_MAX_H, quality, frameSize);
+    if (!frameSize.width || !frameSize.height || !rect.width || !rect.height) {
       if (activeVisual) resetVisualState();
       return;
     }
-
-    const passStart = performance.now();
+    const sx = bufW / rect.width;
+    const sy = bufH / rect.height;
+    let passStart = 0;
     let drewInterior = false;
 
     try {
+      if (activeRt.width !== frameSize.width || activeRt.height !== frameSize.height) {
+        activeRt.setSize(frameSize.width, frameSize.height);
+        invalidateRenderCache();
+      }
       if (useMouseFluid && snap) updateMaskCanvas(snap);
 
-      // Mirror the exterior model's exact world transform (including rig float/tilt and single offset).
-      mainModel.parent?.updateMatrixWorld(true);
-      mainModel.updateMatrixWorld(true);
-
-      if (!canReuseInteriorRender(activeRt, tile)) {
+      // projectChassisBounds already synchronized the exterior world matrix.
+      if (!canReuseInteriorRender()) {
+        passStart = performance.now();
         const prevTarget = renderer.getRenderTarget();
         const prevScissorTest = renderer.getScissorTest();
         renderer.getViewport(prevViewport);
@@ -709,19 +562,14 @@ export function createMacBookCutaway({
 
         try {
           interiorRoot.matrix.copy(mainModel.matrixWorld);
-          interiorRoot.matrixWorld.copy(mainModel.matrixWorld);
-          interiorRoot.updateMatrixWorld(true);
+          interiorRoot.matrixWorldNeedsUpdate = true;
 
-          configureOffsetTileCamera(tileCamera, mainCamera, bufW, bufH, tile);
-
-          activeRt.viewport.set(0, 0, tile.drawW, tile.drawH);
-          activeRt.scissor.set(0, 0, tile.drawW, tile.drawH);
-          activeRt.scissorTest = true;
+          // No moving view offset or texture crop: match the main camera at every tilt and input mode.
+          activeRt.scissorTest = false;
           renderer.setRenderTarget(activeRt);
           renderer.setClearColor(0x000000, 0);
-          renderer.clear(true, true, false);
-          renderer.render(interiorScene, tileCamera);
-          recordInteriorRender(activeRt, tile);
+          renderer.render(interiorScene, mainCamera);
+          recordInteriorRender();
           drewInterior = true;
         } finally {
           renderer.setScissorTest(false);
@@ -733,32 +581,25 @@ export function createMacBookCutaway({
         }
       }
 
-      sharedUniforms.uCutawayTex.value = activeRt.texture;
-      sharedUniforms.uCutawayTileBounds.value.set(tile.x0, tile.glY0, 1 / tile.tileW, 1 / tile.tileH);
-      sharedUniforms.uCutawayTileUv.value.set(
-        tile.drawW / activeRt.width,
-        tile.drawH / activeRt.height,
-        0.5 / activeRt.width,
-        0.5 / activeRt.height,
-      );
+      sharedUniforms.uCutawayBufferInv.value.set(1 / bufW, 1 / bufH);
 
       if (useFocusBox) {
-        const boxCenterGlX = (focusPose.x - rect.left) * tile.sx;
-        const boxCenterGlY = bufH - (focusPose.y - rect.top) * tile.sy;
+        const boxCenterGlX = (focusPose.x - rect.left) * sx;
+        const boxCenterGlY = bufH - (focusPose.y - rect.top) * sy;
         sharedUniforms.uCutawayBoxRect.value.set(
           boxCenterGlX,
           boxCenterGlY,
-          (focusPose.width * 0.5) * tile.sx,
-          (focusPose.height * 0.5) * tile.sy,
+          (focusPose.width * 0.5) * sx,
+          (focusPose.height * 0.5) * sy,
         );
-        sharedUniforms.uCutawayBoxRadius.value = focusPose.radius * Math.min(tile.sx, tile.sy);
+        sharedUniforms.uCutawayBoxRadius.value = focusPose.radius * Math.min(sx, sy);
         sharedUniforms.uCutawayFocusWeight.value = focusPose.opacity;
       } else {
         sharedUniforms.uCutawayFocusWeight.value = 0;
       }
 
       if (useMouseFluid && snap) {
-        const m = computeCutawayMaskTransform(snap, rect, tile.sx, tile.sy, maskTransform);
+        const m = computeCutawayMaskTransform(snap, rect, sx, sy, maskTransform);
         sharedUniforms.uCutawayMaskStep.value.set(m.stepX, m.stepY);
         sharedUniforms.uCutawayMaskOrigin.value.set(m.originX, m.originY);
         sharedUniforms.uCutawayMouseWeight.value = snap.weight;
@@ -767,7 +608,6 @@ export function createMacBookCutaway({
       }
 
       activeVisual = true;
-      renderedThisFrame = true;
       const modeLabel = useFocusBox ? (useMouseFluid ? 'xor' : 'focus') : 'mouse';
       if (stage.dataset.cutawayActive !== 'true') {
         stage.dataset.cutawayActive = 'true';
@@ -776,23 +616,19 @@ export function createMacBookCutaway({
         stage.dataset.cutawayMode = modeLabel;
       }
     } catch {
-      disableCutaway();
+      stopCutaway('disabled');
       return;
     }
 
-    // Monitor optional cutaway GPU/CPU pass cost only on frames that actually rendered the interior.
+    // Monitor CPU submission time only on frames that actually rendered the interior.
     if (drewInterior) {
       const passMs = performance.now() - passStart;
       if (warmupRemaining > 0) {
         warmupRemaining--;
-      } else if (tileResScale > STEPDOWN_RES_SCALE && passMs > SLOW_FRAME_STEPDOWN_MS) {
+      } else if (quality > STEPDOWN_RES_SCALE && passMs > SLOW_FRAME_STEPDOWN_MS) {
         if (++slowStreak >= SLOW_FRAME_STREAK) {
-          tileResScale = STEPDOWN_RES_SCALE;
+          quality = STEPDOWN_RES_SCALE;
           slowStreak = 0;
-        }
-      } else if (tileResScale <= STEPDOWN_RES_SCALE && passMs > SLOW_FRAME_DISABLE_MS) {
-        if (++slowStreak >= SLOW_FRAME_STREAK) {
-          disableCutaway();
         }
       } else {
         slowStreak = Math.max(0, slowStreak - 1);
@@ -800,42 +636,33 @@ export function createMacBookCutaway({
     }
   }
 
-  function clear(reason: RevealClearReason = 'disqualified') {
+  function clearPointer(reason: RevealClearReason) {
+    revealReg?.clear(reason);
+  }
+
+  function clear(reason: RevealClearReason) {
     const wasActive = activeVisual;
     resetVisualState();
-    revealReg?.clear(reason);
+    clearPointer(reason);
     if (wasActive) onWake();
   }
 
   function recoverFromRenderError(): boolean {
-    if (!renderedThisFrame && state !== 'ready') return false;
-    disableCutaway();
+    if (!patchedMaterials.length) return false;
+    stopCutaway('disabled');
     return true;
   }
 
   function setTheme(dark: boolean) {
     darkTheme = dark;
-    syncThemeLights();
-  }
-
-  function dispose() {
-    if (state === 'disposed') return;
-    state = 'disposed';
-    loadToken++;
-    resetVisualState();
-    revealReg?.unregister();
-    revealReg = null;
-    unsubFocusPose?.();
-    unsubFocusPose = null;
-    releaseGpuResources();
-    delete stage.dataset.cutawayReady;
+    if (sharedUniforms) sharedUniforms.uCutawayPolarity.value = dark ? 1 : 0;
   }
 
   if (state !== 'disabled') {
     const syncFocusPose = () => {
       const fp = getFocusRevealPose();
       if (fp.active && fp.opacity > 0.005 && fp.target === canvas) {
-        if (!canAcceptReveal()) return;
+        if (!canRenderReveal()) return;
         if (state === 'idle') requestLoad();
         onWake();
       } else if (activeVisual) {
@@ -851,20 +678,17 @@ export function createMacBookCutaway({
       revealOnOverlap: true,
       instantClip: true,
       getBounds() {
-        return canAcceptReveal() ? projectChassisBounds() : null;
+        return canAcceptPointerReveal() ? projectChassisBounds() : null;
       },
       canReveal() {
-        if (!canAcceptReveal()) return false;
+        if (!canAcceptPointerReveal()) return false;
         if (state === 'idle') requestLoad();
         return state === 'ready';
       },
-      onContour() {
-        onWake();
-      },
-      onClear() {
-        resetVisualState();
-        onWake();
-      },
+      onContour: onWake,
+      // A registry clear concerns the pointer contour only. The next frame
+      // reconciles it with the independent focus pose (including during drag).
+      onClear: onWake,
     });
   }
 
@@ -873,7 +697,8 @@ export function createMacBookCutaway({
     setTheme,
     prepareFrame,
     clear,
+    clearPointer,
     recoverFromRenderError,
-    dispose,
+    dispose: () => stopCutaway('disposed'),
   };
 }

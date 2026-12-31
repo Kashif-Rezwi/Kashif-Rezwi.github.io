@@ -43,15 +43,14 @@ export function useMacBookRenderer({
     if (!('IntersectionObserver' in window)) {
       return runAfterLoadIdle(() => setShouldBoot(true));
     }
-    let cancelIdle = () => {};
+    // Idle prewarm downloads the assets; only proximity starts the GPU scene.
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       observer.disconnect();
-      if (entry.boundingClientRect.top < window.innerHeight + 300) setShouldBoot(true);
-      else cancelIdle = runAfterLoadIdle(() => setShouldBoot(true));
-    }, { rootMargin: '1400px 0px' });
+      setShouldBoot(true);
+    }, { rootMargin: '300px 0px' });
     observer.observe(element);
-    return () => { observer.disconnect(); cancelIdle(); };
+    return () => observer.disconnect();
   }, [mountScene, shouldBoot, canvas]);
 
   useEffect(() => {

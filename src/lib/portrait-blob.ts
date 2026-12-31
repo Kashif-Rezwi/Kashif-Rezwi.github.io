@@ -687,9 +687,6 @@ function buildOpenTopFromFused(
 /**
  * Build synchronized vector paths for the single-blob portrait:
  * - `haloPath`: closed solid cornflower ooey-gooey blob (or smooth metaball union when fusing) in `.haloSvg` coordinates.
- * - `haloClipPath`: identical closed cornflower contour translated into `.photo`'s local box so the raw-skeleton reveal
- *   replaces human photo pixels with solid `var(--color-accent)` cleanly inside the halo across Chromium, Firefox, and WebKit
- *   without ever spilling outside the halo edge.
  * - `photoPath`: open-top clip path in `.photo`'s local box (offset by `haloShift - photoShift`)
  *   whose lower half matches `haloPath` identically so Kashif's extended blazer fills seamlessly
  *   into the rolling bottom contour and pulled metaball neck with zero seam or photo blur.
@@ -715,7 +712,6 @@ export function buildPortraitPaths(size: number, time: number, state: PortraitPa
       if (photoPath) {
         return {
           haloPath: buildClosedBlobPath(count === FUSE_SMOOTH_POINTS ? FUSE_RING : FUSE_RING.slice(0, count)),
-          haloClipPath: buildClosedBlobPath(count === FUSE_SMOOTH_POINTS ? FUSE_CLIP_RING : FUSE_CLIP_RING.slice(0, count)),
           photoPath,
         };
       }
@@ -725,7 +721,6 @@ export function buildPortraitPaths(size: number, time: number, state: PortraitPa
   writeAnchorRing(size, time, state, haloCenter, haloCenter, SCRATCH_HALO, clipCenterX, clipCenterY, SCRATCH_CLIP);
   return {
     haloPath: buildClosedBlobPath(SCRATCH_HALO),
-    haloClipPath: buildClosedBlobPath(SCRATCH_CLIP),
     photoPath: buildOpenTopClipPath(SCRATCH_CLIP, -size, 40),
   };
 }
