@@ -2,16 +2,14 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-323, CI and test pipeline audit).
+- **Last updated** — 2027-01-01 (DL-324, Contact hierarchy and link).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
-**OPEN QUESTION — DL-323.** Local gate passed before the audit edits. The refactored workflow and Linux zoom checks await verification on a new CI commit. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#54-ci-and-test-pipeline-audit-dl-323).
+**VERIFIED — DL-324.** Contact is the section heading, and “Let’s talk.” leads the invitation. LinkedIn shares the hero arrow motion. Local visual review and CI for these edits are pending. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#55-contact-hierarchy-and-link-dl-324).
 
-**OPEN QUESTION — DL-322.** Owner local gate passed before scrollbar assertion changes. Hosted rerun pending.
-
-**OPEN QUESTION — DL-321.** Narrow viewport CI failures pending local and hosted verification.
+**VERIFIED — DL-323.** Owner reported a passing hosted push gate and extended CI on `79c9cd6`. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#54-ci-and-test-pipeline-audit-dl-323).
 
 **VERIFIED — DL-320.** Footer geometry sampling revised. Owner rerun pending after freeing disk space.
 

@@ -567,9 +567,6 @@ test('Contact and footer keep a single set of contact links', { tag: '@gate' }, 
   for (const path of ['./', './resume/', './work/nanodes/']) {
     await page.goto(path);
     const footer = page.getByRole('contentinfo');
-    if (path === './') {
-      await expect(page.locator('#contact').getByRole('heading', { name: 'What are you building?' })).toBeVisible();
-    }
     const profiles = footer.getByRole('navigation', { name: 'Social profiles' });
     for (const name of ['GitHub profile', 'LinkedIn profile', 'LeetCode profile', 'dev.to blog']) {
       await expect(profiles.getByRole('link', { name })).toBeVisible();
@@ -603,9 +600,12 @@ test('Contact and footer keep a single set of contact links', { tag: '@gate' }, 
 test('Contact invitation leads to direct email and LinkedIn actions', { tag: '@gate' }, async ({ page }) => {
   await page.goto('./#contact');
   const contact = page.locator('#contact');
+  await expect(contact.getByRole('heading', { name: 'Contact', level: 2 })).toBeVisible();
   await expect(contact.getByText('Let’s talk.', { exact: true })).toBeVisible();
   await expect(contact.getByRole('link', { name: 'Send an email' })).toHaveAttribute('href', /^mailto:/);
-  await expect(contact.getByRole('link', { name: 'LinkedIn' })).toBeVisible();
+  const linkedin = contact.getByRole('link', { name: 'LinkedIn', exact: true });
+  await expect(linkedin).toBeVisible();
+  await expect(linkedin.locator('.link-arrow[data-dir="up-right"]')).toBeVisible();
   await expect(contact.locator('[data-copy-email]')).toHaveCount(0);
 });
 

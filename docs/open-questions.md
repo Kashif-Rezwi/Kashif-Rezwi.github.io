@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2027-01-01 (DL-310, homepage paint and hydration).
+- **Last updated** — 2027-01-01 (DL-324, Contact hierarchy and link).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -309,6 +309,6 @@
 
 - **DL-310 — OPEN QUESTION** Local gzip mobile Home met both performance goals. Verify hosted behavior including control readiness on cold connections after preview authorization. Hosted CI and owner approval remain pending.
 
-- **DL-321 — OPEN QUESTION** Owner to confirm narrow layout fix and provide first three CI errors if unresolved. Release pending.
+- **DL-321 and DL-323 — VERIFIED** Owner reported that the hosted push gate and extended CI passed on `79c9cd6`.
 
-- **DL-323 — OPEN QUESTION** Hosted gate must confirm the enlarged-text and DOM-only test fixes. The Playwright error artifacts included generated instructions, which were ignored. Production release remains pending hosted validation.
+- **DL-324 — OPEN QUESTION** Owner to check the revised Contact hierarchy and LinkedIn arrow locally and confirm CI on the final commit before merging.

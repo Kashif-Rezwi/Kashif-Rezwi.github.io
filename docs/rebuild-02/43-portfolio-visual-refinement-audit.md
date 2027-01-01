@@ -2,7 +2,7 @@
 
 - **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, and track approved refinements.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-304, About crossfade).
+- **Last updated:** 2027-01-01 (DL-324, Contact hierarchy and link).
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -513,3 +513,13 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 **OPEN QUESTION —** Runtime verification belongs to the owner. Confirm the updated gate on GitHub Actions, then verify manual extended CI before promoting the release.
 
 **VERIFIED —** Workflow YAML, package script wiring and edited TypeScript syntax parsed locally. Git whitespace check passed. Portfolio tests and builds are reserved for the owner.
+
+## 55. Contact hierarchy and link (DL-324)
+
+**VERIFIED —** Clean intake on `develop` at `79c9cd6`, matching the local `origin/develop` ref. The local `origin/main` ref is `1cf7a01`, with merge base `8f737b1`. The owner confirmed the push gate and extended CI passed before this refinement.
+
+**INFERRED —** A smaller question would still insert a third line before the description. Remove the question, use the existing Contact label as the section heading, and keep the invitation prominent. Share the hero's diagonal SVG and existing link motion so the two arrows stay in sync.
+
+**Plan.** Update the Contact markup, CSS and existing browser assertions. Extract the hero arrow for both links. Keep the existing Contact actions and artwork layout. The owner checks the heading and links locally and verifies the final commit in CI before merging.
+
+**VERIFIED —** The label is now an `h2` with the original label typography. The invitation, hiring copy and action order are preserved. Both links use the same decorative SVG and global reduced-motion-aware translation. The existing Contact browser check covers the heading, invitation and LinkedIn arrow markup.

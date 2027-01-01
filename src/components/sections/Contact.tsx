@@ -1,6 +1,6 @@
 import styles from './Contact.module.css';
-import SectionHeader from '@/components/ui/SectionHeader';
 import ActionButton from '@/components/ui/ActionButton';
+import UpRightLinkArrow from '@/components/ui/UpRightLinkArrow';
 import HeroDotMatrix from '@/components/interactive/HeroDotMatrix';
 import { contactLinks } from '@/data/contact';
 import { contactTech } from '@/lib/contact-tech';
@@ -12,7 +12,7 @@ export default function Contact() {
       <HeroDotMatrix />
       <div className={`container-site ${styles['contact-inner']}`}>
         <div className={styles['contact-content']}>
-          <SectionHeader label="Contact" title="What are you building?" />
+          <h2 className="section-label">Contact</h2>
           <p className={styles.invitation}>Let’s <span className="gradient-text">talk.</span></p>
           <p className={styles['contact-sub']}>
             I’m open to full-stack roles on product teams. If you’re hiring, I’d love to hear
@@ -30,7 +30,8 @@ export default function Contact() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              LinkedIn <span aria-hidden="true">↗</span>
+              <span>LinkedIn</span>
+              <UpRightLinkArrow />
             </a>
           </div>
         </div>

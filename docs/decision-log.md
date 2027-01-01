@@ -2591,3 +2591,7 @@
 ## DL-323 — Simplify shared validation and isolate browser regressions
 
 **VERIFIED —** Owner authorized a CI and test review after hosted run 53165193404 failed. Prepare generated images once, run one root browser command per job, and build the path-prefixed export only after root checks pass in extended CI. Give narrow enlarged-text layouts adaptive gutters, allow the mobile drawer controls to wrap, and keep GPU work out of the affected DOM-only tests. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#54-ci-and-test-pipeline-audit-dl-323).
+
+## DL-324 — Simplify the Contact heading and share link motion
+
+**VERIFIED —** The owner asked to keep “Contact” and reduce or remove the question. Removed the question and used the existing small “Contact” label as the heading, with “Let’s talk.” as the visual lead. LinkedIn shares the hero link's SVG and diagonal hover and focus motion. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#55-contact-hierarchy-and-link-dl-324).

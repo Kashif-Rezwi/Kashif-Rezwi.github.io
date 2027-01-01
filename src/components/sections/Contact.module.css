@@ -24,8 +24,6 @@
   overflow-wrap: anywhere;
 }
 
-.contact-content > :first-child { margin-bottom: 0; }
-
 .invitation {
   margin: 0;
   color: var(--color-ink);
@@ -61,15 +59,13 @@
 }
 
 .linkedin {
-  display: inline-flex;
-  align-items: center;
-  gap: .375rem;
   min-block-size: 44px;
   font-weight: 500;
   color: var(--color-ink);
 }
 
-.linkedin span {
+.linkedin svg,
+.linkedin:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
   color: var(--color-accent-text);
 }
 
