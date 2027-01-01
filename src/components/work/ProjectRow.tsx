@@ -7,25 +7,26 @@ interface RowLink {
   label: string;
   icon?: 'repository' | 'external' | 'case-study';
   internal?: boolean;
-
 }
 
 interface Props {
   name: string;
   typeLabel: string;
+  period: string;
+  status: string;
   links: RowLink[];
 }
 
 export default function ProjectRow(props: Props & { children: React.ReactNode }) {
-  const { name, typeLabel, links } = props;
+  const { name, typeLabel, period, status, links } = props;
 
   return (
     <li className={styles['project-row']}>
-      <div className={styles['project-row-header']}>
-        <span className={styles['project-row-name']}>{name}</span>
-        <span className={styles['project-row-type']}>{typeLabel}</span>
+      <div className={styles['project-row-content']}>
+        <h4 className={styles['project-row-name']}>{name}</h4>
+        <p className={styles['project-row-type']}>{typeLabel} · {period} · {status}</p>
+        <p className={styles['project-row-desc']}>{props.children}</p>
       </div>
-      <p className={styles['project-row-desc']}>{props.children}</p>
       <div className={styles['project-row-links']}>
         {links.map(({ href, label, icon, internal }) => (
           <ProjectAction
@@ -33,7 +34,8 @@ export default function ProjectRow(props: Props & { children: React.ReactNode })
             href={href}
             internal={internal}
             enabledClass={`${internal ? 'link-sweep' : 'link-retract'} ${styles['project-row-link']}`}
-            disabledClass={`${styles['project-row-link']} ${styles['is-disabled']}`}
+            disabledClass={styles['is-disabled']}
+            disabledLabel={icon === 'external' ? 'No live demo' : undefined}
           >
             {icon && <Icon name={icon} size={14} />}
             {label}

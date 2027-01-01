@@ -14,13 +14,12 @@ export default function WorkCard(props: Props) {
   const { title, roleLabel, period, status, summary, repo, demo, tech, href, cover } = props;
   const sources = cover ? workImage(cover) : [];
   const coverSrc = sources.at(-1);
-  const sizes = '(min-width: 1200px) 542px, (min-width: 748px) calc((100vw - 68px) / 2), calc(100vw - 32px)';
-
-  // Tall screenshots crop from the bottom so their headers stay visible.
-  const FRAME_ASPECT = 16 / 9;
-  const ASPECT_TOLERANCE = 0.02;
-  const cropToFrame =
-    coverSrc !== undefined && coverSrc.width / coverSrc.height < FRAME_ASPECT - ASPECT_TOLERANCE;
+  // The authored Code Review Agent cover pairs two screens. Show the review
+  // result at a useful scale here; the case study retains the entire cover.
+  const reviewDetail = cover === 'code-review-agent.png';
+  const sizes = reviewDetail
+    ? '(min-width: 1200px) 1100px, (min-width: 748px) calc(100vw - 68px), calc(200vw - 64px)'
+    : '(min-width: 1200px) 542px, (min-width: 748px) calc((100vw - 68px) / 2), calc(100vw - 32px)';
 
   const VISIBLE_TECH = 3;
   const visibleTech = tech.slice(0, VISIBLE_TECH);
@@ -30,38 +29,27 @@ export default function WorkCard(props: Props) {
     <article className={`${styles['work-card']} glass-card glass-role-surface`}>
       {coverSrc && (
         <div
-          className={`${styles['work-card-cover']}${cropToFrame ? ` ${styles['work-card-cover--fit']}` : ''}`}
+          className={`${styles['work-card-cover']}${reviewDetail ? ` ${styles['work-card-cover--detail']}` : ''}`}
           data-wordmark-surface="dark"
         >
-          {!cropToFrame && (
-            <StaticImage
-              className={styles['work-card-filler']}
-              sources={sources}
-              sizes={sizes}
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-            />
-          )}
           <StaticImage
             className={styles['work-card-screenshot']}
             sources={sources}
             sizes={sizes}
-            alt={`${title} screenshot`}
+            alt={reviewDetail ? `${title} review results (cropped preview)` : `${title} screenshot preview`}
             loading="lazy"
           />
         </div>
       )}
       <div className={styles['work-card-body']}>
         <header className={styles['work-card-header']}>
-          <div className={styles['work-card-meta-row']}>
-            <span className="section-label">{roleLabel}</span>
-            <span className={styles['work-card-status']}>{status}</span>
-          </div>
           <h3 className={styles['work-card-title']}>
             <a href={href}>{title}</a>
           </h3>
-          <p className={styles['work-card-period']}>{period}</p>
+          <div className={styles['work-card-meta-row']}>
+            <span>{roleLabel} · {period}</span>
+            <span className={styles['work-card-status']}>{status}</span>
+          </div>
         </header>
 
         <p className={styles['work-card-summary']}>{summary}</p>
@@ -79,8 +67,8 @@ export default function WorkCard(props: Props) {
             <li>
               <a
                 className={styles['work-card-tech-more']}
-                href={href}
-                aria-label={`${hiddenTechCount} more technologies, see the ${title} case study`}
+                href={`${href}#tech-stack`}
+                aria-label={`${hiddenTechCount} more technologies, see the ${title} tech stack`}
               >
                 +{hiddenTechCount} more
               </a>
@@ -109,7 +97,8 @@ export default function WorkCard(props: Props) {
           <ProjectAction
             href={demo}
             enabledClass={`${styles['work-card-link']} link-retract`}
-            disabledClass={`${styles['work-card-link']} ${styles['is-disabled']}`}
+            disabledClass={styles['is-disabled']}
+            disabledLabel="No live demo"
           >
             <Icon name="external" size={14} />
             Live

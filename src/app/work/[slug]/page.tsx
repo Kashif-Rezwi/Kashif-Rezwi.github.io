@@ -3,11 +3,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ActionButton from '@/components/ui/ActionButton';
 import { getPublishedEntry, getPublishedWork } from '@/lib/content/collections';
-import Markdown from '@/lib/content/Markdown';
+import Markdown, { MarkdownIndex } from '@/lib/content/Markdown';
 import { pageMetadata } from '@/lib/metadata';
 import { workImage } from '@/lib/work-images';
 import StaticImage from '@/components/ui/StaticImage';
 import ProjectAction from '@/components/work/ProjectAction';
+import ArchitectureScroll from '@/components/work/ArchitectureScroll';
 import Icon from '@/components/icons/Icon';
 import { withBase } from '@/lib/paths';
 
@@ -37,14 +38,14 @@ export default async function CaseStudyPage({ params }: Props) {
   const { entry, prev, next } = match;
   const { title, roleLabel, period, status, summary, repo, demo, tech, cover, coverAscii } = entry.data;
   // Preserve the full-resolution cover for screenshots with interface text.
-  const sources = cover ? workImage(cover).slice(-1) : undefined;
+  const fullCover = cover ? workImage(cover).at(-1) : undefined;
 
   return (
     <article className={styles['case-study']} data-case-study="">
       <header className={styles['case-hero']}>
         <div className="container-site">
-          <div className={`${styles['case-hero-inner']} ${styles['glass-band']} glass-role-surface`}>
-            <div className={`${styles['case-hero-meta']} glass-settle`}>
+          <div className={styles['case-hero-inner']}>
+            <div className={styles['case-hero-meta']}>
               <a href={withBase('/#work')} className={`${styles['case-back']} link-sweep`}>
                 <span className="link-arrow" data-dir="left" aria-hidden="true">←</span>
                 <span>Work</span>
@@ -55,78 +56,97 @@ export default async function CaseStudyPage({ params }: Props) {
               <span className="section-label">{roleLabel}</span>
             </div>
 
-            <h1 className={`${styles['case-title']} animate-fade-up delay-100`}>{title}</h1>
+            <h1 className={styles['case-title']}>{title}</h1>
 
-            <p className={`${styles['case-period']} animate-fade-up delay-200`}>
+            <p className={styles['case-period']}>
               {period}
               <span className={styles['case-status-badge']}>{status}</span>
             </p>
 
-            <p className={`${styles['case-summary']} animate-fade-up delay-300`}>{summary}</p>
+            <p className={styles['case-summary']}>{summary}</p>
 
-            <div className={`${styles['case-links']} animate-fade-up delay-400`}>
+            <div className={styles['case-links']}>
               <ActionButton
                 href={repo}
                 label="View repo"
-                variant="outline"
+                variant={demo ? 'outline' : 'primary'}
                 arrow="up-right"
                 target="_blank"
                 rel="noopener noreferrer"
               />
-              <ActionButton
-                href={demo}
-                label="Live demo"
-                variant="primary"
-                arrow="up-right"
-                target="_blank"
-                rel="noopener noreferrer"
-              />
+              {demo ? (
+                <ActionButton
+                  href={demo}
+                  label="Live demo"
+                  variant="primary"
+                  arrow="up-right"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              ) : (
+                <span className={styles['is-disabled']}>No live demo</span>
+              )}
             </div>
           </div>
         </div>
       </header>
 
-      {sources ? (
+      {fullCover ? (
         <div className="container-site">
-          <figure className={styles['case-cover']} data-wordmark-surface="dark">
+          <figure className={styles['case-cover']}>
             <StaticImage
-              sources={sources}
+              sources={[fullCover]}
+              data-wordmark-surface="dark"
               alt={`${title} project screenshot`}
-              loading="lazy"
+              loading="eager"
               className={styles['case-cover-img']}
-              style={{ color: 'inherit' }}
             />
+            <figcaption className={styles['case-image-caption']}>
+              <a href={fullCover.src} target="_blank" rel="noopener noreferrer" className="link-retract">
+                Open screenshot <Icon name="external" size={14} />
+              </a>
+            </figcaption>
           </figure>
         </div>
       ) : coverAscii ? (
         <div className="container-site">
           <figure
             className={`${styles['case-cover']} ${styles['case-cover--ascii']}`}
-            tabIndex={0}
             aria-labelledby="architecture-caption"
           >
-            <div className={styles['ascii-canvas']}>
+            <figcaption id="architecture-caption" className={styles['ascii-caption']}>
+              <span>Architecture diagram</span>
+              <span className={styles['ascii-scroll-hint']}>Scroll horizontally to explore →</span>
+              <span className="sr-only">The case study describes the workflow below.</span>
+            </figcaption>
+            <ArchitectureScroll className={styles['ascii-canvas']}>
               <pre className={styles['ascii-art']}>
                 <code>{coverAscii}</code>
               </pre>
-            </div>
-            <figcaption id="architecture-caption" className="sr-only">
-              {title} architecture diagram. The case study describes the workflow below.
-            </figcaption>
+            </ArchitectureScroll>
           </figure>
         </div>
       ) : null}
 
+      <div className="container-site">
+        <nav className={styles['case-index']} aria-label="On this page">
+          <h2 className={styles['case-sidebar-label']}>On this page</h2>
+          <ul>
+            <MarkdownIndex>{entry.content}</MarkdownIndex>
+          </ul>
+        </nav>
+      </div>
+
       <div className={`container-site ${styles['case-body']}`}>
         <div className={styles['case-content']}>
-          <div className="markdown reveal">
+          <div className="markdown">
             <Markdown>{entry.content}</Markdown>
           </div>
         </div>
 
         <div className={styles['case-sidebar']} role="region" aria-label="Project details">
-          <div className={`${styles['case-sidebar-card']} reveal glass-card glass-role-surface`}>
-            <h2 className={styles['case-sidebar-label']}>Tech stack</h2>
+          <div className={styles['case-sidebar-card']}>
+            <h2 id="tech-stack" className={styles['case-sidebar-label']}>Tech stack</h2>
             <ul className={styles['case-sidebar-tech']}>
               {tech.map((t) => (
                 <li key={t} className="tech-tag">
@@ -136,7 +156,7 @@ export default async function CaseStudyPage({ params }: Props) {
             </ul>
           </div>
 
-          <div className={`${styles['case-sidebar-card']} reveal delay-100 glass-card glass-role-surface`}>
+          <div className={styles['case-sidebar-card']}>
             <h2 className={styles['case-sidebar-label']}>Links</h2>
             <ul className={styles['case-sidebar-links']}>
               <li>
@@ -156,7 +176,8 @@ export default async function CaseStudyPage({ params }: Props) {
                 <ProjectAction
                   href={demo}
                   enabledClass={`${styles['case-sidebar-link']} link-rail`}
-                  disabledClass={`${styles['case-sidebar-link']} ${styles['is-disabled']}`}
+                  disabledClass={styles['is-disabled']}
+                  disabledLabel="No live demo"
                 >
                   <span className={styles['case-sidebar-link-icon']}>
                     <Icon name="external" size={16} />

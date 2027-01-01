@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2027-01-01 (DL-283).
+- **Last updated** — 2027-01-01 (DL-284).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2429,3 +2429,8 @@
 - **VERIFIED —** Owner terminal and all three last-run markers confirm 9/9 targeted (8.3s), 194/194 normal (3.3m), 24/24 opt-in WebGL (56.7s), two workers, zero retries, 227/227 executions. Phase 2 native gate closed; earlier static/export and live Chrome evidence remains valid.
 - **VERIFIED —** Intake `develop`/local origin/develop `461dee8`, local origin/main `1cf7a01`. All 17 Phase 2 files owner-staged, no unstaged edits at intake; index preserved. Documentation-only follow-up, no stage, commit, push, merge or deploy.
 - **OPEN QUESTION —** Owner visual review and explicit Phase 3 approval, plus outstanding release accessibility/performance qualification. No hosted CI/deployment verification. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#13-phase-2-owner-native-qualification--dl-283-2027-01-01).
+
+## DL-284 — Approved Phase 3 projects and case studies (2027-01-01)
+- **VERIFIED —** Owner approved Phase 3. Kept the original four featured, three compact projects and seven case routes; original single image, focused review-result crop, uncropped generated case covers and open-image links, title-first metadata, named status, native tech-stack links. Case index uses existing shared Markdown sanitizer and slugger; immediate reading, unboxed detail rail, responsive independently scrollable ASCII diagram and full next/previous names. Corrected clipped final calendar label only. No claims, assets, cursor/Skills, dependencies or config edits.
+- **VERIFIED —** Node 22 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass, 14/14 export, strict JS payload unchanged (Home 198,420/203,067 B; case 161,162 B). Export parser verifies all 33 heading links, six full-image links, four technology destinations. Live Chrome 70 case route/theme/width and 12 home measurements, no document overflow, native anchor clearance and diagram keyboard scroll. New 3 gate scenarios (117 gate / 203 normal / 24 WebGL).
+- **OPEN QUESTION —** 9 agent launch attempts blocked before assertions; owner native targeted/full/WebGL and visual approval before Phase 4; broader release qualification remains. Clean intake `develop` HEAD `99c329d`, origin/develop at intake `461dee8`, advanced locally to `99c329d` during work; origin/main `1cf7a01`. No agent stage, commit, push, merge or deployment. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#14-phase-3-projects-and-case-studies--dl-284-2027-01-01).

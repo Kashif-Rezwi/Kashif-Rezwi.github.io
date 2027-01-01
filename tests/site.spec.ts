@@ -83,6 +83,129 @@ test('narrow Hero and Contact prioritize reading and actions without a delayed e
   }
 });
 
+test('featured work presents one evidence image and preserves project actions', { tag: '@gate' }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const theme of ['light', 'dark']) {
+    await page.goto(`./?theme=${theme}#work`);
+    const cards = page.locator('#work article');
+    await expect(cards).toHaveCount(4);
+    for (const card of await cards.all()) {
+      await expect(card.locator('img')).toHaveCount(1);
+      await expect(card.getByRole('link', { name: 'Read case study', exact: true })).toBeVisible();
+      await expect(card.getByRole('link', { name: 'Repo', exact: true })).toBeVisible();
+      await expect(card.getByRole('link', { name: 'Live', exact: true })).toBeVisible();
+      await expect(card.locator('a[href$="#tech-stack"]')).toHaveCount(1);
+      expect(await card.locator('footer a').evaluateAll(links =>
+        links.every(link => link.getBoundingClientRect().height >= 44)
+      )).toBe(true);
+    }
+    await expect(cards.first().locator('img')).toHaveAttribute('alt', /review results \(cropped preview\)/);
+    const pending = page.locator('#work li').filter({ has: page.getByRole('heading', { name: 'Interactive Lessons', exact: true }) });
+    await expect(pending.getByText('Personal project · 2026 · In progress')).toBeVisible();
+    await expect(pending.getByText('No live demo', { exact: true })).toBeVisible();
+    await expect(pending.getByRole('link', { name: 'Live', exact: true })).toHaveCount(0);
+    await expect(pending.getByRole('link', { name: 'Read case study', exact: true })).toBeVisible();
+    // All labels must fit inside the SVG viewport, including the final month.
+    const calendar = page.getByRole('img', { name: /GitHub contribution calendar/ });
+    const labels = await calendar.evaluate(svg => {
+      const root = svg as unknown as SVGSVGElement;
+      return [...root.querySelectorAll('text')].map(label => {
+        const box = label.getBBox();
+        return {
+          label: label.textContent,
+          anchorX: Number(label.getAttribute('x')),
+          left: box.x,
+          right: box.x + box.width,
+          viewBoxWidth: root.viewBox.baseVal.width,
+        };
+      });
+    });
+    expect(labels.length).toBeGreaterThan(0);
+    expect(labels.filter(({ left, right, viewBoxWidth }) =>
+      !(left >= 0 && right <= viewBoxWidth)
+    ), `month labels outside the SVG viewport in ${theme} mode`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});
+
+test('case-study section index matches authored headings and native fragment navigation', { tag: '@gate' }, async ({ page, browser, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const slug of studies) {
+    const response = await page.goto(`./work/${slug}/?theme=dark`);
+    expect(response?.status()).toBe(200);
+    const index = page.getByRole('navigation', { name: 'On this page' });
+    const headings = await page.locator('.markdown h2').evaluateAll(nodes =>
+      nodes.map(node => ({ label: node.textContent, href: `#${node.id}` })));
+    expect(headings.length).toBeGreaterThan(0);
+    expect(await index.getByRole('link').evaluateAll(nodes =>
+      nodes.map(node => ({ label: node.textContent, href: node.getAttribute('href') }))
+    )).toEqual(headings);
+    await expect(page.locator('#tech-stack')).toHaveCount(1);
+    const cover = page.locator('figure img');
+    if (await cover.count()) {
+      const screenshot = page.getByRole('link', { name: 'Open screenshot', exact: true });
+      await expect(screenshot).toHaveAttribute('href', (await cover.getAttribute('src'))!);
+      await expect(screenshot).toHaveAttribute('target', '_blank');
+    }
+    await expect(page.locator('main h1')).toHaveCSS('animation-name', 'none');
+    await expect(page.locator('.markdown')).toHaveCSS('opacity', '1');
+    // A direct link to an ordinary heading should land below the fixed header.
+    const destination = headings[1] ?? headings[0];
+    await index.getByRole('link', { name: destination.label!, exact: true }).click();
+    await expect(page).toHaveURL(url => url.hash === destination.href);
+    await expect.poll(() => page.locator(destination.href).evaluate(node => {
+      const top = node.getBoundingClientRect().top;
+      return top >= document.querySelector('#site-header')!.getBoundingClientRect().bottom - 1 && top < innerHeight;
+    })).toBe(true);
+  }
+
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 390, height: 844 } });
+  try {
+    const nativePage = await context.newPage();
+    await nativePage.goto('./work/code-review-agent/');
+    await nativePage.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Challenges', exact: true }).click();
+    await expect(nativePage).toHaveURL(/#challenges$/);
+    await expect(nativePage.locator('#challenges')).toBeInViewport();
+  } finally {
+    await context.close();
+  }
+});
+
+test('architecture diagram scrolls independently and unavailable demo stays informational', { tag: '@gate' }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('./work/interactive-lessons/?theme=light');
+  const region = page.locator('figure [role="region"]');
+  await expect(region).toHaveAttribute('tabindex', '0');
+  await expect(page.getByText('Scroll horizontally to explore', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Live demo', exact: true })).toHaveCount(0);
+  await expect(page.getByText('No live demo', { exact: true })).toHaveCount(2);
+  const dimensions = await region.evaluate(node => ({
+    viewport: node.clientWidth,
+    content: node.scrollWidth,
+    offset: node.scrollLeft,
+    fontSize: parseFloat(getComputedStyle(node.querySelector('pre')!).fontSize)
+  }));
+  expect(dimensions.content).toBeGreaterThan(dimensions.viewport);
+  expect(dimensions.offset).toBe(0);
+  expect(dimensions.fontSize).toBeGreaterThanOrEqual(10);
+  await expect(region).toHaveAttribute('data-keyboard-scroll-ready', '');
+  await region.focus();
+  await expect(region).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => region.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+  await expect(region).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => region.evaluate(node => node.scrollLeft)).toBe(0);
+  await page.keyboard.press('Tab');
+  await expect(region).not.toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(() => region.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+});
+
 test('offscreen reveal initialization hides immediately but preserves the entrance animation', { tag: '@gate' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });

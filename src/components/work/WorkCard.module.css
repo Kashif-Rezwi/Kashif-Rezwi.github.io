@@ -15,38 +15,26 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
 }
-/* Fill letterboxed gaps with a blurred copy of the foreground screenshot. */
-.work-card-filler {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(14px) saturate(1.2);
-  transform: scale(1.15);
-}
 .work-card-screenshot {
-  position: relative;
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  transition: transform var(--duration-slow) ease;
-}
-.work-card:hover .work-card-screenshot {
-  transform: scale(1.03);
-}
-@media (prefers-reduced-motion: reduce) {
-  .work-card-screenshot {
-    transition: none;
-  }
-  .work-card:hover .work-card-screenshot {
-    transform: none;
-  }
-}
-/* Crop tall images from the bottom to keep their headers visible. */
-.work-card-cover--fit .work-card-screenshot {
   object-fit: cover;
   object-position: top center;
+  transition: scale var(--duration-slow) ease;
+}
+.work-card-cover--detail .work-card-screenshot {
+  /* Right-hand review result, preserving the start of the result panel. */
+  transform-origin: 94% 35%;
+  scale: 2.05;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work-card-cover:hover .work-card-screenshot {
+    scale: 1.03;
+  }
+  .work-card-cover--detail:hover .work-card-screenshot {
+    scale: 2.11;
+  }
 }
 
 .work-card-body {
@@ -67,19 +55,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: var(--text-meta);
+  color: var(--color-ink-muted);
 }
 
 .work-card-status {
-  font-family: var(--font-sans);
-  font-size: var(--text-meta);
-  color: var(--color-ink-muted);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .work-card-title {
-  font-size: var(--text-item);
+  font-size: clamp(1.25rem, 2.1vw, 1.5rem);
   font-weight: 650;
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -94,19 +82,11 @@
   color: var(--color-accent-text);
 }
 
-.work-card-period {
-  font-family: var(--font-mono);
-  font-size: var(--text-tech);
-  color: var(--color-ink-muted);
-  margin: 0;
-}
-
 .work-card-summary {
   font-size: var(--text-compact);
   line-height: 1.65;
   color: var(--color-ink-muted);
   margin: 0;
-  min-height: calc(2 * 1.65 * var(--text-compact));
 }
 
 .work-card-tech {
@@ -117,7 +97,6 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  min-height: 1.75rem;
 }
 .work-card-tech :global(.tech-tag),
 .work-card-tech li {
@@ -146,7 +125,7 @@
   flex-wrap: wrap;
   gap: var(--space-content-xs) var(--space-content-sm);
   margin-top: auto;
-  padding-top: 0.75rem;
+  padding-top: var(--space-content-xs);
 }
 
 .work-card-primary {
@@ -160,23 +139,29 @@
   font-family: var(--font-sans);
   font-size: var(--text-meta);
   color: var(--color-accent-text);
+  min-block-size: 2.5rem;
   white-space: nowrap;
 }
-.work-card-link.is-disabled {
-  color: var(--color-ink-dim-glass);
-  cursor: not-allowed;
+.is-disabled {
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
 }
 
 /* Give the primary action its own row on narrow cards. */
 @media (max-width: 480px) {
   .work-card-actions {
-    justify-content: center;
-    gap: 0.75rem 1.25rem;
+    justify-content: flex-start;
+    gap: 0.25rem 1.25rem;
   }
   .work-card-primary {
     width: 100%;
   }
-  .work-card-link {
-    font-size: 0.8125rem;
+  .work-card-link,
+  .work-card-primary {
+    min-block-size: 2.75rem;
   }
+}
+
+@media (pointer: coarse) {
+  .work-card-link { min-block-size: 2.75rem; }
 }

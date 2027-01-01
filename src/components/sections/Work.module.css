@@ -31,7 +31,7 @@
 .more-projects-list {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0;
   list-style: none;
   padding: 0;
   margin: 0;
