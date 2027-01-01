@@ -38,10 +38,8 @@ export default function About() {
               That experience shaped me into a product-minded engineer.
             </p>
             <p>
-              I bring that same mindset to my own projects, including{' '}
-              <a className="link-accent" href={withBase('work/nanodes/')}>Nanodes</a>, which grew
-              from the animated lettering on this site into a zero-dependency npm library for
-              rendering glyph text and SVG silhouettes anywhere on the web.
+              I bring that same mindset to my own projects. With Nanodes, I turned a small
+              design detail into something other people could build with.
             </p>
           </div>
 
@@ -75,12 +73,10 @@ export default function About() {
               <pre className="nanodes-text-art" style={gridStyle} aria-hidden="true">{frames[0].ascii}</pre>
             </div>
           </div>
-          <h3>From this site to npm</h3>
+          <h3>Nanodes</h3>
           <p>
-            I built Nanodes to add a playful touch to this portfolio. It powers the block
-            lettering under my name, the demo above, and the pixel-style tech stack showcase.
-            In the Nanodes playground, you can turn PNGs and JPEGs into glyph art or export
-            a design as a banner for your GitHub README.
+            Click or tap the lettering to switch between HELLO and WORLD. In the playground,
+            you can turn an image into glyph art or make a banner for your GitHub README.
           </p>
           <a className="link-accent" href={withBase('work/nanodes/')}>Read about Nanodes →</a>
         </aside>

@@ -2603,3 +2603,7 @@
 ## DL-326 — Complete stack icon coverage
 
 **VERIFIED —** The owner asked for icons on the remaining stack entries. Use sourced project marks where available and compact concept symbols for the rest. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#57-stack-icon-coverage-dl-326).
+
+## DL-327 — Simplify the Nanodes copy in About
+
+**VERIFIED —** The owner approved a short bridge from the career narrative to Nanodes. The card names the project and explains what visitors can try. The case study carries the origin and technical details. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#58-nanodes-copy-in-about-dl-327).

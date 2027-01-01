@@ -2,7 +2,7 @@
 
 - **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, and track approved refinements.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-326, stack icon coverage).
+- **Last updated:** 2027-01-01 (DL-327, Nanodes copy in About).
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -543,3 +543,9 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 **INFERRED —** Project marks make branded tools recognizable. Concept symbols communicate purpose where a logo is unavailable or the entry describes a technique. This keeps the visual rhythm of the Skills directory and gives future entries a default icon.
 
 **VERIFIED —** Added sourced artwork for Playwright, Zustand, Groq, Tavily, SVG and TypeORM. Added purpose-specific marks for the remaining entries, including charts, date handling, job queues and streams. Existing browser checks now cover decorative icon markup for each Experience and case-study stack item. [Artwork notices](../engineering/third-party-notices.md).
+
+## 58. Nanodes copy in About (DL-327)
+
+**VERIFIED —** Intake `develop` was at `be1bfcc`, two commits ahead of local `origin/develop`. The separate staged Experience edit remained in the index.
+
+**VERIFIED —** The owner chose to keep a short project mention after the product-minded engineer line. The card now names Nanodes and describes the word switch, glyph art and README banners. The case-study link appears once in About. The existing browser checks cover fallback rendering, click and keyboard activation, and enlarged-text layout.

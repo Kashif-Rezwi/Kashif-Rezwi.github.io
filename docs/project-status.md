@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-326, stack icon coverage).
+- **Last updated** — 2027-01-01 (DL-327, Nanodes copy in About).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-327.** The About closing paragraph briefly connects Nanodes to the owner's product mindset. The card invites visitors to try the demo. Owner browser review is pending. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#58-nanodes-copy-in-about-dl-327).
 
 **VERIFIED — DL-326.** Each existing stack entry has a sourced project mark or a purpose-specific icon. The owner runs the final browser and export checks. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#57-stack-icon-coverage-dl-326).
 
