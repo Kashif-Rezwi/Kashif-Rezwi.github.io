@@ -206,6 +206,31 @@ test('architecture diagram scrolls independently and unavailable demo stays info
   await expect.poll(() => region.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
 });
 
+test('timeline dates and evidence align across stacked and split layouts', { tag: '@gate' }, async ({ page }) => {
+  await page.goto('./');
+  const entries = page.locator('#experience article, #education li');
+  await expect(entries).toHaveCount(6);
+  for (const width of [320, 768, 959, 960, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    const positions = await entries.evaluateAll(items => items.map(item => {
+      const heading = item.querySelector('h3')!.getBoundingClientRect();
+      const period = item.querySelector(':scope > div > p')!.getBoundingClientRect();
+      const evidence = item.lastElementChild!.getBoundingClientRect();
+      return {
+        dateAligned: Math.abs(period.left - heading.left) < 1,
+        stacked: Math.abs(evidence.left - heading.left) < 1 && evidence.top >= period.bottom,
+        split: evidence.left >= heading.right && Math.abs(evidence.top - heading.top) < 1,
+        fits: item.scrollWidth <= item.clientWidth,
+      };
+    }));
+    for (const position of positions) {
+      expect(position, `Timeline at ${width}px`).toMatchObject({
+        dateAligned: true, fits: true, stacked: width < 960, split: width >= 960,
+      });
+    }
+  }
+});
+
 test('offscreen reveal initialization hides immediately but preserves the entrance animation', { tag: '@gate' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });

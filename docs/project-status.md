@@ -2,10 +2,16 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-284, Phase 3 integrated; native regression and owner review pending).
+- **Last updated** — 2027-01-01 (DL-285, Phase 4 local checks passed, visual review pending).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-285.** Phase 3 passed 9 targeted, 203 normal and 24 WebGL. Owner approved Phase 4. About, Experience and Education integrated locally on develop bfd21b9 (unstaged). Phase 4 passed 3 targeted, 206 normal and 24 WebGL with zero retries, static and responsive checks passed. Local Lighthouse accessibility 100, performance 69 (LCP 7.6s). [Phase 4 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#15-phase-4--about-experience-and-education-dl-285).
+
+**OPEN QUESTION —** Owner visual review and Phase 5 Skills approval pending. Hosted CI and broader release qualification including performance remain open.
+
+### Earlier work
 
 **VERIFIED — DL-284 Phase 3 projects and case studies.** Owner approved Phase 3 after DL-283. Single real featured image with focused Code Review Agent detail, stronger title-first hierarchy, compact secondary rows/status, native tech-stack destinations; all seven cases immediate editorial reading, full generated screenshot access, shared-parser heading index, independent architecture scroller, clean details rail and navigation. Small final calendar-label clipping fix. All authored content, original assets, interactions, routes, viewport isolation preserved. Node 22 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass contrast, 14/14 export, strict JS unchanged (198,420/203,067 B Home, 161,162 B case). Export check 33 heading anchors, six images, four tech destinations; live Chrome 70 case and 12 home theme/width observations, zero measured horizontal page overflow, native anchor/keyboard scroll and calendar label fit. Discovery 117 gate/203 normal/24 WebGL. **OPEN QUESTION —** 9 targeted launches blocked before assertions; owner native target/full/WebGL and visual review before Phase 4. Wider WCAG/performance release qualification remains. HEAD/local origin/develop `99c329d` (local tracking ref advanced during task), local origin/main `1cf7a01`; all Phase 3 changes unstaged. No agent stage, commit, push, merge or deploy. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#14-phase-3-projects-and-case-studies--dl-284-2027-01-01).
 

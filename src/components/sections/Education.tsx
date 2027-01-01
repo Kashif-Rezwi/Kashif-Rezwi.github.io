@@ -44,16 +44,16 @@ export default function Education() {
 
         <ul className={timeline.list} role="list">
           {qualifications.map((entry) => (
-            <li key={entry.institution} className={`${timeline.item} reveal`}>
+            <li key={entry.institution} className={timeline.item}>
               <div className={timeline.marker} aria-hidden="true" />
-              <div className={timeline.content}>
-                <div className={timeline.header}>
-                  <div className={timeline.heading}>
-                    <h3 className={timeline.title}>{entry.qualification}</h3>
-                    <p className={timeline.subtitle}>{entry.institution}</p>
-                  </div>
-                  <p className={timeline.period}>{entry.period}</p>
+              <div className={timeline.header}>
+                <div className={timeline.heading}>
+                  <h3 className={timeline.title}>{entry.qualification}</h3>
+                  <p className={timeline.subtitle}>{entry.institution}</p>
                 </div>
+                <p className={timeline.period}>{entry.period}</p>
+              </div>
+              <div className={timeline.content}>
                 {entry.detail && <p className={styles['education-detail']}>{entry.detail}</p>}
                 <p className={styles['education-description']}>{entry.description}</p>
               </div>

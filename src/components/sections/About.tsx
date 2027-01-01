@@ -45,12 +45,12 @@ const pillars = [
 
 export default function About() {
   return (
-    <section id="about" className={`section-block ${styles['about-bg']}`}>
+    <section id="about" className="section-block">
       <div className="container-site">
         <SectionHeader label="About" title="Engineering background & product focus" />
 
         <div className={styles['about-layout']}>
-          <article className={`${styles['about-card']} ${styles['narrative-card']} reveal`}>
+          <article className={styles['narrative-card']}>
             <div className={styles['card-header-bar']}>
               <svg
                 className={styles['header-icon']}
@@ -90,8 +90,8 @@ export default function About() {
           </article>
 
           <div className={styles['pillars-grid']}>
-            {pillars.map(({ icon, title, description, tags }, index) => (
-              <article key={title} className={`${styles['about-card']} ${styles['pillar-card']} reveal delay-${(index + 1) * 100}`}>
+            {pillars.map(({ icon, title, description, tags }) => (
+              <article key={title} className={styles['pillar-card']}>
                 <div className={styles['pillar-header']}>
                   <svg
                     className={styles['pillar-icon']}
@@ -110,14 +110,12 @@ export default function About() {
                   <h3 className={styles['pillar-title']}>{title}</h3>
                 </div>
                 <p className={styles['pillar-desc']}>{description}</p>
-                <div className={styles['pillar-tags']}>
-                  {tags.map((tag) => <span key={tag} className="tech-tag">{tag}</span>)}
-                </div>
+                <p className={styles['pillar-tags']}>{tags.join(' · ')}</p>
               </article>
             ))}
           </div>
 
-          <article className={`${styles['about-card']} ${styles['ledger-card']} reveal delay-400`}>
+          <article className={styles['ledger-card']}>
             <div className={styles['facts-grid']}>
               <div className={styles['fact-item']}>
                 <span className={styles['fact-label']}>

@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2027-01-01 (DL-284).
+- **Last updated** — 2027-01-01 (DL-285).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2434,3 +2434,9 @@
 - **VERIFIED —** Owner approved Phase 3. Kept the original four featured, three compact projects and seven case routes; original single image, focused review-result crop, uncropped generated case covers and open-image links, title-first metadata, named status, native tech-stack links. Case index uses existing shared Markdown sanitizer and slugger; immediate reading, unboxed detail rail, responsive independently scrollable ASCII diagram and full next/previous names. Corrected clipped final calendar label only. No claims, assets, cursor/Skills, dependencies or config edits.
 - **VERIFIED —** Node 22 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass, 14/14 export, strict JS payload unchanged (Home 198,420/203,067 B; case 161,162 B). Export parser verifies all 33 heading links, six full-image links, four technology destinations. Live Chrome 70 case route/theme/width and 12 home measurements, no document overflow, native anchor clearance and diagram keyboard scroll. New 3 gate scenarios (117 gate / 203 normal / 24 WebGL).
 - **OPEN QUESTION —** 9 agent launch attempts blocked before assertions; owner native targeted/full/WebGL and visual approval before Phase 4; broader release qualification remains. Clean intake `develop` HEAD `99c329d`, origin/develop at intake `461dee8`, advanced locally to `99c329d` during work; origin/main `1cf7a01`. No agent stage, commit, push, merge or deployment. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#14-phase-3-projects-and-case-studies--dl-284-2027-01-01).
+
+## DL-285 — Phase 3 local validation and approved Phase 4 (2027-01-01)
+
+- **VERIFIED —** Phase 3 local targeted 9/9, full 203/203 and WebGL 24/24 passed without retries. Owner approved moving to Phase 4. Clean intake develop bfd21b9, one ahead of local origin/develop.
+- **VERIFIED —** Chose role and period together alongside evidence for desktop and stacked on mobile. About uses an editorial lead and grouped capabilities. Kept source claims and links. Added responsive timeline regression coverage. [Plan and verification](rebuild-02/43-portfolio-visual-refinement-audit.md#15-phase-4--about-experience-and-education-dl-285).
+- **VERIFIED —** Phase 4 final 3/3 targeted, 206/206 full, 24/24 WebGL with zero retries, static checks passed. Local Lighthouse accessibility 100, performance 69. Owner review before Phase 5. Local unstaged work only.

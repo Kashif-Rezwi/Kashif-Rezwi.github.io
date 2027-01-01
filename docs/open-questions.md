@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2027-01-01 (DL-284, Phase 3 native qualification pending).
+- **Last updated** — 2027-01-01 (DL-285, Phase 4 visual review pending).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -272,3 +272,5 @@
 - **DL-283 update — VERIFIED:** Phase 2 owner-native targeted/full/WebGL qualification passed (9/9, 194/194, 24/24); all three saved markers passed, no failed tests. **OPEN QUESTION — Owner (Kashif):** Confirm visual acceptance and approve Phase 3 (Featured Work, compact projects, case-study reading/presentation) separately; optional case-study anchor index and broader accessibility/performance release qualifications remain open. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#13-phase-2-owner-native-qualification--dl-283-2027-01-01).
 
 - **DL-284 update — VERIFIED:** Owner approved Phase 3 after Phase 2 native qualification. Implemented project/reading refinement including native Markdown heading index and minimal calendar label correction. All static/export/contrast/payload checks and representative Chrome inspections passed. **OPEN QUESTION — Owner (Kashif):** Native 9 targeted / 203 full / 24 WebGL (agent launches blocked before assertions), visual review and explicit approval before Phase 4. Comprehensive release accessibility/performance qualification still outstanding; no deployment. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#14-phase-3-projects-and-case-studies--dl-284-2027-01-01).
+
+- **DL-285 update — VERIFIED:** Phase 3 local qualification passed and owner approved Phase 4. Phase 4 local regression passed (3 targeted, 206 regular, 24 WebGL). **OPEN QUESTION — Owner:** Review About, Experience and Education and approve Phase 5 Skills before implementation. Track local Home Lighthouse 69 performance / 7.6s LCP for release remeasurement. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#15-phase-4--about-experience-and-education-dl-285).

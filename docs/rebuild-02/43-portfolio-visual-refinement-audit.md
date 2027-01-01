@@ -1,8 +1,8 @@
 # Portfolio visual refinement — UI/UX audit and recommendation
 
-- **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, without redesigning its architecture or implementing changes.
+- **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, and track approved refinements.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-284, Phase 3 integration and validation)
+- **Last updated:** 2027-01-01 (DL-285, Phase 4)
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -239,3 +239,24 @@ CI=1 npm run test:browser -- tests/site.spec.ts --grep 'featured work presents|c
 CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/phase3-full-results && \
 CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/phase3-webgl-results
 ```
+
+## 15. Phase 4 — About, Experience and Education (DL-285)
+
+**VERIFIED —** Owner approved Phase 4 after Phase 3 passed locally (9 targeted, 203 full, 24 WebGL, zero retries). Clean develop bfd21b9, one commit ahead of local origin/develop.
+
+**Plan.** A single wide column keeps headings near prose but separates dates from the reader's scan path. Choose a shared editorial layout instead.
+
+```
+About       [Background     | lead and supporting copy]
+            [UI             | backend      | personal work]
+Timeline    [role + dates   | product, evidence, stack]
+Mobile      [role + dates] then [evidence]
+```
+
+Use existing system sans headings/body, mono periods, canvas and ink tokens (#111111, #555555, #f0f0f0, #a8a8a8), #6495ed timeline markers. In About.tsx and its module, group capabilities and reduce repeated framing. In Experience and Education components and Timeline.module.css keep dates with headings, details with evidence. Preserve every claim, link, product and section boundary. Avoid narrow columns at intermediate widths. Verify text parity, responsive alignment and overflow, export, contrast, payload, unit and browser suites. Stop for review before Skills.
+
+**VERIFIED — Implementation.** About uses an open reading column, one ruled group of capabilities and plain technology lines. Each job and qualification keeps its dates in the same header. Descriptions stack below 60rem and share the header’s left edge. At intermediate widths an initial 22px offset prompted a marker spanning both grid rows. The new Playwright check covers all six entries at 320, 768, 959, 960 and 1440px on all three engines. Existing temporal wording and expected completion remain visible. No new runtime packages.
+
+**VERIFIED — Local checks.** Native targeted 3/3 with two workers, zero retries. Chromium measured 13 widths from 320 to 1440 in light and dark, including 512/513 and 959/960. No horizontal document or timeline item overflow or misaligned evidence. Inspected desktop About and Experience, desktop and tablet Education and mobile About. Compared pre/post export for all three sections: identical normalized copy and link targets after accounting for separators and the added Stack label. Lint, typecheck, unit 77/77, base 32/32 and glass 84/84, static build and strict payload passed (Home 198,420 B gzip, 203,067 B budget). See [status](../project-status.md) for the review gate.
+
+**VERIFIED — Final export.** Restarted the preliminary run after fixing the tablet grid. CI mode, two workers, zero retries: 206/206 regular (including axe, links and viewport isolation), 24/24 WebGL. Additional mobile Education inspection. Single local Lighthouse home sample: accessibility 100, performance 69, LCP 7.6s, TBT 10ms, CLS 0. Image delivery flagged for portrait and project artwork. No baseline comparison or hosted verification. Local evidence under ignored temp/phase4-*.
