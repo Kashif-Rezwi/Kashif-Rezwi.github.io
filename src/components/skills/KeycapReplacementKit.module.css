@@ -89,12 +89,14 @@
   background: currentColor;
 }
 .surface {
-  --cap-xray-bg: light-dark(#eaeaea, #151515);
-  --cap-xray-plate: light-dark(#dcdcdc, #222222);
-  --cap-xray-trace: light-dark(#b6b6b6, #424242);
-  --cap-xray-mid: light-dark(#767676, #7a7a7a);
-  --cap-xray-dense: light-dark(#242424, #d2d2d2);
-  --cap-xray-core: light-dark(#0d0d0d, #f0f0f0);
+  /* Precompensate for the cursor's difference layer. Visible light/dark
+     values match the poster inks in internals-texture.mjs. */
+  --cap-xray-bg: light-dark(#151515, #eaeaea);
+  --cap-xray-plate: light-dark(#232323, #dddddd);
+  --cap-xray-trace: light-dark(#494949, #bdbdbd);
+  --cap-xray-mid: light-dark(#898989, #858585);
+  --cap-xray-dense: light-dark(#dbdbdb, #2d2d2d);
+  --cap-xray-core: light-dark(#f2f2f2, #0f0f0f);
   position: relative;
   width: 100%;
   container-type: inline-size;

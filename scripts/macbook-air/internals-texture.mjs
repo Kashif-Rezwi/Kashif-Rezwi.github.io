@@ -120,8 +120,9 @@ function buildFrontKeyboardSideLayers() {
       rectMm(x0 + 2.2, z0 + 2.2, x1 - 2.2, z1 - 2.2, 'fill="#bcbcbc" stroke="#8a8a8a" stroke-width="1.0" rx="4.5"'),
       rectMm(x0 + 5.0, z0 + 5.0, x1 - 5.0, z1 - 5.0, 'fill="none" stroke="#c8c8c8" stroke-width="0.9" rx="3"'),
     );
-    for (let gz = z0 + 8; gz <= z1 - 8; gz += 5.5) {
-      layers.push(lineMm(x0 + 4, gz, x1 - 4, gz, 'stroke="#b2b2b2" stroke-width="0.7" stroke-opacity="0.55"'));
+    // Fine laminate seams inside each pouch.
+    for (let gz = z0 + 6; gz <= z1 - 6; gz += 2.75) {
+      layers.push(lineMm(x0 + 4, gz, x1 - 4, gz, 'stroke="#929292" stroke-width="1.1" stroke-opacity="0.58"'));
     }
   }
   layers.push(
@@ -258,6 +259,17 @@ function buildFrontKeyboardSideLayers() {
       rectMm(x0 + 0.35, z0 + 0.35, x1 - 0.35, z1 - 0.35, `fill="none" stroke="#767676" stroke-width="1.35" stroke-opacity="0.82" rx="${r}"`),
       rectMm(x0 + 1.8, z0 + 1.7, x1 - 1.8, z1 - 1.7, 'fill="none" stroke="#585858" stroke-width="1.15" stroke-opacity="0.68" rx="2.2"'),
     );
+    // Leave the central dome clear between the two hinged scissor arms.
+    if (key.d > 10 && key.w > 11) {
+      for (const side of [-1, 1]) {
+        const pivot = key.cx + side * 4.2;
+        layers.push(
+          polylineMm([[key.cx + side * 2.6, z0 + 2.1], [pivot, key.cz], [key.cx + side * 2.6, z1 - 2.1]],
+            'stroke="#484848" stroke-width="1.5" stroke-opacity="0.68"'),
+          circleMm(pivot, key.cz, 0.7, 'fill="#383838" stroke="#dadada" stroke-width="0.8"'),
+        );
+      }
+    }
     const domeR = Math.min(key.w, key.d) * 0.21;
     layers.push(
       circleMm(key.cx, key.cz, domeR, 'fill="#727272" fill-opacity="0.62" stroke="#3c3c3c" stroke-width="1.05" stroke-opacity="0.74"'),
@@ -559,4 +571,23 @@ export async function generateInternalsAtlas() {
     .toColourspace('b-w')
     .png({ compressionLevel: 9, palette: true, colours: 64, effort: 10 })
     .toBuffer();
+}
+
+// Use the actual front texture, including its antialiasing and translucent layers.
+// Each edition has its own exposure curve with headroom at both ends.
+export async function generateInternalsPoster(atlasPng, theme) {
+  const front = await sharp(atlasPng)
+    .extract({ left: 0, top: 0, width: HALF_W, height: HALF_H })
+    .toColourspace('b-w').raw().toBuffer();
+  const dark = theme === 'dark';
+  const tones = Array.from({ length: 256 }, (_, value) => {
+    const density = Math.min(1, Math.max(0, (value - 12) / 240));
+    return Math.round(dark ? 24 + 200 * (1 - density) : 14 + 222 * density);
+  });
+  const silhouette = `<svg xmlns="http://www.w3.org/2000/svg" width="${HALF_W}" height="${HALF_H}">
+    <rect x="5" y="5" width="${HALF_W - 10}" height="${HALF_H - 10}" rx="54" fill="white"/></svg>`;
+  return sharp(front.map(value => tones[value]), { raw: { width: HALF_W, height: HALF_H, channels: 1 } })
+    .ensureAlpha()
+    .composite([{ input: Buffer.from(silhouette), blend: 'dest-in' }])
+    .webp({ quality: 90 }).toBuffer();
 }

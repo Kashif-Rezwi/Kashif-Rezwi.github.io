@@ -2635,3 +2635,19 @@
 ## DL-334 — Remove the bypass links
 
 **VERIFIED —** The owner explicitly removed both shortcuts from the portfolio. The wordmark is the first Tab stop. [Review](rebuild-02/42-adaptive-navbar-recommendation.md#18-bypass-link-removal-dl-334).
+
+## DL-335 — Use the X-ray artwork while Skills loads
+
+**VERIFIED —** The owner requested a more expressive loading transition. The keyboard-side radiograph now previews the 3D stage and gives way to the first rendered frame. [Implementation](rebuild-02/43-portfolio-visual-refinement-audit.md#59-skills-x-ray-loading-preview-dl-335).
+
+## DL-336 — Align Skills X-ray tones
+
+**VERIFIED — DL-336.** Both previews and the live reveal now target matching monochrome polarity. Owner visual verification pending. [Review](rebuild-02/43-portfolio-visual-refinement-audit.md#60-x-ray-tone-review-dl-336).
+
+## DL-337 — Align the X-ray with the opening pose
+
+**VERIFIED —** Share camera framing with the lightweight image and defer the float until the reveal clears. [Review](rebuild-02/43-portfolio-visual-refinement-audit.md#61-register-the-loading-artwork-with-the-3d-deck-dl-337).
+
+## DL-338 — Align the X-ray before first paint
+
+**VERIFIED —** Apply the existing projection in a client layout effect so cached images use the same framing as uncached images. [Review](rebuild-02/43-portfolio-visual-refinement-audit.md#62-x-ray-handoff-review-dl-338).

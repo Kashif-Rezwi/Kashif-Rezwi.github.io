@@ -656,7 +656,8 @@ export async function mount(
       let floatRoll = 0;
       let floatYaw = 0;
       if (!reduced && inView && !document.hidden) {
-        const elapsed = (now - (floatStartedAt ??= now)) / 1000;
+        // Keep the rest projection fixed through the poster reveal.
+        const elapsed = Math.max(0, (now - (floatStartedAt ??= now) - 500) / 1000);
         const duration = 4.2;
         if (elapsed < duration) {
           const strength = Math.sin(Math.PI * elapsed / duration) * (drag?.moved ? 0.25 : 1);

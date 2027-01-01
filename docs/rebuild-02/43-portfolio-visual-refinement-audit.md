@@ -2,7 +2,7 @@
 
 - **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, and track approved refinements.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-327, Nanodes copy in About).
+- **Last updated:** 2027-01-02 (DL-336, X-ray tonal detail).
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -549,3 +549,33 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 **VERIFIED —** Intake `develop` was at `be1bfcc`, two commits ahead of local `origin/develop`. The separate staged Experience edit remained in the index.
 
 **VERIFIED —** The owner chose to keep a short project mention after the product-minded engineer line. The card now names Nanodes and describes the word switch, glyph art and README banners. The case-study link appears once in About. The existing browser checks cover fallback rendering, click and keyboard activation, and enlarged-text layout.
+
+## 59. Skills X-ray loading preview (DL-335)
+
+**VERIFIED —** Intake was clean on `develop` at `22438fc`, matching local `origin/develop`. Local `origin/main` was `2b28749`, with merge base `ed55e94`.
+
+**INFERRED —** A generic skeleton would occupy the blank stage but add little to the interaction. Use the keyboard-side artwork from the shipped X-ray atlas, set it in the same approximate footprint as the live keyboard, and reveal the finished model from top to bottom. A short handoff suits the visual without making fast loads wait.
+
+**VERIFIED —** The 650 × 460 WebP comes from the same atlas used by the 3D cutaway and is regenerated with the internals asset. The 32,000-byte image waits for the existing near-viewport boot, has a low fetch priority, and occupies the reserved canvas space. The first rendered model frame triggers the handoff. Reduced motion removes the wipe, and a failed model retains a dim preview with the existing retry and skills list. Existing browser coverage now checks the prewarm boundary, loading, reduced-motion handoff, fallback, and mobile height.
+
+**VERIFIED —** Final source review on the same branch found that the preview faded away before the canvas reached full opacity. The revised handoff brings the canvas to full opacity in 90ms beneath the loaded poster, then fades the poster from 120ms while the 320ms wipe advances. A late or missing poster uses the canvas fade alone. Theme filters follow the existing root color-scheme rules. Owner browser review remains pending.
+
+**VERIFIED —** Follow-up on develop at 22438fc. The owner observed skipped transitions and requested dedicated artwork. A separate graphite and silver WebP is rendered from the front drawing. Both images use native lazy loading and the selected theme. A cached model allows up to 150ms for a pending poster decode. The reveal uses one 500ms animation with an initial hold. Reduced motion skips both the hold and the sweep. Browser verification remains pending.
+
+## 60. X-ray tone review (DL-336)
+
+**VERIFIED —** Intake on develop at 22438fc matching local origin/develop contained pending DL-335 edits. The blue-gray dark poster and the opposite polarity of the cursor composite produced inconsistent X-rays. Both posters now render the front geometry with neutral inks. The shared shader for the keyboard and underside and the SVG keycap colors compensate for Classic cursor inversion. The portrait scan uses separate photographic artwork. Browser comparison of GPU lighting and custom cursor shades remains with the owner.
+
+**VERIFIED —** Screenshot follow-up at 22438fc with the same pending edits. The brighter negative scans showed merged highlights around the keyboard. Reuse the front atlas pixels for separate 1280 × 905 WebPs with bounded exposure. The live shader compensates for the neutral ACES curve, and the existing adaptive render scale now permits up to 1440 × 1024. Added scissor pivots and battery seams and regenerated the internals GLB. Static previews inspected in both themes. Owner verification of both live surfaces and GPU performance is pending.
+
+## 61. Register the loading artwork with the 3D deck (DL-337)
+
+**VERIFIED —** Intake develop at 22438fc matched local origin/develop with DL-335 and DL-336 staged. The previous percentage fit ignored the live camera's cable envelope and focal distance. The preview now shares the camera fit and model offset and uses CSS perspective on the keyboard plane. A resize observer follows the canvas container. The entrance holds its initial pose during the reveal. TypeScript and whitespace checks passed.
+
+**INFERRED —** The single 8.8 mm plane approximates the 9.48 mm key tops and 8.46 mm trackpad. The owner runs the projected landmark comparison and WebGL checks locally.
+
+## 62. X-ray handoff review (DL-338)
+
+**VERIFIED —** The first alignment now precedes paint and the same observer handles resizing. The loading check holds the GLB while switching themes, decodes the selected image, then checks the reveal, canvas opacity and section height at 390 and 1440 px. Each width includes both themes and one reduced-motion case.
+
+**INFERRED —** Visual registration still needs local confirmation. Compare the outer keys and trackpad corners during the scan and after rotating a phone while loading. The geometry check targets less than one CSS pixel at the sampled landmarks.

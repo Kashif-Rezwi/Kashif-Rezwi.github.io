@@ -1,3 +1,4 @@
+import { modelOffset } from './framing';
 // Studio lightbox environment, hardware finishes/LED palettes, and GLB rig preparation
 // for the 3D Headless MacBook Air scene.
 import * as THREE from 'three';
@@ -356,7 +357,7 @@ export function prepareScene(model: THREE.Group, keys: DeckKey[], maxAnisotropy:
   // Center the unibody inside a rig group so 3D rotation and tilt pivot cleanly around the deck center.
   const rig = new THREE.Group();
   rig.rotation.order = 'XYZ';
-  model.position.set(0, -0.006, -0.004);
+  model.position.set(...modelOffset);
   rig.add(model);
 
   const shadow = createFloatingShadow();

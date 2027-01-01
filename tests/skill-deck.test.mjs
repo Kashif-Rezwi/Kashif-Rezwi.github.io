@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { modelOffset, posterHeight, posterTransform, posterWidth, restPitch } from '../src/lib/skills-scene/framing.ts';
 import { createCameraRig } from '../src/lib/skills-scene/camera.ts';
 import {
   computeKeycapFluidMatrix,
@@ -634,4 +635,24 @@ test('keycap X-ray refreshes distinct SVG targets on clip/XOR changes without cu
   paint.off();
   assert.equal(svg.style.opacity, '0');
   assert.equal(group.attrs.size, 0);
+});
+
+test('X-ray key rows and trackpad follow the opening camera at phone and desktop sizes', () => {
+  const rig = createCameraRig();
+  for (const [width, height] of [[288, 208], [358, 226], [740, 384], [560, 525], [690, 528]]) {
+    rig.setAspect(width / height);
+    rig.place(rig.requiredDistance(restPitch, 0, 0, false), 0);
+    const transform = posterTransform(width, height);
+    const [focal, offset, angle, sx, sy] = transform.match(/[-.0-9]+/g).map(Number);
+    for (const [x, y, z] of [[-130, 9.48, -85], [130, 9.48, 8], [-64, 8.46, 22], [64, 8.46, 102]]) {
+      const point = new THREE.Vector3(x, y, z).multiplyScalar(0.001)
+        .add(new THREE.Vector3(...modelOffset)).applyAxisAngle(new THREE.Vector3(1, 0, 0), restPitch)
+        .project(rig.camera);
+      const localY = z / 215 * posterHeight * sy;
+      const perspective = focal / (focal - localY * Math.sin(angle));
+      const dx = x / 304.1 * posterWidth * sx * perspective - point.x * width / 2;
+      const dy = (offset + localY * Math.cos(angle)) * perspective + point.y * height / 2;
+      assert.ok(Math.hypot(dx, dy) < 1, `Registration drift at ${width} × ${height}: ${dx}, ${dy}`);
+    }
+  }
 });

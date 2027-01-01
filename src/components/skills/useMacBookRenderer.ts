@@ -105,6 +105,16 @@ export function useMacBookRenderer({
         // mount() has already submitted the first frame; waiting for a paint
         // callback here can time out when the browser suspends background rAF.
         clearTimeout(timer);
+        // A cached model can beat image decoding. Bound the wait even if the image stalls.
+        const poster = surface.parentElement?.querySelector<HTMLImageElement>('[data-xray-poster]');
+        if (poster && !poster.complete && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          await Promise.race([
+            poster.decode().catch(() => undefined),
+            new Promise(resolve => window.setTimeout(resolve, 150)),
+          ]);
+          if (signal.aborted) return;
+        }
+        if (poster?.naturalWidth) poster.dataset.loaded = '';
         setEngine('ready');
       }
     }
