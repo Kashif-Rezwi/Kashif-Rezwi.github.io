@@ -464,6 +464,29 @@ test('dot matrices initialize only in view and resize their bitmap to match CSS 
   })).toBe(true);
 });
 
+test('About shows a static glyph until near view and keeps lettering interactive', { tag: '@gate' }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
+  const card = page.getByRole('complementary', { name: 'A personal project' });
+  const fallback = card.getByRole('img', { name: 'Hello', exact: true });
+  const glyph = card.getByRole('button');
+  await expect(fallback).toBeVisible();
+  await expect(glyph).toHaveCount(0);
+  const fallbackHeight = (await fallback.boundingBox())?.height;
+
+  await card.getByRole('heading').scrollIntoViewIfNeeded();
+  await expect(glyph).toHaveAccessibleName(/^Hello/);
+  await expect(fallback).toHaveCount(0);
+  expect((await glyph.boundingBox())?.height).toBe(fallbackHeight);
+  await glyph.click();
+  await expect(glyph).toHaveAccessibleName(/^World/);
+  await glyph.press('Space');
+  await expect(glyph).toHaveAccessibleName(/^Hello/);
+  await expect(card.getByRole('link', { name: /Read about Nanodes/ })).toHaveCSS('min-block-size', '44px');
+});
+
 test('Contact mounts near view and responds to keyboard activation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

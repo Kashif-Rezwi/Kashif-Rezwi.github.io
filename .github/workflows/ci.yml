@@ -9,6 +9,7 @@ on:
       - 'public/**'
       - 'scripts/**'
       - 'tests/**'
+      - 'vendor/**'
       - '*.json'
       - '*.ts'
       - '*.mjs'

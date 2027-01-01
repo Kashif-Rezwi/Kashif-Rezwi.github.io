@@ -1,230 +1,82 @@
+import type { CSSProperties } from 'react';
+import { prepareFrames } from 'nanodes';
 import styles from './About.module.css';
 import ActionButton from '@/components/ui/ActionButton';
 import SectionHeader from '@/components/ui/SectionHeader';
-import { resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
+import AboutGlyph from './AboutGlyph';
+import { withBase, resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
 
-const pillars = [
-  {
-    icon: (
-      <>
-        <rect x="3" y="3" width="18" height="18" rx="2" />
-        <path d="M3 9h18" />
-        <path d="M9 21V9" />
-      </>
-    ),
-    title: "Product UI & Workflows",
-    description: "React and TypeScript interfaces for CRM, campaigns, template discovery, and guided workflow creation, connecting reusable components with APIs and application state.",
-    tags: ["React", "TypeScript", "React Query"],
-  },
-  {
-    icon: (
-      <>
-        <rect x="2" y="2" width="20" height="8" rx="2" />
-        <rect x="2" y="14" width="20" height="8" rx="2" />
-        <line x1="6" y1="6" x2="6.01" y2="6" />
-        <line x1="6" y1="18" x2="6.01" y2="18" />
-        <path d="M18 10v4" />
-      </>
-    ),
-    title: "APIs, Data & Integrations",
-    description: "Node.js APIs and database models for workflow analytics and MongoDB workflow templates, plus shared configuration and field mapping across third-party integrations.",
-    tags: ["Node.js", "REST APIs", "MongoDB"],
-  },
-  {
-    icon: (
-      <>
-        <path d="m12 3 1.2 4.8L18 9l-4.8 1.2L12 15l-1.2-4.8L6 9l4.8-1.2Z" />
-        <path d="m19 15 .6 2.4L22 18l-2.4.6L19 21l-.6-2.4L16 18l2.4-.6Z" />
-      </>
-    ),
-    title: "AI Applications & DevTools",
-    description: "Personal applications for streamed code-review feedback and cited answers, plus a published TypeScript library and React adapter that report backend cold starts.",
-    tags: ["Code Review Agent", "Perplexity Clone", "server-active-indicator"],
-  },
-];
+const columns = 24;
+const rows = 2;
+const frames = prepareFrames([
+  { label: 'Hello', color: 'var(--color-accent-text)', nodes: [{ type: 'text', text: 'HELLO' }] },
+  { label: 'World', color: 'light-dark(#6344a5, #c5baff)', nodes: [{ type: 'text', text: 'WORLD' }] },
+], { columns, rows, align: 'center' });
+const gridStyle = { '--nanodes-columns': columns, '--nanodes-rows': rows } as CSSProperties;
 
 export default function About() {
   return (
     <section id="about" className="section-block">
-      <div className="container-site">
-        <SectionHeader label="About" title="Engineering background & product focus" />
+      <div className={`container-site ${styles.about}`}>
+        <div className={styles.bio}>
+          <SectionHeader label="About" title="A little about me" />
+          <p className={styles.lead}>
+            I’m Kashif, a full-stack builder based in Kolkata, India, with 2+ years of
+            professional experience building web products.
+          </p>
 
-        <div className={styles['about-layout']}>
-          <article className={styles['narrative-card']}>
-            <div className={styles['card-header-bar']}>
-              <svg
-                className={styles['header-icon']}
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              <h3 className={styles['card-overline']}>Professional Background</h3>
-            </div>
-
-            <div className={styles['narrative-content']}>
-              <p className={styles['about-lead']}>
-                My strongest work connects React and TypeScript interfaces with APIs, backend processing, and
-                data models for CRM, campaign, and workflow automation features.
-              </p>
-              <p className={styles['about-body']}>
-                At Brand Exponents, I helped build <strong>Swipe One</strong> from scratch as part of a
-                product team and delivered features across Swipe One and <strong>Swipe Pages</strong>. I
-                worked with product, design, and engineering from requirements and Figma implementation
-                through release and production support.
-              </p>
-              <p className={styles['about-body']}>
-                My <strong>personal AI applications and developer tools</strong> extend that work into
-                streaming interfaces, asynchronous processing, and reusable tooling: streamed code-review
-                feedback, cited answers, and a published TypeScript library for backend cold-start status.
-              </p>
-            </div>
-          </article>
-
-          <div className={styles['pillars-grid']}>
-            {pillars.map(({ icon, title, description, tags }) => (
-              <article key={title} className={styles['pillar-card']}>
-                <div className={styles['pillar-header']}>
-                  <svg
-                    className={styles['pillar-icon']}
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    {icon}
-                  </svg>
-                  <h3 className={styles['pillar-title']}>{title}</h3>
-                </div>
-                <p className={styles['pillar-desc']}>{description}</p>
-                <p className={styles['pillar-tags']}>{tags.join(' · ')}</p>
-              </article>
-            ))}
+          <div className={styles.story}>
+            <p>
+              I studied full-stack web development at Masai School in 2022. In 2023,
+              I started as a frontend developer at Nexus Software Solutions and joined
+              Brand Exponents as a full-stack developer later that year.
+            </p>
+            <p>
+              I spent nearly two years at Brand Exponents, the company behind Swipe Pages and
+              Swipe One. On a small team, I worked with product, design and engineering to take
+              features from early discussions through frontend and backend implementation.
+            </p>
           </div>
 
-          <article className={styles['ledger-card']}>
-            <div className={styles['facts-grid']}>
-              <div className={styles['fact-item']}>
-                <span className={styles['fact-label']}>
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect width="20" height="14" x="2" y="7" rx="2" />
-                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-                  </svg>
-                  Experience
-                </span>
-                <span className={styles['fact-value']}>2+ Years Professional Experience</span>
-              </div>
-              <div className={styles['fact-item']}>
-                <span className={styles['fact-label']}>
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m12 2 10 5-10 5L2 7z" />
-                    <path d="m2 17 10 5 10-5" />
-                    <path d="m2 12 10 5 10-5" />
-                  </svg>
-                  Specialization
-                </span>
-                <span className={styles['fact-value']}>Product UI, Workflows &amp; Full-Stack Delivery</span>
-              </div>
-              <div className={styles['fact-item']}>
-                <span className={styles['fact-label']}>
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                    <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                  </svg>
-                  Education
-                </span>
-                <span className={styles['fact-value']}>BCA (Amity) · Masai School</span>
-              </div>
-              <div className={styles['fact-item']}>
-                <span className={styles['fact-label']}>
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                  Location / Status
-                </span>
-                <span className={styles['fact-value']}>Kolkata, West Bengal, India · Open to Roles</span>
-              </div>
-            </div>
-
-            <div className={styles['about-footer-row']}>
-              <div className={styles['about-ctas']}>
-                <ActionButton
-                  href={resumeViewUrl}
-                  label="Download Resume (PDF)"
-                  variant="primary"
-                  size="sm"
-                  arrow="down"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Download Resume (PDF) and open in a new tab"
-                  data-resume-link=""
-                  data-resume-download={resumeDownloadUrl}
-                />
-                <ActionButton
-                  href="#experience"
-                  label="View experience"
-                  variant="outline"
-                  size="sm"
-                  arrow="right"
-                />
-              </div>
-            </div>
-          </article>
+          <div className={styles.actions}>
+            <ActionButton
+              href={resumeViewUrl}
+              label="Download Resume (PDF)"
+              variant="primary"
+              size="sm"
+              arrow="down"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Download Resume (PDF) and open in a new tab"
+              data-resume-link=""
+              data-resume-download={resumeDownloadUrl}
+            />
+            <ActionButton
+              href="#experience"
+              label="View experience"
+              variant="outline"
+              size="sm"
+              arrow="right"
+            />
+          </div>
         </div>
+
+        <aside className={styles.experiment} aria-label="A personal project">
+          <div className={styles.display}>
+            <AboutGlyph frames={frames} />
+            <div className={styles.fallback} role="img" aria-label={frames[0].label}>
+              <pre className="nanodes-text-art" style={gridStyle} aria-hidden="true">{frames[0].ascii}</pre>
+            </div>
+          </div>
+          <h3>From this site to npm</h3>
+          <p>
+            I built Nanodes to add a playful touch to this portfolio. It powers the block
+            lettering under my name, the demo above, and the pixel-style tech stack showcase.
+            In the Nanodes playground, you can turn PNGs and JPEGs into glyph art or export
+            a design as a banner for your GitHub README.
+          </p>
+          <a className="link-accent" href={withBase('work/nanodes/')}>Read about Nanodes →</a>
+        </aside>
       </div>
     </section>
   );

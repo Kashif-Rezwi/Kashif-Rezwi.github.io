@@ -2,7 +2,7 @@
 
 - **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, and track approved refinements.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-290, hero copy selection).
+- **Last updated:** 2027-01-01 (DL-304, About crossfade).
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -315,3 +315,107 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 ## 20. Hero copy selection (DL-290)
 
 **VERIFIED —** Owner selected option 4 over the earlier AI-focused wording. Local develop 6c1e7c9 matches origin/develop with the prior hero work in progress. The selected text describes current strengths and product design interests.
+
+## 21. Workflow story (DL-291)
+
+**VERIFIED —** Clean develop 5987d0c ahead of origin/develop 6c1e7c9. Owner reverted the previous proposal. Scope covers About.tsx and About.module.css. Owner evidence EXP-BRAND-04 and EXP-BRAND-10 and the application examples distinguish product team observation, joint review with the CTO, individual guided builder, template APIs and schema. The user-facing result is a template and sequential step insertion. Adoption improvement is unverified.
+
+**INFERRED —** A shared leading edge gives the opening more weight than a standalone left label. Three sections use the earlier columns to explain decisions instead of repeating Skills. The career transition was removed to keep one story. Keep the header, controls and anchors. Compare narrow reflow and wide alignment in both themes. Restore the two About files together for rollback.
+
+**VERIFIED —** Static build passed. Local Chromium checks at 320, 390, 768, 960 and 1440px in both themes. No document width overflow. Screenshots inspected at 390 and 1440px.
+
+## 22. Swipe One narrative (DL-292)
+
+**VERIFIED —** Local develop 5987d0c with DL-291 edits pending. Owner confirmed personal rearchitecture. The supplied workflow account and EXP-BRAND-04 and EXP-BRAND-10 support guided step insertion, templates and MongoDB schema design. The CTO and engineer evaluated setup together. Chat supported preview and refinement. Keep Swipe Pages integration work separate.
+
+**INFERRED —** Show the cost of leaving a blank canvas in place, then follow a representative welcome email. This is a design rationale and illustrative use case. No specific template inventory or measured adoption recovery is claimed. The existing lead and three reading columns keep the problem, choice, implementation and visitor walkthrough together. Revert only the wording for rollback.
+
+## 23. Personal About (DL-293)
+
+**VERIFIED —** Local develop 5987d0c with earlier About and log edits pending. Owner requested a biographical section. Career journey, positioning, experience evidence and the existing Nanodes entry support the transition, product work and package. Only the About component and its styles changed in the application.
+
+**INFERRED —** A short first-person column lets visitors follow the career path without a second skills grid. [Brittany Chiang](https://brittanychiang.com/) describes working preferences, [Kent C. Dodds](https://kentcdodds.com/about) includes personal interests and [Simon Willison](https://simonwillison.net/about/) links directly to his projects. The old laptop and the lettering on this site give readers two concrete details.
+
+**VERIFIED —** Static build passed. Local Chromium document widths matched 320, 390, 768 and 1440px in both themes. Preserve the Experience anchor and PDF behavior. Owner review pending.
+
+## 24. About copy refinement (DL-294)
+
+**VERIFIED —** The lead now uses the owner's full-stack-builder correction, approved 2+ years wording and both frontend and backend scope. The career paragraph uses “Before software engineering,” and the Brand Exponents paragraph identifies both products and the nearly-two-year role context. The Nanodes card uses the library's two-line `HELLO WORLD` text frame.
+
+## 25. Single-word Nanodes cycle (DL-295)
+
+**VERIFIED —** The About Nanodes card alternates one word at a time between `HELLO` and `WORLD` with a deterministic seeded diagonal scatter. The settled frame respects reduced-motion and the site's global motion pause setting.
+
+## 26. Product-minded startup experience (DL-296)
+
+**VERIFIED —** The Brand Exponents paragraph now describes feature work from product discussions and design through frontend and backend implementation. It frames the small, fast-moving team as the context that developed stronger cross-team and product-minded collaboration.
+
+## 27. Stable Nanodes word cycle (DL-297)
+
+**VERIFIED —** The Nanodes visual uses a fixed three-row glyph frame, blue `HELLO`, purple `WORLD`, and per-cell seeded scatter values reused throughout each transition to avoid layout shifts and flickering particle changes.
+
+## 28. Specific About career progression (DL-298)
+
+**VERIFIED —** Replaced the vague laptop anecdote with the evidence-backed progression from full-stack web development study at Masai School in 2022 to frontend development at Nexus Software Solutions in 2023 and full-stack development at Brand Exponents later that year.
+
+## 29. About artwork fit (DL-299)
+
+**VERIFIED —** Intake develop 5987d0c with earlier About changes in the index and later edits in the working tree. AboutGlyph.tsx was untracked. Preserved that state. The Chromium resize test reproduced 308px of document overflow at 900px. Geometry at 896px showed the fixed glyph frame extending beyond its 281px display panel during the switch into the two-column grid.
+
+**INFERRED —** Contain the frame in its existing panel. This keeps typographic sizing tied to the panel and makes the display safe during resize without changing page breakpoints or widening the biography. A dark inset maintains the selected blue and purple in both themes.
+
+**VERIFIED —** Production export, lint, typecheck and 20 targeted browser tests passed, including the original resize crawl. Chromium checked 11 widths in each theme, with the glyph fitting after layout settled and no document overflow during the checks. Verified pause and resume using the existing motion control. Owner visual review pending.
+
+## 30. Seeded scatter (DL-301)
+
+**VERIFIED —** Local develop 5987d0c with About edits pending. Replaced diagonal timing with seeded breakup and reassembly across the existing glyph grid. Fully random runs would vary each cycle. Deterministic timing preserves repeatability. The display responds when the system motion setting changes. Scope is limited to the About glyph component.
+
+## 31. About motion refinement (DL-302)
+
+**VERIFIED —** Local develop 5987d0c with previous changes pending. Owner requested a transparent display and a faster effect. Removed the inset and per-frame color blending. Precomputed seven seeded frames per direction at 40ms intervals. Both words share an equally sized grid. System motion, the site toggle and viewport visibility govern playback. Revert only About glyph and display styles to restore the prior behavior.
+
+## 32. Nanodes control and pacing (DL-303)
+
+**VERIFIED —** Local develop continues with About edits pending. Owner requested a slower transition and manual switching. The former display had no activation handler. Keep one native button for mouse, touch and keyboard access. Use a slower frame delay within the existing 7-frame animation. Separate manual switching from the automatic motion preference.
+
+## 33. About crossfade (DL-304)
+
+**VERIFIED —** Owner found the prior scatter slow and inconsistent. The new fixed-layer crossfade eliminates timed frame writes and retains reduced motion, offscreen autoplay suspension, and native activation. Scope is the About glyph and display styles.
+
+## 34. About Nanodes Cluster (DL-305)
+
+**VERIFIED —** Intake `develop` at `5987d0c`, one ahead of local `origin/develop` at `6c1e7c9`. Local `origin/main` at `1cf7a01`. The installed registry release exposes Shimmer and immediate swaps. Upstream also exposes Scatter, Dither, and Cluster. Cluster uses 3 × 2 cell groups. Dither uses individual cells in an ordered pattern. Chose the larger groups to suit the two-row lettering.
+
+**VERIFIED —** Built `vendor/nanodes-0.1.3-925142f.tgz` by running `npm ci` and `npm pack` on an archive of upstream commit `925142f6b40c5d6b7e44807b5a2cb72941d901f3`. A direct Git dependency installed without compiled exports. The lockfile records the tarball and its integrity. A clean `npm ci --ignore-scripts` resolved the local artifact and imported the display controller.
+
+**VERIFIED —** About defers loading the display engine and shows a static Hello until it mounts. Nanodes owns transitions, keyboard and pointer input, and visibility-based autoplay. The site motion control suspends playback and settles active animation. About CSS sets presentation and sizing. The production build exported all 14 routes. The homepage uses 202,140 gzip bytes of initial JavaScript against a 203,067-byte target. All 77 unit tests passed.
+
+**VERIFIED —** Chromium, Firefox, and WebKit each rendered the Cluster handoff and passed rapid activation, keyboard control, stable mobile sizing, reduced motion, site pause, and the static fallback. Six existing shared motion and Nanodes focus checks passed across the same engines.
+
+## 35. About Nanodes Dither (DL-306)
+
+**VERIFIED —** Intake `develop` at `5987d0c`, one ahead of local `origin/develop` at `6c1e7c9`. Switched the About display from Cluster to Dither using the existing Nanodes package. Dither applies an ordered 4 × 4 pattern to individual glyph cells. Duration and playback use the previous settings.
+
+**VERIFIED —** Production build and lint passed. Chromium, Firefox, and WebKit verified animated settling, click, tap, Enter, Space, reduced motion, and the absence of visible switch text.
+
+## 36. About Nanodes description (DL-307)
+
+**VERIFIED —** Intake develop at `5987d0c`, one ahead of local origin/develop at `6c1e7c9`. The working tree already used Cluster. Verified the Hero, About and Contact integrations in the portfolio source and the PNG/JPEG input, Saturn README banner starter and PNG export in Nanodes at `925142f`. The description names the playground for the raster and banner workflows.
+
+**VERIFIED —** Build and lint passed. Chromium at 390 px verified the rendered copy, Cluster click animation, case-study link, absence of visible switch text and page width.
+
+## 37. About pre-production audit (DL-308)
+
+**VERIFIED —** Intake `develop` at `5987d0c`, local `origin/develop` at `6c1e7c9` and local `origin/main` at `1cf7a01`. The owner had staged all ten paths in the About change. Scope was the pending About and Nanodes work, with whole-site release checks to catch shared regressions.
+
+**VERIFIED —** The two-column layout stacked at the intended breakpoint in both themes. The project link was 23px tall at every sampled viewport. Extended it to a 44px target and tightened repetitive biography copy while retaining the documented career chronology and Nanodes examples. Removed duplicate paragraph/link rules and the display's unnecessary grid wrapper styling. Replaced wide sibling selectors with named host and fallback styles.
+
+**VERIFIED —** The intake hydrated frame preparation and requested the animation engine as soon as the About client component mounted. Considered keeping the current client loader, but the static rendering path can prepare both frames before the browser receives them. The display starts mounting within 200px of the viewport, with an immediate fallback path for browsers without IntersectionObserver. The library still owns playback, interaction and cleanup. The upstream package and its integrity pin are unchanged. Added the vendor path to the CI push filter and covered the static-to-interactive transition with one cross-engine regression.
+
+**VERIFIED —** Lint, build-time typecheck, 77 unit tests, both contrast suites, clean npm ci and the production dependency audit passed. Both exports produced 14 routes and passed the 203,067-byte initial JavaScript budget. Home measured 199,113 bytes gzip in the default export and 199,204 bytes gzip in the companion export. The prior Cluster measurement was 202,140 bytes gzip. Fourteen Chromium observations covered both themes at widths from 320px to 1440px, including both sides of the desktop breakpoint. The card passed 200% text at 320px, a forced-colors focus check and the no-script fallback check. Mobile and desktop card screenshots were inspected.
+
+**VERIFIED —** The three targeted About tests passed. The full normal run passed 222 of 224 cases. Two WebKit Skills cases hit temporary-storage exhaustion in browser teardown. Both passed when rerun independently after removing the temporary install copy. All 24 WebGL cases and all 12 companion preview cases passed. The Git index hash matched intake.
+
+**VERIFIED —** Mobile Lighthouse 13.4.1 scored Home 68 and the Nanodes case study 79 for performance against the plain local preview. Repeating on a temporary local gzip proxy gave Home 93 (LCP 3.1s) and the case study 98 (LCP 2.3s). Accessibility, Best Practices and SEO were 100 on both pages in both delivery modes. CLS was zero. These are single lab runs on each route and delivery mode.
+
+**OPEN QUESTION —** The gzip homepage remains below the documented 95 mobile performance target. Hosted measurements, CI and owner release approval are pending. Local Lighthouse and browser emulation do not measure real-user or physical-device behavior.

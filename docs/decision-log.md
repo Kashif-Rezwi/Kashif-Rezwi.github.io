@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2027-01-01 (DL-290, hero copy selection).
+- **Last updated** — 2027-01-01 (DL-304, About crossfade).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2463,3 +2463,71 @@
 ## DL-290 — Hero copy selection (2027-01-01)
 
 **VERIFIED —** Owner selected option 4. Replaced only the hero paragraph in the application. This supersedes DL-289 wording.
+
+## DL-291 — About story (2027-01-01)
+
+**VERIFIED —** Owner requested one professional example, direct attribution and a balanced opening. Implemented the Swipe One workflow story locally. Owner visual review pending.
+
+## DL-292 — Swipe One narrative (2027-01-01)
+
+**VERIFIED —** Owner requested a problem-first About narrative with joint decision attribution, individual builder architecture and a concrete user journey. Supersedes DL-291 copy.
+
+## DL-293 — Personal About (2027-01-01)
+
+**VERIFIED —** Owner replaced the DL-292 story direction with an engineering biography. Local draft uses a single reading column and links to Nanodes.
+
+## DL-294 — About copy and Nanodes frame refinement (2027-01-01)
+
+**VERIFIED —** The About draft should describe Kashif as a full-stack builder with frontend and backend experience, not as frontend-focused; "Before software engineering" replaces the career-switch wording; Brand Exponents is identified as a product company building Swipe Pages and Swipe One; the approved 2+ years experience wording and nearly-two-year Brand Exponents tenure add clear professional context; and the Nanodes card uses its verified two-line `HELLO WORLD` text frame.
+
+## DL-295 — Single-word Nanodes scatter cycle (2027-01-01)
+
+**VERIFIED —** The Nanodes About card alternates one word at a time between `HELLO` and `WORLD`. The text frame uses a deterministic seeded scatter with a diagonal Nanodes-style transition, pauses for reduced motion and global motion settings, and starts with `HELLO`.
+
+## DL-296 — Product-minded startup experience copy (2027-01-01)
+
+**VERIFIED —** The Brand Exponents paragraph now describes feature work from product and design discussions through frontend and backend implementation in a small, fast-moving startup team, emphasizing cross-team collaboration and product-minded ownership without claiming solo delivery.
+
+## DL-297 — Stable Nanodes word cycle (2027-01-01)
+
+**VERIFIED —** Keep the About word animation at a fixed three-row glyph frame to prevent card-height changes. `HELLO` settles in Nanodes blue (`#a9c8ff`) and `WORLD` in purple (`#c5baff`); seeded per-cell scatter values remain consistent through each diagonal transition.
+
+## DL-298 — Replace vague About anecdote with career progression (2027-01-01)
+
+**VERIFIED —** Replace the unspecific laptop anecdote with the documented chronology: Masai School full-stack web development study in 2022, frontend development at Nexus Software Solutions in 2023, then full-stack development at Brand Exponents later in 2023.
+
+## DL-299 — About artwork fits across breakpoints
+
+**VERIFIED —** Preserved the revised biography and Nanodes animation. The glyph panel contains its fixed character grid during viewport changes. Center both words and use a dark backdrop in both themes to keep the approved blue and purple readable.
+
+## DL-300 — Public Nexus role wording
+
+**VERIFIED —** Owner reiterated that the portfolio should omit the employment classification. About now uses the same Frontend Developer wording as Experience. This supersedes the public wording in DL-298.
+
+## DL-301 — Seeded scatter for the About display
+
+**VERIFIED —** Owner requested seeded scatter on the About Nanodes display. Each cell uses a seeded breakup time, symbol, and landing time across the full fixed grid. This replaces the diagonal order in DL-295 and preserves the selected words and colors.
+
+## DL-302 — Faster About scatter on the card surface
+
+**VERIFIED —** Owner requested removal of the Nanodes inset and a quicker transition. Use a transparent display area, theme-specific glyph colors, and seven precomputed 40ms frames. Keep the seeded order, fixed display height and motion preferences. Suspend playback outside the viewport.
+
+## DL-303 — Nanodes word control and pacing
+
+**VERIFIED —** Owner requested a slower transition and manual activation. Seven 72ms frames give roughly half a second. The native button switches the word, resets the automatic timer, and settles immediately when motion is paused or reduced.
+
+## DL-304 — About Nanodes crossfade
+
+**VERIFIED —** Owner requested a different transition and removal of the visible switch label. Replaced the timed scatter sequence with a 320ms opacity and position transition on two fixed layers. Kept native button activation and its accessible name. A new activation reverses the fade and resets autoplay.
+
+## DL-305 — Built-in Nanodes Cluster
+
+**VERIFIED —** Owner requested a built-in animated option and excluded Shimmer. Chose Cluster for its grouped dissolve on small lettering. About delegates animation and interaction to the Nanodes display controller using the package's default duration. Pin the upstream package artifact because the npm release predates Cluster. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#34-about-nanodes-cluster-dl-305).
+
+## DL-307 — About Nanodes description and Cluster
+
+**VERIFIED —** The owner chose Cluster after trying Dither. The intake already used Cluster. Updated the card description with three portfolio integrations and attributed PNG/JPEG glyph art and GitHub README banners to the playground. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#36-about-nanodes-description-dl-307).
+
+## DL-308 — About pre-production audit
+
+**VERIFIED —** Audited the owner-staged About and Nanodes changes. Moved frame preparation to the static render, deferred the display until near the viewport, and removed duplicate and unnecessary layout rules. Tightened the biography, enlarged the project link target, and included vendor changes in CI triggers. Cluster, motion preferences and the static fallback remain part of the demo. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#37-about-pre-production-audit-dl-308).

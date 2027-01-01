@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2027-01-01 (DL-290, hero copy selection).
+- **Last updated** — 2027-01-01 (DL-308, About pre-production audit).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -284,3 +284,23 @@
 - **DL-289 — OPEN QUESTION** Owner review of the current introduction supersedes the DL-288 copy question. Release remains owner controlled.
 
 - **DL-290 — VERIFIED** Owner selected introduction 4, resolving DL-289 copy review.
+
+- **DL-291 — OPEN QUESTION** Owner review of the workflow story and layout before release.
+
+- **DL-292 — OPEN QUESTION** Owner review of the illustrative welcome email and design trade-off before release.
+
+- **DL-293 — OPEN QUESTION** DL-292 case review superseded. Owner review of the first-person About draft before release.
+
+- **DL-294 — OPEN QUESTION** Owner review of the About copy refinement and Nanodes `HELLO WORLD` frame before release.
+
+- **DL-295 — OPEN QUESTION** Owner review of the single-word Nanodes `HELLO` / `WORLD` cycle and scatter transition before release.
+
+- **DL-296 — OPEN QUESTION** Owner review of the product-minded startup-experience wording before release.
+
+- **DL-297 — OPEN QUESTION** Owner review of the fixed-height blue/purple Nanodes word cycle before release.
+
+- **DL-298 — OPEN QUESTION** Owner review of the specific career progression in the About biography before release.
+
+- **DL-299 — OPEN QUESTION** The About resize issue is resolved locally. Owner visual review and release approval remain pending.
+
+- **DL-308 — OPEN QUESTION** The local gzip mobile Lighthouse run scored Home performance 93 against the documented 95 target. The Nanodes case study scored 98. Verify on an approved hosted preview and use that result for the release decision. Owner approval and hosted CI remain pending.
