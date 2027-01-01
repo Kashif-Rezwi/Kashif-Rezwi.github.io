@@ -87,7 +87,7 @@ export const experience: Experience[] = [
       "RabbitMQ",
       "DigitalOcean S3",
       "Vercel AI SDK",
-      "LLM Inference Integration",
+      "LLM Inference",
       "Tool Calling",
       "Docker",
       "GitHub Actions",

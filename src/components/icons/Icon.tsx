@@ -6,9 +6,6 @@ interface Props {
     | 'leetcode'
     | 'devto'
     | 'mail'
-    | 'phone'
-    | 'resume'
-    | 'location'
     | 'external'
     | 'repository'
     | 'case-study'
@@ -67,23 +64,6 @@ export default function Icon(props: Props) {
         <>
           <rect x="3" y="5" width="18" height="14" rx="2" />
           <path d="m3 7 9 6 9-6" />
-        </>
-      )}
-      {name === 'phone' && (
-        <path d="M5 4.5 8 4l1.6 4-1.9 1.5a14 14 0 0 0 6.8 6.8l1.5-1.9 4 1.6-.5 3c-.2 1.2-1.3 2-2.5 1.8C9.5 19.5 4.5 14.5 3.2 7c-.2-1.2.6-2.3 1.8-2.5Z" />
-      )}
-      {name === 'resume' && (
-        <>
-          <path d="M7 3.5h7l3 3V20.5H7z" />
-          <path d="M14 3.5v3h3" />
-          <path d="M10 11h4" />
-          <path d="M10 14.5h4" />
-        </>
-      )}
-      {name === 'location' && (
-        <>
-          <path d="M20 10.5c0 5-8 10-8 10s-8-5-8-10a8 8 0 1 1 16 0Z" />
-          <circle cx="12" cy="10.5" r="2.5" />
         </>
       )}
       {name === 'external' && (

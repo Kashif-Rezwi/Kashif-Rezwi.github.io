@@ -2,10 +2,72 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-277, F3.3 native qualification complete; hosted CI pending).
+- **Last updated** — 2027-01-01 (DL-332, automatic motion and release review).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-332.** The footer control was removed, effects use automatic eligibility checks, and the navbar retains its adaptive glass. The owner reported focused and WebGL passes before the final change. Runtime verification and CI for the final release commit remain pending. [Release review](rebuild-02/42-adaptive-navbar-recommendation.md#16-automatic-motion-and-release-review-dl-332).
+
+**VERIFIED — DL-329.** The navbar has a visible motion label and a clear resting surface, with the existing adaptive glass on scroll. Owner browser and contrast checks are pending. [Navbar refinement](rebuild-02/42-adaptive-navbar-recommendation.md#13-motion-label-and-clear-resting-header-dl-329).
+
+**VERIFIED — DL-327.** The About closing paragraph briefly connects Nanodes to the owner's product mindset. The card invites visitors to try the demo. Owner browser review is pending. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#58-nanodes-copy-in-about-dl-327).
+
+**VERIFIED — DL-326.** Each existing stack entry has a sourced project mark or a purpose-specific icon. The owner runs the final browser and export checks. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#57-stack-icon-coverage-dl-326).
+
+**VERIFIED — DL-325.** Experience, featured projects and case studies share the Skills icon colors for matching technologies. Local visual review and export checks are pending. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#56-technology-stacks-dl-325).
+
+**VERIFIED — DL-324.** Contact is the section heading, and “Let’s talk.” leads the invitation. LinkedIn shares the hero arrow motion. Local visual review and CI for these edits are pending. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#55-contact-hierarchy-and-link-dl-324).
+
+**VERIFIED — DL-323.** Owner reported a passing hosted push gate and extended CI on `79c9cd6`. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#54-ci-and-test-pipeline-audit-dl-323).
+
+**VERIFIED — DL-320.** Footer geometry sampling revised. Owner rerun pending after freeing disk space.
+
+**VERIFIED — DL-319.** Contact and footer source review complete. Owner browser checks pending.
+
+**VERIFIED — DL-318.** Mobile signature and profile rows updated. Owner visual review pending.
+
+**VERIFIED — DL-317.** Footer uses a personal builder credit. Owner visual check pending.
+
+**VERIFIED — DL-316.** Mobile Contact places Nanodes above the invitation. Local review pending.
+
+**VERIFIED — DL-315.** Contact and footer static review complete. Local browser and release checks pending owner execution.
+
+**VERIFIED — DL-313.** Contact uses the shared heading and the footer includes four profile icons. Local visual and interaction checks pending owner review.
+
+**VERIFIED — DL-312.** Contact now uses an open layout and a compact footer. Owner visual review and local checks pending.
+
+**VERIFIED — DL-311.** Contact groups the email actions and LinkedIn. The shared footer offers contact links on pages without a Contact section. [Review](rebuild-02/43-portfolio-visual-refinement-audit.md#40-contact-and-footer-dl-311).
+
+**VERIFIED — DL-310.** Local mobile Lighthouse Home scored 100 in three runs. Median LCP was 1.51s with zero CLS. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#39-homepage-paint-and-hydration-dl-310).
+
+**VERIFIED — DL-308.** About retains its personal career narrative and interactive Nanodes Cluster demo. Frames are prepared during static rendering. The demo loads near the viewport, and the Nanodes link has a 44px target. Both static exports pass the initial-script budget. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#37-about-pre-production-audit-dl-308).
+
+**OPEN QUESTION —** Owner release approval and hosted performance review.
+
+**VERIFIED — DL-287.** Owner approved the audit refinements. Local development version includes saved automatic motion controls, mobile and large-text fixes, and reading and interaction refinements. Local 221/221 regular, isolated 24/24 WebGL, 29/29 final targeted tests. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#17-portfolio-refinement-and-motion-controls-dl-287).
+
+**OPEN QUESTION —** Owner review before release. Hosted performance and CI remain open. Local simulated mobile Lighthouse 69 performance, 100 accessibility.
+
+**VERIFIED — DL-286.** Phase 5 approved after Phase 4. Core and All use an icon glow and soft tint, with direct scrolling and responsive filters. Local 12/12 targeted, 215/215 full and 24/24 WebGL, zero retries. Home Lighthouse accessibility 100, performance 69. [Phase 5 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#16-phase-5--skills-refinement-dl-286).
+
+**VERIFIED — DL-285.** Phase 3 passed 9 targeted, 203 normal and 24 WebGL. Owner approved Phase 4. About, Experience and Education integrated locally on develop bfd21b9 (unstaged). Phase 4 passed 3 targeted, 206 normal and 24 WebGL with zero retries, static and responsive checks passed. Local Lighthouse accessibility 100, performance 69 (LCP 7.6s). [Phase 4 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#15-phase-4--about-experience-and-education-dl-285).
+
+### Earlier work
+
+**VERIFIED — DL-284 Phase 3 projects and case studies.** Owner approved Phase 3 after DL-283. Single real featured image with focused Code Review Agent detail, stronger title-first hierarchy, compact secondary rows/status, native tech-stack destinations; all seven cases immediate editorial reading, full generated screenshot access, shared-parser heading index, independent architecture scroller, clean details rail and navigation. Small final calendar-label clipping fix. All authored content, original assets, interactions, routes, viewport isolation preserved. Node 22 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass contrast, 14/14 export, strict JS unchanged (198,420/203,067 B Home, 161,162 B case). Export check 33 heading anchors, six images, four tech destinations; live Chrome 70 case and 12 home theme/width observations, zero measured horizontal page overflow, native anchor/keyboard scroll and calendar label fit. Discovery 117 gate/203 normal/24 WebGL. **OPEN QUESTION —** 9 targeted launches blocked before assertions; owner native target/full/WebGL and visual review before Phase 4. Wider WCAG/performance release qualification remains. HEAD/local origin/develop `99c329d` (local tracking ref advanced during task), local origin/main `1cf7a01`; all Phase 3 changes unstaged. No agent stage, commit, push, merge or deploy. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#14-phase-3-projects-and-case-studies--dl-284-2027-01-01).
+
+**VERIFIED — DL-283 Phase 2 native qualification complete.** Owner output and all three saved run markers confirm 9/9 targeted (8.3s), 194/194 normal (3.3m), 24/24 WebGL (56.7s), 227/227 executions on Node 22.20.0, two workers and zero retries. Native gate closed; no new production/test changes in this follow-up. Owner had staged all 17 Phase 2 paths at intake; index preserved. HEAD/local origin/develop `461dee8`, local origin/main `1cf7a01`. **VERIFIED —** Owner explicitly approved Phase 3 (DL-284 above). **OPEN QUESTION —** Outstanding broader accessibility/performance release qualification. No agent stage, commit, push, merge or deploy, nor hosted CI verification. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#13-phase-2-owner-native-qualification--dl-283-2027-01-01).
+
+**VERIFIED — DL-282 Phase 2 navigation, Hero and Contact refinement.** Owner approved moving ahead after Phase 1 native success. Experience replaces redundant Home list item; wordmark remains accessible Home with active chapter tracking. Focus-only native bypass, 44px mobile drawer/theme/social/copy/phone targets, immediate Hero content/action paint and task-first narrow Hero/Contact compositions; original desktop side rails, adaptive glass, Gooey/X-ray, artwork, mobile breakpoints and viewport isolation preserved. Node 22 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass contrast, default export 14/14, payload PASS unchanged (198,420/203,067 B Home). Live Chrome both themes, 320/390/768/920/921/1024/1440 widths, exact centered desktop nav, actual bypass traversal and Experience active anchor, mobile first-fold actions. Discovery 108 gate/194 normal/24 WebGL. **VERIFIED —** Earlier nine agent launches were blocked before assertions; subsequent owner-native qualification passed (DL-283 above). **VERIFIED —** Owner approved Phase 3. `develop`/local `origin/develop` `461dee8`, local `origin/main` `1cf7a01`. No agent stage, commit, push, merge or deploy. [Evidence and commands](rebuild-02/43-portfolio-visual-refinement-audit.md#12-phase-2-navigation-hero-and-contact--dl-282-2027-01-01).
+
+**VERIFIED — DL-281 Phase 1 native qualification complete.** Owner terminal and two saved markers verify 188/188 full (3.4m) and 24/24 WebGL (57.7s), two workers/zero retries, 212/212 executions. Owner approved Phase 2. Phase 1 owner commit `461dee8` matches local tracking ref after intake. Hosted CI/deployment not independently verified; broader accessibility/performance gates remain release conditions. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#11-phase-1-owner-native-qualification--dl-281-2027-01-01).
+
+**VERIFIED — DL-280 Phase 1 Editorial × Tactile integration.** Owner approved hybrid. Shared typographic, spacing, material and action roles integrated into existing CSS; open professional reading and evidence surfaces with quiet metadata, selectively tactile affordances, existing Cornflower/utility glass and signature interactions preserved. Node 22 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass contrast, default Turbopack 14/14 and payload PASS (198,420/203,067 B Home; 161,162 B case). Live Chrome both themes and widths 320/390/768/1024/1470 verified no page horizontal overflow; inspected representative sections and case page. New cross-theme gate contract, discovery 102 gate/188 normal/24 WebGL. **OPEN QUESTION —** All three targeted automated attempts blocked before assertions at browser launch. Owner visual review, native full/WebGL and expanded accessibility/performance qualification before release; Phase 2 separately approved. Owner committed earlier docs at `35b22e4` and staged initial integration during work; final contrast correction and documents remain unstaged, index preserved. No agent stage, commit, push, merge or deploy. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#10-phase-1-integration--dl-280-2027-01-01).
+
+**VERIFIED — DL-279 Phase 1 visual study built and reviewed.** Owner approved starting Phase 1. Main/local origin/main `1cf7a01`, local origin/develop `8f737b1`. Isolated ignored `temp/phase-1-design-study/index.html`, current-style reference plus Editorial/Tactile with identical real content, Nanodes frame and original assets, system/light/dark controls, design-token specimens. Live Chrome study loaded; 24 direction/theme/width geometry observations passed, role fitting, keyboard radio/focus, decoded images and no captured warn/error logs. Headless Chromium restricted at launch; no new production suite qualification. **INFERRED —** Keep Editorial as reading baseline and Tactile for purposeful controls. **OPEN QUESTION —** Owner chooses direction before any production integration. No production code, dependency/config/test changes, stage, commit, push, merge or deploy. [Study and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#9-phase-1-visual-study--dl-279-2027-01-01).
+
+**VERIFIED — DL-278 site-wide visual refinement audit.** Clean intake main / local origin/main `1cf7a01`, local origin/develop `8f737b1` (contains F3.3 fix); no remote SHA/deployment confirmation. Reviewed hosted homepage, both themes, nine sections, breakpoint geometry, Skills modes, all seven case routes, resume/404 and local sources. Fresh 24/24 base and 84/84 glass token checks pass. **INFERRED —** Favor editorial hierarchy and selective tactile interaction over redesign; preserve approved viewport isolation, adaptive header, Cornflower, Gooey and original interactive art. **OPEN QUESTION —** Owner approval of recommendations before any design study or implementation. Prior 227 native execution results remain the regression baseline; hosted CI evidence not independently verified here. Documentation only; no production/source/config/test change, staging, commit, push or deploy. [Audit and priorities](rebuild-02/43-portfolio-visual-refinement-audit.md).
 
 **VERIFIED — DL-277 F3.3 native qualification complete.** Owner terminal and all three saved last-run markers confirm 18/18 repeated (57.3s), 185/185 full (3.3m), 24/24 WebGL (54.6s), two workers/zero retries; 227/227 executions passed. The actual hover/pause regression now passes without weakening assertions. Independent full computed-state matrix was not separately captured. Strict root payload budget pass: 198,420/203,067 B Home (4,647 B headroom), case 161,162 B. `develop`/local `origin/develop` `994bb61`, local `origin/main` `f4bcd46` tree identical to common base `9a7a6a8`; empty index and stash `e1f84c3` preserved. **OPEN QUESTION —** Owner review/commit/push to develop, automatic 99-case and extended hosted CI at matching SHA, remote release-condition verification and separate approval before production merge. No additional code/test/config changes or stage/commit/push/dispatch/merge/deploy. [Evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-277--f33-native-qualification-complete).
 

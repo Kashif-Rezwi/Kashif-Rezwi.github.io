@@ -74,6 +74,7 @@
   pointer-events: none;
 }
 .viewTitle {
+  min-inline-size: min(20ch, 100%);
   display: inline-flex;
   align-items: center;
   gap: .45rem;
@@ -358,7 +359,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .skyCaret {
-    animation: skyCaretPulse 1.15s ease-in-out infinite;
+    animation: skyCaretPulse 1.15s ease-in-out 3;
   }
 }
 
@@ -390,4 +391,23 @@
     outline-color: Highlight;
   }
   .canvasBox canvas:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+.skip {
+  position: absolute;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  pointer-events: none;
+  padding: .5rem;
+  color: var(--color-accent-text);
+  background: var(--color-surface);
+}
+.skip:focus {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  display: inline-block;
+  clip-path: none;
+  pointer-events: auto;
 }

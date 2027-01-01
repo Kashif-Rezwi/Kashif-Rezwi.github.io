@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2026-12-31 (DL-263).
+- **Last updated** — 2027-01-01 (DL-310, homepage paint and hydration).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2398,3 +2398,232 @@
 - **VERIFIED —** Owner native 18/18 repeated (57.3s), 185/185 full (3.3m), 24/24 WebGL (54.6s), 227/227 executions, two workers, zero retries; all three saved last-run markers passed/no failures. Genuine Kit hover/pause and portrait regression assertions pass unchanged. Full independent drift-state matrix was not separately recorded.
 - **VERIFIED —** Strict root payload budget PASS: 198,420/203,067 B Home (4,647 B headroom), 161,162 B case. One-line unstaged production correction unchanged; no test/config edits. `develop`/local `origin/develop` `994bb61`, local `origin/main` `f4bcd46` is a merge-only distinct ref with tree identical to common base `9a7a6a8`; empty index, stash `e1f84c3` retained.
 - **OPEN QUESTION —** Owner review/commit/push to develop, match automatic essential and extended hosted CI to the resulting SHA, verify remote release conditions before separately approving main promotion. No agent stage, commit, push, dispatch, merge, stash drop or deploy. [Evidence](rebuild-02/41-context-aware-cursor-plan.md#dl-277--f33-native-qualification-complete).
+
+
+## DL-278 — Portfolio visual refinement audit (2027-01-01)
+- **VERIFIED —** Clean intake main/local origin/main `1cf7a01`, local origin/develop `8f737b1`; actual hosted site reviewed in Chrome, all nine home sections, themes, responsive geometry, both Skills modes, seven case routes, resume/404, and source cross-check. Fresh 24/24 base + 84/84 glass token checks pass. Prior DL-277 native 227/227 executions constitute baseline, not a fresh cross-engine or hosted CI qualification.
+- **INFERRED —** Recommended quiet engineering editorial + selective tactile interactions: clarify hierarchy, reduce repetitive surface chrome, prioritize professional proof and accessible mobile actions, tune motion; preserve existing architecture/claims, viewport-isolated anchors, fixed Skills panel, adaptive header, Cornflower palette, Nanodes, X-ray and Gooey. Prioritized recommendations and external references recorded.
+- **OPEN QUESTION —** Owner design approval before any visual study/production work; confirm nav substitution, mobile composition, and pause-control/case-study index choices. Documentation only, no production code/test/config changes, stage, commit, push, merge or deploy. [Audit](rebuild-02/43-portfolio-visual-refinement-audit.md).
+
+
+## DL-279 — Phase 1 visual language study (2027-01-01)
+- **VERIFIED —** Owner approved starting Phase 1. Main/local origin/main `1cf7a01`, local origin/develop `8f737b1`. Built ignored local design study with shared real content, assets, generated Nanodes role frame, native direction/theme switches, type/color/control/material specimens. Three comparable treatments (current-style representative, Editorial, Tactile). All 24 live Chrome responsive theme/direction/width geometry observations passed, images decoded, keyboard direction switch and visible focus verified, no captured warning/error logs; headless launch restricted before page load.
+- **INFERRED —** Editorial default with Tactile selectively applied to controls/technical tools is best aligned with DL-278. No architecture/claim/interaction/identity change. Actual existing production interactions not reproduced in lab; no new production qualification.
+- **OPEN QUESTION —** Owner review and choose exact direction before production integration. No production/test/config edits, stage, commit, push, merge or deploy. [Study and proof](rebuild-02/43-portfolio-visual-refinement-audit.md#9-phase-1-visual-study--dl-279-2027-01-01).
+
+## DL-280 — Approved Phase 1 Editorial × Tactile integration (2027-01-01)
+- **VERIFIED —** Owner approved hybrid. Existing CSS role system integrated shared type/reading measure, spacing, open reading/evidence groups, opaque grouped surfaces, neutral metadata and tactile action refinements. Original architecture, text claims, fonts, Cornflower, viewport isolation, adaptive navbar, Nanodes, artwork, Skills and Gooey handlers unchanged. No dependency/config/CI changes.
+- **VERIFIED —** Node 22 lint/typecheck, 77/77 unit, 32/32 base and 84/84 glass contrast, 14/14 Turbopack export and strict payload PASS (Home 198,420 B / 203,067 B). Live Chrome light/dark representative screenshots and widths 320/390/768/1024/1470; no page horizontal overflow. New cross-theme gate contract; discovery 102 gate/188 normal/24 WebGL.
+- **OPEN QUESTION —** Agent attempt blocked before test body at all three browser launches; native full/WebGL and further accessibility/performance confirmation, owner review before Phase 2 or release. Owner committed prior docs at `35b22e4` and staged initial implementation; final contrast correction and records unstaged, agent did not alter index. No agent stage, commit, push, merge or deploy. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#10-phase-1-integration--dl-280-2027-01-01).
+
+
+## DL-281 — Phase 1 owner-native qualification (2027-01-01)
+- **VERIFIED —** Owner terminal and both last-run markers: 188/188 normal in 3.4m, 24/24 opt-in WebGL in 57.7s, two workers, zero retries; 212 executions all passed. Owner approved Phase 2. All Phase 1 staged files at intake preserved; owner committed Phase 1 `461dee8` and updated local origin/develop during turn. No independent remote CI/release proof. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#11-phase-1-owner-native-qualification--dl-281-2027-01-01).
+
+## DL-282 — Approved Phase 2 navigation, Hero and Contact (2027-01-01)
+- **VERIFIED —** Replaced redundant Home list item with Experience; existing home wordmark retains destination/tracking. Added focus-only native skip-to-main with existing programmatic-focus ownership semantics. Kept five links/desktop centered layout, adaptive glass and theme/Resume mechanics; mobile 44px drawer targets. Hero identity/CTA immediate, narrow copy/action first followed by compact portrait and socials; Contact task-first on narrow widths. Existing claims/artwork/cursor and Skills/WebGL runtime unmodified. Two new gate tests and updated specific navigation/focus/target/no-JS contracts without weakening geometry or focus assertions.
+- **VERIFIED —** Node 22 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass, 14/14 export, Home 198,420/203,067 B initial gzip JS (unchanged). Live Chrome both themes, measured 320–1440 widths, centered 921px header, real bypass traversal and Experience active marker, 44px identified mobile targets and first-fold 320×568 resume. Discovery 108 gate/194 normal/24 WebGL.
+- **OPEN QUESTION —** Nine targeted browser launches blocked before assertions (Chromium permissions, Firefox/WebKit abort). Owner native target/full/WebGL and design review, manual/accessibility/performance checks before release, then separately approve Phase 3. `develop`/origin/develop `461dee8`, local origin/main `1cf7a01`. No agent stage, commit, push, merge or deploy. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#12-phase-2-navigation-hero-and-contact--dl-282-2027-01-01).
+
+## DL-283 — Phase 2 owner-native qualification (2027-01-01)
+- **VERIFIED —** Owner terminal and all three last-run markers confirm 9/9 targeted (8.3s), 194/194 normal (3.3m), 24/24 opt-in WebGL (56.7s), two workers, zero retries, 227/227 executions. Phase 2 native gate closed; earlier static/export and live Chrome evidence remains valid.
+- **VERIFIED —** Intake `develop`/local origin/develop `461dee8`, local origin/main `1cf7a01`. All 17 Phase 2 files owner-staged, no unstaged edits at intake; index preserved. Documentation-only follow-up, no stage, commit, push, merge or deploy.
+- **OPEN QUESTION —** Owner visual review and explicit Phase 3 approval, plus outstanding release accessibility/performance qualification. No hosted CI/deployment verification. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#13-phase-2-owner-native-qualification--dl-283-2027-01-01).
+
+## DL-284 — Approved Phase 3 projects and case studies (2027-01-01)
+- **VERIFIED —** Owner approved Phase 3. Kept the original four featured, three compact projects and seven case routes; original single image, focused review-result crop, uncropped generated case covers and open-image links, title-first metadata, named status, native tech-stack links. Case index uses existing shared Markdown sanitizer and slugger; immediate reading, unboxed detail rail, responsive independently scrollable ASCII diagram and full next/previous names. Corrected clipped final calendar label only. No claims, assets, cursor/Skills, dependencies or config edits.
+- **VERIFIED —** Node 22 lint/typecheck, 77/77 unit, 32/32 base + 84/84 glass, 14/14 export, strict JS payload unchanged (Home 198,420/203,067 B; case 161,162 B). Export parser verifies all 33 heading links, six full-image links, four technology destinations. Live Chrome 70 case route/theme/width and 12 home measurements, no document overflow, native anchor clearance and diagram keyboard scroll. New 3 gate scenarios (117 gate / 203 normal / 24 WebGL).
+- **OPEN QUESTION —** 9 agent launch attempts blocked before assertions; owner native targeted/full/WebGL and visual approval before Phase 4; broader release qualification remains. Clean intake `develop` HEAD `99c329d`, origin/develop at intake `461dee8`, advanced locally to `99c329d` during work; origin/main `1cf7a01`. No agent stage, commit, push, merge or deployment. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#14-phase-3-projects-and-case-studies--dl-284-2027-01-01).
+
+## DL-285 — Phase 3 local validation and approved Phase 4 (2027-01-01)
+
+- **VERIFIED —** Phase 3 local targeted 9/9, full 203/203 and WebGL 24/24 passed without retries. Owner approved moving to Phase 4. Clean intake develop bfd21b9, one ahead of local origin/develop.
+- **VERIFIED —** Chose role and period together alongside evidence for desktop and stacked on mobile. About uses an editorial lead and grouped capabilities. Kept source claims and links. Added responsive timeline regression coverage. [Plan and verification](rebuild-02/43-portfolio-visual-refinement-audit.md#15-phase-4--about-experience-and-education-dl-285).
+- **VERIFIED —** Phase 4 final 3/3 targeted, 206/206 full, 24/24 WebGL with zero retries, static checks passed. Local Lighthouse accessibility 100, performance 69. Owner review before Phase 5. Local unstaged work only.
+
+## DL-286 — Owner-approved Phase 5 and visual corrections (2027-01-01)
+
+- **VERIFIED —** Owner approved Skills and subsequently requested a subtle glow without a selected-row border or outline, removal of the directional scroll indicator and test evidence. Removed the hint component and observer. Used a radial tint with a soft icon glow, preserved focus and native scroll, and corrected narrow filters and the no-script list.
+- **VERIFIED —** Local 12 targeted, 215 full and 24 WebGL passed with zero retries. Clean develop ed062a6 at intake matched local origin/develop. Six paths staged externally during work. No agent stage, commit, push or deployment. [Phase 5 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#16-phase-5--skills-refinement-dl-286).
+- **OPEN QUESTION —** Owner visual review before Phase 6.
+
+## DL-287 — Approved portfolio refinements and automatic motion controls (2027-01-01)
+
+- **VERIFIED —** Owner approved proceeding with the follow-up audit. Local develop f49f8d3. One saved pause preference, responsive type and interaction updates, and targeted regressions are implemented. The regular suite passed 221/221, isolated WebGL 24/24, and final checks 29/29 after the before-paint preference and artwork fit changes. [Details and limits](rebuild-02/43-portfolio-visual-refinement-audit.md#17-portfolio-refinement-and-motion-controls-dl-287).
+- **OPEN QUESTION —** Owner visual review and release approval. Hosted performance and CI checks remain open. No agent staging, commit, push, merge or deployment.
+
+## DL-288 — Hero refinement (2027-01-01)
+
+**VERIFIED —** The owner requested a product-specific introduction and the portrait above the name on mobile. Chose one centered row of social links below the portrait. Preserve existing content evidence, keyboard sequence, desktop artwork and route behavior. [Review](rebuild-02/43-portfolio-visual-refinement-audit.md#18-hero-refinement-dl-288).
+
+## DL-289 — Present-day hero introduction (2027-01-01)
+
+**VERIFIED —** Owner requested current strengths and interests, reserving past contributions for Experience. The new hero description supersedes DL-288 copy. Keep the portrait-first layout. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#19-hero-introduction-dl-289).
+
+## DL-290 — Hero copy selection (2027-01-01)
+
+**VERIFIED —** Owner selected option 4. Replaced only the hero paragraph in the application. This supersedes DL-289 wording.
+
+## DL-291 — About story (2027-01-01)
+
+**VERIFIED —** Owner requested one professional example, direct attribution and a balanced opening. Implemented the Swipe One workflow story locally. Owner visual review pending.
+
+## DL-292 — Swipe One narrative (2027-01-01)
+
+**VERIFIED —** Owner requested a problem-first About narrative with joint decision attribution, individual builder architecture and a concrete user journey. Supersedes DL-291 copy.
+
+## DL-293 — Personal About (2027-01-01)
+
+**VERIFIED —** Owner replaced the DL-292 story direction with an engineering biography. Local draft uses a single reading column and links to Nanodes.
+
+## DL-294 — About copy and Nanodes frame refinement (2027-01-01)
+
+**VERIFIED —** The About draft should describe Kashif as a full-stack builder with frontend and backend experience, not as frontend-focused; "Before software engineering" replaces the career-switch wording; Brand Exponents is identified as a product company building Swipe Pages and Swipe One; the approved 2+ years experience wording and nearly-two-year Brand Exponents tenure add clear professional context; and the Nanodes card uses its verified two-line `HELLO WORLD` text frame.
+
+## DL-295 — Single-word Nanodes scatter cycle (2027-01-01)
+
+**VERIFIED —** The Nanodes About card alternates one word at a time between `HELLO` and `WORLD`. The text frame uses a deterministic seeded scatter with a diagonal Nanodes-style transition, pauses for reduced motion and global motion settings, and starts with `HELLO`.
+
+## DL-296 — Product-minded startup experience copy (2027-01-01)
+
+**VERIFIED —** The Brand Exponents paragraph now describes feature work from product and design discussions through frontend and backend implementation in a small, fast-moving startup team, emphasizing cross-team collaboration and product-minded ownership without claiming solo delivery.
+
+## DL-297 — Stable Nanodes word cycle (2027-01-01)
+
+**VERIFIED —** Keep the About word animation at a fixed three-row glyph frame to prevent card-height changes. `HELLO` settles in Nanodes blue (`#a9c8ff`) and `WORLD` in purple (`#c5baff`); seeded per-cell scatter values remain consistent through each diagonal transition.
+
+## DL-298 — Replace vague About anecdote with career progression (2027-01-01)
+
+**VERIFIED —** Replace the unspecific laptop anecdote with the documented chronology: Masai School full-stack web development study in 2022, frontend development at Nexus Software Solutions in 2023, then full-stack development at Brand Exponents later in 2023.
+
+## DL-299 — About artwork fits across breakpoints
+
+**VERIFIED —** Preserved the revised biography and Nanodes animation. The glyph panel contains its fixed character grid during viewport changes. Center both words and use a dark backdrop in both themes to keep the approved blue and purple readable.
+
+## DL-300 — Public Nexus role wording
+
+**VERIFIED —** Owner reiterated that the portfolio should omit the employment classification. About now uses the same Frontend Developer wording as Experience. This supersedes the public wording in DL-298.
+
+## DL-301 — Seeded scatter for the About display
+
+**VERIFIED —** Owner requested seeded scatter on the About Nanodes display. Each cell uses a seeded breakup time, symbol, and landing time across the full fixed grid. This replaces the diagonal order in DL-295 and preserves the selected words and colors.
+
+## DL-302 — Faster About scatter on the card surface
+
+**VERIFIED —** Owner requested removal of the Nanodes inset and a quicker transition. Use a transparent display area, theme-specific glyph colors, and seven precomputed 40ms frames. Keep the seeded order, fixed display height and motion preferences. Suspend playback outside the viewport.
+
+## DL-303 — Nanodes word control and pacing
+
+**VERIFIED —** Owner requested a slower transition and manual activation. Seven 72ms frames give roughly half a second. The native button switches the word, resets the automatic timer, and settles immediately when motion is paused or reduced.
+
+## DL-304 — About Nanodes crossfade
+
+**VERIFIED —** Owner requested a different transition and removal of the visible switch label. Replaced the timed scatter sequence with a 320ms opacity and position transition on two fixed layers. Kept native button activation and its accessible name. A new activation reverses the fade and resets autoplay.
+
+## DL-305 — Built-in Nanodes Cluster
+
+**VERIFIED —** Owner requested a built-in animated option and excluded Shimmer. Chose Cluster for its grouped dissolve on small lettering. About delegates animation and interaction to the Nanodes display controller using the package's default duration. Pin the upstream package artifact because the npm release predates Cluster. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#34-about-nanodes-cluster-dl-305).
+
+## DL-307 — About Nanodes description and Cluster
+
+**VERIFIED —** The owner chose Cluster after trying Dither. The intake already used Cluster. Updated the card description with three portfolio integrations and attributed PNG/JPEG glyph art and GitHub README banners to the playground. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#36-about-nanodes-description-dl-307).
+
+## DL-308 — About pre-production audit
+
+**VERIFIED —** Audited the owner-staged About and Nanodes changes. Moved frame preparation to the static render, deferred the display until near the viewport, and removed duplicate and unnecessary layout rules. Tightened the biography, enlarged the project link target, and included vendor changes in CI triggers. Cluster, motion preferences and the static fallback remain part of the demo. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#37-about-pre-production-audit-dl-308).
+
+## DL-309 — Reduce mobile homepage first-load work
+
+**VERIFIED —** The hero biography was the mobile LCP element. Shipped responsive portrait assets and deferred optional pointer, portrait, testimonial and Skills work using the existing eligibility and proximity rules. All three matched local mobile Lighthouse runs scored 95. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#38-mobile-homepage-lcp-dl-309).
+
+## DL-310 — Homepage first paint before hydration
+
+**VERIFIED —** Owner requested sub-two-second mobile LCP, performance at least 95, and preserved design and interactions. The static homepage now starts hydration downloads after content first paints, with immediate startup for hidden or unsupported contexts and a 1.5s fallback. The Skills list remains keyboard scrollable before enhancement. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#39-homepage-paint-and-hydration-dl-310).
+
+## DL-311 — Contact and footer
+
+**VERIFIED —** Owner approved the compact Contact card and contextual footer. Retain the interactive Nanodes artwork and both email actions. Give LinkedIn an explicit label beside the contact options. Share the credit, source and top link across pages.
+
+## DL-312 — Open Contact layout
+
+**VERIFIED —** Owner requested a fresh closing design. Removed the surrounding panel and paired the invitation with the existing live artwork. Grouped email and LinkedIn above the copy control and moved source navigation to the right of the footer.
+
+## DL-313 — Contact invitation and footer profiles
+
+**VERIFIED —** Owner selected “What are you building?” with the shared section heading and hiring invitation. Reuse the hero profile links in the footer and keep the interactive technology display.
+
+## DL-314 — Contact invitation
+
+**VERIFIED —** Owner requested “Let’s talk.” between the heading and copy and removal of the copy-address row. Retain mailto, LinkedIn and Nanodes.
+
+## DL-315 — Contact and footer pre-production review
+
+**VERIFIED —** Retain the owner-selected heading, invitation and Nanodes interaction. Tighten the invitation, constrain the artwork column and stack the footer at narrow widths. Owner runs checks locally.
+
+## DL-316 — Mobile Contact artwork first
+
+**VERIFIED —** Owner requested Nanodes above the invitation on stacked screens. Reverse the visual column at the existing 900px breakpoint.
+
+## DL-317 — Footer credit
+
+**VERIFIED —** Owner requested a personal alternative to the optional copyright line. Use a short authorship credit beside Site source.
+
+## DL-318 — Mobile footer signature
+
+**VERIFIED —** Owner requested a design and build credit with Source followed by a separate profile row.
+
+## DL-319 — Final Contact and footer audit
+
+**VERIFIED —** Preserve the single contact invitation and signature layout. Remove retired icon branches and simplify footer rules. Owner runs local checks.
+
+## DL-320 — Footer geometry sampling
+
+**VERIFIED —** Owner reported variable alignment failures across engines. Measure both rectangles in one browser evaluation and preserve the original tolerance.
+
+## DL-321 — CI overflow investigation
+
+**VERIFIED —** Preserve strict viewport fit. Bound footer grid tracks and report overflowing elements during enlarged text checks. Owner rerun pending.
+
+## DL-322 — Account for reserved scrollbar space
+
+**VERIFIED —** Compare document scroll width with client width, preserving zero overflow. Give short mobile Hero actions additional space.
+
+## DL-323 — Simplify shared validation and isolate browser regressions
+
+**VERIFIED —** Owner authorized a CI and test review after hosted run 53165193404 failed. Prepare generated images once, run one root browser command per job, and build the path-prefixed export only after root checks pass in extended CI. Give narrow enlarged-text layouts adaptive gutters, allow the mobile drawer controls to wrap, and keep GPU work out of the affected DOM-only tests. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#54-ci-and-test-pipeline-audit-dl-323).
+
+## DL-324 — Simplify the Contact heading and share link motion
+
+**VERIFIED —** The owner asked to keep “Contact” and reduce or remove the question. Removed the question and used the existing small “Contact” label as the heading, with “Let’s talk.” as the visual lead. LinkedIn shares the hero link's SVG and diagonal hover and focus motion. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#55-contact-hierarchy-and-link-dl-324).
+
+## DL-325 — Share technology marks across portfolio stacks
+
+**VERIFIED —** The owner requested the Skills visual treatment for portfolio stack lists. Use theme-aware icons beside the authored technology names in Experience, featured projects and case-study sidebars. Keep an open list in Experience and compact tags in project views. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#56-technology-stacks-dl-325).
+
+## DL-326 — Complete stack icon coverage
+
+**VERIFIED —** The owner asked for icons on the remaining stack entries. Use sourced project marks where available and compact concept symbols for the rest. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#57-stack-icon-coverage-dl-326).
+
+## DL-327 — Simplify the Nanodes copy in About
+
+**VERIFIED —** The owner approved a short bridge from the career narrative to Nanodes. The card names the project and explains what visitors can try. The case study carries the origin and technical details. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#58-nanodes-copy-in-about-dl-327).
+
+## DL-328 — Review navbar motion and resting glass
+
+**INFERRED —** Keep the saved motion preference with a clear label and state. Use a clear resting header and retain the existing adaptive glass over scrolled content. The recommendation awaits owner approval. [Navbar review](rebuild-02/42-adaptive-navbar-recommendation.md#12-motion-control-and-resting-header-review-dl-328).
+
+## DL-329 — Apply the motion label and clear resting header
+
+**VERIFIED —** The owner approved the navbar recommendation. Show the saved motion preference as `Motion` with `Auto` or `Paused`. Use a transparent navbar at rest and keep the existing glass tiers during scroll and over busy surfaces. [Implementation](rebuild-02/42-adaptive-navbar-recommendation.md#13-motion-label-and-clear-resting-header-dl-329).
+
+## DL-330 — Review automatic motion as a quieter default
+
+**INFERRED —** Enable optional effects individually where browser capabilities and visitor preferences allow. Move the saved pause control out of the header and into the footer. Await owner approval of the proposal. [Navbar review](rebuild-02/42-adaptive-navbar-recommendation.md#14-automatic-motion-review-dl-330).
+
+## DL-331 — Apply automatic motion and move the pause control
+
+**VERIFIED —** The owner approved per-effect motion and a single footer pause control. Retain the existing system preference, saved site preference and adaptive navbar glass. [Implementation](rebuild-02/42-adaptive-navbar-recommendation.md#15-automatic-motion-and-footer-control-dl-331).
+
+## DL-332 — Remove the site pause control and review release readiness
+
+**VERIFIED —** The owner requested automatic motion with no footer control. Honor system settings, use brief decorative animation, and advance the demos on activation. Retain the navbar glass and verify the final commit through the existing release workflows. [Release review](rebuild-02/42-adaptive-navbar-recommendation.md#16-automatic-motion-and-release-review-dl-332).

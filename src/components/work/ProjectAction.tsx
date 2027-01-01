@@ -12,7 +12,7 @@ export default function ProjectAction({
 }) {
   if (!href) {
     return (
-      <span className={disabledClass} aria-disabled="true" title="Not deployed yet">
+      <span className={disabledClass}>
         {disabledLabel ?? children}
       </span>
     );

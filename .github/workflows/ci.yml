@@ -4,16 +4,9 @@ on:
   push:
     # Main pushes are validated by the deployment workflow.
     branches: [develop, migrate-nextjs]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - '*.json'
-      - '*.ts'
-      - '*.mjs'
-      - '.nvmrc'
-      - '.github/workflows/**'
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
   pull_request:
     branches: [develop, main, migrate-nextjs]
   workflow_dispatch:

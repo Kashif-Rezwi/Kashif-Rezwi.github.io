@@ -20,48 +20,47 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - name: Prepare generated assets for unit tests
+      - name: Prepare images for unit tests and exports
         run: npm run prepare:images
       - run: npm run test:unit
       - run: npm run check:contrast
       - run: npm run check:glass-contrast
+      - name: Refresh the production contribution snapshot
+        if: inputs.production-artifact
+        run: npm run fetch:github
+        env:
+          GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
+      - run: npm run build:export
+      - run: npm run report:payload -- --check
       - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Verify root browser regressions
+        env:
+          BROWSER_SUITE: ${{ inputs.extended && 'test:browser' || 'test:browser:gate' }}
+        run: npm run "$BROWSER_SUITE"
       - name: Verify companion preview paths and indexing
         if: inputs.extended
         env:
           PREVIEW_BASE: /portfolio-preview
           PUBLIC_PREVIEW: '1'
         run: |
-          npm run build
+          npm run build:export
           npm run report:payload -- --check
           npm run test:browser:preview
-      - name: Refresh the production contribution snapshot
-        if: inputs.production-artifact
-        run: npm run fetch:github
-        env:
-          GH_CONTRIBUTIONS_TOKEN: ${{ secrets.GH_CONTRIBUTIONS_TOKEN }}
-      - run: npm run build
-      - run: npm run report:payload -- --check
-      - name: Verify essential browser regressions
-        if: ${{ !inputs.extended }}
-        run: npm run test:browser:gate
-      - name: Verify full browser regressions
-        if: inputs.extended
-        run: npm run test:browser
       - name: Upload browser traces
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: browser-traces
           path: test-results
           if-no-files-found: ignore
+          retention-days: 7
       - name: Upload Pages artifact
         if: inputs.production-artifact
         uses: actions/upload-pages-artifact@v3

@@ -139,10 +139,10 @@
 /* Smooth CSS ooey-gooey morph on mobile/touch or non-enhanced viewports when motion is enabled. */
 @media (prefers-reduced-motion: no-preference) {
   .blob:not([data-blob-enhanced='true']) .haloFallback {
-    animation: portraitMorph 7.6s ease-in-out infinite;
+    animation: portraitMorph 4.2s ease-in-out;
   }
 
   .blob:not([data-blob-enhanced='true']) .photo {
-    animation: portraitPhotoClipMorph 7.6s ease-in-out infinite;
+    animation: portraitPhotoClipMorph 4.2s ease-in-out;
   }
 }

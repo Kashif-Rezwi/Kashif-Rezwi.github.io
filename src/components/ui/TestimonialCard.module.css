@@ -3,16 +3,11 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  padding: 2rem 2rem 1.75rem;
+  padding: 2rem clamp(1rem, 4vw, 2rem) 1.75rem;
   height: 100%;
   border-radius: var(--radius-card);
-  transition: transform var(--duration-base) ease, border-color var(--duration-slow) ease, box-shadow var(--duration-base) ease, background var(--duration-slow) ease;
   overflow: hidden;
 }
-.testimonial-card:hover {
-  transform: translateY(var(--interaction-lift));
-}
-
 .testimonial-quote {
   font-size: 0.95rem;
   line-height: 1.7;
@@ -41,22 +36,13 @@
   font-weight: 600;
   padding: 0;
   border-radius: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 44%, transparent);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  transition: background var(--duration-slow) ease, border-color var(--duration-slow) ease;
-}
-
-/* Change only the highlight colors on hover so the quote keeps its layout. */
-.testimonial-card:hover .testimonial-highlight {
-  background: var(--color-accent-soft);
-  border-bottom-color: var(--color-accent);
 }
 
 .testimonial-attribution {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: .75rem;
+  overflow-wrap: anywhere;
   margin-top: auto;
   padding-top: 1.25rem;
   border-top: 1px solid var(--color-border);
@@ -109,6 +95,6 @@
 .testimonial-meta {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--color-ink-dim-glass);
 }

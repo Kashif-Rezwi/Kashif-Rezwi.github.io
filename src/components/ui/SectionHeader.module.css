@@ -1,18 +1,19 @@
 .section-header {
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-content-lg);
 }
 
 .section-title {
-  font-size: clamp(1.4rem, 3.2vw, 1.85rem);
+  font-size: var(--text-section);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
   margin: 0.25rem 0 0;
   color: var(--color-ink);
 }
 
 .section-subtitle {
   margin: 0.25rem 0 0;
-  font-size: 0.875rem;
+  font-size: var(--text-compact);
   color: var(--color-ink-muted);
   max-width: 56ch;
 }

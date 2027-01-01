@@ -4,22 +4,24 @@ header.glass-role-utility {
   left: 0;
   right: 0;
   z-index: 50;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  /* Reserve the seam so its visibility has no effect on anchor clearance. */
+  border: 0;
+  border-bottom: 1px solid transparent;
+}
+
+/* Deep links need glass even before the scroll state has been measured. */
+:where(body:has(main :target:not(#home))) header.glass-role-utility:where(:not([data-glass-state])),
+header.glass-role-utility:where([data-glass-state='scrolled'], [data-glass-state='dense'], :has(> .mobile-nav[data-open='true'])) {
   background: var(--glass-utility-bg);
+  border-bottom-color: var(--glass-utility-border);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  /* Keep the header border on the bottom edge, including during focus. */
-  border: 0;
-  border-bottom: 1px solid var(--glass-utility-border);
 }
 
-/* Adaptive glass tiers: airy over clean canvas, balanced on scroll, dense over busy media. */
-header.glass-role-utility[data-glass-state='rest'] {
-  background: var(--glass-utility-rest-bg);
-  border-bottom-color: var(--glass-utility-rest-border);
-}
-
-header.glass-role-utility[data-glass-state='dense'],
-header.glass-role-utility:has(> :where(.mobile-nav)[data-open='true']) {
+header.glass-role-utility:where([data-glass-state='dense'], :has(> .mobile-nav[data-open='true'])) {
   background: var(--glass-utility-dense-bg);
   border-bottom-color: var(--glass-utility-dense-border);
 }
@@ -78,6 +80,29 @@ header.glass-role-utility::before {
   min-height: 64px;
   margin-inline: auto;
   padding: 0.25rem 1.5rem;
+}
+
+/* Native bypass, invisible until focused; lives on the header's focus plane. */
+.skip-link {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: max(1rem, calc((100% - 72rem) / 2 + 1.5rem));
+  z-index: 2;
+  clip-path: inset(50%);
+  min-block-size: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--space-content-md);
+  border-radius: var(--radius-action);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  clip-path: none;
 }
 
 .nav-brand {
@@ -152,9 +177,10 @@ header.glass-role-utility::before {
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-block-size: 2rem;
   padding: 0.2rem 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: var(--text-meta);
   font-weight: 400;
   color: var(--color-ink-muted);
   text-decoration: none;
@@ -226,8 +252,8 @@ header.glass-role-utility::before {
   color: var(--color-accent-text);
   padding: 0.25rem 0.65rem 0.25rem 0.725rem;
   border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
-  background: var(--color-accent-soft);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface);
   transition:
     border-color 0.2s ease,
     color 0.2s ease,
@@ -430,8 +456,9 @@ header.glass-role-utility::before {
 .mobile-nav-link {
   display: flex;
   align-items: center;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
+  min-block-size: 2.75rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-compact);
   color: var(--color-ink-muted);
   text-decoration: none;
   padding: 0.5rem 0;
@@ -493,7 +520,12 @@ header.glass-role-utility::before {
 @media (max-width: 640px) {
   .primary-nav {
     min-height: 58px;
-    padding-inline: 1rem;
+    padding-inline: min(1rem, 5vw);
+  }
+
+  .mobile-nav-theme {
+    flex-wrap: wrap;
+    padding-inline: min(1.5rem, 4vw);
   }
 }
 
@@ -534,4 +566,15 @@ header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn {
       gap: 0.5rem 1rem;
     }
   }
+}
+
+@media (max-height: 440px) and (width <= 920px) {
+  .mobile-nav ul { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+@media (920px < width <= 1040px) {
+  .primary-nav { column-gap: .75rem; }
+  .nav-links { gap: .25rem; }
+  .nav-links .nav-link { padding-inline: .32rem; }
+  .nav-tools { gap: .375rem; }
 }

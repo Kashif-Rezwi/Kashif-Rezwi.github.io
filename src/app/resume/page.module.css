@@ -49,3 +49,10 @@
 .resume-back:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
   color: var(--color-accent-text);
 }
+
+.pdfHint {
+  font-size: var(--text-compact);
+  color: var(--color-ink-muted);
+  margin-bottom: 1rem;
+}
+:global(html:not([data-resume-ready])) .pdfHint { display: none; }

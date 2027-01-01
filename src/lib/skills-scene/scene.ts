@@ -232,16 +232,14 @@ export async function mount(
     let hoverLightStrength = 0;
     let pressLightStrength = 0;
 
-    // 3D orbit/tilt state: starts flat top-down (restPitch), smoothly ramps zero-G float from 0
-    // so the initial frame opens completely level and glides seamlessly into weightless motion.
+    // The first visible pose gets a short entrance, then returns to level.
     let yaw = 0;
     let pitch = restPitch;
     let targetYaw = 0;
     let targetPitch = restPitch;
     let velYaw = 0;
     let velPitch = 0;
-    let floatTime = 0;
-    let floatMix = 0;
+    let floatStartedAt: number | undefined;
     const frame = canvas.parentElement!;
     const initialFrameRect = frame.getBoundingClientRect();
     let inView =
@@ -340,7 +338,7 @@ export async function mount(
       wakePending = false;
       try {
         // Advance the rig first so contour eligibility and interior projection use its current pose.
-        const keepRunning = tick(dt);
+        const keepRunning = tick(dt, now);
         advanceCursorForFrame(now);
         cutaway?.prepareFrame();
         try {
@@ -636,7 +634,7 @@ export async function mount(
       }
     }
 
-    function tick(dt: number): boolean {
+    function tick(dt: number, now: number): boolean {
       const reduced = motion.matches;
       const dark = isDark();
       const active = pointerSkill ?? externalSkill;
@@ -653,21 +651,21 @@ export async function mount(
       lookY = Math.abs(nextLookY - targetLookY) < 0.0002 ? targetLookY : nextLookY;
       if (lookY !== targetLookY) moving = true;
 
-      // Subtle zero-gravity floating animation starting smoothly from rest (floatMix: 0 -> 1).
-      const shouldFloat = !reduced && inView && !document.hidden;
-      const mixTarget = drag?.moved ? 0.25 : 1;
-      floatMix = reduced ? 0 : THREE.MathUtils.damp(floatMix, mixTarget, 2.4, dt);
       let floatY = 0;
       let floatPitch = 0;
       let floatRoll = 0;
       let floatYaw = 0;
-      if (shouldFloat) {
-        floatTime += dt;
-        floatY = Math.sin(floatTime * 1.15) * 0.0052 * floatMix;
-        floatPitch = Math.sin(floatTime * 0.78) * 0.017 * floatMix;
-        floatRoll = Math.sin(floatTime * 0.62) * 0.015 * floatMix;
-        floatYaw = Math.sin(floatTime * 0.48) * 0.012 * floatMix;
-        moving = true;
+      if (!reduced && inView && !document.hidden) {
+        const elapsed = (now - (floatStartedAt ??= now)) / 1000;
+        const duration = 4.2;
+        if (elapsed < duration) {
+          const strength = Math.sin(Math.PI * elapsed / duration) * (drag?.moved ? 0.25 : 1);
+          floatY = Math.sin(elapsed * 1.15) * 0.0052 * strength;
+          floatPitch = Math.sin(elapsed * 0.78) * 0.017 * strength;
+          floatRoll = Math.sin(elapsed * 0.62) * 0.015 * strength;
+          floatYaw = Math.sin(elapsed * 0.48) * 0.012 * strength;
+          moving = true;
+        }
       }
 
       rig.position.set(0, floatY, 0);
@@ -1068,7 +1066,7 @@ export async function mount(
     // Submit one lit frame on near-viewport mount before returning controls.
     // Readiness must not depend on rAF, which browsers can suspend in hidden pages.
     // The visibility listener schedules a fresh draw when the page returns.
-    tick(0);
+    tick(0, performance.now());
     renderer.render(scene, camera);
     wake();
 

@@ -21,6 +21,7 @@ export default function ResumePage() {
         Single source of truth for my experience, skills, and education. The experience section on the home
         page mirrors it.
       </p>
+      <p className={styles.pdfHint}>Both buttons open the PDF in a new tab and start a download.</p>
       <div className={styles['resume-actions']}>
         <ActionButton
           href={resumeViewUrl}

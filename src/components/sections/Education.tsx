@@ -40,20 +40,20 @@ export default function Education() {
   return (
     <section id="education" className={`section-block ${timeline.band}`}>
       <div className="container-site">
-        <SectionHeader label="Education" title="Education & training" />
+        <SectionHeader label="Education" title="Degrees & training" />
 
         <ul className={timeline.list} role="list">
           {qualifications.map((entry) => (
-            <li key={entry.institution} className={`${timeline.item} reveal`}>
+            <li key={entry.institution} className={timeline.item}>
               <div className={timeline.marker} aria-hidden="true" />
-              <div className={timeline.content}>
-                <div className={timeline.header}>
-                  <div className={timeline.heading}>
-                    <h3 className={timeline.title}>{entry.qualification}</h3>
-                    <p className={timeline.subtitle}>{entry.institution}</p>
-                  </div>
-                  <p className={timeline.period}>{entry.period}</p>
+              <div className={timeline.header}>
+                <div className={timeline.heading}>
+                  <h3 className={timeline.title}>{entry.qualification}</h3>
+                  <p className={timeline.subtitle}>{entry.institution}</p>
                 </div>
+                <p className={timeline.period}>{entry.period}</p>
+              </div>
+              <div className={timeline.content}>
                 {entry.detail && <p className={styles['education-detail']}>{entry.detail}</p>}
                 <p className={styles['education-description']}>{entry.description}</p>
               </div>

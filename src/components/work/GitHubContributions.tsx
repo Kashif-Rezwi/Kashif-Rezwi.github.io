@@ -7,6 +7,11 @@ const GAP = 3;
 const R = 2.5;
 const PITCH = CELL + GAP;
 const MONTH_LABEL_H = 18;
+// SVG text bounds can extend past the anchor (e.g. glyph bearings in
+// Firefox). Inset labels from the cell edge and reserve the full label
+// width at the end of the viewBox, without changing any cell positions.
+const MONTH_LABEL_INSET = 4;
+const MONTH_LABEL_W = 26;
 
 const weeks = contributions?.weeks ?? [];
 const total = contributions?.totalContributions ?? 0;
@@ -23,6 +28,7 @@ const levelClass: Record<ContributionLevel, string> = {
   FOURTH_QUARTILE: 'gh-l4',
 };
 
+const width = weeks.length * PITCH - GAP;
 const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 const monthLabels: { x: number; label: string }[] = [];
 let prevMonth = -1;
@@ -31,12 +37,14 @@ weeks.forEach((week, wi) => {
   if (!first) return;
   const m = new Date(first.date + 'T00:00:00Z').getUTCMonth();
   if (m !== prevMonth) {
-    monthLabels.push({ x: wi * PITCH, label: monthFmt.format(new Date(first.date + 'T00:00:00Z')) });
+    const x = wi * PITCH + MONTH_LABEL_INSET;
+    if (x + MONTH_LABEL_W <= width) {
+      monthLabels.push({ x, label: monthFmt.format(new Date(first.date + 'T00:00:00Z')) });
+    }
     prevMonth = m;
   }
 });
 
-const width = weeks.length * PITCH - GAP;
 const height = MONTH_LABEL_H + 7 * PITCH - GAP;
 const username = contributions?.username ?? 'Kashif-Rezwi';
 
@@ -65,7 +73,7 @@ export default function GitHubContributions() {
                 aria-label={`GitHub contribution calendar, ${total} contributions in the last year`}
               >
                 {monthLabels.map((m) => (
-                  <text key={m.x} className={styles['gh-month']} x={m.x} y={10}>
+                  <text key={m.x} className={styles['gh-month']} x={m.x} y={13}>
                     {m.label}
                   </text>
                 ))}

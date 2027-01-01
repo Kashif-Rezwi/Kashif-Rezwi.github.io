@@ -145,7 +145,6 @@ export default function HeaderEnhancements() {
     const controller = new AbortController();
     const { signal } = controller;
     const root = document.documentElement;
-
     enhanceDrawer(header, signal);
     enhanceTheme(header, signal);
     const syncSection = createSectionNavigationSync(header, signal);

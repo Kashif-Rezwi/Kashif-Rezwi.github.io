@@ -32,6 +32,7 @@
   justify-content: center;
   gap: 1.25rem;
   flex-shrink: 0;
+  order: -1;
 }
 
 .hero-social-btn {
@@ -94,7 +95,7 @@
 }
 
 .hero-bio {
-  font-size: 1rem;
+  font-size: var(--text-copy);
   line-height: 1.7;
   color: color-mix(in srgb, var(--color-ink-muted) 80%, var(--color-ink));
   max-width: 60ch;
@@ -111,22 +112,16 @@
 }
 
 .hero-email-link {
-  min-block-size: 2.625rem;
-  font-family: var(--font-mono);
-  font-size: 0.84375rem;
-  font-weight: 500;
+  min-block-size: 2.75rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-compact);
+  font-weight: 600;
   color: var(--color-ink);
   gap: 0.45rem;
 }
 
 .hero-email-link:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
   color: var(--color-accent-text);
-}
-
-@media (pointer: coarse) {
-  .hero-email-link {
-    min-block-size: 2.75rem;
-  }
 }
 
 .hero-portrait {
@@ -158,25 +153,56 @@
 }
 
 @media (max-width: 768px) {
+  .hero-section {
+    min-height: var(--section-min-height);
+    padding-block: clamp(1rem, 4svh, 2.5rem);
+  }
   .hero-inner {
-    flex-direction: column-reverse;
-    gap: 2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'portrait' 'social' 'content';
+    justify-items: center;
+    row-gap: clamp(.5rem, 1.6svh, 1rem);
+    max-width: 40rem;
     margin-top: 0;
   }
-  .hero-left-layout {
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-  .hero-social-rail {
-    flex-direction: row;
-    padding-top: 0;
-    gap: 1.125rem;
+  .hero-left-layout { display: contents; }
+  .hero-portrait {
+    grid-area: portrait;
+    padding: 6px;
   }
   .portrait-wrapper {
-    width: 160px;
-    height: 160px;
+    width: clamp(96px, min(42vw, 21svh), 180px);
+    height: auto;
+    aspect-ratio: 1;
   }
-  .hero-section {
-    padding-block: 3rem 2.5rem;
+  .hero-social-rail {
+    grid-area: social;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 100%;
   }
+  .hero-social-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .hero-content {
+    grid-area: content;
+    width: 100%;
+  }
+  .hero-bio { line-height: 1.6; }
+  .hero-ctas {
+    margin-top: var(--space-content-lg);
+    gap: var(--space-content-md);
+  }
+}
+
+@media (max-width: 768px) and (max-height: 660px) {
+  .hero-section { padding-block: 1rem; }
+  .hero-inner { row-gap: .375rem; }
+  .hero-section .hero-inner { padding-inline: .75rem; }
+  .hero-bio { margin-top: .5rem; line-height: 1.5; }
+  .hero-ctas { margin-top: .625rem; gap: .5rem; }
+  .portrait-wrapper { width: 96px; }
 }

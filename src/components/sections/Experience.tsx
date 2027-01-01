@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { experience } from '@/data/experience';
 import SectionHeader from '@/components/ui/SectionHeader';
+import TechnologyItem from '@/components/ui/TechnologyItem';
 import styles from './Experience.module.css';
 import timeline from './Timeline.module.css';
 
@@ -10,20 +11,20 @@ export default function Experience() {
       <div className="container-site">
         <SectionHeader label="Experience" title="Where I’ve worked" />
         <div className={timeline.list}>
-          {experience.map(({ company, title, badge, period, groups, tech }, index) => (
-            <article key={company} className={`${timeline.item} reveal${index ? ' delay-100' : ''}`}>
+          {experience.map(({ company, title, badge, period, groups, tech }) => (
+            <article key={company} className={timeline.item}>
               <div className={timeline.marker} aria-hidden="true" />
-              <div className={timeline.content}>
-                <div className={timeline.header}>
-                  <div className={timeline.heading}>
-                    <h3 className={timeline.title}>{title}</h3>
-                    <p className={`${timeline.subtitle} ${styles['exp-company']}`}>
-                      {company}
-                      <span className={styles['exp-badge']}>{badge}</span>
-                    </p>
-                  </div>
-                  <p className={timeline.period}>{period}</p>
+              <div className={timeline.header}>
+                <div className={timeline.heading}>
+                  <h3 className={timeline.title}>{title}</h3>
+                  <p className={`${timeline.subtitle} ${styles['exp-company']}`}>
+                    {company}
+                    <span className={styles['exp-badge']}>{badge}</span>
+                  </p>
                 </div>
+                <p className={timeline.period}>{period}</p>
+              </div>
+              <div className={timeline.content}>
                 {groups.map(({ product, bullets }) => {
                   const list = (
                     <ul className={styles['exp-bullets']}>
@@ -43,7 +44,10 @@ export default function Experience() {
                   ) : <Fragment key={company}>{list}</Fragment>;
                 })}
                 <div className={styles['exp-tech']}>
-                  {tech.map((technology) => <span key={technology} className="tech-tag">{technology}</span>)}
+                  <strong>Stack</strong>
+                  <ul className={styles['exp-tech-list']} role="list" aria-label="Stack">
+                    {tech.map(name => <TechnologyItem key={name} name={name} />)}
+                  </ul>
                 </div>
               </div>
             </article>

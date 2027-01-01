@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2026-12-31 (DL-272, F3.1 native qualification pending).
+- **Last updated** — 2027-01-01 (DL-332, automatic motion and release review).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -256,3 +256,63 @@
 
 
 - **DL-277 — OPEN QUESTION (updates DL-276):** Native repeated/full/WebGL gates closed successfully: 18/18, 185/185, 24/24, all last-run markers green. Separate comprehensive computed drift-state matrix not individually measured in supplied logs. Remaining release gates: owner review/commit/push then exact-SHA automatic and extended hosted CI, remote release conditions and separate main promotion approval. Original stash retained; no agent publication actions. [Evidence and next action](rebuild-02/41-context-aware-cursor-plan.md#dl-277--f33-native-qualification-complete).
+
+
+## OQ-32 — Portfolio visual refinement approval
+
+- **OPEN QUESTION (DL-278) — Owner (Kashif):** Approve or amend the audit's design direction and prioritized sequence before any visual study or implementation. Specifically consider direct Experience navigation (with accessible Home preserved), mobile Hero/Contact action hierarchy, case-study anchor index and persistent pause control if WCAG 2.2.2 applies. Preserve DL-172 section isolation and fixed Skills card height; no architecture, claim, interaction or palette replacement. Fresh cross-engine/device and assistive-tech verification deferred to approved implementation. [Audit](rebuild-02/43-portfolio-visual-refinement-audit.md).
+
+- **DL-279 update — OPEN QUESTION:** Phase 1 visual study approved and completed at `temp/phase-1-design-study/index.html`. Owner to select Editorial, Tactile or hybrid and approve exact control/type/surface changes before production integration. No production code touched. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#9-phase-1-visual-study--dl-279-2027-01-01).
+
+- **DL-280 update — OPEN QUESTION:** Hybrid design selection approved and Phase 1 CSS integration implemented. Static/unit/contrast/export/payload checks and live Chrome representative smoke passed; all three automated launches blocked before assertions. Owner review, native 188 normal / 24 WebGL, expanded accessibility and performance validation remain required. Phase 2 nav/first-paint/mobile composition and further phases are not implicitly approved; no publication. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#10-phase-1-integration--dl-280-2027-01-01).
+
+- **DL-281 update — VERIFIED:** Phase 1 owner native qualification complete, 188/188 normal and 24/24 WebGL; both markers passed. Owner approved Phase 2.
+- **DL-282 update — OPEN QUESTION:** Phase 2 implementation complete within scope, with accessible Home wordmark/Experience chapter, focus-only bypass and narrow content/action-first composition selected. Static/export/contrast/payload and representative live Chrome checks passed; 9 target browser launch attempts blocked before assertions. Owner native 9 targeted / 194 normal / 24 WebGL and visual review before Phase 3. Further WCAG motion/persistent pause and case-study index remain separate scope; no deployment. [Evidence and commands](rebuild-02/43-portfolio-visual-refinement-audit.md#12-phase-2-navigation-hero-and-contact--dl-282-2027-01-01).
+
+- **DL-283 update — VERIFIED:** Phase 2 owner-native targeted/full/WebGL qualification passed (9/9, 194/194, 24/24); all three saved markers passed, no failed tests. **OPEN QUESTION — Owner (Kashif):** Confirm visual acceptance and approve Phase 3 (Featured Work, compact projects, case-study reading/presentation) separately; optional case-study anchor index and broader accessibility/performance release qualifications remain open. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#13-phase-2-owner-native-qualification--dl-283-2027-01-01).
+
+- **DL-284 update — VERIFIED:** Owner approved Phase 3 after Phase 2 native qualification. Implemented project/reading refinement including native Markdown heading index and minimal calendar label correction. All static/export/contrast/payload checks and representative Chrome inspections passed. **OPEN QUESTION — Owner (Kashif):** Native 9 targeted / 203 full / 24 WebGL (agent launches blocked before assertions), visual review and explicit approval before Phase 4. Comprehensive release accessibility/performance qualification still outstanding; no deployment. [Implementation and evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#14-phase-3-projects-and-case-studies--dl-284-2027-01-01).
+
+- **DL-285 update — VERIFIED:** Phase 3 local qualification passed and owner approved Phase 4. Phase 4 local regression passed (3 targeted, 206 regular, 24 WebGL). **OPEN QUESTION — Owner:** Review About, Experience and Education and approve Phase 5 Skills before implementation. Track local Home Lighthouse 69 performance / 7.6s LCP for release remeasurement. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#15-phase-4--about-experience-and-education-dl-285).
+
+- **DL-286 update — VERIFIED:** Owner approved Phase 5, reviewed the first pass and requested the glow and cue removal. Local 12 targeted, 215 normal and 24 WebGL passed. **OPEN QUESTION — Owner:** Review the revised Skills views and approve Phase 6 motion and accessibility assessment. [Phase 5 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#16-phase-5--skills-refinement-dl-286).
+
+- **DL-287 update — OPEN QUESTION:** Owner approved portfolio refinements. Owner review of the local result, including the shorter introduction, motion toggle and revised project cues, is pending. Hosted CI and mobile performance evidence remain outstanding.
+
+- **DL-288 — OPEN QUESTION** Owner visual and copy review of the portrait-first mobile hero and the Swipe One introduction before release.
+
+- **DL-289 — OPEN QUESTION** Owner review of the current introduction supersedes the DL-288 copy question. Release remains owner controlled.
+
+- **DL-290 — VERIFIED** Owner selected introduction 4, resolving DL-289 copy review.
+
+- **DL-291 — OPEN QUESTION** Owner review of the workflow story and layout before release.
+
+- **DL-292 — OPEN QUESTION** Owner review of the illustrative welcome email and design trade-off before release.
+
+- **DL-293 — OPEN QUESTION** DL-292 case review superseded. Owner review of the first-person About draft before release.
+
+- **DL-294 — OPEN QUESTION** Owner review of the About copy refinement and Nanodes `HELLO WORLD` frame before release.
+
+- **DL-295 — OPEN QUESTION** Owner review of the single-word Nanodes `HELLO` / `WORLD` cycle and scatter transition before release.
+
+- **DL-296 — OPEN QUESTION** Owner review of the product-minded startup-experience wording before release.
+
+- **DL-297 — OPEN QUESTION** Owner review of the fixed-height blue/purple Nanodes word cycle before release.
+
+- **DL-298 — OPEN QUESTION** Owner review of the specific career progression in the About biography before release.
+
+- **DL-299 — OPEN QUESTION** The About resize issue is resolved locally. Owner visual review and release approval remain pending.
+
+- **DL-308 — OPEN QUESTION** The local gzip mobile Lighthouse run scored Home performance 93 against the documented 95 target. The Nanodes case study scored 98. Verify on an approved hosted preview and use that result for the release decision. Owner approval and hosted CI remain pending.
+
+- **DL-309 — OPEN QUESTION** Supersedes the DL-308 local score. Home reached 95 in three local gzip mobile runs. Median simulated LCP was 2.91s against the project's earlier 2.0s LCP goal. Hosted mobile performance, hosted CI, and owner release approval remain pending.
+
+- **DL-310 — OPEN QUESTION** Local gzip mobile Home met both performance goals. Verify hosted behavior including control readiness on cold connections after preview authorization. Hosted CI and owner approval remain pending.
+
+- **DL-321 and DL-323 — VERIFIED** Owner reported that the hosted push gate and extended CI passed on `79c9cd6`.
+
+- **DL-324 — OPEN QUESTION** Owner to check the revised Contact hierarchy and LinkedIn arrow locally and confirm CI on the final commit before merging.
+
+- **DL-325 — OPEN QUESTION** Owner to confirm desktop and mobile stack wrapping, both themes, and the static export payload before merging.
+
+- **DL-332 — OPEN QUESTION** Owner to verify the final motion behavior and footer layout locally, confirm CI on the exact release commit, and promote it through the GitHub Pages workflow. [Release review](rebuild-02/42-adaptive-navbar-recommendation.md#16-automatic-motion-and-release-review-dl-332).

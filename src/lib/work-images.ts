@@ -9,6 +9,7 @@ const variants = z.array(image).nonempty();
 const manifestSchema = z.object({
   covers: z.record(z.string(), variants),
   avatars: z.record(z.string(), variants),
+  portrait: variants,
   portraitScan: portraitScanSchema.nullable().optional(),
   avatarScans: z.record(z.string(), variants).optional(),
 });
@@ -31,6 +32,10 @@ export function workImage(filename: string) {
 
 export function testimonialImage(filename: string) {
   return getVariants(images().avatars, filename);
+}
+
+export function portraitImage() {
+  return images().portrait.map(({ path, ...dimensions }) => ({ src: withBase(path), ...dimensions }));
 }
 
 export function portraitScanImage() {

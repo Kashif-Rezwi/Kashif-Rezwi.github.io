@@ -35,7 +35,10 @@ async function preparePortraitPair() {
   const portraitSha256 = createHash('sha256').update(portraitBytes).digest('hex');
   const baseMeta = await sharp(portraitBytes).metadata();
 
-  await prepareImage(portraitBytes, 'portrait.avif', PORTRAIT_WIDTH, PORTRAIT_HEIGHT, 74);
+  const portrait = await Promise.all([240, 400, PORTRAIT_WIDTH].map(width =>
+    prepareImage(portraitBytes, width === PORTRAIT_WIDTH ? 'portrait.avif' : `portrait-${width}.avif`,
+      width, Math.round(width * PORTRAIT_HEIGHT / PORTRAIT_WIDTH), 74),
+  ));
 
   let scanMeta;
   let scanBytes;
@@ -43,7 +46,7 @@ async function preparePortraitPair() {
     scanMeta = JSON.parse(await readFile(portraitScanMetaFile, 'utf8'));
     scanBytes = await readFile(portraitScanSource);
   } catch {
-    return null;
+    return { portrait, portraitScan: null };
   }
 
   const scanInfo = await sharp(scanBytes).metadata();
@@ -56,7 +59,7 @@ async function preparePortraitPair() {
 
   if (!validPairing) {
     console.warn('Skipping portrait-scan.avif: portrait-scan pairing does not match current src/assets/portrait.png');
-    return null;
+    return { portrait, portraitScan: null };
   }
 
   const resizeOpts = { withoutEnlargement: true };
@@ -69,7 +72,7 @@ async function preparePortraitPair() {
     baseResized.info.width !== scanResized.info.width ||
     baseResized.info.height !== scanResized.info.height
   ) {
-    return null;
+    return { portrait, portraitScan: null };
   }
 
   const matte = Buffer.from(scanResized.data);
@@ -94,12 +97,13 @@ async function preparePortraitPair() {
     .avif({ quality: 74 })
     .toFile(join(output, scanName));
 
-  return {
+  const portraitScan = {
     path: `generated/${scanName}`,
     width: result.width,
     height: result.height,
     sourceSha256: portraitSha256,
   };
+  return { portrait, portraitScan };
 }
 
 /** Prepare paired raw skeleton AVIF variants for teammate testimonial avatars when hashes match. */
@@ -164,7 +168,7 @@ for (const name of avatarFiles) {
   ));
 }
 
-const [portraitScan, avatarScans] = await Promise.all([
+const [{ portrait, portraitScan }, avatarScans] = await Promise.all([
   preparePortraitPair(),
   prepareAvatarScans(avatarFiles),
 ]);
@@ -175,5 +179,5 @@ for (const file of await readdir(output, { recursive: true, withFileTypes: true 
   if (!expectedFiles.has(relative(output, path).split(sep).join('/'))) await rm(path);
 }
 
-const json = JSON.stringify({ covers, avatars, portraitScan, avatarScans }, null, 2) + '\n';
+const json = JSON.stringify({ covers, avatars, portrait, portraitScan, avatarScans }, null, 2) + '\n';
 if (await readFile(manifest, 'utf8').catch(() => '') !== json) await writeFile(manifest, json);

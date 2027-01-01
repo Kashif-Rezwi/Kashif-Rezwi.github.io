@@ -2,7 +2,7 @@
 
 - **Purpose:** Compare the local adaptive-wordmark study with the existing portfolio header; recommend a bounded design direction before production changes.
 - **Authority:** Owner request on 2026-12-30 for brainstorming and recommendation only, under [AGENTS.md](../../AGENTS.md) and the [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-229, follow-up pre-production audit implemented on `update-navbar`; default-bundler and three-engine rerun pending).
+- **Last updated:** 2027-01-01 (DL-332, automatic motion and release review).
 - **Related:** [Project status](../project-status.md) · [Decision log](../decision-log.md) · [Open questions](../open-questions.md) · [R5 header glass plan](14-r5-2-header-hero-glass-plan.md) · [Elastic cursor plan](39-elastic-cursor-plan.md).
 
 ## 1. Scope and verified baseline
@@ -145,3 +145,49 @@ npm run test:browser -- --workers=3
 ```
 
 - **Boundary:** All DL-229 edits are local and unstaged. Do not merge or deploy before the remaining qualification and owner approval.
+
+## 12. Motion control and resting header review (DL-328)
+
+**VERIFIED —** The review started on clean `develop` at `fe248cf`, three commits ahead of local `origin/develop` at `79c9cd6`. Local `origin/main` remained at `1cf7a01`, with merge base `8f737b1`.
+
+**VERIFIED —** The site motion toggle stores a page-wide preference and broadcasts it to the artwork. About and Contact stop autoplay and keep manual word or art selection available. The portrait enhancement shuts down, the Skills laptop stops its idle float, and the spare keycap animation pauses. The separate cursor and pointer-reactive dot matrix still follow their own eligibility rules. Reduced running animation work follows from the code. Battery savings and Lighthouse impact have not been measured. [Toggle](../../src/components/layout/HeaderEnhancements.tsx#L149) · [Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
+
+**VERIFIED —** The navbar uses a tinted, blurred surface and faint bottom border even in the `rest` tier. Before the adaptive script sets a tier, the base CSS uses the stronger scrolled surface. Under normal conditions, the state becomes `scrolled` beyond 12px, with `dense` over marked artwork and separate dense styling for the open drawer. [Header styles](../../src/components/layout/Header.module.css#L1) · [Tier resolver](../../src/lib/wordmark-contrast.ts#L20).
+
+**INFERRED —** Keep the saved motion preference and show a clear label and state beside the theme tools. A tooltip on the current icon would add context on hover, but would still require visitors to discover the control. A theme-canvas-matched opaque header would hide the idle color seam, while a clear resting surface also lets the underlying canvas determine the color. Prefer the clear resting surface with an invisible divider on initial paint and at the top. Reuse the existing scroll and dense tiers once content passes beneath the header. Keep the current dimensions, drawer behavior and accessibility fallbacks.
+
+**OPEN QUESTION —** Owner approval of the proposed visuals. On implementation, review first paint, scroll and back-to-top, direct section links, dense artwork, light and dark themes, mobile drawer, enlarged text and system accessibility preferences. Verify the saved motion control and manual demo interaction using the existing suites. Review only for this step.
+
+## 13. Motion label and clear resting header (DL-329)
+
+**VERIFIED —** The owner approved DL-328. Implementation started on `develop` at `fe248cf` with the DL-328 review notes in the worktree. Local `origin/develop` was `79c9cd6` and local `origin/main` was `1cf7a01`.
+
+**VERIFIED —** The motion control shows the `Motion` label beside the `Auto` or `Paused` state using its existing pressed attribute and saved preference. Compact desktop widths stack those two labels. The invisible divider keeps the measured header clearance constant. The default and resting header are clear with blur off. A CSS fragment match covers direct section links before the existing adaptive glass code takes over. Large artwork and the open drawer retain the denser surface. Reduced-transparency and forced-colors modes keep their solid fallbacks.
+
+**OPEN QUESTION —** Owner browser and contrast checks before release. The existing regression cases now cover light-theme deep links, returning to the clear surface, tight desktop widths and the visible saved motion state.
+
+## 14. Automatic motion review (DL-330)
+
+**VERIFIED —** Reviewed `develop` at `fe248cf`, three commits ahead of local `origin/develop` at `79c9cd6`. The DL-328 and DL-329 edits were staged. Local `origin/main` remained `1cf7a01`.
+
+**VERIFIED —** Existing safeguards include a static About frame, a WebGL2 check and failure recovery for Skills, visibility-gated drawing, and finer-pointer checks for the custom cursor and portrait. Save-Data and 2G signals already limit speculative Skills prefetch when available. Nanodes checks the system motion preference for autoplay. These runtime checks can be reused independently. [Skills loader](../../src/lib/skill-renderer.ts) · [Renderer recovery](../../src/components/skills/useMacBookRenderer.ts) · [System motion preference](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion).
+
+**INFERRED —** Use automatic, per-effect enhancement. Honor the operating-system preference and any saved pause choice from first paint. Use the existing static fallback if an effect cannot run and suspend optional work offscreen. Remove the standalone navbar control and provide one quiet, shared footer control for visitors who want to pause motion on this site. Keep the existing clear and scrolled navbar surfaces. CPU and memory hints provide limited evidence of rendering performance, and a startup benchmark would add work to the critical path. [Device memory](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/deviceMemory) · [Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
+
+**OPEN QUESTION —** Owner approval of the control placement and automatic policy. Verification should cover a default visit, OS reduced motion, a saved pause across reload, missing WebGL, manual activation and the signed-off header and footer layout. Use comparable mobile traces if performance warrants additional runtime limits.
+
+## 15. Automatic motion and footer control (DL-331)
+
+**VERIFIED —** Implementation started on `develop` at `fe248cf`, three commits ahead of local `origin/develop` at `79c9cd6`, with staged DL-328 and DL-329 edits and review notes for DL-330. Local `origin/main` was `1cf7a01`.
+
+**VERIFIED —** The owner approved the automatic policy and footer placement. The shared footer button saves the existing site preference. The cursor, its focus animation and the dot field now follow that preference in addition to their device and system checks. Pausing settles the Contact transition and preserves manual glyph selection. The existing Skills WebGL checks, offscreen scheduling and error fallback remain in use. The navbar retains its resting and scroll glass tiers and their accessibility fallbacks.
+
+**VERIFIED —** TypeScript type checking, CSS parsing and Git whitespace checks passed. The existing browser cases were updated for footer fit, the restored pause choice, manual cycling and the system reduced-motion setting. The owner runs the production, contrast and browser checks locally.
+
+## 16. Automatic motion and release review (DL-332)
+
+**VERIFIED —** The owner reported focused and WebGL tests passing on the previous revision, then requested removal of the footer control. Intake `develop` was `fe248cf`, three commits ahead of local `origin/develop` at `79c9cd6`. Local `origin/main` was `1cf7a01`. The prior refinements were split between the index and worktree.
+
+**VERIFIED —** Removed the site pause control and its storage and event hooks. Effects follow the system motion preference and their existing input, visibility and renderer checks. Nanodes advances on activation. The portrait, keycaps, Skills laptop and cursor lab use short decorative entrances instead of continuous idle loops. This keeps the motion design responsive without leaving persistent movement or auto-updating content without a site control. [Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
+
+**VERIFIED —** The footer returned to its signature, source and profile links. The clear and frosted navbar tiers retain the same clearance, and the open drawer retains dense glass. TypeScript, CSS parsing and Git whitespace checks passed. Browser and renderer execution are pending on the exact final tree. The `develop` push and manual extended workflow validate the release head. A merge to `main` triggers production validation, then Pages deployment. [Deployment model](../engineering/branching-and-deploys.md).

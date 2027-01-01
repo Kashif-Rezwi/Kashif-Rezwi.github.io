@@ -774,7 +774,7 @@ test('Skills uses local focus cues instead of nested or full-surface outlines', 
   }
 });
 
-test('MacBook prewarms assets without offscreen GPU boot and suspends offscreen draws', { tag: '@webgl' }, async ({ page }) => {
+test('MacBook prewarms near Skills without offscreen GPU boot and suspends offscreen draws', { tag: '@webgl' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   type Probe = { bootMargin: string; contexts: number; draws: number };
@@ -784,7 +784,7 @@ test('MacBook prewarms assets without offscreen GPU boot and suspends offscreen 
     const isMacBook = (el: unknown) => el instanceof HTMLCanvasElement && !!el.closest('[data-skill-stage]');
     const observe = IntersectionObserver.prototype.observe;
     IntersectionObserver.prototype.observe = function (target) {
-      if (isMacBook(target)) probe.bootMargin = this.rootMargin;
+      if (isMacBook(target) && this.rootMargin === '300px 0px 300px 0px') probe.bootMargin = this.rootMargin;
       observe.call(this, target);
     };
     const getContext = HTMLCanvasElement.prototype.getContext;
@@ -807,14 +807,20 @@ test('MacBook prewarms assets without offscreen GPU boot and suspends offscreen 
     }
   });
   const readProbe = () => page.evaluate(() => (window as unknown as { __macbookGpuProbe: Probe }).__macbookGpuProbe);
-  const modelResponse = page.waitForResponse(response => /\/skills\/headless-13\.glb\?v=/.test(response.url()));
+  const matchesModel = (url: string) => /\/skills\/headless-13\.glb\?v=/.test(url);
+  let modelRequests = 0;
+  page.on('request', req => { if (matchesModel(req.url())) modelRequests++; });
   await page.goto('./');
   const canvas = page.locator('#skills canvas');
   await expect(canvas).toHaveCount(1);
   // Verify the production mount policy as well as the actual GPU activity.
   await expect.poll(async () => (await readProbe()).bootMargin).toBe('300px 0px 300px 0px');
-  expect(await canvas.evaluate(el => el.getBoundingClientRect().top - innerHeight)).toBeGreaterThan(300);
-  const response = await modelResponse;
+  expect(await canvas.evaluate(el => el.getBoundingClientRect().top - innerHeight)).toBeGreaterThan(1000);
+  expect(modelRequests).toBe(0);
+  const [response] = await Promise.all([
+    page.waitForResponse(res => matchesModel(res.url())),
+    canvas.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - innerHeight - 650, behavior: 'instant' })),
+  ]);
   expect(response.ok()).toBe(true);
   await response.finished();
   expect(await readProbe()).toMatchObject({ contexts: 0, draws: 0 });
@@ -1359,4 +1365,84 @@ test('adaptive navbar recognizes the lazy All Skills artwork as a dense surface'
   await expect(page.locator('#site-header')).toHaveAttribute('data-glass-state', 'dense');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expect(page.locator('#site-header')).toHaveAttribute('data-glass-state', 'rest');
+});
+
+test('Skills directories keep keyboard navigation and filter resets without scroll labels', { tag: '@gate' }, async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#skills');
+  const skills = page.locator('#skills');
+  for (const mode of ['Core skills', 'All skills']) {
+    await skills.getByRole('button', { name: mode, exact: true }).click();
+    const rail = skills.locator(mode === 'Core skills' ? '[data-skill-rail]' : '[data-kit-rail]');
+    const list = rail.locator('[data-stack-list]');
+    const rows = list.locator('[data-skill-id]');
+    await expect(rows.first()).toBeEnabled();
+    await expect(rail.getByText('Scroll', { exact: true })).toHaveCount(0);
+    await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+
+    await rows.nth(-2).focus();
+    await list.evaluate(el => { el.scrollTop = 0; });
+    await page.keyboard.press(tabKey(browserName));
+    await expect(rows.last()).toBeFocused();
+    await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await page.keyboard.press('Enter');
+    await expect(rows.last()).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(rows.last()).toHaveAttribute('aria-pressed', 'false');
+  }
+
+  const kit = skills.locator('[data-kit-rail]');
+  const filters = kit.getByRole('group', { name: 'Filter technical skills' });
+  await filters.getByRole('button', { name: 'Gen AI', exact: true }).click();
+  await expect(kit.locator('[data-stack-list]')).toHaveJSProperty('scrollTop', 0);
+  await filters.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(kit.locator('[data-skill-id]')).toHaveCount(35);
+  expect(await kit.locator('[data-stack-list]').evaluate(el => el.scrollTop)).toBe(0);
+});
+
+test('without JavaScript the Core directory fits above the full Skills disclosure', { tag: '@gate' }, async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto('./#skills');
+    const summary = page.locator('#skills summary');
+    await expect(summary).toBeVisible();
+    // Read both edges in a single frame as the initial hash scroll settles.
+    await expect.poll(() => page.locator('#skills').evaluate(section => {
+      const rows = section.querySelectorAll('[data-skill-rail] [data-skill-id]');
+      const last = rows[rows.length - 1].getBoundingClientRect();
+      return section.querySelector('summary')!.getBoundingClientRect().top - last.bottom;
+    })).toBeGreaterThanOrEqual(0);
+    await summary.click();
+    await expect(page.locator('#skills details')).toHaveAttribute('open', '');
+  } finally {
+    await page.close();
+  }
+});
+
+test('selected skills glow without a row border or outline in both views', { tag: '@gate' }, async ({ page }) => {
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#skills');
+  const skills = page.locator('#skills');
+  for (const mode of ['Core skills', 'All skills']) {
+    await skills.getByRole('button', { name: mode, exact: true }).click();
+    const rail = skills.locator(mode === 'Core skills' ? '[data-skill-rail]' : '[data-kit-rail]');
+    const row = rail.getByRole('button', { name: 'React', exact: true });
+    await row.click();
+    await page.mouse.move(0, 0);
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
+    await expect(row).toHaveCSS('background-image', 'none');
+    await expect(row.locator('kbd')).not.toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
+    await expect(row.locator('span[aria-hidden="true"]').first()).toHaveCSS('filter', /drop-shadow/);
+    await expect(row).toHaveCSS('box-shadow', 'none');
+    await expect(row).toHaveCSS('outline-style', 'none');
+    expect(await row.evaluate(el => {
+      const css = getComputedStyle(el);
+      return [css.borderTopWidth, css.borderRightWidth, css.borderBottomWidth, css.borderLeftWidth];
+    })).toEqual(['0px', '0px', '0px', '0px']);
+    await row.click();
+    await expect(row).toHaveAttribute('aria-pressed', 'false');
+    await expect(row.locator('span[aria-hidden="true"]').first()).toHaveCSS('filter', 'none');
+  }
 });

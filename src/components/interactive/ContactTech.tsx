@@ -32,24 +32,10 @@ export default function ContactTech({ techNames }: { techNames: string }) {
           ],
         }));
         const frames = prepareFrames(scenes, { columns: 38, rows: 20, gap: 2 });
-        const display = mountDisplay(target, frames, {
-          autoplay: true,
-          pauseOnHover: window.matchMedia('(any-hover: hover)').matches,
-        });
+        const display = mountDisplay(target, frames, { autoplay: false });
         const glyph = target.querySelector<HTMLElement>('.nanodes-glyph');
-        function releasePointerFocus(event: MouseEvent) {
-          // Release pointer focus so autoplay can resume. Keyboard focus stays in place.
-          if (event.detail > 0) glyph?.blur();
-        }
-        if (glyph) {
-          glyph.title = 'Click to cycle tech stack';
-          glyph.addEventListener('click', releasePointerFocus);
-        }
-
-        destroy = () => {
-          glyph?.removeEventListener('click', releasePointerFocus);
-          display.destroy();
-        };
+        if (glyph) glyph.title = 'Activate to cycle tech stack';
+        destroy = () => display.destroy();
       } catch (error) {
         if (disposed) return;
         target.textContent = techNames;

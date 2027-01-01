@@ -5,7 +5,6 @@ import StackDirectory, { isSkillDetailHidden, SkillDetail } from '@/components/s
 import { coreBrandPaths } from '@/lib/core-brand-paths';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
 import type { SkillEntry, SpareBucket } from '@/data/skill-inventory';
-import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import { useMacBookRenderer } from '@/components/skills/useMacBookRenderer';
 import { useSkyNotes } from '@/components/skills/useSkyNotes';
 import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode, resolveSkillTypingText } from '@/lib/skill-keyboard';
@@ -65,10 +64,9 @@ const CORE_GROUPS = [
   { label: 'Tools', ids: ['testinglibrary', 'git', 'docker'] },
 ] as const;
 
-export default function SkillDeck({ keys, inventory, allLayout, modelUrl, internalsUrl }: {
+export default function SkillDeck({ keys, inventory, modelUrl, internalsUrl }: {
   keys: DeckKey[];
   inventory: readonly SkillEntry[];
-  allLayout: readonly PlacedKeycap[];
   modelUrl: string;
   internalsUrl?: string;
 }) {
@@ -283,7 +281,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl, intern
         if (introTimer.current !== null) cancelIntro();
         return;
       }
-      if (document.hidden || introDone.current) return;
+      if (document.hidden || introDone.current || motion.matches) return;
       introDone.current = true;
       controls.current?.preview('react');
       introTimer.current = window.setTimeout(() => {
@@ -353,6 +351,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl, intern
   const shownTyped = typed.slice(-24);
 
   return <>
+    {hydrated && <a className={styles.skip} href="#work">Skip to projects</a>}
     <div className={styles.toolbar} data-skill-toolbar="">
       <div className={styles.views} role="group" aria-label="Technical skills view">
         <button type="button" disabled={!hydrated} aria-pressed={core} onClick={() => switchView('core')}>Core skills</button>
@@ -440,7 +439,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl, intern
         </div>
       </div>
     </div>
-    {Kit && <Kit inventory={inventory} placements={allLayout}
+    {Kit && <Kit inventory={inventory}
       category={category} onCategory={setCategory} arrangement={arrangement} onArrangement={setArrangement}/>}
   </>;
 }

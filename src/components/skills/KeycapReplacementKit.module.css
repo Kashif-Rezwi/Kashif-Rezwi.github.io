@@ -182,7 +182,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :where(.surface[data-visible='true'] .capSlot[data-tidy='false'][data-dragging='false']) .capFloat {
-    animation: capDrift var(--float-dur, 7s) ease-in-out var(--float-delay, 0s) infinite;
+    animation: capDrift var(--float-dur, 4s) ease-in-out var(--float-delay, 0s);
   }
 
   .capSlot:hover .capFloat,
@@ -586,10 +586,21 @@
   .capSlot[data-selected='true'] .capUnderlight { background: Highlight; box-shadow: none; opacity: 1; forced-color-adjust: none; }
 }
 /* Never leave a single stretched category on a second row on a phone. */
-@media (max-width: 480px) {
-  .filters { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); }
-  .filterChip { grid-column: span 2; min-height: 2.25rem; }
-  .filterChip:nth-last-child(-n + 2) { grid-column: span 3; }
+/* Match the directory width in both the split and stacked stages.
+   Give Backend & Data the widest slot while keeping both rows balanced. */
+@container (max-width: 26rem) {
+  .filters {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .filterChip {
+    grid-column: span 6;
+    min-height: 2.25rem;
+    font: 500 .75rem/1.3 var(--font-sans);
+    padding-inline: .125rem;
+  }
+  .filterChip:nth-child(1) { grid-column: span 3; }
+  .filterChip:nth-child(2) { grid-column: span 4; }
+  .filterChip:nth-child(3) { grid-column: span 5; }
 }
 @media (pointer: coarse) {
   .filterChip, .modeBtn { min-height: 44px; }

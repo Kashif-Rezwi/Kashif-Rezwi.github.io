@@ -187,11 +187,18 @@
   background: color-mix(in srgb, var(--active-brand) 15%, transparent);
 }
 
+.list button[aria-pressed='true'] kbd {
+  border-color: color-mix(in srgb, var(--active-brand) 42%, transparent);
+}
+
+.list button[aria-pressed='true'] .icon {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 32%, transparent));
+}
+
 /* Keep small labels readable against the composited brand tint. */
 .list button:is(:focus-visible, :where([data-focus-goo-keyboard]):focus):where(:not(:disabled)) kbd,
 .list button:is([data-active='true'], [data-pressed='true'], [aria-pressed='true']) kbd {
   color: var(--color-ink);
-  border-color: color-mix(in srgb, var(--active-brand) 42%, transparent);
   background: color-mix(in srgb, var(--active-brand) 14%, transparent);
 }
 
