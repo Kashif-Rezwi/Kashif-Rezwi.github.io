@@ -2579,3 +2579,11 @@
 ## DL-320 — Footer geometry sampling
 
 **VERIFIED —** Owner reported variable alignment failures across engines. Measure both rectangles in one browser evaluation and preserve the original tolerance.
+
+## DL-321 — CI overflow investigation
+
+**VERIFIED —** Preserve strict viewport fit. Bound footer grid tracks and report overflowing elements during enlarged text checks. Owner rerun pending.
+
+## DL-322 — Account for reserved scrollbar space
+
+**VERIFIED —** Compare document scroll width with client width, preserving zero overflow. Give short mobile Hero actions additional space.

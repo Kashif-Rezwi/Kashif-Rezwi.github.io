@@ -7,6 +7,10 @@
 
 ## Current work
 
+**OPEN QUESTION — DL-322.** Owner local gate passed before scrollbar assertion changes. Hosted rerun pending.
+
+**OPEN QUESTION — DL-321.** Narrow viewport CI failures pending local and hosted verification.
+
 **VERIFIED — DL-320.** Footer geometry sampling revised. Owner rerun pending after freeing disk space.
 
 **VERIFIED — DL-319.** Contact and footer source review complete. Owner browser checks pending.

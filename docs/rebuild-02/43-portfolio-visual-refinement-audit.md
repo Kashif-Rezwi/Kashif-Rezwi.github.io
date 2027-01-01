@@ -491,3 +491,11 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 ## 51. Local audit follow-up (DL-320)
 
 **VERIFIED —** Owner reported 26/29 focused and 227/230 regular checks. Separate bounding box calls sampled different frames. Grouped the geometry assertions in one poll. Two WebKit cases reported ENOSPC during teardown. Owner rerun pending.
+
+## 52. CI overflow investigation (DL-321)
+
+**VERIFIED —** Clean develop 5b3d40f matched origin/develop. Run 53162417456 passed 138 cases and failed six. Three enlarged text checks measured 321px at 320px. Footer intrinsic sizing constrained and diagnostics added. Owner validation pending.
+
+## 53. CI follow-up (DL-322)
+
+**VERIFIED —** Owner reported 15 focused and 144 gate passes. Hosted Chromium reported 310px at 320px on two routes and a separate Hero visibility failure. Compare to available content width while preserving strict checks. Short Hero gutters and CTA gaps reduced. Linux confirmation pending.

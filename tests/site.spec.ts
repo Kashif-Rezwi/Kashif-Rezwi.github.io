@@ -77,7 +77,7 @@ test('mobile Hero leads with portrait and profiles and keeps actions immediately
           contactArtworkFirst: rect(contactArt).bottom <= rect(document.querySelector('#contact h2')!).top,
           domOrder: before(resume, heroSocial) && before(heroMail, portrait) && before(contactMail, linkedIn) && before(linkedIn, contactArt),
           tapTargets: tapTargets.every(el => rect(el).height >= 44),
-          fits: document.documentElement.scrollWidth <= innerWidth,
+          fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
         };
       })).toEqual({ firstPaint: true, heroActionInView: true, heroArtworkFirst: true, profilesCentered: true, socialRow: true, contactArtworkFirst: true, domOrder: true, tapTargets: true, fits: true });
     }
@@ -126,7 +126,7 @@ test('featured work presents one evidence image and preserves project actions', 
     expect(labels.filter(({ left, right, viewBoxWidth }) =>
       !(left >= 0 && right <= viewBoxWidth)
     ), `month labels outside the SVG viewport in ${theme} mode`).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   }
 });
 
@@ -202,7 +202,7 @@ test('architecture diagram scrolls independently and unavailable demo stays info
   await expect.poll(() => region.evaluate(node => node.scrollLeft)).toBe(0);
   await page.keyboard.press('Tab');
   await expect(region).not.toBeFocused();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(() => region.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
 });
@@ -288,7 +288,7 @@ for (const path of pages) {
       : isRepresentativePage(path) ? widths : [320, 640, 641, 768, 769, 1440];
     for (const width of exportWidths) {
       await page.setViewportSize({ width, height: 844 });
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
     }
     const links = await page.evaluate(() => [...new Set(
@@ -325,7 +325,7 @@ test('home sections share responsive padding and fill the unobstructed viewport'
       // Viewport emulation can acknowledge a resize before dynamic viewport units have settled.
       await expect(async () => {
         const geometry = await page.evaluate(() => ({
-          overflow: document.documentElement.scrollWidth - innerWidth,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           headerOffset: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
           heroHeight: document.querySelector('#home')!.getBoundingClientRect().height,
           sections: [...document.querySelectorAll('main > .section-block')].map(section => {
@@ -623,7 +623,15 @@ test('About actions wrap at enlarged text and Skills stays anchored across views
   await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect.poll(() => page.evaluate(() => {
+      const root = document.documentElement;
+      if (root.scrollWidth <= root.clientWidth) return null;
+      const outside = [...document.querySelectorAll('body *')]
+        .filter(el => el.getBoundingClientRect().right > root.clientWidth && !el.closest('[hidden]'))
+        .slice(0, 12)
+        .map(el => [el.localName, el.id || el.getAttribute('class'), el.getBoundingClientRect().right]);
+      return { viewport: root.clientWidth, scrollWidth: root.scrollWidth, outside };
+    }), { message: `Page overflow at ${width}px with enlarged text` }).toBeNull();
     for (const action of await page.locator('#about a').all()) {
       expect(await action.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
     }

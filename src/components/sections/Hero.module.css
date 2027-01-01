@@ -201,7 +201,8 @@
 @media (max-width: 768px) and (max-height: 660px) {
   .hero-section { padding-block: 1rem; }
   .hero-inner { row-gap: .375rem; }
+  .hero-section .hero-inner { padding-inline: .75rem; }
   .hero-bio { margin-top: .5rem; line-height: 1.5; }
-  .hero-ctas { margin-top: .875rem; gap: .625rem; }
+  .hero-ctas { margin-top: .625rem; gap: .5rem; }
   .portrait-wrapper { width: 96px; }
 }

@@ -8,7 +8,7 @@
 
 .footer-bottom {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
   align-items: center;
   column-gap: 1.25rem;
   border-top: 1px solid var(--color-border);
@@ -20,6 +20,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0 1rem;
+  min-width: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -29,7 +30,8 @@
 
 .footer-source {
   gap: .35rem;
-  white-space: nowrap;
+  max-width: 100%;
+  flex-wrap: wrap;
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
@@ -41,6 +43,7 @@
 .profiles {
   display: flex;
   justify-content: flex-end;
+  max-width: 100%;
   flex-wrap: wrap;
   gap: clamp(0rem, 1vw, .375rem);
 }

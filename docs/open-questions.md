@@ -308,3 +308,5 @@
 - **DL-309 — OPEN QUESTION** Supersedes the DL-308 local score. Home reached 95 in three local gzip mobile runs. Median simulated LCP was 2.91s against the project's earlier 2.0s LCP goal. Hosted mobile performance, hosted CI, and owner release approval remain pending.
 
 - **DL-310 — OPEN QUESTION** Local gzip mobile Home met both performance goals. Verify hosted behavior including control readiness on cold connections after preview authorization. Hosted CI and owner approval remain pending.
+
+- **DL-321 — OPEN QUESTION** Owner to confirm narrow layout fix and provide first three CI errors if unresolved. Release pending.
