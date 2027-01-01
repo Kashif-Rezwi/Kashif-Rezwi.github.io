@@ -93,6 +93,7 @@
 }
 .artwork { min-width: 0; }
 .canvasBox {
+  overflow: clip;
   position: relative;
   width: 100%;
   height: clamp(13rem, 58vw, 24rem);
@@ -107,13 +108,45 @@
   cursor: grab;
   touch-action: pan-y pinch-zoom;
   opacity: 0;
-  transition: opacity 260ms ease-out;
+  transition: opacity 180ms ease-out;
 }
 .canvasBox[data-ready='true'] canvas { opacity: 1; }
+/* With a preview, bring up the first frame before the scan clears the keys. */
+.canvasBox[data-ready='true']:has(.radiograph[data-loaded]) canvas {
+  transition-duration: 90ms;
+}
 .canvasBox canvas:focus-visible { outline: none; }
+.projection {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  translate: -50% -50%;
+  width: 1280px;
+  height: 905px;
+  pointer-events: none;
+}
+.radiograph {
+  width: 100%;
+  height: 100%;
+  clip-path: inset(0);
+  opacity: 0;
+  transition: opacity 90ms ease-out;
+}
+.radiograph[data-loaded] { opacity: 1; }
+.canvasBox[data-ready='true'] .radiograph { opacity: 0; }
+.canvasBox[data-ready='true'] .radiograph[data-loaded] {
+  animation: revealKeyboard 500ms ease-in-out both;
+}
+@keyframes revealKeyboard {
+  0%, 30% { clip-path: inset(0); opacity: 1; }
+  100% { clip-path: inset(100% 0 0); opacity: 0; }
+}
+.canvasBox:has(.unavailable) .radiograph[data-loaded] { opacity: 0.18; }
 .loading, .unavailable {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -122,7 +155,13 @@
   font: .85rem/1.5 var(--font-sans);
   color: var(--color-ink-muted);
 }
-.loading { opacity: 0; animation: loadingHint 300ms ease-out 1100ms forwards; pointer-events: none; }
+.loading {
+  inset-block-start: auto;
+  padding: 0;
+  opacity: 0;
+  animation: loadingHint 300ms ease-out 1100ms forwards;
+  pointer-events: none;
+}
 @keyframes loadingHint { to { opacity: 1; } }
 .artControls {
   display: flex;
@@ -369,13 +408,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .canvasBox canvas {
-    transition-duration: 0ms;
+  .canvasBox canvas, .radiograph {
+    animation: none !important;
+    transition: none !important;
   }
 
-  .loading {
-    animation-duration: 0ms;
-  }
+  .loading { animation: none; opacity: 1; }
 
   .skySent { animation: none; }
   .skySent[data-sky-departing] { display: none; }
@@ -391,23 +429,4 @@
     outline-color: Highlight;
   }
   .canvasBox canvas:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
-}
-
-.skip {
-  position: absolute;
-  clip-path: inset(50%);
-  inline-size: 1px;
-  block-size: 1px;
-  pointer-events: none;
-  padding: .5rem;
-  color: var(--color-accent-text);
-  background: var(--color-surface);
-}
-.skip:focus {
-  position: static;
-  inline-size: auto;
-  block-size: auto;
-  display: inline-block;
-  clip-path: none;
-  pointer-events: auto;
 }

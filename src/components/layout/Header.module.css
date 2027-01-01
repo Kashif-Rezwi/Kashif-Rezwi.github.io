@@ -82,29 +82,6 @@ header.glass-role-utility::before {
   padding: 0.25rem 1.5rem;
 }
 
-/* Native bypass, invisible until focused; lives on the header's focus plane. */
-.skip-link {
-  position: absolute;
-  inset-block-start: 0.5rem;
-  inset-inline-start: max(1rem, calc((100% - 72rem) / 2 + 1.5rem));
-  z-index: 2;
-  clip-path: inset(50%);
-  min-block-size: 2.5rem;
-  display: inline-flex;
-  align-items: center;
-  padding-inline: var(--space-content-md);
-  border-radius: var(--radius-action);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font-size: var(--text-meta);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.skip-link:focus {
-  clip-path: none;
-}
-
 .nav-brand {
   display: flex;
   align-items: center;

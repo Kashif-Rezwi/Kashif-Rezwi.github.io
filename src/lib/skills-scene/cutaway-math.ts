@@ -111,18 +111,24 @@ uniform float uCutawayStrength;`;
     // Both passes use the exact same perspective camera and normalized framebuffer coordinates.
     vec2 cwUv = gl_FragCoord.xy * uCutawayBufferInv;
     vec4 cwInterior = texture2D(uCutawayTex, cwUv);
-    // Pure monochrome radiographic tonal calibration matching dbrand Light & Dark X-rays
-    // (battery pouches, 78-key scissor matrix, flex cables, BGA grids, 3-coil Taptic Engine):
-    // - Dark theme (uCutawayPolarity = 1.0): render lifted negative -> gooey inverts -> dbrand Light X-ray
-    // - Light theme (uCutawayPolarity = 0.0): render lifted positive -> gooey inverts -> dbrand Dark X-ray
+    // The cursor inverts the final pixel. Feed it the complementary intensity
+    // so both sides reveal the same theme as the loading poster and keycaps.
     float cwLum = dot(cwInterior.rgb, vec3(0.2126, 0.7152, 0.0722));
     float cwPos = clamp(pow(cwLum / (1.0 + cwLum * 0.14), 0.4545), 0.0, 1.0);
     cwPos = clamp((cwPos - 0.04) / 0.90, 0.0, 1.0);
-    float cwLightScreen = pow(cwPos, 0.80);
-    float cwDarkScreen = pow(1.0 - cwPos, 0.72);
-    float cwTarget = mix(1.0 - cwDarkScreen, 1.0 - cwLightScreen, uCutawayPolarity);
-    float cwS = clamp(cwTarget, 0.02, 0.96);
-    float cwLin = pow(cwS, 2.2) * (0.94 + 0.68 * cwS * cwS);
+    // Keep the plate above black and the solder below white. The dark
+    // edition needs a gentler shoulder to keep adjacent chip traces distinct.
+    float cwLightScreen = 0.055 + 0.87 * cwPos;
+    float cwDarkScreen = 0.094 + 0.784 * (1.0 - cwPos);
+    float cwS = 1.0 - mix(cwLightScreen, cwDarkScreen, uCutawayPolarity);
+    // Compensate for the exterior material's ACES curve before cursor inversion.
+    // Invert Three's neutral RRTAndODTFit at exposure 1.0 so the final
+    // display transform preserves separation between adjacent density bands.
+    float cwDisplay = pow((cwS + 0.055) / 1.055, 2.4);
+    float cwA = 1.0 - 0.983729 * cwDisplay;
+    float cwB = 0.0245786 - 0.432951 * cwDisplay;
+    float cwC = -0.000090537 - 0.238081 * cwDisplay;
+    float cwLin = 0.3 * (sqrt(cwB * cwB - 4.0 * cwA * cwC) - cwB) / cwA;
     float cwMix = clamp(cwMask * uCutawayStrength * ${keepExpr} * cwInterior.a, 0.0, 0.97);
     outgoingLight = mix(outgoingLight, vec3(cwLin), cwMix);
   }

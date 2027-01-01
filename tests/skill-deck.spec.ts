@@ -176,6 +176,8 @@ test('Core names and inspection work during loading and after WebGL failure; All
   await expect(rail.locator('[data-skill-note]')).toHaveText('Hooked on state, allergic to mutation.');
   release();
   await expect(skills.getByRole('button',{name:'Retry 3D'})).toBeVisible({timeout:25000});
+  await expect(skills.locator('[data-xray-poster]')).toHaveAttribute('data-loaded', '');
+  await expect(skills.locator('[data-xray-poster]')).toHaveCSS('opacity', '0.18');
   await expect(react).toHaveAttribute('aria-pressed','true');
   await expect(skills.getByRole('button',{name:'Core skills',exact:true})).toHaveAttribute('aria-pressed','true');
   await react.click();
@@ -854,23 +856,55 @@ test('MacBook prewarms near Skills without offscreen GPU boot and suspends offsc
   expect((await readProbe()).contexts, 'returning to Skills must reuse the renderer').toBe(contexts);
 });
 
-test('mobile core artwork reserves its control row through renderer loading and readiness', { tag: '@webgl' }, async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  let release!: () => void;
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/skills/headless-13.glb*', async route => { await gate; await route.continue(); });
-  await page.goto('./#skills');
-  const section = page.locator('#skills');
-  const controls = section.locator('[data-skill-art] [inert]');
-  await expect(controls).toHaveCount(1);
-  const before = await section.evaluate(node => node.getBoundingClientRect().height);
-  await section.locator('canvas').scrollIntoViewIfNeeded();
-  release();
-  await expect(section.getByRole('button', { name: 'Try typing', exact: true })).toBeVisible({ timeout: 25000 });
-  const after = await section.evaluate(node => node.getBoundingClientRect().height);
-  expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
-});
+for (const { device, colorScheme, reducedMotion } of [
+  { device: 'mobile', colorScheme: 'dark', reducedMotion: 'reduce' },
+  { device: 'mobile', colorScheme: 'light', reducedMotion: 'no-preference' },
+  { device: 'desktop', colorScheme: 'dark', reducedMotion: 'no-preference' },
+  { device: 'desktop', colorScheme: 'light', reducedMotion: 'reduce' },
+] as const) {
+  test(`${device} core artwork reserves its control row through renderer loading and readiness (${colorScheme})`, { tag: '@webgl' }, async ({ page }) => {
+    const mobile = device === 'mobile';
+    const reduced = reducedMotion === 'reduce';
+    const themePrefix = mobile ? 'menu-theme' : 'theme';
+    await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion, colorScheme: 'light' });
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/skills/headless-13.glb*', async route => { await gate; await route.continue(); });
+    await page.goto('./?theme=dark#skills');
+    const section = page.locator('#skills');
+    const controls = section.locator('[data-skill-art] [inert]');
+    const poster = section.locator('[data-xray-poster]');
+    await expect(controls).toHaveCount(1);
+    const before = await section.evaluate(node => node.getBoundingClientRect().height);
+    try {
+      await section.locator('canvas').scrollIntoViewIfNeeded();
+      await expect(poster).toHaveCSS('opacity', '1');
+      if (reduced) await expect(poster).toHaveCSS('transition-property', 'none');
+      await expect(poster).toHaveAttribute('src', /radiograph-dark\.webp$/);
+      await expect(poster).toHaveCSS('filter', 'none');
+      if (mobile) await page.getByRole('button', { name: 'Open menu' }).click();
+      await page.locator(`label[for=${themePrefix}-light]`).click();
+      await expect(poster).toHaveAttribute('src', /13-radiograph\.webp$/);
+      await poster.evaluate(image => (image as HTMLImageElement).decode());
+      await page.emulateMedia({ colorScheme, reducedMotion });
+      await expect(poster).toHaveAttribute('src', /13-radiograph\.webp$/);
+      await page.locator(`label[for=${themePrefix}-system]`).click();
+      await expect(poster).toHaveAttribute('src', colorScheme === 'dark' ? /radiograph-dark\.webp$/ : /13-radiograph\.webp$/);
+      await poster.evaluate(image => (image as HTMLImageElement).decode());
+      await expect(poster).toHaveCSS('filter', 'none');
+      if (mobile) await page.keyboard.press('Escape');
+    } finally {
+      release();
+    }
+    await expect(section.getByRole('button', { name: 'Try typing', exact: true })).toBeVisible({ timeout: 25000 });
+    await expect(poster).toHaveCSS('animation-name', reduced ? 'none' : /revealKeyboard/);
+    await expect(poster).toHaveCSS('opacity', '0');
+    await expect(section.locator('canvas')).toHaveCSS('opacity', '1');
+    const after = await section.evaluate(node => node.getBoundingClientRect().height);
+    expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+  });
+}
 
 test('MacBook initializes with background animation frames suspended and draws when visible again', { tag: '@webgl' }, async ({ page }) => {
   test.setTimeout(45000);

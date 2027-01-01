@@ -37,8 +37,8 @@ const REQUIRED_INTERIOR_MESHES = [
 
 // Bounded RGBA8 render target without MSAA; Lambert materials avoid a second PBR pass.
 // Step down the texture size when sustained CPU submission time is high.
-const RT_MAX_W = 1024;
-const RT_MAX_H = 768;
+const RT_MAX_W = 1440;
+const RT_MAX_H = 1024;
 const MASK_SCALE = 0.5;
 const MASK_SIZE = Math.round(REVEAL_CONTOUR_BOX_SIZE * MASK_SCALE);
 const WARMUP_FRAMES = 8;

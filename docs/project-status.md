@@ -2,10 +2,18 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-332, automatic motion and release review).
+- **Last updated** — 2027-01-02 (DL-338, X-ray handoff review).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-338.** Preview alignment now runs before paint. Desktop and phone checks cover both themes. Owner execution and visual confirmation pending.
+
+**VERIFIED — DL-336.** Both previews and the live reveal now target matching monochrome polarity. Owner visual verification pending. [Review](rebuild-02/43-portfolio-visual-refinement-audit.md#60-x-ray-tone-review-dl-336).
+
+**VERIFIED — DL-335.** Skills has a locally generated X-ray poster and a model-ready handoff. The owner runs browser and WebGL verification locally. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#59-skills-x-ray-loading-preview-dl-335).
+
+**VERIFIED — DL-334.** Both keyboard shortcuts were removed at the owner's request. The wordmark is the first Tab stop. The owner runs the focused keyboard checks locally. [Review](rebuild-02/42-adaptive-navbar-recommendation.md#18-bypass-link-removal-dl-334).
 
 **VERIFIED — DL-332.** The footer control was removed, effects use automatic eligibility checks, and the navbar retains its adaptive glass. The owner reported focused and WebGL passes before the final change. Runtime verification and CI for the final release commit remain pending. [Release review](rebuild-02/42-adaptive-navbar-recommendation.md#16-automatic-motion-and-release-review-dl-332).
 

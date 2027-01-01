@@ -12,7 +12,7 @@ import {
   buildSiliconAndGraphite,
   buildSpeakersAndAntennas,
 } from './macbook-air/internals.mjs';
-import { generateInternalsAtlas } from './macbook-air/internals-texture.mjs';
+import { generateInternalsAtlas, generateInternalsPoster } from './macbook-air/internals-texture.mjs';
 
 const atlasPng = await generateInternalsAtlas();
 
@@ -137,6 +137,8 @@ const nodes = meshEntries.map((entry, idx) => ({
 const glb = packGlb({ images, materials, meshEntries, nodes });
 const outPath = resolve('public/skills/headless-13-internals.glb');
 writeFileSync(outPath, glb);
+writeFileSync(resolve('public/skills/headless-13-radiograph.webp'), await generateInternalsPoster(atlasPng, 'light'));
+writeFileSync(resolve('public/skills/headless-13-radiograph-dark.webp'), await generateInternalsPoster(atlasPng, 'dark'));
 
 const totalTris = meshEntries.reduce((sum, entry) => sum + entry.builder.idx.length / 3, 0);
 console.log(`Built 13" MacBook Air M4 X-Ray Internals GLB -> ${outPath}`);

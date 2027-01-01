@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { posterHeight, posterTransform, posterWidth } from '@/lib/skills-scene/framing';
+import StaticImage from '@/components/ui/StaticImage';
 import StackDirectory, { isSkillDetailHidden, SkillDetail } from '@/components/skills/StackDirectory';
 import { coreBrandPaths } from '@/lib/core-brand-paths';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
@@ -9,6 +11,7 @@ import { useMacBookRenderer } from '@/components/skills/useMacBookRenderer';
 import { useSkyNotes } from '@/components/skills/useSkyNotes';
 import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode, resolveSkillTypingText } from '@/lib/skill-keyboard';
 import { shouldSkipPrewarm } from '@/lib/skill-renderer';
+import { withBase } from '@/lib/paths';
 import { dispatchCursorLabUnlock } from '@/components/interactive/cursor-shades';
 import type { KeyPressEvent, SceneControls } from '@/lib/skills-scene/scene';
 import styles from './Skills.module.css';
@@ -17,6 +20,55 @@ type KitComponent = typeof import('@/components/skills/KeycapReplacementKit').de
 type SkillsView = { kind: 'core' | 'loading' | 'error' } | { kind: 'all'; Kit: KitComponent };
 let loadedKit: KitComponent | null = null;
 let kitPromise: Promise<KitComponent> | null = null;
+const lightPoster = withBase('skills/headless-13-radiograph.webp');
+const darkPoster = withBase('skills/headless-13-radiograph-dark.webp');
+
+function subscribeTheme(refresh: () => void) {
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  system.addEventListener('change', refresh);
+  window.addEventListener('portfolio-theme-change', refresh);
+  return () => {
+    system.removeEventListener('change', refresh);
+    window.removeEventListener('portfolio-theme-change', refresh);
+  };
+}
+
+function MacBookPreview() {
+  const preview = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const layer = preview.current;
+    const box = layer?.parentElement;
+    if (!layer || !box) return;
+    const align = () => {
+      if (box.clientWidth && box.clientHeight) {
+        layer.style.transform = posterTransform(box.clientWidth, box.clientHeight);
+      }
+    };
+    align();
+    if (!window.ResizeObserver) return;
+    const observer = new ResizeObserver(align);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+  const dark = useSyncExternalStore(subscribeTheme,
+    () => getComputedStyle(document.documentElement).colorScheme === 'dark',
+    () => false);
+  return (
+    <div ref={preview} className={styles.projection}>
+      <StaticImage
+        sources={[{ src: dark ? darkPoster : lightPoster, width: posterWidth, height: posterHeight }]}
+        alt=""
+        className={styles.radiograph}
+        data-xray-poster=""
+        loading="lazy"
+        decoding="async"
+        onLoad={({ currentTarget }) => {
+          if (currentTarget.closest('[data-ready="false"]')) currentTarget.dataset.loaded = '';
+        }}
+      />
+    </div>
+  );
+}
 
 function loadKeycapKit(): Promise<KitComponent> {
   if (!kitPromise) {
@@ -351,7 +403,6 @@ export default function SkillDeck({ keys, inventory, modelUrl, internalsUrl }: {
   const shownTyped = typed.slice(-24);
 
   return <>
-    {hydrated && <a className={styles.skip} href="#work">Skip to projects</a>}
     <div className={styles.toolbar} data-skill-toolbar="">
       <div className={styles.views} role="group" aria-label="Technical skills view">
         <button type="button" disabled={!hydrated} aria-pressed={core} onClick={() => switchView('core')}>Core skills</button>
@@ -408,6 +459,7 @@ export default function SkillDeck({ keys, inventory, modelUrl, internalsUrl }: {
                   if (!event.repeat) holdKeyCode(event.code, true);
                 }
               }}/>}
+            {hydrated && <MacBookPreview />}
             {engine === 'loading' && <span role="status" className={styles.loading}>Loading interactive MacBook…</span>}
             {engine === 'error' && <div className={styles.unavailable}><p>3D MacBook is unavailable. Explore the skills in the card.</p><button type="button" onClick={retry}>Retry 3D</button></div>}
             {engine === 'ready' && (typing || sent || departing) && <div className={styles.sky} data-sky-hud="">
