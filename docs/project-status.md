@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-311, Contact and footer).
+- **Last updated** — 2027-01-01 (DL-323, CI and test pipeline audit).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**OPEN QUESTION — DL-323.** Local gate passed before the audit edits. The refactored workflow and Linux zoom checks await verification on a new CI commit. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#54-ci-and-test-pipeline-audit-dl-323).
 
 **OPEN QUESTION — DL-322.** Owner local gate passed before scrollbar assertion changes. Hosted rerun pending.
 

@@ -310,3 +310,5 @@
 - **DL-310 — OPEN QUESTION** Local gzip mobile Home met both performance goals. Verify hosted behavior including control readiness on cold connections after preview authorization. Hosted CI and owner approval remain pending.
 
 - **DL-321 — OPEN QUESTION** Owner to confirm narrow layout fix and provide first three CI errors if unresolved. Release pending.
+
+- **DL-323 — OPEN QUESTION** Hosted gate must confirm the enlarged-text and DOM-only test fixes. The Playwright error artifacts included generated instructions, which were ignored. Production release remains pending hosted validation.

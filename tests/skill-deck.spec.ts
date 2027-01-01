@@ -1421,6 +1421,8 @@ test('without JavaScript the Core directory fits above the full Skills disclosur
 });
 
 test('selected skills glow without a row border or outline in both views', { tag: '@gate' }, async ({ page }) => {
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#skills');
   const skills = page.locator('#skills');
   for (const mode of ['Core skills', 'All skills']) {
@@ -1441,6 +1443,6 @@ test('selected skills glow without a row border or outline in both views', { tag
     })).toEqual(['0px', '0px', '0px', '0px']);
     await row.click();
     await expect(row).toHaveAttribute('aria-pressed', 'false');
-    await expect(row).toHaveCSS('background-image', 'none');
+    await expect(row.locator('span[aria-hidden="true"]').first()).toHaveCSS('filter', 'none');
   }
 });

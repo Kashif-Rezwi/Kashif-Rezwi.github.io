@@ -610,6 +610,7 @@ test('Contact invitation leads to direct email and LinkedIn actions', { tag: '@g
 });
 
 test('About actions wrap at enlarged text and Skills stays anchored across views', { tag: '@gate' }, async ({ page }) => {
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#skills');
@@ -627,15 +628,27 @@ test('About actions wrap at enlarged text and Skills stays anchored across views
       const root = document.documentElement;
       if (root.scrollWidth <= root.clientWidth) return null;
       const outside = [...document.querySelectorAll('body *')]
-        .filter(el => el.getBoundingClientRect().right > root.clientWidth && !el.closest('[hidden]'))
+        .filter(el => el instanceof HTMLElement && el.getBoundingClientRect().right > root.clientWidth &&
+          !el.closest('[hidden], [inert]') && getComputedStyle(el).visibility === 'visible')
         .slice(0, 12)
         .map(el => [el.localName, el.id || el.getAttribute('class'), el.getBoundingClientRect().right]);
       return { viewport: root.clientWidth, scrollWidth: root.scrollWidth, outside };
     }), { message: `Page overflow at ${width}px with enlarged text` }).toBeNull();
     for (const action of await page.locator('#about a').all()) {
-      expect(await action.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+      expect(await action.evaluate(el => el.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true);
     }
   }
+
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  const drawer = page.getByRole('navigation', { name: 'Mobile' });
+  await expect(drawer).toHaveAttribute('data-open', 'true');
+  await expect.poll(() => drawer.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await expect.poll(() => drawer.locator('[data-theme-group], [data-motion-toggle]').evaluateAll(controls =>
+    controls.every(control => {
+      const { left, right } = control.getBoundingClientRect();
+      return left >= 0 && right <= document.documentElement.clientWidth;
+    })
+  )).toBe(true);
 });
 
 test('automatic motion stays paused across reload and manual technology cycling works', { tag: '@gate' }, async ({ page }) => {

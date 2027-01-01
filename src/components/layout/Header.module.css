@@ -518,7 +518,12 @@ header.glass-role-utility::before {
 @media (max-width: 640px) {
   .primary-nav {
     min-height: 58px;
-    padding-inline: 1rem;
+    padding-inline: min(1rem, 5vw);
+  }
+
+  .mobile-nav-theme {
+    flex-wrap: wrap;
+    padding-inline: min(1.5rem, 4vw);
   }
 }
 

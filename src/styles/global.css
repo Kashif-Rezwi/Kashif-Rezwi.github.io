@@ -166,7 +166,7 @@
 
   @media (max-width: 640px) {
     .container-site {
-      padding-inline: 1rem;
+      padding-inline: min(1rem, 5vw);
     }
   }
 

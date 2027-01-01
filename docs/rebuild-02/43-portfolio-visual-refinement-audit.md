@@ -499,3 +499,17 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 ## 53. CI follow-up (DL-322)
 
 **VERIFIED —** Owner reported 15 focused and 144 gate passes. Hosted Chromium reported 310px at 320px on two routes and a separate Hero visibility failure. Compare to available content width while preserving strict checks. Short Hero gutters and CTA gaps reduced. Linux confirmation pending.
+
+## 54. CI and test pipeline audit (DL-323)
+
+**VERIFIED —** Started from clean develop 2a55ed7, matching local origin/develop. Local origin/main was 1cf7a01. Owner log showed 144/144 local gate cases. Hosted run 53165193404 reached the browser gate after setup, lint, unit tests, both contrast checks, build and payload validation, then passed 140/144. The earlier hard-coded viewport and first-fold failures passed on this commit.
+
+**VERIFIED —** Hosted logs and saved traces show three true document overflows at 320px with enlarged text and a Chromium timeout on the second click in the Skills styling case. The layout diagnostic includes a motion button outside the drawer's narrow width and offscreen cells inside the scrollable contribution calendar. The latter are intended scroll contents. The traces recorded Chromium GPU stalls and a Firefox WebGL initialization failure in tests whose assertions were about the DOM. Node 20 action warnings were incidental to the browser failure. Earlier WebKit disk write failures were local and had already passed on rerun.
+
+**INFERRED —** Rem-based horizontal gutters and an unwrapped theme/motion control group leave too little room at 200% text. Cap gutters relative to the mobile viewport and allow the control group to wrap. Retain exact zero-overflow checks and add open-drawer geometry to the existing case. The logs do not prove which node caused the extra document pixel. Linux CI must confirm. Block the model request in the two DOM-only cases, preserving real selection and the separate renderer coverage. Check the selected icon's glow disappears when deselected.
+
+**VERIFIED —** Considered removing one or more browser projects from the gate, but the zoom defect reproduced in all three. Instead, preserve the gate and its production artifact validation, plus full and prefix scenarios on manual CI and the local WebGL suite. The shared validator now prepares images only once, runs the root build and size gate before installing browsers, selects a single root browser command, and performs the second export on extended runs only. Replaced the push path allowlist with documentation exclusions. Updated the three Node 20 actions named in the CI warning to Node 24 versions and limited diagnostic artifact retention. [Checkout](https://github.com/actions/checkout/releases/tag/v5.0.0) · [Setup Node](https://github.com/actions/setup-node/releases/tag/v5.0.0) · [Upload Artifact](https://github.com/actions/upload-artifact/releases/tag/v6.0.0).
+
+**OPEN QUESTION —** Runtime verification belongs to the owner. Confirm the updated gate on GitHub Actions, then verify manual extended CI before promoting the release.
+
+**VERIFIED —** Workflow YAML, package script wiring and edited TypeScript syntax parsed locally. Git whitespace check passed. Portfolio tests and builds are reserved for the owner.
