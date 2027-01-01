@@ -35,6 +35,13 @@ export default function About() {
               I spent nearly two years at Brand Exponents, the company behind Swipe Pages and
               Swipe One. On a small team, I worked with product, design and engineering to take
               features from early discussions through frontend and backend implementation.
+              That experience shaped me into a product-minded engineer.
+            </p>
+            <p>
+              I bring that same mindset to my own projects, including{' '}
+              <a className="link-accent" href={withBase('work/nanodes/')}>Nanodes</a>, which grew
+              from the animated lettering on this site into a zero-dependency npm library for
+              rendering glyph text and SVG silhouettes anywhere on the web.
             </p>
           </div>
 
