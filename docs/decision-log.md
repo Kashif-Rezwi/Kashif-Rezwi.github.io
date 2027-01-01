@@ -2627,3 +2627,11 @@
 ## DL-332 — Remove the site pause control and review release readiness
 
 **VERIFIED —** The owner requested automatic motion with no footer control. Honor system settings, use brief decorative animation, and advance the demos on activation. Retain the navbar glass and verify the final commit through the existing release workflows. [Release review](rebuild-02/42-adaptive-navbar-recommendation.md#16-automatic-motion-and-release-review-dl-332).
+
+## DL-333 — Use a quiet focus style for keyboard shortcuts
+
+**VERIFIED —** Keep both bypass links in keyboard order. Use a compact native outline that leaves the wordmark visible, and give the Projects destination native focus. [Review](rebuild-02/42-adaptive-navbar-recommendation.md#17-keyboard-bypass-links-dl-333).
+
+## DL-334 — Remove the bypass links
+
+**VERIFIED —** The owner explicitly removed both shortcuts from the portfolio. The wordmark is the first Tab stop. [Review](rebuild-02/42-adaptive-navbar-recommendation.md#18-bypass-link-removal-dl-334).

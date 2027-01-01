@@ -57,8 +57,6 @@ test('adaptive wordmark (Variant C) preserves header geometry, single DOM text, 
 
   // Keyboard focus disengages the split layer so Focus Gooey inverts cleanly.
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   await expect(logo).toBeFocused();
   await expect.poll(() =>
     visual.evaluate(el => parseFloat(getComputedStyle(el, '::after').opacity)),
@@ -367,30 +365,26 @@ test('mobile drawer uses dense glass without shifting clearance and restores foc
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('navigation exposes Experience and the native keyboard bypass lands at main', { tag: '@gate' }, async ({ page, browserName }) => {
+test('keyboard navigation starts at the wordmark and exposes Experience', { tag: '@gate' }, async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   const primary = page.getByRole('navigation', { name: 'Primary' });
-  const skip = page.getByRole('link', { name: 'Skip to content' });
+  const logo = primary.getByRole('link', { name: 'Kashif Rezwi home' });
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
 
-  await expect(primary.getByRole('link', { name: 'Kashif Rezwi home' })).toHaveAttribute('aria-current', 'location');
+  await expect(logo).toHaveAttribute('aria-current', 'location');
   await expect(primary.locator('ul a')).toHaveText(['About', 'Skills', 'Projects', 'Experience', 'Contact']);
-  await expect(skip).toHaveCSS('clip-path', /^inset\(50%(?: 50%){0,3}\)$/);
+  await expect(page.getByRole('link', { name: /^Skip to (content|projects)$/i })).toHaveCount(0);
   await page.keyboard.press(tab);
-  await expect(skip).toBeFocused();
-  await expect(skip).toHaveCSS('clip-path', 'none');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#main')).toBeFocused();
-  await expect(page).toHaveURL(/#main$/);
+  await expect(logo).toBeFocused();
   await page.keyboard.press(tab);
-  await expect(page.locator('#home [data-resume-link]')).toBeFocused();
+  await expect(primary.getByRole('link', { name: 'About', exact: true })).toBeFocused();
 
   await primary.getByRole('link', { name: 'Experience', exact: true }).click();
   await expect(page).toHaveURL(/#experience$/);
   await expect(primary.getByRole('link', { name: 'Experience', exact: true })).toHaveAttribute('aria-current', 'location');
-  await expect(primary.getByRole('link', { name: 'Kashif Rezwi home' })).not.toHaveAttribute('aria-current', 'location');
+  await expect(logo).not.toHaveAttribute('aria-current', 'location');
 });
 
 test('short mobile drawer scrolls to the theme control and Escape restores focus', { tag: '@gate' }, async ({ page }) => {
@@ -433,11 +427,9 @@ test('no-script mobile links and resume download have usable fallbacks', { tag: 
     await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
     await page.keyboard.press(tab);
-    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('#main')).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Kashif Rezwi home' })).toBeFocused();
     await page.keyboard.press(tab);
-    await expect(page.locator('#home [data-resume-link]')).toBeFocused();
+    await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'About', exact: true })).toBeFocused();
     await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Contact', exact: true }).click();
     await expect(page).toHaveURL(/#contact$/);
     await expect.poll(() => page.locator('#contact').evaluate(section => {

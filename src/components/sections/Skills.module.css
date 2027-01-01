@@ -392,22 +392,3 @@
   }
   .canvasBox canvas:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
 }
-
-.skip {
-  position: absolute;
-  clip-path: inset(50%);
-  inline-size: 1px;
-  block-size: 1px;
-  pointer-events: none;
-  padding: .5rem;
-  color: var(--color-accent-text);
-  background: var(--color-surface);
-}
-.skip:focus {
-  position: static;
-  inline-size: auto;
-  block-size: auto;
-  display: inline-block;
-  clip-path: none;
-  pointer-events: auto;
-}

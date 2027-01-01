@@ -351,7 +351,6 @@ export default function SkillDeck({ keys, inventory, modelUrl, internalsUrl }: {
   const shownTyped = typed.slice(-24);
 
   return <>
-    {hydrated && <a className={styles.skip} href="#work">Skip to projects</a>}
     <div className={styles.toolbar} data-skill-toolbar="">
       <div className={styles.views} role="group" aria-label="Technical skills view">
         <button type="button" disabled={!hydrated} aria-pressed={core} onClick={() => switchView('core')}>Core skills</button>

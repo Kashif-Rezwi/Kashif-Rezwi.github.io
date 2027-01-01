@@ -2,7 +2,7 @@
 
 - **Purpose:** Compare the local adaptive-wordmark study with the existing portfolio header; recommend a bounded design direction before production changes.
 - **Authority:** Owner request on 2026-12-30 for brainstorming and recommendation only, under [AGENTS.md](../../AGENTS.md) and the [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2027-01-01 (DL-332, automatic motion and release review).
+- **Last updated:** 2027-01-02 (DL-334, bypass link removal).
 - **Related:** [Project status](../project-status.md) · [Decision log](../decision-log.md) · [Open questions](../open-questions.md) · [R5 header glass plan](14-r5-2-header-hero-glass-plan.md) · [Elastic cursor plan](39-elastic-cursor-plan.md).
 
 ## 1. Scope and verified baseline
@@ -191,3 +191,11 @@ npm run test:browser -- --workers=3
 **VERIFIED —** Removed the site pause control and its storage and event hooks. Effects follow the system motion preference and their existing input, visibility and renderer checks. Nanodes advances on activation. The portrait, keycaps, Skills laptop and cursor lab use short decorative entrances instead of continuous idle loops. This keeps the motion design responsive without leaving persistent movement or auto-updating content without a site control. [Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
 
 **VERIFIED —** The footer returned to its signature, source and profile links. The clear and frosted navbar tiers retain the same clearance, and the open drawer retains dense glass. TypeScript, CSS parsing and Git whitespace checks passed. Browser and renderer execution are pending on the exact final tree. The `develop` push and manual extended workflow validate the release head. A merge to `main` triggers production validation, then Pages deployment. [Deployment model](../engineering/branching-and-deploys.md).
+
+## 17. Keyboard bypass links (DL-333)
+
+**VERIFIED —** Clean intake `develop` at `ed55e94`, matching the local `origin/develop` ref. The reported oversized pills came from the custom focus wrapper. Both keyboard shortcuts now use a compact native outline. The main shortcut appears below the navbar, and the Skills shortcut places focus on Projects before the next Tab press. The existing browser cases cover both destinations and preserve the animated focus on ordinary navigation links. [W3C bypass mechanism](https://www.w3.org/WAI/WCAG22/Techniques/general/G1).
+
+## 18. Bypass link removal (DL-334)
+
+**VERIFIED —** The owner superseded DL-333 and directed removal of both links. Intake `develop` and local `origin/develop` were `ed55e94`, with uncommitted DL-333 edits. The shortcut markup and dedicated styling were removed. The native main landmark remains available and the ordinary tab order begins with the wordmark. The existing navbar and cursor checks follow that order. TypeScript and whitespace checks passed. Browser checks are pending the owner's local run.

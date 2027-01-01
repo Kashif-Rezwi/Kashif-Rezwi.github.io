@@ -73,7 +73,6 @@ function NavigationItems({ mobile = false }: { mobile?: boolean }) {
 export default function Header() {
   return (
     <header id="site-header" className={`${styles['glass-role-utility']} glass-role-utility`}>
-      <a className={styles['skip-link']} href="#main">Skip to content</a>
       <nav className={styles['primary-nav']} aria-label="Primary">
         <div className={styles['nav-brand']}>
           <a href={base} className={styles.logo} aria-label={`${WORDMARK} home`} data-nav-section="home" data-cursor="magnetic">

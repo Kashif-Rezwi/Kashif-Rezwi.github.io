@@ -607,14 +607,8 @@ test('Tab keyboard focus wraps focused elements with their usual hover effects a
   test.skip(!capabilities.focus, 'Requires focus backdrop inversion');
   await expect(page.locator('html')).toHaveAttribute('data-focus-goo-ready', 'true');
   await expect(page.locator('html')).not.toHaveAttribute('data-focus-goo', 'true');
-  const skip = page.getByRole('link', { name: 'Skip to content' });
   // Sample the first focus event, before the wrapper gets an animation frame.
   // This catches the original one-frame outline flash, not merely settled paint.
-  expect(await firstFocusPaint(page, () => page.keyboard.press(tabKey(browserName))))
-    .toEqual({ outline: 'none', covered: false });
-  await expect(skip).toBeFocused();
-  await expect(skip).toHaveCSS('clip-path', 'none');
-  await expect(focus).toBeVisible();
   expect(await firstFocusPaint(page, () => page.keyboard.press(tabKey(browserName))))
     .toEqual({ outline: 'none', covered: false });
   const logo = page.locator('#site-header nav[aria-label="Primary"] a').first();
