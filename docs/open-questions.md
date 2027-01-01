@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2027-01-01 (DL-309, mobile homepage performance).
+- **Last updated** — 2027-01-01 (DL-310, homepage paint and hydration).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -306,3 +306,5 @@
 - **DL-308 — OPEN QUESTION** The local gzip mobile Lighthouse run scored Home performance 93 against the documented 95 target. The Nanodes case study scored 98. Verify on an approved hosted preview and use that result for the release decision. Owner approval and hosted CI remain pending.
 
 - **DL-309 — OPEN QUESTION** Supersedes the DL-308 local score. Home reached 95 in three local gzip mobile runs. Median simulated LCP was 2.91s against the project's earlier 2.0s LCP goal. Hosted mobile performance, hosted CI, and owner release approval remain pending.
+
+- **DL-310 — OPEN QUESTION** Local gzip mobile Home met both performance goals. Verify hosted behavior including control readiness on cold connections after preview authorization. Hosted CI and owner approval remain pending.

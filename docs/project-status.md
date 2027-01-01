@@ -2,12 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-309, mobile homepage performance).
+- **Last updated** — 2027-01-01 (DL-310, homepage paint and hydration).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
-**VERIFIED — DL-309.** The optimized homepage scored 95 in three matched local mobile Lighthouse runs. Median LCP was 2.91s and CLS was zero. Initial homepage JavaScript is 178,936 bytes gzip. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#38-mobile-homepage-lcp-dl-309).
+**VERIFIED — DL-310.** Local mobile Lighthouse Home scored 100 in three runs. Median LCP was 1.51s with zero CLS. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#39-homepage-paint-and-hydration-dl-310).
 
 **VERIFIED — DL-308.** About retains its personal career narrative and interactive Nanodes Cluster demo. Frames are prepared during static rendering. The demo loads near the viewport, and the Nanodes link has a 44px target. Both static exports pass the initial-script budget. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#37-about-pre-production-audit-dl-308).
 

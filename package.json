@@ -11,7 +11,7 @@
     "dev": "npm run prepare:images && next dev",
     "fetch:github": "node scripts/fetch-github-contributions.mjs",
     "favicon": "node scripts/make-favicon.mjs",
-    "build": "npm run prepare:images && next build",
+    "build": "npm run prepare:images && next build && node scripts/prioritize-home-paint.mjs",
     "preview": "node scripts/preview.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:glass-contrast": "node scripts/check-glass-contrast.mjs",

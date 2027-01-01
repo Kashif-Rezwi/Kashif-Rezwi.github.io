@@ -433,3 +433,21 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 **OPEN QUESTION —** The local mobile performance score meets 95. Lab LCP remains above the earlier 2.0s goal. Hosted performance, hosted CI and owner release approval are pending.
 
 **VERIFIED —** All 224 normal Playwright cases passed across Chromium, Firefox and WebKit. The three focused Skills prewarm cases also passed. Trace capture was disabled for the full run to avoid the earlier disk-space failure. Test assertions and retry policy were unchanged. The extracted portrait and testimonial animation bodies match the original implementations.
+
+**VERIFIED —** All 24 WebGL and 12 Chromium preview tests passed without retries. The companion export generated 14 routes and passed the payload check at 179,014 bytes gzip for initial Home scripts.
+
+## 39. Homepage paint and hydration (DL-310)
+
+**VERIFIED —** Intake develop at 307414b matching local origin/develop. Preserved owner-staged DL-309 evidence. Goal: sub-2s simulated mobile LCP and 95+ performance on the existing gzip profile while preserving layout, links, motion and controls. Scope: static homepage only. No release or remote writes.
+
+**VERIFIED —** The baseline hero biography painted with first content in the observed trace. Simulated mobile FCP was 1.35s and LCP 2.91s. Three render-blocking stylesheets and ten initial scripts competed for delivery. Global CSS inlining grew the document to roughly 123 KB transferred and measured 2.45s LCP. Moving script tags to the end still gave 2.48s. Frame callback scheduling varied with browser paint timing. Keeping shared stylesheets and scheduling the ten existing script requests on first contentful paint gave the largest consistent improvement in simulation.
+
+**VERIFIED —** The static postbuild step moves homepage async chunks into an inert template and removes the redundant script preload. Existing scripts stay visible to the payload audit. The theme initializer, SSR markup, image hints and other routes keep their normal startup. The build checks expected chunk markup. Next export format changes require review. The script loader has a timeout, visibility and missing paint API fallback. Removing the postbuild command restores framework defaults.
+
+**VERIFIED —** The first axe run caught a scrollable Skills list before its buttons became active. The list takes a tab stop while controls are disabled. The targeted mobile navigation fallback passed in all three engines with Paint Timing unavailable. A separate single Chromium throttled spot check (150ms latency, 1.64 Mbps, 4× CPU) observed header and resume readiness around 2.0s. JS controls require hydration and remain subject to connection speed. The full initial script payload is still counted.
+
+**VERIFIED —** Three cold gzip homepage measurements after the Skills correction on Lighthouse 13.4.1 mobile simulation gave 100/100 performance each, 1,507/1,508/1,505 ms LCP (rounded), 24.5/24/7 ms total blocking time, zero CLS. The hero biography remained the LCP element. Initial JS still includes all ten chunks, 178,949 bytes gzip, with the companion at 179,027. Both exports passed the script budget. Local lab results are distinct from hosted field measurements.
+
+**VERIFIED —** Mobile performance, accessibility, best practices and SEO were all 100 on each final run. The original and paint-first loading paths with identical final asset hashes matched ten hero element rectangles per viewport across 320, 390, 768, 1024 and 1440 CSS pixels in light and dark with reduced motion. All 24 WebGL and 12 companion preview cases passed. Lint, typecheck, 77 unit checks and both contrast suites passed. Hosted review and deployment remain owner-gated.
+
+**VERIFIED —** Final regular suite 227/227 across Chromium, Firefox and WebKit with zero retries. An earlier run also missed the first pointer movement in one WebKit blur/focus case. That case passed in the full rerun without changes to pointer code or assertions. Monitor cold-start pointer readiness on hosted preview.

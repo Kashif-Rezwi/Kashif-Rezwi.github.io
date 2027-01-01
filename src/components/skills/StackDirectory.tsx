@@ -134,7 +134,7 @@ function StackDirectory({
         <span className={styles.count}>{countLabel}</span>
       </div>
       {header}
-      <div className={styles.inventory} ref={listRef} data-stack-list="">
+      <div className={styles.inventory} ref={listRef} data-stack-list="" tabIndex={interactive ? undefined : 0}>
         {groups.map(({ label, entries }) => (
           <div className={styles.group} key={label}>
             <h4>{label}</h4>

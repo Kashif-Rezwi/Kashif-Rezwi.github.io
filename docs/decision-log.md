@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2027-01-01 (DL-304, About crossfade).
+- **Last updated** — 2027-01-01 (DL-310, homepage paint and hydration).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2535,3 +2535,7 @@
 ## DL-309 — Reduce mobile homepage first-load work
 
 **VERIFIED —** The hero biography was the mobile LCP element. Shipped responsive portrait assets and deferred optional pointer, portrait, testimonial and Skills work using the existing eligibility and proximity rules. All three matched local mobile Lighthouse runs scored 95. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#38-mobile-homepage-lcp-dl-309).
+
+## DL-310 — Homepage first paint before hydration
+
+**VERIFIED —** Owner requested sub-two-second mobile LCP, performance at least 95, and preserved design and interactions. The static homepage now starts hydration downloads after content first paints, with immediate startup for hidden or unsupported contexts and a 1.5s fallback. The Skills list remains keyboard scrollable before enhancement. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#39-homepage-paint-and-hydration-dl-310).

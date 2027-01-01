@@ -449,3 +449,19 @@ test('theme overrides give way to a saved selection', { tag: '@gate' }, async ({
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 248, 248)');
 });
+
+test('homepage controls initialize when paint timing is unavailable', { tag: '@gate' }, async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(PerformanceObserver, 'supportedEntryTypes', {
+      value: PerformanceObserver.supportedEntryTypes.filter(entry => entry !== 'paint'),
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await expect(page.getByRole('button', { name: 'Close menu' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
