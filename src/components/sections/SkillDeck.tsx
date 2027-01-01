@@ -5,7 +5,6 @@ import StackDirectory, { isSkillDetailHidden, SkillDetail } from '@/components/s
 import { coreBrandPaths } from '@/lib/core-brand-paths';
 import type { DeckKey, KeyId } from '@/data/skill-keys';
 import type { SkillEntry, SpareBucket } from '@/data/skill-inventory';
-import type { PlacedKeycap } from '@/lib/keycap-scatter';
 import { useMacBookRenderer } from '@/components/skills/useMacBookRenderer';
 import { useSkyNotes } from '@/components/skills/useSkyNotes';
 import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode, resolveSkillTypingText } from '@/lib/skill-keyboard';
@@ -65,10 +64,9 @@ const CORE_GROUPS = [
   { label: 'Tools', ids: ['testinglibrary', 'git', 'docker'] },
 ] as const;
 
-export default function SkillDeck({ keys, inventory, allLayout, modelUrl, internalsUrl }: {
+export default function SkillDeck({ keys, inventory, modelUrl, internalsUrl }: {
   keys: DeckKey[];
   inventory: readonly SkillEntry[];
-  allLayout: readonly PlacedKeycap[];
   modelUrl: string;
   internalsUrl?: string;
 }) {
@@ -443,7 +441,7 @@ export default function SkillDeck({ keys, inventory, allLayout, modelUrl, intern
         </div>
       </div>
     </div>
-    {Kit && <Kit inventory={inventory} placements={allLayout}
+    {Kit && <Kit inventory={inventory}
       category={category} onCategory={setCategory} arrangement={arrangement} onArrangement={setArrangement}/>}
   </>;
 }

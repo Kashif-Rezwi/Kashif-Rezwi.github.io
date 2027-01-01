@@ -33,9 +33,17 @@ export function useMacBookRenderer({
   useEffect(() => { controls.current?.setPaused(!core); }, [core, controls]);
 
   useEffect(() => {
-    if (!hydrated || shouldBoot || !canRunSkillRenderer() || shouldSkipPrewarm()) return;
-    return runAfterLoadIdle(() => { warmSkillAssets(modelUrl); });
-  }, [hydrated, shouldBoot, modelUrl]);
+    const element = canvas.current;
+    if (!mountScene || shouldBoot || !element || !('IntersectionObserver' in window) ||
+        !canRunSkillRenderer() || shouldSkipPrewarm()) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      warmSkillAssets(modelUrl);
+    }, { rootMargin: '1000px 0px' });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [mountScene, shouldBoot, modelUrl, canvas]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -43,7 +51,7 @@ export function useMacBookRenderer({
     if (!('IntersectionObserver' in window)) {
       return runAfterLoadIdle(() => setShouldBoot(true));
     }
-    // Idle prewarm downloads the assets; only proximity starts the GPU scene.
+    // Asset prefetch has a wider margin than GPU boot.
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       observer.disconnect();

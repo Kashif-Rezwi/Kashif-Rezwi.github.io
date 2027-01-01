@@ -419,3 +419,17 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 **VERIFIED —** Mobile Lighthouse 13.4.1 scored Home 68 and the Nanodes case study 79 for performance against the plain local preview. Repeating on a temporary local gzip proxy gave Home 93 (LCP 3.1s) and the case study 98 (LCP 2.3s). Accessibility, Best Practices and SEO were 100 on both pages in both delivery modes. CLS was zero. These are single lab runs on each route and delivery mode.
 
 **OPEN QUESTION —** The gzip homepage remains below the documented 95 mobile performance target. Hosted measurements, CI and owner release approval are pending. Local Lighthouse and browser emulation do not measure real-user or physical-device behavior.
+
+## 38. Mobile homepage LCP (DL-309)
+
+**VERIFIED —** Intake develop at `5987d0c`, local origin/develop at `6c1e7c9` and local origin/main at `1cf7a01`. The owner committed the staged About work during the audit as `c92c30c`. Work targeted cold mobile homepage costs while preserving the layout, content, and interactive features.
+
+**VERIFIED —** Mobile Lighthouse identified the hero biography as the LCP element and reported render-blocking stylesheets. The baseline also started the 1.1 MB MacBook model and its renderer on the hero. Moving MacBook prewarm closer to Skills removed the cold-load model request, with little isolated change to simulated LCP. Responsive AVIFs saved 7.6 KB on the measured mobile portrait. The browser now assigns image priority while the portrait remains eager. The same deterministic keycap layout is computed when the optional kit opens, removing those coordinates from the initial HTML payload.
+
+**VERIFIED —** The animated portrait and pointer code now load on eligible devices. The testimonial reveal loads as its card approaches the viewport. Native controls, keyboard focus, and static imagery remain available during loading. The MacBook prewarms within 1,000 px of its canvas and retains its 300 px GPU start threshold. Retained separately cacheable stylesheets and the static export architecture. Next.js documents the global inline CSS option as experimental and notes duplicated styles in the initial payload. [Next.js inline CSS reference](https://nextjs.org/docs/app/api-reference/config/next-config-js/inlineCss).
+
+**VERIFIED —** Matched cold-cache Lighthouse 13.4.1 mobile profile against local gzip static delivery. Two intake runs scored 93 and 94, with LCP 3.14s and 3.08s. The final three runs scored 95, 95, and 95, with LCP 2.86s, 2.91s, and 2.92s. Accessibility, Best Practices and SEO were 100 in all three final runs. CLS stayed at zero. The default export reduced initial homepage JavaScript from 199,113 to 178,936 bytes gzip. Both Hero variants produced the same measured geometry in ten Chromium theme and viewport comparisons from 320 to 1440 px. Lint, typecheck, 77 unit tests, both contrast suites and the default static export passed.
+
+**OPEN QUESTION —** The local mobile performance score meets 95. Lab LCP remains above the earlier 2.0s goal. Hosted performance, hosted CI and owner release approval are pending.
+
+**VERIFIED —** All 224 normal Playwright cases passed across Chromium, Firefox and WebKit. The three focused Skills prewarm cases also passed. Trace capture was disabled for the full run to avoid the earlier disk-space failure. Test assertions and retry policy were unchanged. The extracted portrait and testimonial animation bodies match the original implementations.

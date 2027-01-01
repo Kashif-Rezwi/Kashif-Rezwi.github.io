@@ -13,7 +13,7 @@ import {
 import { usePathname } from 'next/navigation';
 import { CURSOR_ELIGIBLE_MEDIA, FOCUS_ELIGIBLE_MEDIA } from './cursor-magnet';
 import { trackFocus, type FocusBridge } from './cursor-focus';
-import { trackPointer } from './cursor-pointer';
+import type { trackPointer } from './cursor-pointer';
 import type { RevealClearReason } from './cursor-reveal';
 import { FLUID_BOX_SIZE } from './elastic-motion';
 import styles from './ElasticCursor.module.css';
@@ -214,6 +214,7 @@ export default function ElasticCursor() {
     const cursorMedia = window.matchMedia(CURSOR_ELIGIBLE_MEDIA);
     const focusMedia = window.matchMedia(FOCUS_ELIGIBLE_MEDIA);
     let cursorController: ReturnType<typeof trackPointer> | undefined;
+    let cursorRevision = 0;
     let focusController: ReturnType<typeof trackFocus> | undefined;
     let wrappedPointerControl: Element | null = null;
     let coveredPointerControl: Element | null = null;
@@ -227,11 +228,15 @@ export default function ElasticCursor() {
     };
 
     const syncCursor = (stopReason: RevealClearReason = 'media') => {
+      const revision = ++cursorRevision;
       cursorController?.stop(stopReason);
+      cursorController = undefined;
       wrappedPointerControl = null;
       coveredPointerControl = null;
-      cursorController = cursorMedia.matches
-        ? trackPointer(
+      if (cursorMedia.matches) {
+        void import('./cursor-pointer').then(({ trackPointer }) => {
+          if (revision !== cursorRevision) return;
+          cursorController = trackPointer(
             {
               blob,
               invertPath: fillEl,
@@ -250,8 +255,12 @@ export default function ElasticCursor() {
               coveredPointerControl = control;
               focusController?.invalidate();
             },
-          )
-        : undefined;
+          );
+          focusController?.invalidate();
+        }).catch(error => {
+          if (revision === cursorRevision) console.error('The enhanced pointer could not be started.', error);
+        });
+      }
       focusController?.invalidate();
       syncPaused();
     };
@@ -287,6 +296,7 @@ export default function ElasticCursor() {
     cursorMedia.addEventListener('change', onCursorMediaChange);
     focusMedia.addEventListener('change', syncFocus);
     return () => {
+      cursorRevision++;
       cursorMedia.removeEventListener('change', onCursorMediaChange);
       focusMedia.removeEventListener('change', syncFocus);
       invalidateRef.current = null;

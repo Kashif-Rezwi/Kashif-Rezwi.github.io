@@ -1,13 +1,13 @@
 import styles from './Hero.module.css';
-import Image from 'next/image';
 import HeroDotMatrix from '@/components/interactive/HeroDotMatrix';
 import PortraitBlob from '@/components/interactive/PortraitBlob';
 import ActionButton from '@/components/ui/ActionButton';
 import HeroRole from '@/components/ui/HeroRole';
 import { contactLinks } from '@/data/contact';
 import SocialRail from '@/components/ui/SocialRail';
-import { resumeViewUrl, resumeDownloadUrl, withBase } from '@/lib/paths';
-import { portraitScanImage } from '@/lib/work-images';
+import StaticImage from '@/components/ui/StaticImage';
+import { resumeViewUrl, resumeDownloadUrl } from '@/lib/paths';
+import { portraitImage, portraitScanImage } from '@/lib/work-images';
 
 export default function Hero() {
   const portraitScan = portraitScanImage();
@@ -67,13 +67,12 @@ export default function Hero() {
 
         <div className={styles['hero-portrait']}>
           <PortraitBlob className={styles['portrait-wrapper']} scanSrc={portraitScan?.src}>
-            <Image
-              src={withBase('generated/portrait.avif')}
+            <StaticImage
+              sources={portraitImage()}
+              sizes="(min-width: 1024px) 323px, (min-width: 769px) 274px, (max-height: 660px) 120px, clamp(120px, min(52.1vw, 26.1svh), 224px)"
               alt="Portrait of Kashif Rezwi"
-              width={480}
-              height={640}
               loading="eager"
-              fetchPriority="high"
+              decoding="async"
               className={styles['portrait-img']}
               style={{ color: 'inherit' }}
             />

@@ -6,10 +6,10 @@ import { brandPaths } from '@/lib/brand-paths';
 import StackDirectory, { isSkillDetailHidden, SkillDetail } from './StackDirectory';
 import { SPARE_FILTERS, spareKeycaps, type SkillEntry, type SpareBucket } from '@/data/skill-inventory';
 import {
+  computeSkillKeycapLayout,
   KEYCAP_SIZE,
   MACBOOK_AIR_M4_KEY_MM,
   SCATTER_VIEWBOX,
-  type PlacedKeycap,
 } from '@/lib/keycap-scatter';
 import { useKeycapXray } from './useKeycapXray';
 import { bindViewportKeyboard, isArtworkInViewport, keyLabelFromCode } from '@/lib/skill-keyboard';
@@ -17,7 +17,6 @@ import styles from './KeycapReplacementKit.module.css';
 
 interface Props {
   inventory: readonly SkillEntry[];
-  placements: readonly PlacedKeycap[];
   category: SpareBucket | null;
   onCategory: (category: SpareBucket | null) => void;
   arrangement: boolean;
@@ -39,11 +38,12 @@ const SURFACE_CAP_STYLE = {
 } as CSSProperties;
 
 export default function KeycapReplacementKit({
-  inventory, placements, category, onCategory, arrangement: tidy, onArrangement,
+  inventory, category, onCategory, arrangement: tidy, onArrangement,
 }: Props) {
   const xrayIdPrefix = `kx-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const xraySymbolId = `${xrayIdPrefix}-switch`;
   const caps = useMemo(() => spareKeycaps(inventory), [inventory]);
+  const placements = useMemo(() => computeSkillKeycapLayout(caps), [caps]);
   // undefined = no preview; null = temporarily preview All, even with a pinned category.
   const [hoveredFilter, setHoveredFilter] = useState<SpareBucket | null | undefined>(undefined);
   const [inspectedId, setInspectedId] = useState<string | null>(null);

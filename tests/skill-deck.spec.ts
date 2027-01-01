@@ -774,7 +774,7 @@ test('Skills uses local focus cues instead of nested or full-surface outlines', 
   }
 });
 
-test('MacBook prewarms assets without offscreen GPU boot and suspends offscreen draws', { tag: '@webgl' }, async ({ page }) => {
+test('MacBook prewarms near Skills without offscreen GPU boot and suspends offscreen draws', { tag: '@webgl' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   type Probe = { bootMargin: string; contexts: number; draws: number };
@@ -784,7 +784,7 @@ test('MacBook prewarms assets without offscreen GPU boot and suspends offscreen 
     const isMacBook = (el: unknown) => el instanceof HTMLCanvasElement && !!el.closest('[data-skill-stage]');
     const observe = IntersectionObserver.prototype.observe;
     IntersectionObserver.prototype.observe = function (target) {
-      if (isMacBook(target)) probe.bootMargin = this.rootMargin;
+      if (isMacBook(target) && this.rootMargin === '300px 0px 300px 0px') probe.bootMargin = this.rootMargin;
       observe.call(this, target);
     };
     const getContext = HTMLCanvasElement.prototype.getContext;
@@ -807,14 +807,20 @@ test('MacBook prewarms assets without offscreen GPU boot and suspends offscreen 
     }
   });
   const readProbe = () => page.evaluate(() => (window as unknown as { __macbookGpuProbe: Probe }).__macbookGpuProbe);
-  const modelResponse = page.waitForResponse(response => /\/skills\/headless-13\.glb\?v=/.test(response.url()));
+  const matchesModel = (url: string) => /\/skills\/headless-13\.glb\?v=/.test(url);
+  let modelRequests = 0;
+  page.on('request', req => { if (matchesModel(req.url())) modelRequests++; });
   await page.goto('./');
   const canvas = page.locator('#skills canvas');
   await expect(canvas).toHaveCount(1);
   // Verify the production mount policy as well as the actual GPU activity.
   await expect.poll(async () => (await readProbe()).bootMargin).toBe('300px 0px 300px 0px');
-  expect(await canvas.evaluate(el => el.getBoundingClientRect().top - innerHeight)).toBeGreaterThan(300);
-  const response = await modelResponse;
+  expect(await canvas.evaluate(el => el.getBoundingClientRect().top - innerHeight)).toBeGreaterThan(1000);
+  expect(modelRequests).toBe(0);
+  const [response] = await Promise.all([
+    page.waitForResponse(res => matchesModel(res.url())),
+    canvas.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - innerHeight - 650, behavior: 'instant' })),
+  ]);
   expect(response.ok()).toBe(true);
   await response.finished();
   expect(await readProbe()).toMatchObject({ contexts: 0, draws: 0 });

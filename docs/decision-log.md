@@ -2531,3 +2531,7 @@
 ## DL-308 — About pre-production audit
 
 **VERIFIED —** Audited the owner-staged About and Nanodes changes. Moved frame preparation to the static render, deferred the display until near the viewport, and removed duplicate and unnecessary layout rules. Tightened the biography, enlarged the project link target, and included vendor changes in CI triggers. Cluster, motion preferences and the static fallback remain part of the demo. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#37-about-pre-production-audit-dl-308).
+
+## DL-309 — Reduce mobile homepage first-load work
+
+**VERIFIED —** The hero biography was the mobile LCP element. Shipped responsive portrait assets and deferred optional pointer, portrait, testimonial and Skills work using the existing eligibility and proximity rules. All three matched local mobile Lighthouse runs scored 95. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#38-mobile-homepage-lcp-dl-309).
