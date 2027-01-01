@@ -170,8 +170,8 @@ export function computeSkillKeycapLayout(
       rx,
       ry,
       angle,
-      floatDelay: Number((-rand() * 7).toFixed(2)),
-      floatDuration: Number((5.8 + rand() * 2.8).toFixed(2)),
+      floatDelay: Number((-rand() * 2.2).toFixed(2)),
+      floatDuration: Number((3.3 + rand() * 1.2).toFixed(2)),
       mobileAngle: Number(((rand() * 2 - 1) * 4.5).toFixed(1)),
     };
   });

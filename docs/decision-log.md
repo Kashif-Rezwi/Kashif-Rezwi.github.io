@@ -2615,3 +2615,15 @@
 ## DL-329 — Apply the motion label and clear resting header
 
 **VERIFIED —** The owner approved the navbar recommendation. Show the saved motion preference as `Motion` with `Auto` or `Paused`. Use a transparent navbar at rest and keep the existing glass tiers during scroll and over busy surfaces. [Implementation](rebuild-02/42-adaptive-navbar-recommendation.md#13-motion-label-and-clear-resting-header-dl-329).
+
+## DL-330 — Review automatic motion as a quieter default
+
+**INFERRED —** Enable optional effects individually where browser capabilities and visitor preferences allow. Move the saved pause control out of the header and into the footer. Await owner approval of the proposal. [Navbar review](rebuild-02/42-adaptive-navbar-recommendation.md#14-automatic-motion-review-dl-330).
+
+## DL-331 — Apply automatic motion and move the pause control
+
+**VERIFIED —** The owner approved per-effect motion and a single footer pause control. Retain the existing system preference, saved site preference and adaptive navbar glass. [Implementation](rebuild-02/42-adaptive-navbar-recommendation.md#15-automatic-motion-and-footer-control-dl-331).
+
+## DL-332 — Remove the site pause control and review release readiness
+
+**VERIFIED —** The owner requested automatic motion with no footer control. Honor system settings, use brief decorative animation, and advance the demos on activation. Retain the navbar glass and verify the final commit through the existing release workflows. [Release review](rebuild-02/42-adaptive-navbar-recommendation.md#16-automatic-motion-and-release-review-dl-332).

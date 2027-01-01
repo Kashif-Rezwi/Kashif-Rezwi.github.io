@@ -581,6 +581,7 @@ test('Contact and footer keep a single set of contact links', { tag: '@gate' }, 
       await expect(profiles.getByRole('link', { name })).toBeVisible();
     }
     const source = footer.getByRole('link', { name: 'Source' });
+    await expect(footer.getByRole('button', { name: 'Pause animations' })).toHaveCount(0);
     for (const width of [320, 390, 640, 641, 896, 900, 901, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       // Read both rows in the same frame so scroll anchoring cannot skew their relative positions.
@@ -652,7 +653,7 @@ test('About actions wrap at enlarged text and Skills stays anchored across views
   const drawer = page.getByRole('navigation', { name: 'Mobile' });
   await expect(drawer).toHaveAttribute('data-open', 'true');
   await expect.poll(() => drawer.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-  await expect.poll(() => drawer.locator('[data-theme-group], [data-motion-toggle]').evaluateAll(controls =>
+  await expect.poll(() => drawer.locator('[data-theme-group]').evaluateAll(controls =>
     controls.every(control => {
       const { left, right } = control.getBoundingClientRect();
       return left >= 0 && right <= document.documentElement.clientWidth;
@@ -660,32 +661,28 @@ test('About actions wrap at enlarged text and Skills stays anchored across views
   )).toBe(true);
 });
 
-test('automatic motion stays paused across reload and manual technology cycling works', { tag: '@gate' }, async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test('motion follows system settings and Nanodes advances on activation', { tag: '@gate' }, async ({ page }) => {
+  await page.route('**/skills/headless-13.glb*', route => route.abort());
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
   await page.goto('./');
-  const toggle = page.locator('[data-motion-toggle]:visible');
-  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
-  await expect(toggle).toHaveAccessibleName('Pause automatic motion');
-  await expect(toggle.getByText('Motion', { exact: true })).toBeVisible();
-  await expect(toggle.getByText('Auto', { exact: true })).toHaveCSS('opacity', '1');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(toggle.getByText('Paused', { exact: true })).toHaveCSS('opacity', '1');
-  await page.reload();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(toggle.getByText('Paused', { exact: true })).toHaveCSS('opacity', '1');
-  await page.getByRole('button', { name: 'All skills', exact: true }).click();
-  const cap = page.locator('[data-caps-layer] [data-cap-id]').first();
-  await expect(cap).toBeVisible();
-  await expect.poll(() => cap.evaluate(el => getComputedStyle(el.parentElement!).animationPlayState)).toBe('paused');
-  await page.locator('#contact').scrollIntoViewIfNeeded();
+  const root = page.locator('html');
+  await expect(page.locator('header button, footer button').filter({ hasText: /Pause animations|Motion/ })).toHaveCount(0);
+  await expect(root).toHaveCSS('scroll-behavior', 'smooth');
+  for (const [selector, frame] of [['#about aside', /^Hello/], ['#ascii-interactive-zone', /^JavaScript/i]] as const) {
+    const preview = page.locator(selector);
+    await preview.scrollIntoViewIfNeeded();
+    const glyph = preview.locator('.nanodes-glyph');
+    await expect(glyph).toHaveAccessibleName(frame);
+    await glyph.scrollIntoViewIfNeeded();
+    await page.clock.fastForward(5000);
+    await expect(glyph).toHaveAccessibleName(frame);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(root).toHaveCSS('scroll-behavior', 'auto');
+  await expect(root).not.toHaveAttribute('data-focus-goo-ready', 'true');
   const glyph = page.locator('#contact .nanodes-glyph');
-  await expect(glyph).toBeVisible();
-  const initial = await glyph.getAttribute('aria-label');
-  await glyph.click();
-  await expect(glyph).not.toHaveAttribute('aria-label', initial!);
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await expect(toggle.getByText('Auto', { exact: true })).toHaveCSS('opacity', '1');
+  await glyph.press('Enter');
+  await expect(glyph).toHaveAccessibleName(/^TypeScript/i);
 });

@@ -667,14 +667,6 @@ html[data-focus-goo-ready='true'] .nanodes-branding:is(:focus-visible, [data-foc
   }
 }
 
-html[data-motion-paused] :is([data-portrait-blob] *, [data-caps-layer] *, [data-cursor-lab] *) {
-  animation-play-state: paused;
-}
-html[data-motion-paused].js-reveal .reveal {
-  opacity: 1;
-  transform: none;
-  transition: none;
-}
 .markdown li > strong:first-child {
   display: block;
   margin-bottom: .25rem;

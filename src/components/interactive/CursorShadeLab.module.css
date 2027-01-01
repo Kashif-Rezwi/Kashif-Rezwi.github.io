@@ -244,7 +244,7 @@
   .option:hover .gooeyBlob,
   .option:has(input:is(:focus-visible, :where([data-focus-goo-keyboard]):focus)) .gooeyBlob,
   .option:has(input:checked) .gooeyBlob {
-    animation: gooeyMorph 4.2s ease-in-out infinite;
+    animation: gooeyMorph 4.2s ease-in-out;
   }
 }
 

@@ -70,19 +70,6 @@ function NavigationItems({ mobile = false }: { mobile?: boolean }) {
   );
 }
 
-function MotionToggle() {
-  return (
-    <button type="button" data-motion-toggle="" aria-pressed="false" aria-label="Pause automatic motion"
-      title="Pause automatic motion" className={styles.motion}>
-      <span>Motion</span>
-      <span className={styles['motion-state']} aria-hidden="true">
-        <span className={styles['motion-auto']}>Auto</span>
-        <span className={styles['motion-paused']}>Paused</span>
-      </span>
-    </button>
-  );
-}
-
 export default function Header() {
   return (
     <header id="site-header" className={`${styles['glass-role-utility']} glass-role-utility`}>
@@ -105,7 +92,6 @@ export default function Header() {
         <div className={styles['nav-tools']}>
           <ResumeLink />
           <ThemeControl />
-          <MotionToggle />
         </div>
         <button
           type="button"
@@ -127,7 +113,6 @@ export default function Header() {
         </ul>
         <div className={styles['mobile-nav-theme']}>
           <ThemeControl idPrefix="menu-" />
-          <MotionToggle />
         </div>
       </nav>
       <HeaderEnhancements />

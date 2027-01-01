@@ -50,7 +50,7 @@ export default function PortraitBlob({ className, scanSrc, children }: Props) {
       const current = ++revision;
       stop?.();
       stop = undefined;
-      if (!media.matches || document.documentElement.hasAttribute('data-motion-paused')) return;
+      if (!media.matches) return;
       void import('./portrait-blob-runtime').then(({ startPortraitBlob }) => {
         if (current !== revision) return;
         stop = startPortraitBlob(
@@ -70,11 +70,9 @@ export default function PortraitBlob({ className, scanSrc, children }: Props) {
     };
     sync();
     media.addEventListener('change', sync);
-    window.addEventListener('portfolio-motion-change', sync);
     return () => {
       revision++;
       media.removeEventListener('change', sync);
-      window.removeEventListener('portfolio-motion-change', sync);
       stop?.();
     };
   }, [scanSrc, scanClipId]);

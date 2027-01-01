@@ -359,7 +359,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .skyCaret {
-    animation: skyCaretPulse 1.15s ease-in-out infinite;
+    animation: skyCaretPulse 1.15s ease-in-out 3;
   }
 }
 

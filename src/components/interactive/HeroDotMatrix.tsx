@@ -29,6 +29,7 @@ export default function HeroDotMatrix() {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const coarsePointer = window.matchMedia('(pointer: coarse)');
     const colorScheme = window.matchMedia('(prefers-color-scheme: light)');
+    const canAnimate = () => !reducedMotion.matches && !coarsePointer.matches;
 
     const palette = () => {
       const preference = document.documentElement.dataset.theme;
@@ -47,7 +48,7 @@ export default function HeroDotMatrix() {
     const render = () => {
       frame = 0;
       context.clearRect(0, 0, width, height);
-      const active = pointer.active && !reducedMotion.matches && !coarsePointer.matches;
+      const active = pointer.active && canAnimate();
       const settled = drawDots(context, dots, palette(), { ...pointer, active });
       if (isVisible && !settled) frame = requestAnimationFrame(render);
     };
@@ -74,8 +75,19 @@ export default function HeroDotMatrix() {
       if (!frame && isVisible) frame = requestAnimationFrame(render);
     };
 
+    const syncMotion = () => {
+      if (!canAnimate()) {
+        pointer.active = false;
+        for (const dot of dots) {
+          dot.dx = 0;
+          dot.dy = 0;
+        }
+      }
+      requestRender();
+    };
+
     const onPointerMove = (event: PointerEvent) => {
-      if (reducedMotion.matches || coarsePointer.matches) return;
+      if (!canAnimate()) return;
       const rect = canvas.getBoundingClientRect();
       pointer.x = event.clientX - rect.left;
       pointer.y = event.clientY - rect.top;
@@ -109,8 +121,8 @@ export default function HeroDotMatrix() {
     window.addEventListener('resize', resize, { passive: true });
     colorScheme.addEventListener('change', requestRender);
     window.addEventListener('portfolio-theme-change', requestRender);
-    reducedMotion.addEventListener('change', requestRender);
-    coarsePointer.addEventListener('change', requestRender);
+    reducedMotion.addEventListener('change', syncMotion);
+    coarsePointer.addEventListener('change', syncMotion);
 
     return () => {
       cancelAnimationFrame(frame);
@@ -121,8 +133,8 @@ export default function HeroDotMatrix() {
       window.removeEventListener('resize', resize);
       colorScheme.removeEventListener('change', requestRender);
       window.removeEventListener('portfolio-theme-change', requestRender);
-      reducedMotion.removeEventListener('change', requestRender);
-      coarsePointer.removeEventListener('change', requestRender);
+      reducedMotion.removeEventListener('change', syncMotion);
+      coarsePointer.removeEventListener('change', syncMotion);
       delete fallback.dataset.ready;
     };
   }, []);

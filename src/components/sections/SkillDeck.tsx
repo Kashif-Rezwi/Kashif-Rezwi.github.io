@@ -275,13 +275,13 @@ export default function SkillDeck({ keys, inventory, modelUrl, internalsUrl }: {
     const element = canvas.current;
     if (!core || engine !== 'ready' || !element || introDone.current) return;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    if (motion.matches || document.documentElement.hasAttribute('data-motion-paused')) { introDone.current = true; return; }
+    if (motion.matches) { introDone.current = true; return; }
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) {
         if (introTimer.current !== null) cancelIntro();
         return;
       }
-      if (document.hidden || introDone.current || document.documentElement.hasAttribute('data-motion-paused')) return;
+      if (document.hidden || introDone.current || motion.matches) return;
       introDone.current = true;
       controls.current?.preview('react');
       introTimer.current = window.setTimeout(() => {
@@ -290,12 +290,10 @@ export default function SkillDeck({ keys, inventory, modelUrl, internalsUrl }: {
       }, 800);
     }, { threshold: 0.25 });
     observer.observe(element);
-    window.addEventListener('portfolio-motion-change', cancelIntro);
     motion.addEventListener('change', cancelIntro);
     document.addEventListener('visibilitychange', cancelIntro);
     return () => {
       observer.disconnect();
-      window.removeEventListener('portfolio-motion-change', cancelIntro);
       motion.removeEventListener('change', cancelIntro);
       document.removeEventListener('visibilitychange', cancelIntro);
     };

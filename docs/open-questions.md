@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2027-01-01 (DL-329, navbar refinement).
+- **Last updated** — 2027-01-01 (DL-332, automatic motion and release review).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -315,4 +315,4 @@
 
 - **DL-325 — OPEN QUESTION** Owner to confirm desktop and mobile stack wrapping, both themes, and the static export payload before merging.
 
-- **DL-329 — OPEN QUESTION** Owner to verify the revised header at rest, over scrolled content and in the mobile drawer, and confirm that the visible paused state matches the saved preference. [Navbar refinement](rebuild-02/42-adaptive-navbar-recommendation.md#13-motion-label-and-clear-resting-header-dl-329).
+- **DL-332 — OPEN QUESTION** Owner to verify the final motion behavior and footer layout locally, confirm CI on the exact release commit, and promote it through the GitHub Pages workflow. [Release review](rebuild-02/42-adaptive-navbar-recommendation.md#16-automatic-motion-and-release-review-dl-332).

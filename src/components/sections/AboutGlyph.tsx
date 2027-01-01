@@ -15,17 +15,6 @@ export default function AboutGlyph({ frames }: { frames: GlyphFrame[] }) {
     let mounted = true;
     let display: DisplayController | undefined;
 
-    function syncMotion() {
-      if (!display) return;
-      if (document.documentElement.hasAttribute('data-motion-paused')) {
-        display.pause();
-        display.setTransition('none');
-      } else {
-        display.setTransition(transition);
-        display.play();
-      }
-    }
-
     async function mount(target: HTMLDivElement) {
       try {
         const { mountDisplay } = await import('nanodes');
@@ -33,13 +22,9 @@ export default function AboutGlyph({ frames }: { frames: GlyphFrame[] }) {
         display = mountDisplay(target, frames, {
           variant: 'text',
           transition,
-          interval: 2600,
           autoplay: false,
           branding: false,
-          pauseOnHover: window.matchMedia('(any-hover: hover)').matches,
         });
-        syncMotion();
-        window.addEventListener('portfolio-motion-change', syncMotion);
       } catch (error) {
         if (mounted) console.error('The About Nanodes display could not be rendered.', error);
       }
@@ -62,7 +47,6 @@ export default function AboutGlyph({ frames }: { frames: GlyphFrame[] }) {
     return () => {
       mounted = false;
       observer?.disconnect();
-      window.removeEventListener('portfolio-motion-change', syncMotion);
       display?.destroy();
     };
   }, [frames]);

@@ -536,8 +536,7 @@ header.glass-role-utility::before {
 }
 
 header.glass-role-utility:not([data-enhanced]) .nav-tools :global([data-theme-group]),
-header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn,
-header.glass-role-utility:not([data-enhanced]) .motion {
+header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn {
   visibility: hidden;
 }
 
@@ -569,53 +568,8 @@ header.glass-role-utility:not([data-enhanced]) .motion {
   }
 }
 
-.motion {
-  display: grid;
-  grid-auto-flow: column;
-  gap: 0.375rem;
-  place-items: center;
-  min-block-size: 2rem;
-  padding-inline: 0.625rem;
-  flex: none;
-  border-radius: var(--radius-pill);
-  color: var(--color-ink-muted);
-  background: var(--color-surface-2);
-  cursor: pointer;
-  font-size: var(--text-meta);
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-}
-.motion:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus, [aria-pressed='true']) {
-  color: var(--color-accent-text);
-  background: var(--color-accent-soft);
-}
-.motion-state {
-  display: grid;
-  place-items: center;
-  font-weight: 650;
-}
-.motion-state > span { grid-area: 1 / 1; }
-.motion[aria-pressed='true'] .motion-auto,
-.motion[aria-pressed='false'] .motion-paused {
-  opacity: 0;
-}
-.mobile-nav-theme { gap: .625rem; align-items: center; }
-.mobile-nav-theme .motion { min-block-size: 2.75rem; }
-@media (920px < width < 1152px) {
-  .motion {
-    grid-auto-flow: row;
-    align-content: center;
-    gap: 0.125rem;
-    padding-inline: 0.3125rem;
-    font-size: 0.6875rem;
-  }
-}
 @media (max-height: 440px) and (width <= 920px) {
   .mobile-nav ul { display: grid; grid-template-columns: 1fr 1fr; }
-}
-@media (scripting: none) {
-  .motion { display: none; }
 }
 
 @media (920px < width <= 1040px) {

@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-329, navbar refinement).
+- **Last updated** — 2027-01-01 (DL-332, automatic motion and release review).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-332.** The footer control was removed, effects use automatic eligibility checks, and the navbar retains its adaptive glass. The owner reported focused and WebGL passes before the final change. Runtime verification and CI for the final release commit remain pending. [Release review](rebuild-02/42-adaptive-navbar-recommendation.md#16-automatic-motion-and-release-review-dl-332).
 
 **VERIFIED — DL-329.** The navbar has a visible motion label and a clear resting surface, with the existing adaptive glass on scroll. Owner browser and contrast checks are pending. [Navbar refinement](rebuild-02/42-adaptive-navbar-recommendation.md#13-motion-label-and-clear-resting-header-dl-329).
 
