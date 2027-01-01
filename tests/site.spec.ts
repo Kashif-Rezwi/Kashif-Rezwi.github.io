@@ -29,7 +29,7 @@ test('editorial reading surfaces and tactile actions share the theme design role
     const heading = page.locator('#about h2');
     const label = page.locator('#about .section-label').first();
     const project = page.locator('#work article.glass-role-surface').first();
-    const contact = page.locator('#contact .glass-role-surface');
+    const contact = page.locator('#contact .container-site');
     const tech = project.locator('.tech-tag').first();
     const resume = page.locator('#home a[data-resume-link]');
     const projectAction = project.locator('a[data-cursor="wrap"]').filter({ hasText: 'Read case study' });
@@ -39,7 +39,7 @@ test('editorial reading surfaces and tactile actions share the theme design role
     await expect(project).toHaveCSS('border-top-width', '0px');
     await expect(project).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(contact).toHaveCSS('backdrop-filter', 'none');
-    await expect(contact).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(22, 22, 22)');
+    await expect(contact).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(tech).toHaveCSS('background-color', theme === 'light' ? 'rgb(240, 240, 240)' : 'rgb(28, 28, 28)');
     await expect(tech).toHaveCSS('font-size', '12px');
     await expect(resume).toHaveCSS('min-block-size', '44px');
@@ -63,24 +63,23 @@ test('mobile Hero leads with portrait and profiles and keeps actions immediately
         const heroSocial = document.querySelector('#home nav')!;
         const portrait = document.querySelector('#home [data-portrait-blob]')!;
         const contactMail = document.querySelector('#contact a[href^="mailto:"]')!;
-        const contactCopy = document.querySelector('#contact button[aria-label^="Copy"]')!;
-        const contactSocial = document.querySelector('#contact nav')!;
+        const linkedIn = document.querySelector('#contact a[href*="linkedin.com"]')!;
         const contactArt = document.querySelector('#ascii-interactive-zone')!;
         const rect = (el: Element) => el.getBoundingClientRect();
         const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-        const tapTargets = [...heroSocial.querySelectorAll('a'), ...contactSocial.querySelectorAll('a'), contactCopy];
+        const tapTargets = [...heroSocial.querySelectorAll('a'), contactMail, linkedIn];
         return {
           firstPaint: [name, role, bio, resume.parentElement!].every(el => getComputedStyle(el).animationName === 'none' && getComputedStyle(el).opacity === '1'),
           heroActionInView: rect(resume).bottom <= innerHeight + 1 && rect(heroMail).bottom <= innerHeight + 1,
           heroArtworkFirst: rect(portrait).bottom <= rect(heroSocial).top && rect(heroSocial).bottom <= rect(name).top,
           profilesCentered: Math.abs(rect(heroSocial).left + rect(heroSocial).width / 2 - rect(portrait).left - rect(portrait).width / 2) < 1,
           socialRow: rect(heroSocial).height === 44,
-          contactArtworkFollows: rect(contactCopy).bottom <= rect(contactSocial).top && rect(contactSocial).bottom <= rect(contactArt).top,
-          domOrder: before(resume, heroSocial) && before(heroMail, portrait) && before(contactMail, contactSocial) && before(contactCopy, contactArt),
+          contactArtworkFirst: rect(contactArt).bottom <= rect(document.querySelector('#contact h2')!).top,
+          domOrder: before(resume, heroSocial) && before(heroMail, portrait) && before(contactMail, linkedIn) && before(linkedIn, contactArt),
           tapTargets: tapTargets.every(el => rect(el).height >= 44),
           fits: document.documentElement.scrollWidth <= innerWidth,
         };
-      })).toEqual({ firstPaint: true, heroActionInView: true, heroArtworkFirst: true, profilesCentered: true, socialRow: true, contactArtworkFollows: true, domOrder: true, tapTargets: true, fits: true });
+      })).toEqual({ firstPaint: true, heroActionInView: true, heroArtworkFirst: true, profilesCentered: true, socialRow: true, contactArtworkFirst: true, domOrder: true, tapTargets: true, fits: true });
     }
   }
 });
@@ -563,16 +562,51 @@ test('initial render has no unexpected layout shift when the Contact display mou
   expect(Number(await page.locator('html').getAttribute('data-layout-shift') ?? 0)).toBeLessThan(0.01);
 });
 
-test('Contact email copy button announces status without shifting layout', { tag: '@gate' }, async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('Contact and footer keep a single set of contact links', { tag: '@gate' }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const path of ['./', './resume/', './work/nanodes/']) {
+    await page.goto(path);
+    const footer = page.getByRole('contentinfo');
+    if (path === './') {
+      await expect(page.locator('#contact').getByRole('heading', { name: 'What are you building?' })).toBeVisible();
+    }
+    const profiles = footer.getByRole('navigation', { name: 'Social profiles' });
+    for (const name of ['GitHub profile', 'LinkedIn profile', 'LeetCode profile', 'dev.to blog']) {
+      await expect(profiles.getByRole('link', { name })).toBeVisible();
+    }
+    const source = footer.getByRole('link', { name: 'Source' });
+    for (const width of [320, 390, 640, 641, 896, 900, 901, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      // Read both rows in the same frame so scroll anchoring cannot skew their relative positions.
+      await expect.poll(() => footer.evaluate(el => {
+        const credit = el.querySelector('p')!.getBoundingClientRect();
+        const icons = el.querySelector('nav')!.getBoundingClientRect();
+        return {
+          fits: el.scrollWidth <= el.clientWidth,
+          creditHeight: credit.height,
+          profilesHeight: icons.height,
+          aligned: matchMedia('(max-width: 40rem)').matches
+            ? icons.top >= credit.bottom
+            : Math.abs(icons.top - credit.top) < 1,
+        };
+      }), { message: `Footer at ${width}px on ${path}` }).toEqual({
+        fits: true, creditHeight: 44, profilesHeight: 44, aligned: true,
+      });
+    }
+    await expect(footer.locator('a[href^="mailto:"]')).toHaveCount(0);
+    await expect(profiles.getByRole('link')).toHaveCount(4);
+    await expect(source).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Back to top' })).toHaveCount(0);
+  }
+});
+
+test('Contact invitation leads to direct email and LinkedIn actions', { tag: '@gate' }, async ({ page }) => {
   await page.goto('./#contact');
-  const trigger = page.getByRole('button', { name: /Copy kashifrezwi850@gmail\.com/ });
-  await expect(trigger).toBeVisible();
-  const before = await trigger.boundingBox();
-  await trigger.click();
-  await expect(page.locator('#contact [role="status"]')).toHaveText(/Copied|Copy failed/);
-  expect(await trigger.boundingBox()).toEqual(before);
+  const contact = page.locator('#contact');
+  await expect(contact.getByText('Let’s talk.', { exact: true })).toBeVisible();
+  await expect(contact.getByRole('link', { name: 'Send an email' })).toHaveAttribute('href', /^mailto:/);
+  await expect(contact.getByRole('link', { name: 'LinkedIn' })).toBeVisible();
+  await expect(contact.locator('[data-copy-email]')).toHaveCount(0);
 });
 
 test('About actions wrap at enlarged text and Skills stays anchored across views', { tag: '@gate' }, async ({ page }) => {

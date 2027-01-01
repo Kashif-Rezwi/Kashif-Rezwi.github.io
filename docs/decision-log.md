@@ -2539,3 +2539,43 @@
 ## DL-310 — Homepage first paint before hydration
 
 **VERIFIED —** Owner requested sub-two-second mobile LCP, performance at least 95, and preserved design and interactions. The static homepage now starts hydration downloads after content first paints, with immediate startup for hidden or unsupported contexts and a 1.5s fallback. The Skills list remains keyboard scrollable before enhancement. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#39-homepage-paint-and-hydration-dl-310).
+
+## DL-311 — Contact and footer
+
+**VERIFIED —** Owner approved the compact Contact card and contextual footer. Retain the interactive Nanodes artwork and both email actions. Give LinkedIn an explicit label beside the contact options. Share the credit, source and top link across pages.
+
+## DL-312 — Open Contact layout
+
+**VERIFIED —** Owner requested a fresh closing design. Removed the surrounding panel and paired the invitation with the existing live artwork. Grouped email and LinkedIn above the copy control and moved source navigation to the right of the footer.
+
+## DL-313 — Contact invitation and footer profiles
+
+**VERIFIED —** Owner selected “What are you building?” with the shared section heading and hiring invitation. Reuse the hero profile links in the footer and keep the interactive technology display.
+
+## DL-314 — Contact invitation
+
+**VERIFIED —** Owner requested “Let’s talk.” between the heading and copy and removal of the copy-address row. Retain mailto, LinkedIn and Nanodes.
+
+## DL-315 — Contact and footer pre-production review
+
+**VERIFIED —** Retain the owner-selected heading, invitation and Nanodes interaction. Tighten the invitation, constrain the artwork column and stack the footer at narrow widths. Owner runs checks locally.
+
+## DL-316 — Mobile Contact artwork first
+
+**VERIFIED —** Owner requested Nanodes above the invitation on stacked screens. Reverse the visual column at the existing 900px breakpoint.
+
+## DL-317 — Footer credit
+
+**VERIFIED —** Owner requested a personal alternative to the optional copyright line. Use a short authorship credit beside Site source.
+
+## DL-318 — Mobile footer signature
+
+**VERIFIED —** Owner requested a design and build credit with Source followed by a separate profile row.
+
+## DL-319 — Final Contact and footer audit
+
+**VERIFIED —** Preserve the single contact invitation and signature layout. Remove retired icon branches and simplify footer rules. Owner runs local checks.
+
+## DL-320 — Footer geometry sampling
+
+**VERIFIED —** Owner reported variable alignment failures across engines. Measure both rectangles in one browser evaluation and preserve the original tolerance.

@@ -2,10 +2,28 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-310, homepage paint and hydration).
+- **Last updated** — 2027-01-01 (DL-311, Contact and footer).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-320.** Footer geometry sampling revised. Owner rerun pending after freeing disk space.
+
+**VERIFIED — DL-319.** Contact and footer source review complete. Owner browser checks pending.
+
+**VERIFIED — DL-318.** Mobile signature and profile rows updated. Owner visual review pending.
+
+**VERIFIED — DL-317.** Footer uses a personal builder credit. Owner visual check pending.
+
+**VERIFIED — DL-316.** Mobile Contact places Nanodes above the invitation. Local review pending.
+
+**VERIFIED — DL-315.** Contact and footer static review complete. Local browser and release checks pending owner execution.
+
+**VERIFIED — DL-313.** Contact uses the shared heading and the footer includes four profile icons. Local visual and interaction checks pending owner review.
+
+**VERIFIED — DL-312.** Contact now uses an open layout and a compact footer. Owner visual review and local checks pending.
+
+**VERIFIED — DL-311.** Contact groups the email actions and LinkedIn. The shared footer offers contact links on pages without a Contact section. [Review](rebuild-02/43-portfolio-visual-refinement-audit.md#40-contact-and-footer-dl-311).
 
 **VERIFIED — DL-310.** Local mobile Lighthouse Home scored 100 in three runs. Median LCP was 1.51s with zero CLS. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#39-homepage-paint-and-hydration-dl-310).
 

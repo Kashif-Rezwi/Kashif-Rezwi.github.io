@@ -13,184 +13,93 @@
   z-index: 1;
 }
 
-.contact-left-layout {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.contact-social-rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.25rem;
-  flex-shrink: 0;
-  order: -1;
-}
-
-.contact-social-btn {
-  color: var(--color-ink-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  text-decoration: none;
-  background: transparent;
-  border: none;
-  padding: 0;
-  line-height: 1;
-  transition: color var(--duration-fast) ease, filter var(--duration-fast) ease;
-}
-
-.contact-social-btn svg {
-  display: block;
-  transition: transform var(--duration-fast) ease;
-}
-
-.contact-social-btn:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) svg {
-  transform: translateY(-2px) scale(1.12);
-}
-
-.contact-social-btn:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
-  color: var(--color-accent-light);
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-accent) 45%, transparent));
-}
-
 .contact-content {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  align-items: flex-start;
   flex: 1;
   min-width: 0;
-  max-width: 580px;
-  box-sizing: border-box;
-  padding: 1.5rem 1.75rem;
+  max-width: 36rem;
+  gap: 1rem;
+  overflow-wrap: anywhere;
 }
 
-.contact-heading {
-  font-size: clamp(2rem, 4.5vw, 2.75rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
+.contact-content > :first-child { margin-bottom: 0; }
+
+.invitation {
   margin: 0;
   color: var(--color-ink);
+  font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: -.05em;
+  line-height: 1.08;
 }
 
 .contact-sub {
   font-size: var(--text-copy);
   color: var(--color-ink-muted);
   max-width: 52ch;
+  text-wrap: balance;
   margin: 0;
   line-height: 1.65;
 }
 
-.contact-ctas {
+.actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1rem 1.25rem;
-  margin-top: 0.25rem;
+  gap: .5rem 1.5rem;
+  max-width: 100%;
+  margin-top: .75rem;
 }
 
-.contact-extra-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  margin-top: 0.25rem;
+.actions a {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.contact-meta-link,
-.contact-meta-location {
+.linkedin {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  color: var(--color-ink-dim);
+  gap: .375rem;
+  min-block-size: 44px;
+  font-weight: 500;
+  color: var(--color-ink);
 }
 
-.contact-meta-link:is(:hover, :focus-visible, :where([data-focus-goo-keyboard]):focus) {
+.linkedin span {
   color: var(--color-accent-text);
-}
-
-.contact-meta-link {
-  min-block-size: 2.5rem;
 }
 
 .contact-right-element {
   flex-shrink: 0;
+  max-width: 45%;
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 0;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
   .contact-inner {
-    flex-direction: column;
-    gap: var(--space-content-lg);
-  }
-
-  .contact-left-layout {
-    flex-direction: column;
-    gap: var(--space-content-md);
-    width: 100%;
-  }
-
-  .contact-social-rail {
-    order: 0;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-content-sm);
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .contact-social-btn {
-    width: 44px;
-    height: 44px;
-  }
-
-  .contact-right-element {
-    width: 100%;
+    flex-direction: column-reverse;
+    gap: 2rem;
   }
 
   .contact-content {
     width: 100%;
-    max-width: 38rem;
+    flex: none;
   }
 
-  .contact-meta-link {
-    min-block-size: 2.75rem;
+  .contact-right-element {
+    max-width: 100%;
+    width: 100%;
   }
 }
 
 @media (max-width: 480px) {
-  .contact-heading {
-    font-size: clamp(1.75rem, 7vw, 2.5rem);
-  }
-  .contact-ctas {
-    gap: var(--space-content-xs) var(--space-content-md);
-  }
-  .contact-content {
-    padding: 1.25rem;
-  }
-}
-
-.contact-content, .contact-heading, .contact-meta-link, .contact-meta-location {
-  min-width: 0;
-  max-inline-size: 100%;
-  overflow-wrap: anywhere;
-}
-.contact-ctas > * { min-inline-size: 0; }
-.contact-ctas a {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  .actions { gap: .5rem 1rem; margin-top: .25rem; }
+  .contact-content { gap: .75rem; }
 }

@@ -451,3 +451,43 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 **VERIFIED —** Mobile performance, accessibility, best practices and SEO were all 100 on each final run. The original and paint-first loading paths with identical final asset hashes matched ten hero element rectangles per viewport across 320, 390, 768, 1024 and 1440 CSS pixels in light and dark with reduced motion. All 24 WebGL and 12 companion preview cases passed. Lint, typecheck, 77 unit checks and both contrast suites passed. Hosted review and deployment remain owner-gated.
 
 **VERIFIED —** Final regular suite 227/227 across Chromium, Firefox and WebKit with zero retries. An earlier run also missed the first pointer movement in one WebKit blur/focus case. That case passed in the full rerun without changes to pointer code or assertions. Monitor cold-start pointer readiness on hosted preview.
+
+## 40. Contact and footer (DL-311)
+
+**VERIFIED —** Intake develop 1442353, two ahead of local origin/develop, clean. The homepage repeated four profiles and email immediately above the footer. The card mentioned Kolkata twice. Retaining the rail would repeat Hero links. Moving all contact actions into the footer would separate the invitation from its actions. Chose a single glass panel with two email actions, a labeled LinkedIn link and the existing Nanodes display. The shared footer uses the presence of Contact to hide redundant contact links while retaining them on detail pages. A native top anchor works across routes. Review mobile ordering, copy feedback, glyph keyboard activation and footer navigation locally. Owner runs tests per request.
+
+## 41. Contact sign-off (DL-312)
+
+**VERIFIED —** Intake develop 1442353 ahead of local origin/develop by two with DL-311 pending. Chose an open layout over another bordered panel to share the dot background with the artwork. Dennis Snellenberg’s invitation and Brittany Chiang’s closing credit informed the hierarchy. Local checks reserved for the owner, including mobile action order, keyboard animation and footer routing.
+
+## 42. Contact invitation and profiles (DL-313)
+
+**VERIFIED —** Intake develop 1442353, two ahead of origin/develop with pending Contact and footer work. Replaced the custom headline and label styles with SectionHeader. Reused SocialRail with 44px targets and a centered row above the credits on narrow screens. Retained email access on inner pages and LinkedIn through the shared icons. Owner runs browser checks locally.
+
+## 43. Contact invitation (DL-314)
+
+**VERIFIED —** Added a short accent line under the shared heading and removed the retired clipboard component and styles. Updated the mobile order and direct contact checks for local owner execution.
+
+## 44. Contact and footer review (DL-315)
+
+**VERIFIED —** Intake develop 1442353 two ahead of local origin/develop f885707. Preserved pending staged changes. Reviewed shared heading, availability copy, action order, section sizing, profile navigation, reduced motion and page-specific email. Chose a single column below 30rem over competing narrow credit and action columns. Added footer width checks at 320, 390, 896 and 1440. Runtime and visual verification remain with the owner.
+
+## 45. Mobile Contact artwork (DL-316)
+
+**VERIFIED —** At 900px and below, Contact places the existing interactive zone above the heading. The mobile geometry assertion follows the new layout. Email and LinkedIn precede the animation in keyboard order. Owner runs browser checks.
+
+## 46. Footer credit (DL-317)
+
+**VERIFIED —** Replaced the generated year and copyright notice with a personal builder credit. Local review pending.
+
+## 47. Footer signature (DL-318)
+
+**VERIFIED —** Centered the credit and Source above the profile rail on phones with wrapping available for enlarged text. Owner verifies locally.
+
+## 50. Contact and footer release review (DL-319)
+
+**VERIFIED —** Intake develop 1442353 two ahead with staged edits. Reviewed wrapping, action spacing, artwork placement and credit alignment. Tightened mobile spacing, kept Source together, removed unused phone, resume and location icons, and expanded geometry checks around the responsive boundaries. Static review only. Local execution pending owner.
+
+## 51. Local audit follow-up (DL-320)
+
+**VERIFIED —** Owner reported 26/29 focused and 227/230 regular checks. Separate bounding box calls sampled different frames. Grouped the geometry assertions in one poll. Two WebKit cases reported ENOSPC during teardown. Owner rerun pending.
