@@ -47,7 +47,7 @@ test('editorial reading surfaces and tactile actions share the theme design role
   }
 });
 
-test('narrow Hero and Contact prioritize reading and actions without a delayed entrance', { tag: '@gate' }, async ({ page }) => {
+test('mobile Hero leads with portrait and profiles and keeps actions immediately available', { tag: '@gate' }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -72,13 +72,15 @@ test('narrow Hero and Contact prioritize reading and actions without a delayed e
         return {
           firstPaint: [name, role, bio, resume.parentElement!].every(el => getComputedStyle(el).animationName === 'none' && getComputedStyle(el).opacity === '1'),
           heroActionInView: rect(resume).bottom <= innerHeight + 1 && rect(heroMail).bottom <= innerHeight + 1,
-          heroArtworkFollows: rect(resume).bottom <= rect(portrait).top && rect(heroMail).bottom <= rect(heroSocial).top,
+          heroArtworkFirst: rect(portrait).bottom <= rect(heroSocial).top && rect(heroSocial).bottom <= rect(name).top,
+          profilesCentered: Math.abs(rect(heroSocial).left + rect(heroSocial).width / 2 - rect(portrait).left - rect(portrait).width / 2) < 1,
+          socialRow: rect(heroSocial).height === 44,
           contactArtworkFollows: rect(contactCopy).bottom <= rect(contactSocial).top && rect(contactSocial).bottom <= rect(contactArt).top,
           domOrder: before(resume, heroSocial) && before(heroMail, portrait) && before(contactMail, contactSocial) && before(contactCopy, contactArt),
           tapTargets: tapTargets.every(el => rect(el).height >= 44),
           fits: document.documentElement.scrollWidth <= innerWidth,
         };
-      })).toEqual({ firstPaint: true, heroActionInView: true, heroArtworkFollows: true, contactArtworkFollows: true, domOrder: true, tapTargets: true, fits: true });
+      })).toEqual({ firstPaint: true, heroActionInView: true, heroArtworkFirst: true, profilesCentered: true, socialRow: true, contactArtworkFollows: true, domOrder: true, tapTargets: true, fits: true });
     }
   }
 });

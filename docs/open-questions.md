@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2027-01-01 (DL-287, local refinement review).
+- **Last updated** — 2027-01-01 (DL-290, hero copy selection).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -278,3 +278,9 @@
 - **DL-286 update — VERIFIED:** Owner approved Phase 5, reviewed the first pass and requested the glow and cue removal. Local 12 targeted, 215 normal and 24 WebGL passed. **OPEN QUESTION — Owner:** Review the revised Skills views and approve Phase 6 motion and accessibility assessment. [Phase 5 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#16-phase-5--skills-refinement-dl-286).
 
 - **DL-287 update — OPEN QUESTION:** Owner approved portfolio refinements. Owner review of the local result, including the shorter introduction, motion toggle and revised project cues, is pending. Hosted CI and mobile performance evidence remain outstanding.
+
+- **DL-288 — OPEN QUESTION** Owner visual and copy review of the portrait-first mobile hero and the Swipe One introduction before release.
+
+- **DL-289 — OPEN QUESTION** Owner review of the current introduction supersedes the DL-288 copy question. Release remains owner controlled.
+
+- **DL-290 — VERIFIED** Owner selected introduction 4, resolving DL-289 copy review.

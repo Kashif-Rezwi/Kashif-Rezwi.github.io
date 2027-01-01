@@ -22,8 +22,8 @@ export default function Hero() {
             <HeroRole />
 
             <p className={styles['hero-bio']}>
-              I build full-stack SaaS features, from database to dashboard. My personal projects
-              explore AI applications and developer tools.
+              I love turning a rough idea into a product people can use. I’m strongest on the frontend,
+              where I get to figure out what belongs on the screen and what the next click should do.
             </p>
 
             <div className={styles['hero-ctas']}>

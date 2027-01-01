@@ -2,10 +2,14 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-287, local refinement review).
+- **Last updated** — 2027-01-01 (DL-290, hero copy selection).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-290.** Owner selected introduction 4. The hero now describes early product development and frontend design decisions. See [review](rebuild-02/43-portfolio-visual-refinement-audit.md#20-hero-copy-selection-dl-290).
+
+**OPEN QUESTION —** Owner review before release.
 
 **VERIFIED — DL-287.** Owner approved the audit refinements. Local development version includes saved automatic motion controls, mobile and large-text fixes, and reading and interaction refinements. Local 221/221 regular, isolated 24/24 WebGL, 29/29 final targeted tests. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#17-portfolio-refinement-and-motion-controls-dl-287).
 

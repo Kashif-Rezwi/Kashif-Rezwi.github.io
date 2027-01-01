@@ -2,7 +2,7 @@
 
 - **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, and track approved refinements.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-287, local refinement review).
+- **Last updated:** 2027-01-01 (DL-290, hero copy selection).
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -295,3 +295,23 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 - Single local simulated mobile Lighthouse run on the plain static preview measured accessibility 100, performance 69, LCP 7.4s on the pixel role and zero CLS. The keyboard model also loaded during idle time. The trace does not establish a causal link to LCP. Compare compressed delivery on a hosted preview before altering prewarming or loading priorities.
 
 **OPEN QUESTION —** Owner visual review, content sign-off and release decision. Hosted CI, hardware, assistive technology and field performance verification remain open. No publication. The index changed externally during verification. Review the full diff against HEAD before committing.
+
+## 18. Hero refinement (DL-288)
+
+**VERIFIED —** Clean intake develop 6c1e7c9 matches local origin/develop. Local main and origin/main 1cf7a01. The owner's request supersedes the previous narrow-screen composition. The existing Experience record and the owner’s preferred introduction, application answers, professional profile and three résumé variants support the React focus and the workflow analytics contribution. Swipe One is the product.
+
+**INFERRED —** A centered row below the portrait keeps four targets together where a left rail would wrap. The introduction pairs the owner’s preferred database-to-dashboard phrase with one shipped feature. Keep the role animation, portrait effects and native actions. Only Hero markup, its CSS and the responsive browser contract are in the implementation scope. Restore the prior mobile grid and associated assertion together if reverted.
+
+**VERIFIED —** Static build passed. Targeted browser checks cover both themes at 320 × 568 and 390 × 844, including layout order, 44px targets, viewport fit, DOM traversal and immediate actions. Additional screenshots at 768 and 1440px. Resume bottom measured 523px at 320 × 568 and 704px at 390 × 844. Owner review pending.
+
+## 19. Hero introduction (DL-289)
+
+**VERIFIED —** Local develop 6c1e7c9 matches origin/develop with DL-288 work in progress. Owner requested one present-tense summary. The profile, positioning, master résumés and project evidence support React, TypeScript, workflow interfaces and interest in AI developer tools for code review.
+
+**INFERRED —** The role display already covers full-stack development. Use the paragraph for the visitor benefit and a specific interest. A stack inventory duplicates Skills. The owner reserved employment examples for Experience. Portfolio references [Brittany Chiang](https://brittanychiang.com/) and [Sara Soueidan](https://www.sarasoueidan.com/) informed the first-person tone. [Mark Erikson’s résumé](https://blog.isquaredsoftware.com/images/Mark%20Erikson%20-%20Resume%20-%202024.pdf) informed the specialty-first phrasing.
+
+**VERIFIED —** Updated the Hero paragraph only in the implementation. Rebuilt the export, 4/4 targeted browser checks passed. Confirmed both actions in view at 320 × 568 and 390 × 844, with matching document widths and a desktop check at 1440px. Local review pending.
+
+## 20. Hero copy selection (DL-290)
+
+**VERIFIED —** Owner selected option 4 over the earlier AI-focused wording. Local develop 6c1e7c9 matches origin/develop with the prior hero work in progress. The selected text describes current strengths and product design interests.

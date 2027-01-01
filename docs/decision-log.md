@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2027-01-01 (DL-287, local refinement review).
+- **Last updated** — 2027-01-01 (DL-290, hero copy selection).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2451,3 +2451,15 @@
 
 - **VERIFIED —** Owner approved proceeding with the follow-up audit. Local develop f49f8d3. One saved pause preference, responsive type and interaction updates, and targeted regressions are implemented. The regular suite passed 221/221, isolated WebGL 24/24, and final checks 29/29 after the before-paint preference and artwork fit changes. [Details and limits](rebuild-02/43-portfolio-visual-refinement-audit.md#17-portfolio-refinement-and-motion-controls-dl-287).
 - **OPEN QUESTION —** Owner visual review and release approval. Hosted performance and CI checks remain open. No agent staging, commit, push, merge or deployment.
+
+## DL-288 — Hero refinement (2027-01-01)
+
+**VERIFIED —** The owner requested a product-specific introduction and the portrait above the name on mobile. Chose one centered row of social links below the portrait. Preserve existing content evidence, keyboard sequence, desktop artwork and route behavior. [Review](rebuild-02/43-portfolio-visual-refinement-audit.md#18-hero-refinement-dl-288).
+
+## DL-289 — Present-day hero introduction (2027-01-01)
+
+**VERIFIED —** Owner requested current strengths and interests, reserving past contributions for Experience. The new hero description supersedes DL-288 copy. Keep the portrait-first layout. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#19-hero-introduction-dl-289).
+
+## DL-290 — Hero copy selection (2027-01-01)
+
+**VERIFIED —** Owner selected option 4. Replaced only the hero paragraph in the application. This supersedes DL-289 wording.
