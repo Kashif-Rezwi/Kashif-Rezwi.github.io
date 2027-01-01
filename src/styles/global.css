@@ -341,8 +341,22 @@
     }
   }
 
+  .tech-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-content-xs);
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .tech-item > svg {
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+    color: light-dark(var(--stack-icon-light, var(--color-accent-text)), var(--stack-icon-dark, var(--color-accent-text)));
+  }
+
   .tech-tag {
-    display: inline-block;
     padding: 0.15rem 0.45rem;
     background: var(--color-surface-2);
     color: var(--color-ink-muted);

@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { experience } from '@/data/experience';
 import SectionHeader from '@/components/ui/SectionHeader';
+import TechnologyItem from '@/components/ui/TechnologyItem';
 import styles from './Experience.module.css';
 import timeline from './Timeline.module.css';
 
@@ -42,9 +43,12 @@ export default function Experience() {
                     </div>
                   ) : <Fragment key={company}>{list}</Fragment>;
                 })}
-                <p className={styles['exp-tech']}>
-                  <strong>Stack</strong> {tech.join(' · ')}
-                </p>
+                <div className={styles['exp-tech']}>
+                  <strong>Stack</strong>
+                  <ul className={styles['exp-tech-list']} role="list" aria-label="Stack">
+                    {tech.map(name => <TechnologyItem key={name} name={name} />)}
+                  </ul>
+                </div>
               </div>
             </article>
           ))}

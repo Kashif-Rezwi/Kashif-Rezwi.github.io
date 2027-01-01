@@ -2,7 +2,7 @@
 
 - **Purpose:** The single log of everything unresolved. Anything not verified or not clear lives here — never a guess.
 - **Authority:** Entries are created during verified work; each has an owner and an explicit resolution path.
-- **Last updated** — 2027-01-01 (DL-324, Contact hierarchy and link).
+- **Last updated** — 2027-01-01 (DL-325, technology stacks).
 - **Related:** [AGENTS.md](../AGENTS.md) · [source-register.md](./source-register.md) · [project-status.md](./project-status.md)
 
 | ID | Question | Source / context | Owner | What's needed to resolve | Status |
@@ -312,3 +312,5 @@
 - **DL-321 and DL-323 — VERIFIED** Owner reported that the hosted push gate and extended CI passed on `79c9cd6`.
 
 - **DL-324 — OPEN QUESTION** Owner to check the revised Contact hierarchy and LinkedIn arrow locally and confirm CI on the final commit before merging.
+
+- **DL-325 — OPEN QUESTION** Owner to confirm desktop and mobile stack wrapping, both themes, and the static export payload before merging.

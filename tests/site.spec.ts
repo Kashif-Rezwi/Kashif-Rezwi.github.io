@@ -31,6 +31,9 @@ test('editorial reading surfaces and tactile actions share the theme design role
     const project = page.locator('#work article.glass-role-surface').first();
     const contact = page.locator('#contact .container-site');
     const tech = project.locator('.tech-tag').first();
+    const stack = page.getByRole('list', { name: 'Stack', exact: true }).first();
+    const reactMark = stack.getByRole('listitem').filter({ hasText: /^React$/ }).locator('svg');
+    const skillsReactMark = page.locator('#skills [data-core="true"] [data-skill-id="react"] svg');
     const resume = page.locator('#home a[data-resume-link]');
     const projectAction = project.locator('a[data-cursor="wrap"]').filter({ hasText: 'Read case study' });
 
@@ -42,6 +45,10 @@ test('editorial reading surfaces and tactile actions share the theme design role
     await expect(contact).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(tech).toHaveCSS('background-color', theme === 'light' ? 'rgb(240, 240, 240)' : 'rgb(28, 28, 28)');
     await expect(tech).toHaveCSS('font-size', '12px');
+    await expect(tech.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    await expect(reactMark).toHaveCSS('color', await skillsReactMark.evaluate(icon => getComputedStyle(icon).color));
+    const experienceItems = page.locator('#experience .tech-item');
+    await expect(experienceItems.locator('svg[aria-hidden="true"]')).toHaveCount(await experienceItems.count());
     await expect(resume).toHaveCSS('min-block-size', '44px');
     await expect(projectAction).toHaveCSS('min-block-size', '40px');
   }
@@ -143,7 +150,9 @@ test('case-study section index matches authored headings and native fragment nav
     expect(await index.getByRole('link').evaluateAll(nodes =>
       nodes.map(node => ({ label: node.textContent, href: node.getAttribute('href') }))
     )).toEqual(headings);
-    await expect(page.locator('#tech-stack')).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: 'Tech stack', exact: true })).toHaveAttribute('id', 'tech-stack');
+    const techStack = page.getByRole('list', { name: 'Tech stack', exact: true });
+    await expect(techStack.locator('svg[aria-hidden="true"]')).toHaveCount(await techStack.getByRole('listitem').count());
     const cover = page.locator('figure img');
     if (await cover.count()) {
       const screenshot = page.getByRole('link', { name: 'Open screenshot', exact: true });

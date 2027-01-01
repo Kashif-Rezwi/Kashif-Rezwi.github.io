@@ -2595,3 +2595,11 @@
 ## DL-324 — Simplify the Contact heading and share link motion
 
 **VERIFIED —** The owner asked to keep “Contact” and reduce or remove the question. Removed the question and used the existing small “Contact” label as the heading, with “Let’s talk.” as the visual lead. LinkedIn shares the hero link's SVG and diagonal hover and focus motion. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#55-contact-hierarchy-and-link-dl-324).
+
+## DL-325 — Share technology marks across portfolio stacks
+
+**VERIFIED —** The owner requested the Skills visual treatment for portfolio stack lists. Use theme-aware icons beside the authored technology names in Experience, featured projects and case-study sidebars. Keep an open list in Experience and compact tags in project views. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#56-technology-stacks-dl-325).
+
+## DL-326 — Complete stack icon coverage
+
+**VERIFIED —** The owner asked for icons on the remaining stack entries. Use sourced project marks where available and compact concept symbols for the rest. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#57-stack-icon-coverage-dl-326).

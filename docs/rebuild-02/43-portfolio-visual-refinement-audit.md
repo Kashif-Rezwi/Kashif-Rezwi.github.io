@@ -2,7 +2,7 @@
 
 - **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, and track approved refinements.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-324, Contact hierarchy and link).
+- **Last updated:** 2027-01-01 (DL-326, stack icon coverage).
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -523,3 +523,23 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 **Plan.** Update the Contact markup, CSS and existing browser assertions. Extract the hero arrow for both links. Keep the existing Contact actions and artwork layout. The owner checks the heading and links locally and verifies the final commit in CI before merging.
 
 **VERIFIED —** The label is now an `h2` with the original label typography. The invitation, hiring copy and action order are preserved. Both links use the same decorative SVG and global reduced-motion-aware translation. The existing Contact browser check covers the heading, invitation and LinkedIn arrow markup.
+
+## 56. Technology stacks (DL-325)
+
+**VERIFIED —** Started on clean `develop` at `afc6e1a`, one commit ahead of local `origin/develop` at `79c9cd6`. Local `origin/main` is `1cf7a01`, with merge base `8f737b1`. Experience has dot-separated stack text. Featured project cards and case studies use neutral tags. The Skills directory already renders contrast-adjusted brand icons beside readable names.
+
+**INFERRED —** Coloring entire labels or adding a chip background to every Experience item would pull attention away from the work. Use the Skills treatment of a colored icon beside neutral text. Keep Experience as an open, wrapping list and retain compact tags in the project views.
+
+**Plan.** Share one static stack item across the three existing stack views. Resolve common aliases against the Skills catalog, and use verified artwork for additional tools where available. Preserve authored labels and case-study destinations. Check desktop and 320px layout in both themes, reuse the existing browser checks, and keep the export payload check in the owner's local verification.
+
+**VERIFIED —** One server-rendered component now covers the three stack views. It uses the Skills icon renderer and contrast adjustments, plus a small supplementary set from Simple Icons. Authored labels retain their order and wording. Entries without a sourced mark remain text labels. The browser checks include the shared React icon color in both themes and the Tech stack destination on every case study. The owner runs browser and export verification locally. [Artwork notice](../engineering/third-party-notices.md#simple-icons-stack-artwork).
+
+**VERIFIED —** TypeScript type checking, CSS parsing and the Git whitespace check passed. Browser tests and the production export were reserved for the owner.
+
+## 57. Stack icon coverage (DL-326)
+
+**VERIFIED —** The previous stack changes were staged on `develop` at `afc6e1a`, one commit ahead of local `origin/develop` at `79c9cd6`. Local `origin/main` remained `1cf7a01`.
+
+**INFERRED —** Project marks make branded tools recognizable. Concept symbols communicate purpose where a logo is unavailable or the entry describes a technique. This keeps the visual rhythm of the Skills directory and gives future entries a default icon.
+
+**VERIFIED —** Added sourced artwork for Playwright, Zustand, Groq, Tavily, SVG and TypeORM. Added purpose-specific marks for the remaining entries, including charts, date handling, job queues and streams. Existing browser checks now cover decorative icon markup for each Experience and case-study stack item. [Artwork notices](../engineering/third-party-notices.md).

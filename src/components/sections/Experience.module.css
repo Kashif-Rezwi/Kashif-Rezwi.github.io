@@ -58,16 +58,30 @@
 }
 
 .exp-tech {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-content-xs) var(--space-content-sm);
   border-top: 1px solid var(--color-border);
   padding-top: 0.875rem;
   margin: 0.5rem 0 0;
   color: var(--color-ink-muted);
   font-size: var(--text-compact);
   line-height: 1.7;
-  text-wrap: pretty;
 }
 
 .exp-tech strong {
   color: var(--color-ink);
-  margin-inline-end: 0.5rem;
+}
+
+.exp-tech-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-content-sm);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+@media (max-width: 35rem) {
+  .exp-tech { grid-template-columns: minmax(0, 1fr); }
 }

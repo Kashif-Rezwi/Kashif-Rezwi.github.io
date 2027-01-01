@@ -2,6 +2,7 @@ import { workImage } from '@/lib/work-images';
 import styles from './WorkCard.module.css';
 import ActionButton from '@/components/ui/ActionButton';
 import StaticImage from '@/components/ui/StaticImage';
+import TechnologyItem from '@/components/ui/TechnologyItem';
 import type { Work } from '@/lib/content/schemas';
 import ProjectAction from './ProjectAction';
 import Icon from '@/components/icons/Icon';
@@ -56,13 +57,10 @@ export default function WorkCard(props: Props) {
 
         <ul
           className={styles['work-card-tech']}
+          role="list"
           aria-label={`Key technologies in ${title}; full list in the case study`}
         >
-          {visibleTech.map((t) => (
-            <li key={t} className="tech-tag">
-              {t}
-            </li>
-          ))}
+          {visibleTech.map(name => <TechnologyItem key={name} name={name} tag />)}
           {hiddenTechCount > 0 && (
             <li>
               <a

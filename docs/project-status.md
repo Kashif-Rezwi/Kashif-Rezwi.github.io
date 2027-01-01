@@ -2,10 +2,14 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-324, Contact hierarchy and link).
+- **Last updated** — 2027-01-01 (DL-326, stack icon coverage).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-326.** Each existing stack entry has a sourced project mark or a purpose-specific icon. The owner runs the final browser and export checks. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#57-stack-icon-coverage-dl-326).
+
+**VERIFIED — DL-325.** Experience, featured projects and case studies share the Skills icon colors for matching technologies. Local visual review and export checks are pending. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#56-technology-stacks-dl-325).
 
 **VERIFIED — DL-324.** Contact is the section heading, and “Let’s talk.” leads the invitation. LinkedIn shares the hero arrow motion. Local visual review and CI for these edits are pending. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#55-contact-hierarchy-and-link-dl-324).
 

@@ -7,6 +7,7 @@ import Markdown, { MarkdownIndex } from '@/lib/content/Markdown';
 import { pageMetadata } from '@/lib/metadata';
 import { workImage } from '@/lib/work-images';
 import StaticImage from '@/components/ui/StaticImage';
+import TechnologyItem from '@/components/ui/TechnologyItem';
 import ProjectAction from '@/components/work/ProjectAction';
 import ArchitectureScroll from '@/components/work/ArchitectureScroll';
 import Icon from '@/components/icons/Icon';
@@ -149,12 +150,8 @@ export default async function CaseStudyPage({ params }: Props) {
         <div className={styles['case-sidebar']} role="region" aria-label="Project details">
           <div className={styles['case-sidebar-card']}>
             <h2 id="tech-stack" className={styles['case-sidebar-label']}>Tech stack</h2>
-            <ul className={styles['case-sidebar-tech']}>
-              {tech.map((t) => (
-                <li key={t} className="tech-tag">
-                  {t}
-                </li>
-              ))}
+            <ul className={styles['case-sidebar-tech']} role="list" aria-labelledby="tech-stack">
+              {tech.map(name => <TechnologyItem key={name} name={name} tag />)}
             </ul>
           </div>
 

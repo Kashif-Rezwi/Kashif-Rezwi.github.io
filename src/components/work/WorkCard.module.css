@@ -98,10 +98,6 @@
   margin: 0;
   padding: 0;
 }
-.work-card-tech :global(.tech-tag),
-.work-card-tech li {
-  flex-shrink: 0;
-}
 .work-card-tech-more {
   display: inline-block;
   white-space: nowrap;

@@ -6,6 +6,14 @@ type BrandIconName = keyof typeof brandPaths;
 export type TechIconName = BrandIconName | SkillConceptIconName | 'react-flow';
 export type BrandPathLookup = Partial<Record<BrandIconName, string>>;
 
+export function BrandGlyph({ path, size = 14, viewBox = '0 0 24 24' }: { path: string; size?: number; viewBox?: string }) {
+  return (
+    <svg width={size} height={size} viewBox={viewBox} fill="currentColor" role="img" aria-hidden="true" focusable="false">
+      <path d={path} />
+    </svg>
+  );
+}
+
 export default function TechIcon({ name, paths, size = 14 }: { name: TechIconName; paths: BrandPathLookup; size?: number }) {
   if (name === 'react-flow') {
     return (
@@ -26,17 +34,5 @@ export default function TechIcon({ name, paths, size = 14 }: { name: TechIconNam
 
   const path = paths[name];
   if (!path) return null;
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={name === 'bullmq' ? '38 80 179 95' : '0 0 24 24'}
-      fill="currentColor"
-      role="img"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d={path} />
-    </svg>
-  );
+  return <BrandGlyph path={path} size={size} viewBox={name === 'bullmq' ? '38 80 179 95' : undefined} />;
 }
