@@ -1430,7 +1430,9 @@ test('selected skills glow without a row border or outline in both views', { tag
     await row.click();
     await page.mouse.move(0, 0);
     await expect(row).toHaveAttribute('aria-pressed', 'true');
-    await expect(row).toHaveCSS('background-image', /^radial-gradient/);
+    await expect(row).toHaveCSS('background-image', 'none');
+    await expect(row.locator('kbd')).not.toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
+    await expect(row.locator('span[aria-hidden="true"]').first()).toHaveCSS('filter', /drop-shadow/);
     await expect(row).toHaveCSS('box-shadow', 'none');
     await expect(row).toHaveCSS('outline-style', 'none');
     expect(await row.evaluate(el => {

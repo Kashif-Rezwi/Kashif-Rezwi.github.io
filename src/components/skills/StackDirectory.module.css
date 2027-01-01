@@ -184,9 +184,11 @@
 }
 
 .list button[aria-pressed='true'] {
-  background-color: color-mix(in srgb, var(--active-brand) 10%, transparent);
-  background-image: radial-gradient(ellipse 4.5rem 2.5rem at 1rem 50%,
-    color-mix(in srgb, var(--active-brand) 22%, transparent), transparent);
+  background: color-mix(in srgb, var(--active-brand) 15%, transparent);
+}
+
+.list button[aria-pressed='true'] kbd {
+  border-color: color-mix(in srgb, var(--active-brand) 42%, transparent);
 }
 
 .list button[aria-pressed='true'] .icon {
@@ -197,7 +199,6 @@
 .list button:is(:focus-visible, :where([data-focus-goo-keyboard]):focus):where(:not(:disabled)) kbd,
 .list button:is([data-active='true'], [data-pressed='true'], [aria-pressed='true']) kbd {
   color: var(--color-ink);
-  border-color: transparent;
   background: color-mix(in srgb, var(--active-brand) 14%, transparent);
 }
 
