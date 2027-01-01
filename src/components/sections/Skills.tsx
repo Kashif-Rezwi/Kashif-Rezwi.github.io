@@ -41,7 +41,7 @@ export default function Skills({ technicalSkills }: {
           internalsUrl={withBase(`skills/headless-13-internals.glb?v=${internalsVersion}`)}
         />
         <noscript>
-          <style>{'#skills [data-skill-art], #skills [data-skill-toolbar], #skills [data-skill-detail] { display: none; } #skills [data-skill-rail] { block-size: auto; } #skills [data-stack-list] { overflow: visible; }'}</style>
+          <style>{'#skills [data-skill-art], #skills [data-skill-toolbar], #skills [data-skill-detail] { display: none; } #skills [data-skill-rail] { block-size: auto; } #skills [data-stack-list] { flex: none; overflow: visible; }'}</style>
           <details>
             <summary>All technical skills</summary>
             {technicalSkills.map((group) => <div key={group.category}><h3>{group.category}</h3><ul>{group.items.map((item) => <li key={item.name}>{item.name}</li>)}</ul></div>)}

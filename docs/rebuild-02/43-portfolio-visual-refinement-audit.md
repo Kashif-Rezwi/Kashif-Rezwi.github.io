@@ -2,7 +2,7 @@
 
 - **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, and track approved refinements.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-285, Phase 4)
+- **Last updated:** 2027-01-01 (DL-286, Phase 5)
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -260,3 +260,24 @@ Use existing system sans headings/body, mono periods, canvas and ink tokens (#11
 **VERIFIED — Local checks.** Native targeted 3/3 with two workers, zero retries. Chromium measured 13 widths from 320 to 1440 in light and dark, including 512/513 and 959/960. No horizontal document or timeline item overflow or misaligned evidence. Inspected desktop About and Experience, desktop and tablet Education and mobile About. Compared pre/post export for all three sections: identical normalized copy and link targets after accounting for separators and the added Stack label. Lint, typecheck, unit 77/77, base 32/32 and glass 84/84, static build and strict payload passed (Home 198,420 B gzip, 203,067 B budget). See [status](../project-status.md) for the review gate.
 
 **VERIFIED — Final export.** Restarted the preliminary run after fixing the tablet grid. CI mode, two workers, zero retries: 206/206 regular (including axe, links and viewport isolation), 24/24 WebGL. Additional mobile Education inspection. Single local Lighthouse home sample: accessibility 100, performance 69, LCP 7.6s, TBT 10ms, CLS 0. Image delivery flagged for portrait and project artwork. No baseline comparison or hosted verification. Local evidence under ignored temp/phase4-*.
+
+## 16. Phase 5 — Skills refinement (DL-286)
+
+**VERIFIED —** Owner approved Phase 5 after Phase 4. Clean develop ed062a6 matches local origin/develop, merge base with local origin/main 8f737b1. The audit found partial rows at 390px. StackDirectory already resets filters and reveals selected rows. KeycapReplacementKit currently chooses filter columns from viewport width even when the rail is split.
+
+**Plan and review.** Keep the system sans rows, mono metadata, current brand mappings and both fixed stages. The first iteration used directional arrows in the header and a left-edge selection stripe. The owner requested removing the indicator and replacing the stripe with a subtle glow. A list fade would obscure labels and keyboard focus. Use direct scrolling with no added label and concentrate light around the selected skill icon.
+
+**VERIFIED — Implementation.** StackDirectory keeps native scrolling and reveals a selected row with its heading when both fit. Selected rows use a radial brand tint and a soft icon glow. The original keyboard focus dot remains separate. The category grid uses the directory container width, with 3/4/5 and 6/6 column spans at 26rem or below. With scripts disabled the Core list takes its intrinsic height so the disclosure follows the last row. Artwork, physics, inventory and panel height variables are preserved.
+
+**VERIFIED — Iteration.** The initial inset shadow failed the existing local-focus guard. The final effect uses a background gradient and icon filter. WebKit navigation uses the existing full keyboard access helper. A no-script inspection revealed a zero-height flex list (403px of overflowing rows at 390px). The new test measures both edges in the same frame while the initial fragment scroll settles, then opens the disclosure. Superseded runs with the direction cue are excluded from final totals.
+
+**VERIFIED — Final local evidence.** 12/12 targeted (four cases × Chromium, Firefox and WebKit). Tested React selection and deselection in both modes, border widths, shadow, outline, directional label removal, keyboard reveal, Enter, Escape, category reset, focus styling and no-script disclosure. Chromium snapshots of Core/All measured equal heights at 320×568 (416px), 390×844 (489.5px), 1440×900 (573.6px). Both themes inspected. Lint, typecheck, 77 unit, 32 base and 84 glass contrast checks, 14/14 export and strict payload passed. Home initial scripts 198,486 B gzip of 203,067 budget. Local evidence under ignored temp/p5-glow-*.
+
+Reproduce locally with Node 22 and a fresh build:
+```sh
+CI=1 npm run test:browser -- tests/skill-deck.spec.ts --grep 'selected skills glow|Skills directories keep|Core directory fits|Skills uses local focus' --workers=2 --retries=0 --output=temp/p5-glow-target
+CI=1 npm run test:browser -- --workers=2 --retries=0 --output=temp/p5-glow-full
+CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow-webgl
+```
+
+**VERIFIED — Final native run.** 215/215 normal including links and axe (4.0m), 24/24 WebGL (1.0m), two workers with zero retries. Chromium no-script 403/403px at 390px, emulated touch, forced colors, reduced motion and 200% root font checks showed zero measured horizontal document overflow or clipped row widths. Home mobile Lighthouse single local sample 100 accessibility, 69 performance, 7.4s LCP, zero CLS. Image delivery remains a release follow-up. Stage state changed externally during work. No agent Git writes or publication.

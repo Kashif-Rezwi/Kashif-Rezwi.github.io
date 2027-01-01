@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2027-01-01 (DL-285).
+- **Last updated** — 2027-01-01 (DL-286).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2440,3 +2440,9 @@
 - **VERIFIED —** Phase 3 local targeted 9/9, full 203/203 and WebGL 24/24 passed without retries. Owner approved moving to Phase 4. Clean intake develop bfd21b9, one ahead of local origin/develop.
 - **VERIFIED —** Chose role and period together alongside evidence for desktop and stacked on mobile. About uses an editorial lead and grouped capabilities. Kept source claims and links. Added responsive timeline regression coverage. [Plan and verification](rebuild-02/43-portfolio-visual-refinement-audit.md#15-phase-4--about-experience-and-education-dl-285).
 - **VERIFIED —** Phase 4 final 3/3 targeted, 206/206 full, 24/24 WebGL with zero retries, static checks passed. Local Lighthouse accessibility 100, performance 69. Owner review before Phase 5. Local unstaged work only.
+
+## DL-286 — Owner-approved Phase 5 and visual corrections (2027-01-01)
+
+- **VERIFIED —** Owner approved Skills and subsequently requested a subtle glow without a selected-row border or outline, removal of the directional scroll indicator and test evidence. Removed the hint component and observer. Used a radial tint with a soft icon glow, preserved focus and native scroll, and corrected narrow filters and the no-script list.
+- **VERIFIED —** Local 12 targeted, 215 full and 24 WebGL passed with zero retries. Clean develop ed062a6 at intake matched local origin/develop. Six paths staged externally during work. No agent stage, commit, push or deployment. [Phase 5 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#16-phase-5--skills-refinement-dl-286).
+- **OPEN QUESTION —** Owner visual review before Phase 6.

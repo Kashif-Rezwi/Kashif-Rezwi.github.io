@@ -93,7 +93,12 @@ function StackDirectory({
     if (!list || !row) return;
     const bounds = list.getBoundingClientRect();
     const target = row.getBoundingClientRect();
-    if (target.top < bounds.top) list.scrollTop += target.top - bounds.top;
+    // Keep the category heading with a newly revealed skill when both fit.
+    if (target.top >= bounds.top && target.bottom <= bounds.bottom) return;
+    const heading = row.closest('ul')?.previousElementSibling?.getBoundingClientRect();
+    if (heading && heading.top < bounds.top && target.bottom - heading.top <= list.clientHeight) {
+      list.scrollTop += heading.top - bounds.top;
+    } else if (target.top < bounds.top) list.scrollTop += target.top - bounds.top;
     else if (target.bottom > bounds.bottom) list.scrollTop += target.bottom - bounds.bottom;
   }, [selected, groupKey]);
 
