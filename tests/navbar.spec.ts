@@ -87,9 +87,12 @@ test('adaptive header glass transitions rest -> scrolled -> dense and respects f
   const header = page.locator('#site-header');
   await expect(header).toHaveAttribute('data-enhanced', '');
 
-  // 1. Clean top of Hero: airy rest state.
+  // 1. Clean top of Hero: no tinted strip, blur, or visible divider.
   await expect(header).toHaveAttribute('data-glass-state', 'rest');
   const restBg = await header.evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(alphaOf(restBg)).toBe(0);
+  await expect(header).toHaveCSS('backdrop-filter', 'none');
+  await expect(header).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
 
   // 2. Scrolled into About (text & glass cards): balanced scrolled state.
   await page.evaluate(() => {
@@ -98,6 +101,7 @@ test('adaptive header glass transitions rest -> scrolled -> dense and respects f
   });
   await expect(header).toHaveAttribute('data-glass-state', 'scrolled');
   const scrolledBg = await header.evaluate(el => getComputedStyle(el).backgroundColor);
+  await expect(header).toHaveCSS('backdrop-filter', /blur\(/);
 
   // 3. Scrolling directly over a dark Work cover image: dense frosted state.
   await page.evaluate(() => {
@@ -118,6 +122,16 @@ test('adaptive header glass transitions rest -> scrolled -> dense and respects f
   await expect(header).toHaveCSS('backdrop-filter', 'none');
   const forcedBg = await header.evaluate(el => getComputedStyle(el).backgroundColor);
   expect(alphaOf(forcedBg)).toBe(1);
+
+  // A light-theme deep link gets glass, and returning to the top clears it again.
+  await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce', colorScheme: 'light' });
+  await page.goto('./?theme=light#about');
+  await expect(header).toHaveAttribute('data-glass-state', 'scrolled');
+  await expect(header).toHaveCSS('backdrop-filter', /blur\(/);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(header).toHaveAttribute('data-glass-state', 'rest');
+  await expect(header).toHaveCSS('backdrop-filter', 'none');
+  expect(alphaOf(await header.evaluate(el => getComputedStyle(el).backgroundColor))).toBe(0);
 });
 
 test('balanced 3-zone desktop navbar centers primary links and groups Resume with theme controls', { tag: '@gate' }, async ({ page }) => {
@@ -150,7 +164,7 @@ test('balanced 3-zone desktop navbar centers primary links and groups Resume wit
   });
 
   // Primary navigation sits dead-center on the container axis at >= 921px.
-  for (const width of [1440, 1152, 1024, 960, 921]) {
+  for (const width of [1440, 1152, 1151, 1041, 1024, 960, 921]) {
     await page.setViewportSize({ width, height: 800 });
     const delta = await page.evaluate(() => {
       const nav = document.querySelector('#site-header nav[aria-label="Primary"]')!.getBoundingClientRect();
@@ -333,7 +347,7 @@ test('mobile drawer uses dense glass without shifting clearance and restores foc
   expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);
   await expect.poll(async () => alphaOf(await header.evaluate(el => getComputedStyle(el).backgroundColor))).toBeGreaterThanOrEqual(0.8);
   expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))).toBe(before);
-  expect(restAlpha).toBeLessThan(0.8);
+  expect(restAlpha).toBe(0);
 
   // Open-drawer selectors must not override reduced-transparency/forced-color fallbacks.
   await page.emulateMedia({ forcedColors: 'active' });

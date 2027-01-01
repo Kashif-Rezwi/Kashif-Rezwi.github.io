@@ -2,7 +2,7 @@
 
 - **Purpose:** Compare the local adaptive-wordmark study with the existing portfolio header; recommend a bounded design direction before production changes.
 - **Authority:** Owner request on 2026-12-30 for brainstorming and recommendation only, under [AGENTS.md](../../AGENTS.md) and the [R5 operating loop](../engineering/engineering-workflow.md).
-- **Last updated:** 2026-12-30 (DL-229, follow-up pre-production audit implemented on `update-navbar`; default-bundler and three-engine rerun pending).
+- **Last updated:** 2027-01-01 (DL-329, motion label and clear resting header).
 - **Related:** [Project status](../project-status.md) · [Decision log](../decision-log.md) · [Open questions](../open-questions.md) · [R5 header glass plan](14-r5-2-header-hero-glass-plan.md) · [Elastic cursor plan](39-elastic-cursor-plan.md).
 
 ## 1. Scope and verified baseline
@@ -145,3 +145,23 @@ npm run test:browser -- --workers=3
 ```
 
 - **Boundary:** All DL-229 edits are local and unstaged. Do not merge or deploy before the remaining qualification and owner approval.
+
+## 12. Motion control and resting header review (DL-328)
+
+**VERIFIED —** The review started on clean `develop` at `fe248cf`, three commits ahead of local `origin/develop` at `79c9cd6`. Local `origin/main` remained at `1cf7a01`, with merge base `8f737b1`.
+
+**VERIFIED —** The site motion toggle stores a page-wide preference and broadcasts it to the artwork. About and Contact stop autoplay and keep manual word or art selection available. The portrait enhancement shuts down, the Skills laptop stops its idle float, and the spare keycap animation pauses. The separate cursor and pointer-reactive dot matrix still follow their own eligibility rules. Reduced running animation work follows from the code. Battery savings and Lighthouse impact have not been measured. [Toggle](../../src/components/layout/HeaderEnhancements.tsx#L149) · [Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
+
+**VERIFIED —** The navbar uses a tinted, blurred surface and faint bottom border even in the `rest` tier. Before the adaptive script sets a tier, the base CSS uses the stronger scrolled surface. Under normal conditions, the state becomes `scrolled` beyond 12px, with `dense` over marked artwork and separate dense styling for the open drawer. [Header styles](../../src/components/layout/Header.module.css#L1) · [Tier resolver](../../src/lib/wordmark-contrast.ts#L20).
+
+**INFERRED —** Keep the saved motion preference and show a clear label and state beside the theme tools. A tooltip on the current icon would add context on hover, but would still require visitors to discover the control. A theme-canvas-matched opaque header would hide the idle color seam, while a clear resting surface also lets the underlying canvas determine the color. Prefer the clear resting surface with an invisible divider on initial paint and at the top. Reuse the existing scroll and dense tiers once content passes beneath the header. Keep the current dimensions, drawer behavior and accessibility fallbacks.
+
+**OPEN QUESTION —** Owner approval of the proposed visuals. On implementation, review first paint, scroll and back-to-top, direct section links, dense artwork, light and dark themes, mobile drawer, enlarged text and system accessibility preferences. Verify the saved motion control and manual demo interaction using the existing suites. Review only for this step.
+
+## 13. Motion label and clear resting header (DL-329)
+
+**VERIFIED —** The owner approved DL-328. Implementation started on `develop` at `fe248cf` with the DL-328 review notes in the worktree. Local `origin/develop` was `79c9cd6` and local `origin/main` was `1cf7a01`.
+
+**VERIFIED —** The motion control shows the `Motion` label beside the `Auto` or `Paused` state using its existing pressed attribute and saved preference. Compact desktop widths stack those two labels. The invisible divider keeps the measured header clearance constant. The default and resting header are clear with blur off. A CSS fragment match covers direct section links before the existing adaptive glass code takes over. Large artwork and the open drawer retain the denser surface. Reduced-transparency and forced-colors modes keep their solid fallbacks.
+
+**OPEN QUESTION —** Owner browser and contrast checks before release. The existing regression cases now cover light-theme deep links, returning to the clear surface, tight desktop widths and the visible saved motion state.

@@ -2607,3 +2607,11 @@
 ## DL-327 — Simplify the Nanodes copy in About
 
 **VERIFIED —** The owner approved a short bridge from the career narrative to Nanodes. The card names the project and explains what visitors can try. The case study carries the origin and technical details. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#58-nanodes-copy-in-about-dl-327).
+
+## DL-328 — Review navbar motion and resting glass
+
+**INFERRED —** Keep the saved motion preference with a clear label and state. Use a clear resting header and retain the existing adaptive glass over scrolled content. The recommendation awaits owner approval. [Navbar review](rebuild-02/42-adaptive-navbar-recommendation.md#12-motion-control-and-resting-header-review-dl-328).
+
+## DL-329 — Apply the motion label and clear resting header
+
+**VERIFIED —** The owner approved the navbar recommendation. Show the saved motion preference as `Motion` with `Auto` or `Paused`. Use a transparent navbar at rest and keep the existing glass tiers during scroll and over busy surfaces. [Implementation](rebuild-02/42-adaptive-navbar-recommendation.md#13-motion-label-and-clear-resting-header-dl-329).

@@ -2,10 +2,12 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-327, Nanodes copy in About).
+- **Last updated** — 2027-01-01 (DL-329, navbar refinement).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
+
+**VERIFIED — DL-329.** The navbar has a visible motion label and a clear resting surface, with the existing adaptive glass on scroll. Owner browser and contrast checks are pending. [Navbar refinement](rebuild-02/42-adaptive-navbar-recommendation.md#13-motion-label-and-clear-resting-header-dl-329).
 
 **VERIFIED — DL-327.** The About closing paragraph briefly connects Nanodes to the owner's product mindset. The card invites visitors to try the demo. Owner browser review is pending. [Audit evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#58-nanodes-copy-in-about-dl-327).
 

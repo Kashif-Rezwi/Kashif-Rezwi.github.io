@@ -11,9 +11,9 @@ for (const theme of ['dark', 'light']) {
 
   // Adaptive header utility tiers:
   // - rest: only active over clean, uniform canvas at top of page.
-  const restComposite = mixOverBackdrop(token('glass-utility-rest-bg', theme), theme, token('color-canvas', theme));
+  const restCanvas = token('color-canvas', theme);
   for (const ink of ['ink', 'ink-muted', 'accent-text']) {
-    check(`${theme} ${ink} on glass-utility-rest-bg (canvas)`, token(`color-${ink}`, theme), restComposite, 4.5);
+    check(`${theme} ${ink} on the resting header canvas`, token(`color-${ink}`, theme), restCanvas, 4.5);
   }
 
   // - scrolled: active over text/card sections, dark covers, mid-gray, and Cornflower.

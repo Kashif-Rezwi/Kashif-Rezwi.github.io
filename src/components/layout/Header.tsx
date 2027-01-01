@@ -74,10 +74,11 @@ function MotionToggle() {
   return (
     <button type="button" data-motion-toggle="" aria-pressed="false" aria-label="Pause automatic motion"
       title="Pause automatic motion" className={styles.motion}>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M4 3h3v10H4zm5 0h3v10H9z" />
-        <path d="M4 2l10 6-10 6z" />
-      </svg>
+      <span>Motion</span>
+      <span className={styles['motion-state']} aria-hidden="true">
+        <span className={styles['motion-auto']}>Auto</span>
+        <span className={styles['motion-paused']}>Paused</span>
+      </span>
     </button>
   );
 }

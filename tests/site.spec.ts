@@ -666,10 +666,15 @@ test('automatic motion stays paused across reload and manual technology cycling 
   await page.goto('./');
   const toggle = page.locator('[data-motion-toggle]:visible');
   await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
+  await expect(toggle).toHaveAccessibleName('Pause automatic motion');
+  await expect(toggle.getByText('Motion', { exact: true })).toBeVisible();
+  await expect(toggle.getByText('Auto', { exact: true })).toHaveCSS('opacity', '1');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle.getByText('Paused', { exact: true })).toHaveCSS('opacity', '1');
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle.getByText('Paused', { exact: true })).toHaveCSS('opacity', '1');
   await page.getByRole('button', { name: 'All skills', exact: true }).click();
   const cap = page.locator('[data-caps-layer] [data-cap-id]').first();
   await expect(cap).toBeVisible();
@@ -682,4 +687,5 @@ test('automatic motion stays paused across reload and manual technology cycling 
   await expect(glyph).not.toHaveAttribute('aria-label', initial!);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggle.getByText('Auto', { exact: true })).toHaveCSS('opacity', '1');
 });

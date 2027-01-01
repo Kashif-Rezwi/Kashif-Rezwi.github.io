@@ -48,8 +48,6 @@
   --glass-primary-border: light-dark(color-mix(in srgb, var(--color-ink) 14%, transparent), color-mix(in srgb, #ffffff 17%, transparent));
   --glass-surface-bg: light-dark(color-mix(in srgb, #ffffff 94%, color-mix(in srgb, var(--color-accent) 3%, transparent)), color-mix(in srgb, var(--color-canvas) 74%, color-mix(in srgb, var(--color-accent) 5%, transparent)));
   --glass-surface-border: light-dark(color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, #ffffff 11%, transparent));
-  --glass-utility-rest-bg: light-dark(color-mix(in srgb, #ffffff 38%, color-mix(in srgb, var(--color-accent) 4%, transparent)), color-mix(in srgb, var(--color-canvas) 34%, color-mix(in srgb, var(--color-accent) 4%, transparent)));
-  --glass-utility-rest-border: light-dark(color-mix(in srgb, var(--color-ink) 5%, transparent), color-mix(in srgb, #ffffff 6%, transparent));
   --glass-utility-bg: light-dark(color-mix(in srgb, #ffffff 82%, color-mix(in srgb, var(--color-accent) 4%, transparent)), color-mix(in srgb, var(--color-canvas) 68%, color-mix(in srgb, var(--color-accent) 7%, transparent)));
   --glass-utility-border: var(--glass-border);
   --glass-utility-dense-bg: light-dark(color-mix(in srgb, #ffffff 90%, color-mix(in srgb, var(--color-accent) 4%, transparent)), color-mix(in srgb, var(--color-canvas) 82%, color-mix(in srgb, var(--color-accent) 5%, transparent)));
