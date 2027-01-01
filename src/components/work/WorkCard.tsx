@@ -70,7 +70,7 @@ export default function WorkCard(props: Props) {
                 href={`${href}#tech-stack`}
                 aria-label={`${hiddenTechCount} more technologies, see the ${title} tech stack`}
               >
-                +{hiddenTechCount} more
+                +{hiddenTechCount} more ↗
               </a>
             </li>
           )}
@@ -101,7 +101,7 @@ export default function WorkCard(props: Props) {
             disabledLabel="No live demo"
           >
             <Icon name="external" size={14} />
-            Live
+            Live demo
           </ProjectAction>
         </footer>
       </div>

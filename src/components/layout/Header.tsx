@@ -22,7 +22,7 @@ function ResumeLink({ mobile = false }: { mobile?: boolean }) {
       rel="noopener noreferrer"
       data-resume-link=""
       data-resume-download={resumeDownloadUrl}
-      aria-label="Resume (PDF, opens in a new tab)"
+      aria-label="Resume (opens PDF in a new tab and downloads it)"
     >
       <span>Resume</span>
       {!mobile && (
@@ -70,6 +70,18 @@ function NavigationItems({ mobile = false }: { mobile?: boolean }) {
   );
 }
 
+function MotionToggle() {
+  return (
+    <button type="button" data-motion-toggle="" aria-pressed="false" aria-label="Pause automatic motion"
+      title="Pause automatic motion" className={styles.motion}>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M4 3h3v10H4zm5 0h3v10H9z" />
+        <path d="M4 2l10 6-10 6z" />
+      </svg>
+    </button>
+  );
+}
+
 export default function Header() {
   return (
     <header id="site-header" className={`${styles['glass-role-utility']} glass-role-utility`}>
@@ -92,6 +104,7 @@ export default function Header() {
         <div className={styles['nav-tools']}>
           <ResumeLink />
           <ThemeControl />
+          <MotionToggle />
         </div>
         <button
           type="button"
@@ -113,6 +126,7 @@ export default function Header() {
         </ul>
         <div className={styles['mobile-nav-theme']}>
           <ThemeControl idPrefix="menu-" />
+          <MotionToggle />
         </div>
       </nav>
       <HeaderEnhancements />

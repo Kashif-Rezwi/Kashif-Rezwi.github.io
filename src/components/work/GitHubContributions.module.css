@@ -2,38 +2,11 @@
   margin-top: 2.5rem;
 }
 .gh-contrib-card {
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-card, 0.75rem);
   padding: 1.5rem 1.5rem 1.25rem;
   position: relative;
-  transition: background var(--duration-slow) ease, border-color var(--duration-slow) ease;
-  /* Skip backdrop blur on this card because the background is flat. */
-}
-.gh-contrib-card:hover {
-  background: var(--glass-primary-bg);
-  border-color: var(--glass-primary-border);
-}
-.gh-contrib-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: var(--glass-highlight);
-  border-radius: inherit;
-  pointer-events: none;
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .gh-contrib-card {
-    background: var(--glass-bg-solid);
-  }
-  .gh-contrib-card::before { display: none; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .gh-contrib-card {
-    background: var(--glass-bg-solid);
-  }
-  .gh-contrib-card::before { display: none; }
 }
 
 .gh-contrib-head {
@@ -68,7 +41,7 @@
   width: 100%;
   height: auto;
   /* Keep calendar cells legible by letting the calendar scroll at narrow widths. */
-  min-width: 620px;
+  min-width: 848px;
 }
 .gh-contrib-scroll {
   overflow-x: auto;
@@ -82,13 +55,11 @@
   -webkit-mask-image: linear-gradient(to right, transparent, black 28px);
   mask-image: linear-gradient(to right, transparent, black 28px);
 }
-@media (min-width: 700px) {
-  .gh-contrib-svg { min-width: 0; }
-}
+
 
 .gh-month {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 12px;
   fill: var(--color-ink-dim-glass);
 }
 
@@ -119,7 +90,7 @@ rect.gh-l4, .gh-sq.gh-l4 { fill: var(--color-accent); background: var(--color-ac
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   color: var(--color-ink-dim-glass);
 }
 .gh-contrib-legend .gh-sq {

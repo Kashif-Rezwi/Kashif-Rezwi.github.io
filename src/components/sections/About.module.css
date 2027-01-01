@@ -196,4 +196,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.about-ctas a {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
 }

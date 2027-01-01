@@ -38,7 +38,7 @@ Displays can switch between designs with a diagonal shimmer animation, and a pla
 
 ## Outcomes
 
-Nanodes is published on npm under MIT and has a live landing page and playground. The published library has zero runtime dependencies. <a href="https://www.npmjs.com/package/nanodes" style="color: var(--color-accent-text)">View the package on npm</a>.
+Nanodes is published on npm under MIT and has a live landing page and playground. The published library has zero runtime dependencies. [View the package on npm](https://www.npmjs.com/package/nanodes).
 
 This portfolio is an integration example. Its hero prepares text during server rendering, and its Contact section mounts the interactive SVG display. The small Explore badge connects the finished visual back to the tool used to create it.
 

@@ -2,17 +2,18 @@
 
 - **Purpose:** Live snapshot of where the portfolio rebuild stands. Updated at the end of every bounded task.
 - **Authority:** Maintained per `AGENTS.md` (loop-based operating model); reflects verified state only.
-- **Last updated** — 2027-01-01 (DL-286, revised Skills passed locally, visual review pending).
+- **Last updated** — 2027-01-01 (DL-287, local refinement review).
 - **Related** — [Operating contract](../AGENTS.md) · [Decision log](decision-log.md) · [Open questions](open-questions.md).
 
 ## Current work
 
+**VERIFIED — DL-287.** Owner approved the audit refinements. Local development version includes saved automatic motion controls, mobile and large-text fixes, and reading and interaction refinements. Local 221/221 regular, isolated 24/24 WebGL, 29/29 final targeted tests. [Evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#17-portfolio-refinement-and-motion-controls-dl-287).
+
+**OPEN QUESTION —** Owner review before release. Hosted performance and CI remain open. Local simulated mobile Lighthouse 69 performance, 100 accessibility.
+
 **VERIFIED — DL-286.** Phase 5 approved after Phase 4. Core and All use an icon glow and soft tint, with direct scrolling and responsive filters. Local 12/12 targeted, 215/215 full and 24/24 WebGL, zero retries. Home Lighthouse accessibility 100, performance 69. [Phase 5 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#16-phase-5--skills-refinement-dl-286).
 
-**OPEN QUESTION —** Owner review of the revised selection and approval for Phase 6 motion and accessibility. Hosted CI and broader release checks including performance remain open.
-
 **VERIFIED — DL-285.** Phase 3 passed 9 targeted, 203 normal and 24 WebGL. Owner approved Phase 4. About, Experience and Education integrated locally on develop bfd21b9 (unstaged). Phase 4 passed 3 targeted, 206 normal and 24 WebGL with zero retries, static and responsive checks passed. Local Lighthouse accessibility 100, performance 69 (LCP 7.6s). [Phase 4 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#15-phase-4--about-experience-and-education-dl-285).
-
 
 ### Earlier work
 

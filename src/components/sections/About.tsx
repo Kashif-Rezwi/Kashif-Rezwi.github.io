@@ -210,12 +210,13 @@ export default function About() {
                   arrow="down"
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="Download Resume (PDF) and open in a new tab"
                   data-resume-link=""
                   data-resume-download={resumeDownloadUrl}
                 />
                 <ActionButton
                   href="#experience"
-                  label="View Experience Timeline"
+                  label="View experience"
                   variant="outline"
                   size="sm"
                   arrow="right"

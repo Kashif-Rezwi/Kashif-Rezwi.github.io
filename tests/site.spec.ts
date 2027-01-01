@@ -94,7 +94,7 @@ test('featured work presents one evidence image and preserves project actions', 
       await expect(card.locator('img')).toHaveCount(1);
       await expect(card.getByRole('link', { name: 'Read case study', exact: true })).toBeVisible();
       await expect(card.getByRole('link', { name: 'Repo', exact: true })).toBeVisible();
-      await expect(card.getByRole('link', { name: 'Live', exact: true })).toBeVisible();
+      await expect(card.getByRole('link', { name: 'Live demo', exact: true })).toBeVisible();
       await expect(card.locator('a[href$="#tech-stack"]')).toHaveCount(1);
       expect(await card.locator('footer a').evaluateAll(links =>
         links.every(link => link.getBoundingClientRect().height >= 44)
@@ -104,7 +104,7 @@ test('featured work presents one evidence image and preserves project actions', 
     const pending = page.locator('#work li').filter({ has: page.getByRole('heading', { name: 'Interactive Lessons', exact: true }) });
     await expect(pending.getByText('Personal project · 2026 · In progress')).toBeVisible();
     await expect(pending.getByText('No live demo', { exact: true })).toBeVisible();
-    await expect(pending.getByRole('link', { name: 'Live', exact: true })).toHaveCount(0);
+    await expect(pending.getByRole('link', { name: 'Live demo', exact: true })).toHaveCount(0);
     await expect(pending.getByRole('link', { name: 'Read case study', exact: true })).toBeVisible();
     // All labels must fit inside the SVG viewport, including the final month.
     const calendar = page.getByRole('img', { name: /GitHub contribution calendar/ });
@@ -548,4 +548,49 @@ test('Contact email copy button announces status without shifting layout', { tag
   await trigger.click();
   await expect(page.locator('#contact [role="status"]')).toHaveText(/Copied|Copy failed/);
   expect(await trigger.boundingBox()).toEqual(before);
+});
+
+test('About actions wrap at enlarged text and Skills stays anchored across views', { tag: '@gate' }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#skills');
+  const top = () => page.locator('#skills aside:visible').evaluate(panel =>
+    panel.getBoundingClientRect().top - document.querySelector('#skills')!.getBoundingClientRect().top);
+  const initial = await top();
+  await page.getByRole('button', { name: 'All skills', exact: true }).click();
+  await expect(page.locator('[data-kit-rail]')).toBeVisible();
+  expect(Math.abs(await top() - initial)).toBeLessThanOrEqual(1);
+  await page.getByRole('button', { name: 'Core skills', exact: true }).click();
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    for (const action of await page.locator('#about a').all()) {
+      expect(await action.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
+test('automatic motion stays paused across reload and manual technology cycling works', { tag: '@gate' }, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  const toggle = page.locator('[data-motion-toggle]:visible');
+  await expect(page.locator('#site-header')).toHaveAttribute('data-enhanced', '');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'All skills', exact: true }).click();
+  const cap = page.locator('[data-caps-layer] [data-cap-id]').first();
+  await expect(cap).toBeVisible();
+  await expect.poll(() => cap.evaluate(el => getComputedStyle(el.parentElement!).animationPlayState)).toBe('paused');
+  await page.locator('#contact').scrollIntoViewIfNeeded();
+  const glyph = page.locator('#contact .nanodes-glyph');
+  await expect(glyph).toBeVisible();
+  const initial = await glyph.getAttribute('aria-label');
+  await glyph.click();
+  await expect(glyph).not.toHaveAttribute('aria-label', initial!);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });

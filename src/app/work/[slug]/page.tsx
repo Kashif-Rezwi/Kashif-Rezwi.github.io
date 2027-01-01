@@ -37,8 +37,9 @@ export default async function CaseStudyPage({ params }: Props) {
   if (!match) notFound();
   const { entry, prev, next } = match;
   const { title, roleLabel, period, status, summary, repo, demo, tech, cover, coverAscii } = entry.data;
-  // Preserve the full-resolution cover for screenshots with interface text.
-  const fullCover = cover ? workImage(cover).at(-1) : undefined;
+  // Size the inline preview to the reading column and keep the full image link.
+  const covers = cover ? workImage(cover) : [];
+  const fullCover = covers.at(-1);
 
   return (
     <article className={styles['case-study']} data-case-study="">
@@ -48,7 +49,7 @@ export default async function CaseStudyPage({ params }: Props) {
             <div className={styles['case-hero-meta']}>
               <a href={withBase('/#work')} className={`${styles['case-back']} link-sweep`}>
                 <span className="link-arrow" data-dir="left" aria-hidden="true">←</span>
-                <span>Work</span>
+                <span>Projects</span>
               </a>
               <span className={styles['case-sep']} aria-hidden="true">
                 ·
@@ -95,7 +96,8 @@ export default async function CaseStudyPage({ params }: Props) {
         <div className="container-site">
           <figure className={styles['case-cover']}>
             <StaticImage
-              sources={[fullCover]}
+              sources={covers}
+              sizes="(min-width: 1152px) 1104px, 100vw"
               data-wordmark-surface="dark"
               alt={`${title} project screenshot`}
               loading="eager"

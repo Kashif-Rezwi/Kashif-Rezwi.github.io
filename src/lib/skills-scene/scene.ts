@@ -637,7 +637,7 @@ export async function mount(
     }
 
     function tick(dt: number): boolean {
-      const reduced = motion.matches;
+      const reduced = motion.matches || document.documentElement.hasAttribute('data-motion-paused');
       const dark = isDark();
       const active = pointerSkill ?? externalSkill;
       let moving = false;
@@ -982,6 +982,7 @@ export async function mount(
       if (motion.matches) cutaway?.clear('media');
       wake();
     }, { signal });
+    window.addEventListener('portfolio-motion-change', wake, { signal });
     const observer = new MutationObserver(theme);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     cleanups.push(

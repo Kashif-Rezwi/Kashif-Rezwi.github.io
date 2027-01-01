@@ -609,7 +609,7 @@ export default function PortraitBlob({ className, scanSrc, children }: Props) {
     let stop: (() => void) | undefined;
     const sync = () => {
       stop?.();
-      stop = media.matches
+      stop = media.matches && !document.documentElement.hasAttribute('data-motion-paused')
         ? startPortraitBlob(
             wrapper,
             photo,
@@ -625,8 +625,10 @@ export default function PortraitBlob({ className, scanSrc, children }: Props) {
     };
     sync();
     media.addEventListener('change', sync);
+    window.addEventListener('portfolio-motion-change', sync);
     return () => {
       media.removeEventListener('change', sync);
+      window.removeEventListener('portfolio-motion-change', sync);
       stop?.();
     };
   }, [scanSrc, scanClipId]);

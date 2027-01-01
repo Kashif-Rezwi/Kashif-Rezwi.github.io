@@ -22,11 +22,8 @@ export default function Hero() {
             <HeroRole />
 
             <p className={styles['hero-bio']}>
-              I’m a full-stack developer with over two years of experience building scalable SaaS
-              products in fast-paced startup environments. I create seamless interfaces with React,
-              Next.js, and TypeScript and connect them with robust Node.js, Express, and MongoDB
-              backends. I thrive on owning features end-to-end, from database to dashboard, and
-              bringing that experience to the product team.
+              I build full-stack SaaS features, from database to dashboard. My personal projects
+              explore AI applications and developer tools.
             </p>
 
             <div className={styles['hero-ctas']}>
@@ -39,7 +36,7 @@ export default function Hero() {
                 rel="noopener noreferrer"
                 data-resume-link=""
                 data-resume-download={resumeDownloadUrl}
-                aria-label="Download resume (PDF, opens in a new tab)"
+                aria-label="Resume (PDF) – opens in a new tab and downloads"
               />
               <a
                 href={`mailto:${contactLinks.email}`}

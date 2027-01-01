@@ -560,3 +560,39 @@ header.glass-role-utility:not([data-enhanced]) .mobile-menu-btn {
     }
   }
 }
+
+.motion {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--color-ink-muted);
+  background: var(--color-surface-2);
+  cursor: pointer;
+}
+.motion:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
+}
+.motion[aria-pressed="true"] path:first-child,
+.motion[aria-pressed="false"] path:last-child,
+header.glass-role-utility:not([data-enhanced]) .motion {
+  display: none;
+}
+.mobile-nav-theme { gap: .625rem; align-items: center; }
+.mobile-nav-theme .motion { width: 44px; height: 44px; }
+@media (max-height: 440px) and (width <= 920px) {
+  .mobile-nav ul { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (scripting: none) {
+  .motion { display: none; }
+}
+
+@media (920px < width <= 1040px) {
+  .primary-nav { column-gap: .75rem; }
+  .nav-links { gap: .25rem; }
+  .nav-links .nav-link { padding-inline: .32rem; }
+  .nav-tools { gap: .375rem; }
+}

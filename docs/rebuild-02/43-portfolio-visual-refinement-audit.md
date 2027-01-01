@@ -2,7 +2,7 @@
 
 - **Purpose:** Identify the highest-value refinement opportunities across the existing portfolio, and track approved refinements.
 - **Authority:** Owner's 2027-01-01 site-wide audit request; all proposed design changes are subject to explicit approval.
-- **Last updated:** 2027-01-01 (DL-286, Phase 5)
+- **Last updated:** 2027-01-01 (DL-287, local refinement review).
 - **Related:** [Operating contract](../../AGENTS.md) · [Project status](../project-status.md) · [Decision log](../decision-log.md#dl-278--portfolio-visual-refinement-audit) · [Existing glass system](11-r5-glassmorphism-design.md) · [Section spacing](37-section-spacing-plan.md) · [Skills UX](36-skills-ux-audit.md) · [Cursor](41-context-aware-cursor-plan.md) · [Adaptive navbar](42-adaptive-navbar-recommendation.md).
 
 ## 1. Executive finding
@@ -281,3 +281,17 @@ CI=1 npm run test:browser:webgl -- --workers=2 --retries=0 --output=temp/p5-glow
 ```
 
 **VERIFIED — Final native run.** 215/215 normal including links and axe (4.0m), 24/24 WebGL (1.0m), two workers with zero retries. Chromium no-script 403/403px at 390px, emulated touch, forced colors, reduced motion and 200% root font checks showed zero measured horizontal document overflow or clipped row widths. Home mobile Lighthouse single local sample 100 accessibility, 69 performance, 7.4s LCP, zero CLS. Image delivery remains a release follow-up. Stage state changed externally during work. No agent Git writes or publication.
+
+## 17. Portfolio refinement and motion controls (DL-287)
+
+**VERIFIED — Scope.** Owner approved the follow-up audit recommendations. Intake on develop f49f8d3, matching local origin/develop, main and origin/main 1cf7a01. Local working copy, static App Router export. Route structure, anchor model, achievements and artwork preserved.
+
+**INFERRED — Decision.** A system-only motion policy leaves visitors who want to pause a particular session dependent on device settings. Separate pause buttons in every demonstration add repeated controls. One saved choice next to the existing theme controls covers desktop and mobile. OS reduced motion still applies. Keep input-driven controls available, including manual Contact display cycling.
+
+**VERIFIED — Delivery and checks.** Shortened hero and adjusted large-text CTA wrapping, mobile toolbar stability, keyboard bypass, brand ink, adaptive header, keyboard profile traversal, quote emphasis, timeline spacing, Now columns, calendar, footer and utility actions. Updated project interaction cues and case screenshots. Restored the Nanodes package link using sanitized Markdown. Added motion and geometry tests, with revised project labels and real Tab traversal for profile scans. Existing reduced-motion behavior remains independent of the site switch.
+
+- The first pass exposed header centering, avatar focus and clipboard regressions. Corrected narrow header spacing, retained the avatar as the profile tab stop and restored native copy behavior with a no-script fallback. WebKit traversal now approaches the second portrait from its adjacent profile. The full revised run passed 221/221 normal browser tests including axe and links, three workers, zero retries. Browser runner overlap initially produced GL timeouts and a shared preview shutdown. Isolated WebGL passed 24/24 with two workers and zero retries.
+- Final refinements applied saved motion before paint and fitted Contact art to its container. Fresh export 14/14. Final targeted checks 29/29 across Chromium, Firefox and WebKit, including saved pause, manual cycling, avatar scans, keyboard focus, navigation, email copy, and large text. Visual checks in Chromium included 320, 390, 921 and 1440px. At 320px doubled root text the Contact artwork measured 202px inside a 212px control. Local lint, typecheck, 77 units, 32 base and 84 glass contrast pairs passed. Home script payload 198,778 gzip bytes within 203,067. Case 161,790 bytes.
+- Single local simulated mobile Lighthouse run on the plain static preview measured accessibility 100, performance 69, LCP 7.4s on the pixel role and zero CLS. The keyboard model also loaded during idle time. The trace does not establish a causal link to LCP. Compare compressed delivery on a hosted preview before altering prewarming or loading priorities.
+
+**OPEN QUESTION —** Owner visual review, content sign-off and release decision. Hosted CI, hardware, assistive technology and field performance verification remain open. No publication. The index changed externally during verification. Review the full diff against HEAD before committing.

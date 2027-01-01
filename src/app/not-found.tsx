@@ -16,7 +16,7 @@ export default function NotFound() {
         </p>
         <div className={styles['not-found-actions']}>
           <ActionButton href={withBase('')} label="Back home" variant="primary" arrow="left" />
-          <ActionButton href={withBase('#work')} label="View work" variant="outline" arrow="right" />
+          <ActionButton href={withBase('#work')} label="View projects" variant="outline" arrow="right" />
         </div>
       </div>
     </div>

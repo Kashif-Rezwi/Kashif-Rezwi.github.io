@@ -54,7 +54,7 @@ export default function Work({ entries }: { entries: Entry[] }) {
                 links={[
                   { href: withBase(`work/${id}/`), label: 'Read case study', icon: 'case-study', internal: true },
                   { href: data.repo, label: 'Repo', icon: 'repository' },
-                  { href: data.demo, label: 'Live', icon: 'external' },
+                  { href: data.demo, label: 'Live demo', icon: 'external' },
                 ]}
               >
                 {data.summary}

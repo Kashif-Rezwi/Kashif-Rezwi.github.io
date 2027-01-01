@@ -40,7 +40,7 @@ export default function Education() {
   return (
     <section id="education" className={`section-block ${timeline.band}`}>
       <div className="container-site">
-        <SectionHeader label="Education" title="Education & training" />
+        <SectionHeader label="Education" title="Degrees & training" />
 
         <ul className={timeline.list} role="list">
           {qualifications.map((entry) => (

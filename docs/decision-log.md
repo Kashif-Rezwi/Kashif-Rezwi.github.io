@@ -2,7 +2,7 @@
 
 - **Purpose:** Append-only record of project decisions. New entries are appended; existing entries are never silently rewritten (a status may be updated with a dated note).
 - **Authority:** Entries record owner-approved decisions; each states rationale and approval status.
-- **Last updated** — 2027-01-01 (DL-286).
+- **Last updated** — 2027-01-01 (DL-287, local refinement review).
 - **Related:** [AGENTS.md](../AGENTS.md) · [project-status.md](./project-status.md)
 
 ## DL-001 — Run the project as three gated Phase-0 sub-phases before any implementation
@@ -2446,3 +2446,8 @@
 - **VERIFIED —** Owner approved Skills and subsequently requested a subtle glow without a selected-row border or outline, removal of the directional scroll indicator and test evidence. Removed the hint component and observer. Used a radial tint with a soft icon glow, preserved focus and native scroll, and corrected narrow filters and the no-script list.
 - **VERIFIED —** Local 12 targeted, 215 full and 24 WebGL passed with zero retries. Clean develop ed062a6 at intake matched local origin/develop. Six paths staged externally during work. No agent stage, commit, push or deployment. [Phase 5 evidence](rebuild-02/43-portfolio-visual-refinement-audit.md#16-phase-5--skills-refinement-dl-286).
 - **OPEN QUESTION —** Owner visual review before Phase 6.
+
+## DL-287 — Approved portfolio refinements and automatic motion controls (2027-01-01)
+
+- **VERIFIED —** Owner approved proceeding with the follow-up audit. Local develop f49f8d3. One saved pause preference, responsive type and interaction updates, and targeted regressions are implemented. The regular suite passed 221/221, isolated WebGL 24/24, and final checks 29/29 after the before-paint preference and artwork fit changes. [Details and limits](rebuild-02/43-portfolio-visual-refinement-audit.md#17-portfolio-refinement-and-motion-controls-dl-287).
+- **OPEN QUESTION —** Owner visual review and release approval. Hosted performance and CI checks remain open. No agent staging, commit, push, merge or deployment.

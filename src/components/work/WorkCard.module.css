@@ -29,10 +29,10 @@
   scale: 2.05;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .work-card-cover:hover .work-card-screenshot {
+  .work-card:has(.work-card-title a:is(:hover, :focus-visible)) .work-card-screenshot {
     scale: 1.03;
   }
-  .work-card-cover--detail:hover .work-card-screenshot {
+  .work-card:has(.work-card-title a:is(:hover, :focus-visible)) .work-card-cover--detail .work-card-screenshot {
     scale: 2.11;
   }
 }
@@ -109,7 +109,9 @@
   font-family: var(--font-mono);
   font-size: var(--text-tech);
   color: var(--color-ink-muted);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  color: var(--color-accent-text);
   border-radius: var(--radius-control);
   transition: color var(--duration-fast) ease, background var(--duration-fast) ease;
 }

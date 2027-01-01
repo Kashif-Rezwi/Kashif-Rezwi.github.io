@@ -11,7 +11,7 @@ const MONTH_LABEL_H = 18;
 // Firefox). Inset labels from the cell edge and reserve the full label
 // width at the end of the viewBox, without changing any cell positions.
 const MONTH_LABEL_INSET = 4;
-const MONTH_LABEL_W = 21;
+const MONTH_LABEL_W = 26;
 
 const weeks = contributions?.weeks ?? [];
 const total = contributions?.totalContributions ?? 0;
@@ -73,7 +73,7 @@ export default function GitHubContributions() {
                 aria-label={`GitHub contribution calendar, ${total} contributions in the last year`}
               >
                 {monthLabels.map((m) => (
-                  <text key={m.x} className={styles['gh-month']} x={m.x} y={10}>
+                  <text key={m.x} className={styles['gh-month']} x={m.x} y={13}>
                     {m.label}
                   </text>
                 ))}

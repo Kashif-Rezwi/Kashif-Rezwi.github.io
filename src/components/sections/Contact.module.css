@@ -182,3 +182,15 @@
     padding: 1.25rem;
   }
 }
+
+.contact-content, .contact-heading, .contact-meta-link, .contact-meta-location {
+  min-width: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.contact-ctas > * { min-inline-size: 0; }
+.contact-ctas a {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

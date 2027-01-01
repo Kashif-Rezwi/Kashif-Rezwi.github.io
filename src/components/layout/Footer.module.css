@@ -90,3 +90,11 @@
     gap: 0.75rem;
   }
 }
+
+@media (pointer: coarse) {
+  .footer-social-link, .footer-source {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+}

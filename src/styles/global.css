@@ -598,7 +598,7 @@
   /* Only hide reveal targets after the browser observer is attached. */
   .js-reveal .reveal {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(8px);
     /* Initial hiding is immediate; only the entrance animates. Keep glass tint transitions. */
     transition: background var(--duration-slow) ease, border-color var(--duration-slow) ease;
   }
@@ -608,7 +608,7 @@
     transform: translateY(0);
   }
   .js-reveal .reveal.is-visible {
-    transition: opacity var(--duration-slow) ease, transform var(--duration-slow) ease, background var(--duration-slow) ease, border-color var(--duration-slow) ease;
+    transition: opacity 200ms ease, transform 200ms ease, background var(--duration-slow) ease, border-color var(--duration-slow) ease;
   }
   .js-reveal .reveal:focus-within:not(.is-visible) { transition: none; }
 }
@@ -653,4 +653,17 @@ html[data-focus-goo-ready='true'] .nanodes-branding:is(:focus-visible, [data-foc
   .nanodes-image > .nanodes-glyph:is(:focus-visible, [data-focus-goo-keyboard]:focus) .nanodes-visual-wrapper {
     transform: scale(1.035) translateZ(0);
   }
+}
+
+html[data-motion-paused] :is([data-portrait-blob] *, [data-caps-layer] *, [data-cursor-lab] *) {
+  animation-play-state: paused;
+}
+html[data-motion-paused].js-reveal .reveal {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.markdown li > strong:first-child {
+  display: block;
+  margin-bottom: .25rem;
 }

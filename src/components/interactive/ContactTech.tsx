@@ -33,9 +33,14 @@ export default function ContactTech({ techNames }: { techNames: string }) {
         }));
         const frames = prepareFrames(scenes, { columns: 38, rows: 20, gap: 2 });
         const display = mountDisplay(target, frames, {
-          autoplay: true,
+          autoplay: !document.documentElement.hasAttribute('data-motion-paused'),
           pauseOnHover: window.matchMedia('(any-hover: hover)').matches,
         });
+        function syncMotion() {
+          if (document.documentElement.hasAttribute('data-motion-paused')) display.pause();
+          else display.play();
+        }
+        window.addEventListener('portfolio-motion-change', syncMotion);
         const glyph = target.querySelector<HTMLElement>('.nanodes-glyph');
         function releasePointerFocus(event: MouseEvent) {
           // Release pointer focus so autoplay can resume. Keyboard focus stays in place.
@@ -48,6 +53,7 @@ export default function ContactTech({ techNames }: { techNames: string }) {
 
         destroy = () => {
           glyph?.removeEventListener('click', releasePointerFocus);
+          window.removeEventListener('portfolio-motion-change', syncMotion);
           display.destroy();
         };
       } catch (error) {

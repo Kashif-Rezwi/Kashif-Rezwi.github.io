@@ -9,7 +9,7 @@ export default function Now({ hasPerplexity }: { hasPerplexity: boolean }) {
   return (
     <section id="now" className={`section-block ${styles['now-bg']}`}>
       <div className="container-site">
-        <SectionHeader label="Now" title="Current Focus" />
+        <SectionHeader label="Now" title="Current focus" />
 
         <GlassPanel variant="card" className={`${styles['now-card']} reveal glass-role-surface`}>
           <p className={styles['now-card-label']}>

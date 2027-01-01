@@ -39,6 +39,7 @@ export default function Footer() {
                   className={`${styles['footer-social-link']} link-sweep`}
                   target={s.href.startsWith('http') ? '_blank' : undefined}
                   rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  aria-label={'downloadHref' in s ? 'Resume (opens PDF in a new tab and downloads it)' : undefined}
                   data-resume-link={'downloadHref' in s ? '' : undefined}
                   data-resume-download={'downloadHref' in s ? s.downloadHref : undefined}
                 >

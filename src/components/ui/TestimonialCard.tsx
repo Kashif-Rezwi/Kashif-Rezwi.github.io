@@ -71,6 +71,7 @@ export default function TestimonialCard(props: Props) {
         <div className={styles['testimonial-byline']}>
           <a
             href={linkedinUrl}
+            tabIndex={-1}
             className={`${styles['testimonial-name']} link-sweep`}
             target="_blank"
             rel="noopener noreferrer"

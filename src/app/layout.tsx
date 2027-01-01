@@ -23,6 +23,9 @@ export const viewport: Viewport = { colorScheme: 'dark light' };
 // Apply a saved theme before paint to avoid a color flash.
 const initializeTheme = `
 try {
+  if (localStorage.getItem('portfolio-motion') === 'paused') {
+    document.documentElement.setAttribute('data-motion-paused', '');
+  }
   const query = new URLSearchParams(location.search).get('theme');
   const theme = query === 'light' || query === 'dark' ? query : localStorage.getItem('portfolio-theme');
   if (theme === 'light' || theme === 'dark') {

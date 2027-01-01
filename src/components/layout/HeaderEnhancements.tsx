@@ -145,6 +145,24 @@ export default function HeaderEnhancements() {
     const controller = new AbortController();
     const { signal } = controller;
     const root = document.documentElement;
+    const toggles = header.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]');
+    function setPaused(paused: boolean) {
+      root.toggleAttribute('data-motion-paused', paused);
+      for (const toggle of toggles) {
+        toggle.setAttribute('aria-pressed', String(paused));
+        toggle.title = paused ? 'Resume automatic motion' : 'Pause automatic motion';
+      }
+      window.dispatchEvent(new Event('portfolio-motion-change'));
+    }
+    setPaused(root.hasAttribute('data-motion-paused'));
+    for (const toggle of toggles) {
+      toggle.addEventListener('click', () => {
+        const paused = !root.hasAttribute('data-motion-paused');
+        setPaused(paused);
+        try { localStorage.setItem('portfolio-motion', paused ? 'paused' : 'system'); }
+        catch { /* The current page still honors the choice when storage is blocked. */ }
+      }, { signal });
+    }
 
     enhanceDrawer(header, signal);
     enhanceTheme(header, signal);

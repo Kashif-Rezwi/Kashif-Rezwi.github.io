@@ -505,7 +505,7 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
   await expect(dot).toBeVisible();
 
   // Focusing a link absorbs the cursor gooey into Focus Gooey (single unified creature).
-  const backWork = page.locator('main a', { hasText: 'Work' }).first();
+  const backWork = page.locator('main a', { hasText: 'Projects' }).first();
   await tabFrom(page, page.locator('main a', { hasText: 'View repo' }).first(), backWork, browserName, true);
   await expect(focus).toBeVisible();
   await expect(outer).toBeHidden();
@@ -580,10 +580,10 @@ test('elastic cursor uses Focus Gooey and behind-navbar sanctuaries on secondary
   if (!clickPoint) throw new Error('Case study click coordinates must be captured before navigation');
   await expectCursorAt(outer, clickPoint.x, clickPoint.y, 8);
 
-  // Same seamless handoff works in reverse (clicking "← Work" back to Home /#work) and across reload.
+  // Same seamless handoff works in reverse (clicking "← Projects" back to Home /#work) and across reload.
   await page.reload();
   await expect(outer).toBeVisible();
-  const backToWork = page.locator('main a', { hasText: 'Work' }).first();
+  const backToWork = page.locator('main a', { hasText: 'Projects' }).first();
   const backBox = (await backToWork.boundingBox())!;
   const backX = Math.round(backBox.x + backBox.width / 2);
   const backY = Math.round(backBox.y + backBox.height / 2);
@@ -1191,15 +1191,19 @@ test('portrait and teammate raw skeletons reveal on roaming and hover without al
   for (let i = 0; i < 2; i++) {
     const link = page.locator('#testimonials a:has([data-avatar-reveal])').nth(i);
     const avatar = avatars.nth(i);
-    const nameLink = link.locator('..').locator('a').last();
+    const nextProfile = page.locator('#testimonials a:has([data-avatar-reveal])').nth(1);
+    const afterProfile = i === 0 ? nextProfile : page.locator('#now a').first();
     await expect(link).toHaveAttribute('href', /linkedin\.com/);
-    await tabFrom(page, nameLink, link, browserName, true);
+    // Approach the second author from the first. Focusing a distant link
+    // in the following section scrolls the scan target out of view in WebKit.
+    if (i === 0) await tabFrom(page, afterProfile, link, browserName, true);
+    else await tabFrom(page, page.locator('#testimonials a:has([data-avatar-reveal])').first(), link, browserName);
     await expect(focus).toBeVisible();
     await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
     await expect(avatar.locator('[data-avatar-scan]')).toBeVisible();
     await expect.poll(() => avatar.locator('clipPath path').getAttribute('d')).toMatch(/^M .+ A .+ Z$/);
     await page.keyboard.press(tabKey(browserName));
-    await expect(nameLink).toBeFocused();
+    await expect(afterProfile).toBeFocused();
     await expect(avatar).not.toHaveAttribute('data-avatar-scan-active', 'true');
   }
 
@@ -1229,13 +1233,13 @@ test('teammate focus-only scan loads on intent and survives pointer eligibility 
   expect(await cursorCapabilities(page)).toEqual({ focus: true, pointer: false });
   const link = page.locator('#testimonials a:has([data-avatar-reveal])').first();
   const avatar = link.locator('[data-avatar-reveal]');
-  const nameLink = link.locator('..').locator('a').last();
+  const afterProfile = page.locator('#testimonials a:has([data-avatar-reveal])').nth(1);
   await avatar.scrollIntoViewIfNeeded();
   await expect(avatar).toBeVisible();
   await expect(avatar.locator('[data-avatar-scan] img')).toHaveCount(0);
   expect(scanRequests).toEqual([]);
 
-  await tabFrom(page, nameLink, link, browserName, true);
+  await tabFrom(page, afterProfile, link, browserName, true);
   await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
   const scan = avatar.locator('[data-avatar-scan] img');
   await expect(scan).toBeVisible();
@@ -1254,7 +1258,7 @@ test('teammate focus-only scan loads on intent and survives pointer eligibility 
     await expect(avatar).toHaveAttribute('data-avatar-scan-mode', 'focus');
     expect(await scan.evaluate((el, original) => el === original, decodedImage)).toBe(true);
     await page.keyboard.press(tabKey(browserName));
-    await expect(nameLink).toBeFocused();
+    await expect(afterProfile).toBeFocused();
     await expect(avatar.locator('[data-avatar-scan]')).toBeHidden();
   } finally {
     await decodedImage.dispose();

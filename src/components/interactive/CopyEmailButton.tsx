@@ -81,8 +81,13 @@ export default function CopyEmailButton({ email }: { email: string }) {
 
   return (
     <span className={styles.wrap}>
+      <noscript>
+        <style>{'[data-copy-email] { display: none }'}</style>
+        <span className={styles.email}>{email}</span>
+      </noscript>
       <button
         type="button"
+        data-copy-email=""
         className={`${styles.trigger} link-sweep`}
         onClick={handleCopy}
         data-copied={state === 'copied' ? '' : undefined}
